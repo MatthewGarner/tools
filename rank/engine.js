@@ -46,7 +46,7 @@ function splitCells(line){
   if(line.includes('\t')) return {sep: 'tab', cells: line.split('\t').map(s => s.trim())};
   return {sep: 'comma', cells: line.split(',').map(s => s.trim())};
 }
-export function parsePaste(text, columns = PASTE_COLUMNS){
+export function parsePaste(text, columns = PASTE_COLUMNS, ratings=false){
   const nc = columns.length, items = [], bad = [], changed = [], ignored = [];
   let header = null, map = null, nameCol = 0, missing = [];
   const skip = (line, text, reason) => bad.push({line, text, reason});
@@ -93,7 +93,7 @@ export function parsePaste(text, columns = PASTE_COLUMNS){
     }
     const scores = nums.map(v => readScore(v));
     scores.forEach((stored, ci) => { if(stored !== nums[ci]) changed.push({name, column: columns[ci], typed: nums[ci], stored}); });
-    items.push({name, s: scores.slice(0, -1), e: scores[nc - 1]});
+    items.push({name, s: ratings?scores:scores.slice(0, -1), e: ratings?1:scores[nc - 1]});
   }
   return {items, bad, changed, header, ignored, missing, columns: columns.map(String)};
 }
@@ -182,7 +182,7 @@ export function simulate(state, {nsim = NSIM, seed = SEED} = {}){
         const v = sc[i * nc + c] + (rand() * 2 - 1) * sw;
         benefit += ws[c] * (v < 1 ? 1 : v > 10 ? 10 : v);
       }
-      const e = eff0[i] + (rand() * 2 - 1) * sw;
+      const e = state.ratings ? 1 : eff0[i] + (rand() * 2 - 1) * sw;
       scoreBuf[i] = benefit / (e < 1 ? 1 : e > 10 ? 10 : e);
     }
     /* stable insertion sort, best first, starting from the previous run's order: the same order a
@@ -386,12 +386,12 @@ export function flipCopy(flip, ww){
   const wobble = weightWobbleText(ww);
   if(size <= factor + 1e-9){
     return {tone: 'fragile',
-      text: 'First place is fragile. If you ' + move + ', ' + e.rivalName + ' overtakes ' + flip.top.name +
+      text: 'First place is fragile. If you ' + move + ', ' + e.rivalName + ' draws level with ' + flip.top.name +
         '. This change is inside the weight variation (' + wobble + ').'};
   }
   const how = pctAbs >= 999 ? 'far' : fmtX(size) === fmtX(factor) ? 'just' : 'well';
   return {tone: 'robust',
-    text: 'First place holds. The smallest single change that replaces ' + flip.top.name +
+    text: 'First place holds. The smallest single change to tie with ' + flip.top.name +
       ' is to ' + move + '. This change is ' + how + ' beyond the weight variation (' + wobble + ').'};
 }
 

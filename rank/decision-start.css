@@ -1,0 +1,50 @@
+.decision-start{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px}
+.from-decision .mg-masthead{flex-wrap:nowrap;min-height:74px;padding:0;gap:14px}
+.from-decision .mg-identity{font-size:28px;margin:0}
+.from-decision .mg-nav{padding:0;flex:auto;order:0;gap:12px;font:600 15px var(--ui)}
+.from-decision .mg-nav::before{content:"/" / "";font-size:20px;color:var(--border)}
+.from-decision .mg-nav a{color:var(--accent-ink)}
+body.mg-site.from-decision [data-tool-header][data-shell] h1{font-family:var(--mg-serif);letter-spacing:-.04em}
+.decision-start>button:not([hidden]){display:inline-flex;align-items:center;min-height:44px;font:600 15px var(--ui);text-decoration:none;color:var(--accent-ink);background:none;border:0;padding:0;cursor:pointer}
+.decision-start>button:hover{text-decoration:underline}
+.decision-start p{width:100%;margin:3px 0 0;font-size:16px;max-width:68ch}
+.from-decision #main .card{border:0;border-top:1px solid var(--border);background:transparent;padding:18px 0;box-shadow:none;margin-inline:0}
+.from-decision #main input:not([type=range]){min-height:44px;font-size:16px}
+.from-decision #main .wslider{min-height:44px;margin:0}
+.from-decision #main :is(.btn,.method){min-height:44px}
+.from-decision #main :is(.nm,.subverdict,.uhint,.note){font-size:15px}
+.from-decision #main .khead{border-top:none;margin-bottom:14px;padding-top:0}
+.from-decision #main .khead h2{font-size:24px}
+.from-decision #main .verdict-block{overflow-wrap:anywhere}
+.from-decision #main .iname{min-width:140px}
+.from-decision #main .modebar .segmented button{min-height:44px}
+.from-decision #main .modebar .segmented{max-width:100%}
+.from-decision #main td::before{overflow-wrap:anywhere;min-width:0}
+.from-decision #main .tblwrap{background:none}
+@media(max-width:640px){
+  .from-decision #tbl tr,.from-decision #utbl tr{border:0;border-bottom:2px solid var(--border);margin:0 0 10px;padding:0 0 6px}
+  .from-decision #main td::before{flex:1 1 auto}
+  .from-decision #main .modebar .segmented button{font-size:14px;padding-inline:10px}
+  .from-decision #main .iname{min-width:0}
+  .ratings #tbl td .score{flex-shrink:0}
+}
+@media print{.decision-start{display:none}}
+.decision-scores{width:100%}
+.decision-scores h2{font:500 clamp(22px,3.3vw,30px)/1.16 var(--mg-serif);letter-spacing:-.025em;margin:18px 0 8px}
+.decision-scores button{display:grid;align-items:center;width:100%;text-align:left;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) auto;min-height:44px;color:var(--ink);background:none;border:0;cursor:pointer;padding:0;font:500 15px/1.4 var(--ui)}
+.decision-scores button:hover span{text-decoration:underline}
+.decision-scores i{height:9px;background:linear-gradient(to right,var(--muted) var(--portion),var(--track) var(--portion))}
+.decision-scores b{text-align:right;min-width:6ch;font-variant-numeric:tabular-nums}
+.decision-scores span{overflow-wrap:anywhere}
+.decision-scores .highest{color:var(--accent-ink);font-weight:700}
+.decision-scores .highest i{background:linear-gradient(to right,var(--accent) var(--portion),var(--track) var(--portion))}
+.from-decision #main .verdict-block{margin:15px 0 6px}
+.from-decision #main .verdict-block .vline{font:500 clamp(27px,3.8vw,42px)/1.15 var(--mg-serif);letter-spacing:-.025em}
+.from-decision #main .vcopy{position:static;min-height:44px;opacity:1}
+.from-decision #main .flipline{overflow-wrap:anywhere}
+.from-decision #main details summary{cursor:pointer;min-height:44px;padding-top:10px}
+.from-decision #main details p{font-size:15px}
+@media(max-width:640px){
+ .decision-scores button{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;gap:8px}
+}
+@media print{.decision-scores,.from-decision #main details{display:none}}

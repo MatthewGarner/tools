@@ -18,6 +18,7 @@ for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_
 
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
+let journey, intro, via;
 const state = {
   criteria: DEFAULT_CRITERIA.map(c => ({...c})),   // clone — weights are mutated on drag
   effort: {...DEFAULT_EFFORT},
@@ -50,9 +51,10 @@ const clampWeight = value => Math.max(0, Number(value.toPrecision(12)));
 const andList = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 function paintHints(){
   const names = [...state.criteria.map(c => c.name.trim() || 'Criterion'), state.effort.name.trim() || 'Effort'];
-  $('phint').textContent = 'Paste one row for each initiative: a name, then ' + names.length + ' numbers (' + names.join(', ') + '). Separate the cells with tabs, commas or pipes. A header row can name the columns in any order. The import replaces the table.';
-  $('pastearea').placeholder = 'Onboarding revamp' + names.map((_, i) => '\t' + [8, 7, 5, 6, 4, 3][i % 6]).join('');
-  $('snote').textContent = 'Scores are 1–10. Score = weighted benefits ÷ effort. You can rename the criteria.';
+  if(state.ratings) names.pop();
+  $('phint').textContent = 'Paste one row per '+(state.ratings?'option':'initiative')+' with a name, then ' + names.length + ' numbers (' + names.join(', ') + '). Separate the cells with tabs, commas or pipes. A header row can name the columns in any order. The import replaces the table.';
+  $('pastearea').placeholder = (state.ratings?'Design studio':'Onboarding revamp') + names.map((_, i) => '\t' + [8, 7, 5, 6, 4, 3][i % 6]).join('');
+  $('snote').textContent = state.ratings?'Rename any criterion. A higher rating always means a better fit.':'Scores are 1–10. Score = weighted benefits ÷ effort. You can rename the criteria.';
 }
 
 /* ---------- table rendering ---------- */
@@ -60,7 +62,7 @@ function renderHead(){
   const tr = $('headrow');
   tr.textContent = '';
   const th0 = document.createElement('th');
-  th0.innerHTML = '<span class="lbl">Initiative</span>';
+  th0.innerHTML = state.ratings?'<span class="lbl">Option</span>':'<span class="lbl">Initiative</span>';
   tr.appendChild(th0);
   const headScale = sliderScale(state.criteria.map(x => x.w));   // 0 → 2× the largest weight (M3), nice step
   const wstrip = $('wstrip'); wstrip.textContent = '';   // phone weight surface (header is display:none on phones)
@@ -90,7 +92,7 @@ function renderHead(){
     // name edit updates BOTH fields; no resim (names don't affect the numeric result — batch 7)
     const setName = (v, src) => { c.name = v; if(src !== nm) nm.value = v; if(src !== sname) sname.value = v;
       w.setAttribute('aria-label', v + ' weight'); swn.setAttribute('aria-label', (v || 'Criterion') + ' weight, typed'); ssl.setAttribute('aria-label', (v || 'Criterion') + ' weight');
-      paintHints(); renderRows(); scheduleHashOnly(400); };
+      paintHints(); renderRows(); if(state.ratings) schedule(120); scheduleHashOnly(400); };
     nm.addEventListener('input', () => setName(nm.value, nm));
     sname.addEventListener('input', () => setName(sname.value, sname));
     // drag/type ANY control = live deterministic re-rank (FLIP); MC re-runs on commit (change).
@@ -171,7 +173,7 @@ function renderHead(){
   const ed = document.createElement('div');
   ed.className = 'wrow'; ed.innerHTML = '<span>÷ divisor</span>';
   the.append(enm, ed);
-  tr.appendChild(the);
+  if(!state.ratings) tr.appendChild(the);
   tr.appendChild(document.createElement('th'));
 }
 const itemIds = new WeakMap();
@@ -203,18 +205,17 @@ function renderRows(){
     const tr = document.createElement('tr');
     tr.dataset.k = idOf(it);
     const tdn = document.createElement('td');
-    tdn.dataset.label = 'Initiative';
+    tdn.dataset.label = state.ratings?'Option':'Initiative';
     const nm = document.createElement('input');
-    nm.className = 'iname'; nm.value = it.name; nm.placeholder = 'Initiative name';
+    nm.className = 'iname'; nm.value = it.name; nm.placeholder = tdn.dataset.label+' name';
     nm.title = it.name;
-    nm.setAttribute('aria-label', 'Initiative ' + (i+1) + ' name');
-    // name-only edit: simulate() reads it.name only to carry it through to
-    // stats[].name for display — it never affects the numeric Monte Carlo
-    // result. So skip the resim; patch the visible results-panel row label
-    // directly (a text-node update) and just debounce the hash write.
+    nm.setAttribute('aria-label', tdn.dataset.label+' ' + (i+1) + ' name');
+    // A preference result names the leader. Ordinary Rank can patch
+    // the row label alone without rerunning its simulation.
     nm.addEventListener('input', () => {
       it.name = nm.value; nm.title = nm.value;
       patchInitiativeName(i, nm.value);
+      if(state.ratings) schedule(120);
       scheduleHashOnly(400);
     });
     tdn.appendChild(nm);
@@ -249,7 +250,7 @@ function renderRows(){
       if(timer) schedule(0);
     });
     tde.appendChild(e);
-    tr.appendChild(tde);
+    if(!state.ratings) tr.appendChild(tde);
     const tdd = document.createElement('td');
     const del = document.createElement('button');
     del.className = 'del'; del.textContent = '×';
@@ -295,6 +296,7 @@ function liveReweight(){
   // (which has none), so genuinely-tied rows don't fake a flip on-screen then snap back on commit (I1)
   const order = state.items.map((_, i) => i).filter(i => valid(state.items[i]))
     .sort((a, b) => score(state.items[b]) - score(state.items[a]));
+  if(state.ratings) intro.result('ratings',{baseOrder:order,baseScore:state.items.map(score)},state);
   const old = captureFlip(holder, 'data-item-idx');
   order.forEach((idx, pos) => {
     const row = holder.querySelector('.rrow[data-item-idx="' + idx + '"]');
@@ -342,6 +344,7 @@ liveBtn.addEventListener('click', () => {
 /* ---------- render results ---------- */
 function renderResults(){
   const R = lastResult;
+  if(mode==='scores') intro?.result(state.ratings?'ratings':null,R,state);
   if(!R){
     $('ph').style.display = 'block';
     $('results').style.display = 'none';
@@ -354,7 +357,7 @@ function renderResults(){
   $('results').classList.remove('pending');   // fresh MC — the readouts are current again
   const {stats, baseOrder, n, k} = R;
 
-  const {headline, body, contested, fig} = verdictCopy(stats, k, {setShare: R.setShare});
+  const {headline, body, contested=[], fig=''} = state.ratings ? journey.offerSummary(state,R) : verdictCopy(stats, k, {setShare: R.setShare});
   verdictText = headline + body;
   paintVerdict($('verdict'), headline, fig);
   /* the display line is the headline alone; the reasoning and the tie list are
@@ -412,18 +415,23 @@ $('copydoc').addEventListener('click', async () => {
   const {stats, baseOrder, k} = lastResult;
   const knife = perRowKnife(state);
   const link = new URL(location.pathname, location.origin);
-  link.hash = await encodeHash(exportState);
-  const txt = rankMarkdown({
-    criteria: state.criteria, effort: state.effort, items: state.items, k,
+  // Capture the snapshot and the table before the asynchronous URL encoding.
+  const figure = state.ratings ? journey.ratingsFigure(state.criteria,state.items) : '';
+  const info = {
+    ratings: state.ratings,
+    criteria: state.criteria.map(c=>({...c})), effort: {...state.effort}, items: state.items.map(r=>({...r,s:[...r.s]})), k,
     rows: baseOrder.map((idx, pos) => { const s = stats.find(x => x.i === idx);
       return {pos: pos + 1, name: s.name, med: s.med + 1, p10: s.p10 + 1, p90: s.p90 + 1, ptop: pctStr(s.ptop), knife: !!knife[idx]}; }),
     verdict: verdictText, flip: $('flipline').textContent,
     wobble: 'Variation: ' + weightWobbleText(exportState.w) + ', scores ±' + exportState.s + ' points',
-    runs: NSIM_TEXT + ' runs', link: link.href});
+    runs: NSIM_TEXT + ' runs'};
+  link.hash = await encodeHash(exportState);
+  const txt = rankMarkdown({...info,link:link.href}) + figure;
   const say = t => { $('exportstatus').textContent = t; $('exportstatus').hidden = !t; };
   say('');
   try{
     await navigator.clipboard.writeText(txt);
+    if(info.ratings) say(figure?'Copied the table and a Volvelle snapshot of the current scores.':'Copied the table. These inputs cannot be shown exactly as a Volvelle matrix.');
     $('copydoc').textContent = 'Copied';
     clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('copydoc').textContent = 'Copy as Markdown'; }, 2000);
   }catch(e){ say('This browser blocked the copy. Copy the Markdown from the dialog.'); prompt('Copy the Markdown:', txt); }
@@ -437,6 +445,7 @@ function hashState(){
     i: state.items.map(it => [it.name, ...it.s, it.e]),
     k: state.k, w: state.ww, s: state.sw,
   };
+  if(via) s.via=via;
   if($('oda').value.trim() || $('odb').value.trim()) s.o = [$('oda').value, $('odb').value];
   if(U) s.u = U.link(); else if(pendingU) s.u = pendingU;   // alongside the scores fields, never instead of them
   if(mode === 'units') s.m = 'u';
@@ -445,15 +454,28 @@ function hashState(){
 function writeHash(){ return writeHashState(hashState()); }
 async function readHash(){
   try{
-    const s = await readHashState();
+    const key=location.hash.slice(1);
+    const known=v=>v==='offers'||v==='capacity';
+    const initial=known(key);
+    let s=initial?null:await readHashState();
+    if(initial||known(s?.via)){
+      journey=await import('./decision-start.js');
+      if(initial) s=journey.start(key,{...hashState(), i:EXAMPLES[0].items, k:EXAMPLES[0].k});
+    }
     const shape = linkShape(s);
     if(!shape) return false;
+    if(journey){
+      via=s.via;
+      state.ratings=via==='offers';
+      intro=journey.mount(via,$,initial);
+    }
     if(shape.left) note('This link has ' + (shape.rows.length + shape.left) + ' initiatives. Rank keeps the first ' + shape.rows.length + '.');
     state.criteria = s.c.map(p => ({name:String(p[0]), w:readWeight(p[1])}));
     if(Array.isArray(s.e)) state.effort = {name:String(s.e[0]), w:+s.e[1] || 1};
     /* the same bounds as the controls: scores 1-10, weight wobble 0-200, score wobble 0-5; an
        unreadable cell keeps its row (as the new-row score 5) so no other row changes place */
     state.items = readLinkItems(shape.rows, state.criteria.length);
+    if(state.ratings) for(const item of state.items)item.e=1;
     if(isFinite(+s.k)) state.k = +s.k;
     const ww = readWobbleWeights(s.w), sw = readWobbleScores(s.s);
     if(ww !== null) state.ww = ww;
@@ -542,7 +564,7 @@ function patchInitiativeName(i, name){
     ', 90% range ' + bar.dataset.p10 + ' to ' + bar.dataset.p90);
 }
 $('addrow').addEventListener('click', () => {
-  state.items.push({name:'', s: state.criteria.map(() => 5), e: 5});
+  state.items.push({name:'', s: state.criteria.map(() => 5), e: state.ratings?1:5});
   syncCapacity();
   renderRows();
   const added = [...$('rows').querySelectorAll('tr:not(.undorow)')].at(-1);
@@ -588,7 +610,8 @@ document.addEventListener('keydown', e => {
 });
 $('pastego').addEventListener('click', () => {
   const names = [...state.criteria.map(c => c.name), state.effort.name];   // the page's own columns, whatever their number
-  const result = parsePaste($('pastearea').value, names);
+  if(state.ratings) names.pop();
+  const result = parsePaste($('pastearea').value, names, state.ratings);
   const message = pasteMessage(result), {items} = result;
   $('perr').textContent = message;
   if(!items.length) return;
@@ -610,16 +633,17 @@ async function ensureUnits(){
   const {mountUnits, readUnitsLink} = await import('./units-app.js');
   if(U) return;
   const units = pendingU ? readUnitsLink({m: 'u', u: pendingU}).units : null;
-  U = mountUnits({$, persist: () => scheduleHashOnly(400), hashLink, initial: units, onRender: () => syncLive()});
+  U = mountUnits({$, persist: () => scheduleHashOnly(400), hashLink, initial: units, figure: journey?.planFigure, onRender: r => { if(mode==='units') intro?.result('units',r); syncLive(); }});
   liveWatch.observe($('urrows'));
   pendingU = null;
 }
 function offerMode(){
   provide(mode === 'units'
     ? {blank: U.blank, examples: U.examples}
+    : state.ratings ? journey.offerExamples(loadItems)
     : {blank: () => loadItems(STARTER.items, STARTER.k), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => loadItems(ex.items, ex.k)}))});
 }
-async function setMode(next){
+async function setMode(next,initial=false){
   if(next === mode) return;
   if(next === 'units') await ensureUnits();
   mode = next;
@@ -630,10 +654,12 @@ async function setMode(next){
   $('pane-units').hidden = !units; $('uresultcard').hidden = !units;
   $('mode-scores').setAttribute('aria-pressed', String(!units));
   $('mode-units').setAttribute('aria-pressed', String(units));
+  intro?.show(units);
   offerMode();
+  if(intro&&!initial) scrollTo(0,0);
   if(units){ clearTimeout(timer); timer = null; U.render(); } else { schedule(0); paintLive(); }
   syncLive();   // scores re-simulates on return, as after any edit
-  scheduleHashOnly(50);
+  if(!initial) scheduleHashOnly(50);
 }
 $('mode-scores').addEventListener('click', () => setMode('scores'));
 $('mode-units').addEventListener('click', () => setMode('units'));
@@ -666,8 +692,9 @@ wireCopyVerdict($('verdict'));
 paintHints();
 renderHead();
 renderRows();
-if(wantUnits) await setMode('units');
-else { compute(); renderResults(); }
+if(state.ratings)offerMode();
+if(wantUnits) await setMode('units',true);
+else { intro?.show(false); compute(); renderResults(); }
 for(const el of document.querySelectorAll('[data-boot]')) el.removeAttribute('data-boot');
 
 /* print is the light ranking alone: the page is light for the moment the sheet is made, then returns to the viewer's theme */

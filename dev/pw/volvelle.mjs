@@ -1,3 +1,6 @@
+import {figureEntry} from './_figure-entry.mjs';
+import {exerciseStructure} from './_structure.mjs';
+import {estimateJourney} from './_estimate.mjs';
 import {getStarted,startFromTools} from './_getting-started.mjs';
 import {exerciseWheel} from './_lunar-wheel.mjs';
 import {galleryLinks,guideLinks} from './_guide-links.mjs';
@@ -62,7 +65,7 @@ try{
  const metric=await browser.newPage({serviceWorkers:'block',viewport:{width:320,height:740}});
  await metric.goto(new URL('/',url).href);
  await metric.locator('.tools-links a[href="/decisions/"]').click();
- await metric.locator('.starts a[href="/decisions/metrics/"]').click();
+ await metric.locator('footer a[href="/decisions/metrics/"]').click();
  const totals=()=>metric.locator('.root output').allTextContents();
  await metric.locator('#balance').filter({hasText:'6 hours spare'}).waitFor();
  await metric.locator('#staff').press('ArrowRight');
@@ -329,7 +332,11 @@ try{
  assert.ok(await metric.locator('.cases section').evaluateAll(list=>list.length===3&&list.every(s=>
   s.querySelector('.result').getBoundingClientRect().bottom<=s.querySelector('.follow').getBoundingClientRect().top)));
  await metric.setViewportSize({width:320,height:740});
- await startFromTools(metric,new URL('/',url).origin);
+ const origin=new URL('/',url).origin;
+ await figureEntry(metric,origin);
+ await exerciseStructure(metric,origin);
+ await estimateJourney(metric,origin);
+ await startFromTools(metric,origin);
  await getStarted(metric,url);
  await metric.locator('#copy').click();
  await metric.locator('#status').filter({hasText:'Markdown copied'}).waitFor();

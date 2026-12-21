@@ -5,6 +5,7 @@ import {HANDOFF_CONTRACTS, HANDOFF_SOURCE_MANIFEST, REQUIRED_CONTRACT_FIELDS, co
 import {parse as parseMap} from '../map/parse.js';
 import {resolve as resolveMap} from '../map/zones.js';
 import {readout as mapReadout} from '../map/readout.js';
+import {readFigure} from '../decisions/figure-entry.js';
 import {gaugeHandoff} from '../map/handoff.js';
 import {parse as parseGauge} from '../gauge/parse.js';
 import {sessionStats} from '../gauge/engine.js';
@@ -83,6 +84,11 @@ function discoveredHandoffEgresses(){
     for(const file of files){
       let source;
       try{ source = readFileSync(new URL('../' + file, import.meta.url), 'utf8'); }catch{ continue; }
+      // Decisions uses a one-shot channel so the document never enters the link.
+      for(const match of source.matchAll(/\bopenDecision\(\s*['"](tree|map)['"]/g)){
+        assert.equal(entry,match[1]);
+        found.push({source:entry,target:'decisions/linked',sourceFile:file});
+      }
       for(const match of source.matchAll(/handoffHref\(\s*['"]\/([a-z0-9-]+)\//g))
         found.push({source:entry, target:match[1], sourceFile:file});
       for(const match of source.matchAll(/location\.href\s*=\s*['"]\/([a-z0-9-]+)\//g))
@@ -94,7 +100,7 @@ function discoveredHandoffEgresses(){
 }
 
 function routeEndpoints(route){
-  const match = /^\/([a-z-]+)\/ → \/([a-z-]+)\/$/.exec(route || '');
+  const match = /^\/([a-z-]+)\/ → \/([a-z-]+|decisions\/linked)\/$/.exec(route || '');
   return match ? {source:match[1], target:match[2]} : null;
 }
 
@@ -304,4 +310,12 @@ test('Rank exports only one current model result, including tied ranks and incom
   assert.match(detail.qualification,/input warnings/);
   plan.plan.cutShort=9;plan.plan.exact=false;
   assert.match(claimFor(priorityBrief(plan)).qualification,/central search stopped early.*early in 9 runs/);
+});
+
+test('Decisions keeps a tree calculation and a map judgement distinct',()=>{
+  const tree=readFigure({kind:'tree',source:'Pick\n  Go: 125\n  Wait: 20',input:0});
+  assert.match(tree.markdown,/Go: 125 live \[\[#estimate\]\]/);
+  const map=readFigure({kind:'map',title:'Assumptions',items:['More people will try it']});
+  assert.match(map.context,/More people will try it/);
+  assert.doesNotMatch(map.context,/volvelle-|live|p=/);
 });

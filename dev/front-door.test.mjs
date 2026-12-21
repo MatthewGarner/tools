@@ -265,3 +265,13 @@ test('every gallery title is searchable from Tools with one route for each figur
   for(const query of ['new decision','start a multi-part decision','multipart decisions','worked decisions'])
     assert.equal(findExamples(query)[0].href,'/decisions/',query);
 });
+
+test('question searches lead to their editor and leave the named tree action unambiguous',()=>{
+  // “Compare uncertain outcomes” explicitly opens the current Decision tree draft.
+  assert.deepEqual(findExamples('Compare uncertain outcomes'),[]);
+  // Search matches substrings. Adding “business service” also matched “bus service”.
+  assert.deepEqual(findExamples('bus service').map(e=>e.href),['/decisions/service/']);
+  for(const [query,href] of [['job offers','/rank/#offers'],['allocate team capacity','/rank/#capacity'],
+    ['build an estimate','/decisions/metrics/#new'],['is it worth the risk','/decisions/linked/#new']])
+    assert.ok(findExamples(query).some(e=>e.href===href),query);
+});

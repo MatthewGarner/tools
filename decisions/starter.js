@@ -4,7 +4,7 @@ import {calculationsIn,resolveCalculations} from '../volvelle/metric-decision.js
 // This is a one-time template for the normal Markdown workspace. Read it
 // through the real grammar before opening it so syntax in an option name
 // can't introduce a cost, change the tree or silently rename a choice.
-export function startDecision(input){
+export function previewDecision(input){
  const {question,option,alternative,currency,chance,win,loss,fixed}=input;
  const labels=[question,option,alternative];
  if(labels.some(s=>!s.trim()||/[\r\n]/.test(s)))throw Error('Enter a question and two option names.');
@@ -31,5 +31,7 @@ Choose
  const model=entry?.now?.model;
  if(metric?.error||!model||model.title!==question||model.root.children[0].label!==option||model.root.children[1].label!==alternative)
   throw Error('Use plain names without Markdown links, probability settings or payoff amounts.');
- return text;
+ return {text,choice:entry.now};
 }
+
+export function startDecision(input){return previewDecision(input).text}

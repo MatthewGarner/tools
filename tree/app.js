@@ -201,6 +201,10 @@ const editor = createEditor({
   doc: '',
   onChange: scheduleRefresh,
 });
+$('todecision').onclick=async()=>{
+  try{(await import('../assets/figure-entry-dialog.js')).openDecision('tree',()=>editor.getText(),parse);}
+  catch{const line=$('exportstatus');line.hidden=false;line.textContent='Could not open Decisions. Try again.';}
+};
 mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: () => undoRefresh()});   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};

@@ -1107,6 +1107,11 @@ if(scope.wants("fermi")){
 }
 
 /* ---- rank ---- */
+if(scope.wants('rank')){
+  const {rankJourneys}=await import('./_rank-journeys.mjs');
+  await rankJourneys(browser,BASE);
+  scope.checked();
+}
 for(const theme of FLOW_THEMES){
   if(!scope.wants("rank")) continue;
   const {page, errors} = await freshPage('/rank/', theme);

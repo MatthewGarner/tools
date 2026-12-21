@@ -30,6 +30,20 @@ expresses imprecision in the authored scorecard, not delivery or outcome risk.
 to one criterion weight. It is a local fragility probe, distinct from the
 Monte Carlo top-*k* probability.
 
+## Personal preferences
+
+An option such as a job offer has no effort estimate. The divisor stays at
+one, including in every simulation. Weighting favours larger ratings. Divide
+the weighted sum by the sum of the weights to display a score out of ten.
+Zero total weight leaves no meaningful score. Check any non-negotiable
+requirements separately before comparing the remaining options.
+
+The optional Volvelle matrix shows the stated ratings with proportional
+weights. The optional allocation shows only the selected work at median
+effort. Both are snapshots. The full table and comparison link carry the
+assumptions and the simulation. If a snapshot would need to round inputs or
+drop rows, copy the complete Markdown table and link alone.
+
 ## Pounds and weeks
 
 A second mode (`units.js`) plans one pool of effort instead of ranking scores. It

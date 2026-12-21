@@ -86,6 +86,13 @@ source and an advanced action there. Neither step should change prior drafts.
 Start a brief separately and verify the same source and layout. Return
 a change to the selected figure and test a stale return against a newer edit.
 
+For a new route into a decision, test a fresh start and an existing draft.
+Change an option using the controls, inspect the generated source, undo and
+reopen the exported copy. On phones check focus after a long form closes.
+A named search for an existing task should keep its original destination.
+Check that cancelled transfers leave both source and destination intact.
+A metric alone should never fetch the decision engine.
+
 For a worked decision, try a problem search and a related figure. Follow the
 example to its actual comparison. Keep the source tab intact and check that
 the destination URL contains no draft or search text. Open an existing note

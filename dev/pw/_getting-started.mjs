@@ -13,7 +13,7 @@ export async function startFromTools(page,base){
  }
  await input.fill('');
  await start.click();
- await page.getByRole('link',{name:/Start your own decision/}).click();
+ await page.getByRole('link',{name:/Is it worth the risk/}).click();
  const form=page.locator('#starter');
  await form.waitFor({timeout:3000});
  const question='Should we try the evening shift?';

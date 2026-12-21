@@ -5,16 +5,33 @@ body{margin:0 auto;width:min(1200px,92%);background:var(--bg);color:var(--ink);f
 main :is(a,button,summary),.mast a{display:inline-flex;align-items:center;cursor:pointer;min-height:44px;border:0;padding:0;background:none;color:var(--accent);font:600 16px/1.35 var(--ui);text-decoration:none}
 main :is(a,button,summary):hover,.mast a:hover{text-decoration:underline;text-underline-offset:4px}
 .mast .wordmark{min-width:44px;color:var(--ink);font:600 32px/1 var(--mg-display);letter-spacing:-.05em;margin-right:auto;gap:7px}
-.starts{display:grid;justify-items:start;align-content:center;min-width:0}
-.starts a{font-size:15px}
-.begin{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap;margin-top:18px}
-.begin a:first-child{padding:0 16px;border-radius:4px;background:var(--accent);color:var(--bg)}
 .mg-appearance{width:44px;min-height:44px;display:grid;place-items:center;background:none;border:0;cursor:pointer;color:var(--ink)}
-.opening{display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:14px 6%;padding:32px 0}
-.opening h1{font-size:clamp(38px,4.8vw,60px);margin:0}
-.opening p{max-width:52ch;font-size:clamp(16px,1.5vw,19px)}
-h2.worked{margin:0 0 14px;font-size:28px}
-@media(max-width:800px){.opening{grid-template-columns:1fr;padding:22px 0}.starts{display:flex;flex-wrap:wrap;gap:0 18px;border-top:1px solid var(--border)}}
+.opening,.starts,.begin{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
+.opening{justify-content:space-between;padding:clamp(22px,3vw,40px) 0 18px}
+.opening h1{font-size:clamp(36px,4.6vw,56px);margin:0}
+.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3.8%}
+.questions a{display:grid;grid-template-rows:auto 1fr auto;align-content:start;align-items:start;gap:12px;padding:18px 0;border-top:1px solid var(--border);font-weight:400;line-height:1.45;color:var(--ink)}
+.questions a:after{content:"→" / "";font-size:24px;line-height:1;color:var(--accent)}
+.questions strong{display:block;color:var(--accent);font:550 clamp(22px,2.3vw,30px)/1.12 var(--mg-serif);letter-spacing:-.025em;margin-bottom:7px}
+.questions a:hover{text-decoration:none}
+.questions a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.questions svg{width:88px;stroke:var(--accent);stroke-width:1.8;fill:none}
+.questions svg circle{fill:var(--accent)}
+.questions svg .thick{stroke-width:8}
+.starts{padding:8px 0;gap:0 22px;border-block:1px solid var(--border)}
+.starts b{margin-right:auto;font-weight:600}
+h2.worked{margin:34px 0 16px;font-size:28px}
+@media(max-width:800px){
+ .questions{grid-template-columns:minmax(0,1fr)}
+ .questions a{grid-template-rows:auto;align-items:center;grid-template-columns:16% 1fr auto;gap:12px;padding:16px 0;font-size:15px}
+ .questions svg{width:100%}
+ .questions strong{margin-bottom:4px}
+ .opening{padding-bottom:6px;row-gap:8px}
+ .starts{gap:0 18px;padding-top:16px}
+ .starts b{flex-basis:100%}
+ .begin{gap:0 16px}
+ .begin a,.starts a{font-size:15px}
+}
 small{font:600 13px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.075em;color:var(--accent)}
 h1,h2{font:500 clamp(48px,5vw,76px)/1.02 var(--mg-serif);letter-spacing:-.045em;margin:12px 0 0;text-wrap:balance}
 h1 em{color:var(--accent)}
@@ -80,7 +97,7 @@ footer{margin-bottom:40px}
  .mast .wordmark{font-size:27px;gap:4px}
  .starts{display:grid;grid-template-columns:1fr}
  .starts a{justify-content:space-between;width:100%}
- .starts a::after{content:'→' / ''}
+ .starts a:not(:last-child)::after{content:'→' / ''}
  .begin{gap:4px 14px}.begin a{font-size:15px}
  .print{padding:2px 12px}
  h1{font-size:clamp(42px,11.5vw,58px)}

@@ -115,7 +115,15 @@ export function dependencyEdges(sources){
     }
   }
   for(const contract of HANDOFF_CONTRACTS){
-    const [from, to] = contract.route.split(' → ').map(s => toolId(s));
+    const [source,target] = contract.route.split(' → ');
+    const from=toolId(source);
+    // Decisions is a shared workspace. Changes there already run the full
+    // gate. A change to either source must still exercise the whole journey.
+    if(target==='/decisions/linked/'){
+      if(!SUITE_TOOLS['volvelle.mjs']?.includes(from))edges.push([from,'*']);
+      continue;
+    }
+    const to=toolId(target);
     edges.push([from, to], [to, from]);
   }
   return {edges, references};

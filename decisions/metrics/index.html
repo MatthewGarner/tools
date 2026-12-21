@@ -15,22 +15,26 @@
 <link rel="stylesheet" href="/decisions/page.css">
 <link rel="stylesheet" href="/decisions/metric-page.css">
 <link rel="stylesheet" href="/decisions/connections.css">
+<link rel="stylesheet" href="/decisions/structure.css">
 <script type="module" src="/decisions/metric-page.js"></script>
 </head>
 <body>
 <header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
 <main>
 <section class="working" hidden>
-<small>Linked notes · Local copies</small>
+<small>Decisions · Local copy</small>
 <h1 tabindex="-1" id="current"></h1>
-<p id="overview"></p>
+<p id="overview"></p><small id="edits"></small>
 <div class="bar">
 <label>Active note<select id="note"></select></label>
+<select id="jump" aria-label="Go to a calculation" hidden></select>
+<button id="estimate">Add estimate</button>
+<button id="up-undo" hidden>Undo edit</button>
 <button id="add">Add notes</button>
 <button id="edit">Edit Markdown ↓</button>
-<button id="save" class="main-action">Download .md</button>
 <button id="connections">Trace connections</button>
 <button id="combine">Combine calculations</button>
+<button id="save" class="main-action">Download .md</button>
 </div>
 <p id="warning" role="alert"></p>
 </section>

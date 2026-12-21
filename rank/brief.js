@@ -35,6 +35,8 @@ export function priorityBrief(result, scores){
       qualification:('Each run chooses a plan from the value and effort estimates. Inclusion does not predict delivery. '+limits).trim()
     }));
   }
+  if(scores?.ratings) return {method:'Weighted preferences',picker:'Option',choices,
+    guidance:'Take one model result. Other options, their ratings and the table link stay here.'};
   return {method:scores?'Priority ranking':'Capacity plan',picker:'Initiative',choices,
     guidance:'Take one model result. Other initiatives, their scores and the table link stay here.'};
 }

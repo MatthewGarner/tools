@@ -12,8 +12,9 @@ for how a figure, its full editor and a document work together.
 [Choose a figure](https://tools.matthewgarner.me/volvelle/) to try in the browser
 or [set up Volvelle in Obsidian](https://tools.matthewgarner.me/volvelle/notes.html).
 [Start a multi-part decision](https://tools.matthewgarner.me/decisions/) to
-compare an uncertain outcome with a fixed alternative. Change the chance of
-success and follow it into the comparison, or try a worked example.
+compare uncertain outcomes, allocate limited team time or weigh personal
+priorities. You can also [start from a number](https://tools.matthewgarner.me/decisions/metrics/#new)
+and build a calculation around it. [How the decisions work](decisions/README.md).
 To use your own Markdown, [open linked notes](https://tools.matthewgarner.me/decisions/linked/#open).
 Edits stay in the tab until you copy or download them.
 
