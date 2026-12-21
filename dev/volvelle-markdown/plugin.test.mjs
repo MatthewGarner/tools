@@ -451,6 +451,20 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a changed source i
  await page.locator('.calculate').click();
  const svg=page.locator('.ranges svg');
  assert.match(await svg.getAttribute('aria-label'),/Base 490.*2 days gives -270, 8 days gives 870/);
+ // Background panes can skip every resize callback. On return the inline
+ // chart must remeasure just like the note's top-level figures.
+ const widths=await svg.evaluate(el=>{
+  const root=el.getRootNode(),width=()=>Number(root.querySelector('.ranges svg').getAttribute('width'));
+  const narrow=width();
+  document.body.style.width='840px';
+  document.dispatchEvent(new Event('visibilitychange'));
+  const wide=width();
+  document.body.style.removeProperty('width');
+  window.dispatchEvent(new Event('pageshow'));
+  return [narrow,wide,width()];
+ });
+ assert.ok(widths[1]>widths[0],`Reactivated chart widths ${widths}`);
+ assert.equal(widths[2],widths[0]);
  await page.locator('.ranges .explore').click();
  const inside=page.locator('.ranges .analysis');
  assert.match(await inside.locator('.switch summary').textContent(),/Rotate → Book near 3.42/);

@@ -11,7 +11,9 @@ for(const [name,entry,out] of [['volvelle-figures','plugin.js','main.js'],['brow
  mkdirSync(dest,{recursive:true});
  await bundle({
   absWorkingDir:dir,entryPoints:[entry],outfile:dest+out,
-  format:plugin?'cjs':'esm',external:plugin?['obsidian']:[]
+  // Both readers load UTF-8. Keep figure labels and glyphs as text
+  // instead of expanding them to ASCII escape sequences.
+  charset:'utf8',format:plugin?'cjs':'esm',external:plugin?['obsidian']:[]
  });
  if(plugin)copyFileSync(dir+'manifest.json',dest+'manifest.json');
  licences(dest);

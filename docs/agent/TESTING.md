@@ -94,6 +94,17 @@ native checks. Keep these checks in the existing suites.
 
 ## Volvelle speed
 
+Use `node dev/volvelle-opening-speed.mjs` for direct visits to the guide,
+workflows and examples. Set `MODULE_DELAY=65` to expose sequential imports,
+`ENGINE=webkit`, `WIDTH=1280` or `RUNS=7` to repeat a comparison. Measure
+from navigation to the requested content in a fresh context. A drawing
+must decode. Compare the median and the two-frame estimate on the same
+machine. Browser test retries back off by hundreds of milliseconds, so
+record these times inside the document. Check the ordinary visit too.
+A deep link may start its own analysis immediately. Opening the default
+editor must not fetch the solver or test designer. Check that a chart
+which arrives after an edit cannot restore a discarded result.
+
 Run `node dev/volvelle-handoff-speed.mjs` for the time from selecting a
 gallery example to its first drawing in the full Tools editor. Each sample
 uses a fresh browser context with service workers blocked. The handoff ends

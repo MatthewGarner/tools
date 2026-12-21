@@ -1,3 +1,4 @@
+import {guideLinks} from './_guide-links.mjs';
 import {exerciseServiceRobustness} from './_service-robustness.mjs';
 import {experimentReports} from './experiment-reports.mjs';
 import {exerciseProposal} from './_proposed-edit.mjs';
@@ -605,6 +606,9 @@ try{
  const bookErrors=trackErrors(book);
  book.setDefaultTimeout(5000);
  await book.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
+ const lesson=await browser.newPage({viewport:{width:320,height:800},serviceWorkers:'block'});
+ lesson.setDefaultTimeout(6000);
+ try{await guideLinks(lesson,url)}finally{await lesson.close()}
  await book.goto(url+'guide.html#frontier');
  await book.locator('#index a[href="#frontier"][aria-current=page]').waitFor({state:'attached'});
  assert.deepEqual(await book.locator('#index a').evaluateAll(a=>a.map(t=>t.hash.slice(1)).sort()),guideKeys);

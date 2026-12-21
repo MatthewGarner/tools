@@ -2,7 +2,7 @@ import {prepareRanges} from './decision-ranges.js';
 import {showExploration,showExperiment} from './stress-panel.js';
 import {decimal,moneyPerPerson} from './metrics.js';
 import {parse} from './diagrams/model.js';
-import {surface} from './diagrams/mount.js';
+import {pendingSurface} from './diagrams/pending.js';
 import {standaloneButton} from './metric-view.js';
 
 // This panel is only loaded on demand. It never writes a source or follows
@@ -241,7 +241,7 @@ export function showRanges(box,add,entry,trial,close){
    trial.afterComparison?.({form,settings,report,deeper,study,issue,ranges,option,add,make,money,value});
    if(markdown){
     paper.hidden=false;
-    plot=surface(paper);
+    plot=pendingSurface(paper);
     plot.set(parse('volvelle-sensitivity',markdown.split('\n').slice(1,-1).join('\n')));
    }else add(rest,'p','Chart unavailable. '+result.chartIssue);
    for(const row of rows){

@@ -1,5 +1,5 @@
 import {simulate,target} from './futures.js';
-import {surface} from '../volvelle/diagrams/mount.js';
+import {pendingSurface} from '../volvelle/diagrams/pending.js';
 import {parse} from '../volvelle/diagrams/model.js';
 import {standaloneButton} from '../volvelle/metric-view.js';
 
@@ -194,7 +194,7 @@ export function showFutures({form,settings,report,open,study,kind,ranges,option,
   add(out,'p','P10 '+money(interval[0])+' · Median '+money(interval[1])+' · P90 '+money(interval[2]));
   if(data.markdown){
    const paper=add(out,'div','','paper');
-   plot=surface(paper);
+   plot=pendingSurface(paper);
    const histogram=data.markdown.startsWith('```volvelle-histogram');
    plot.set(parse(histogram?'volvelle-histogram':'volvelle-distribution',data.markdown.split('\n').slice(1,-1).join('\n')));
    add(out,'p',histogram?'Each band counts sampled leads. The median and average above use the original draws.':'All sampled leads were equal.','help');

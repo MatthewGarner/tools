@@ -1,13 +1,15 @@
-import {load} from './v1.js';
+import {modules} from './families.js';
 import {scanFences} from '../assets/figure-fence.js';
-import {calculationInfo} from './metric-info.js';
-import {isCore,isNote} from './guide-data.js';
+import {calculationInfo,calculationTypes} from './metric-info.js';
 
 // A lesson loads its own grammar. Opening the metric example doesn't
 // require a decision tree, and a standalone diagram never loads either.
 export async function loadGuide(tool){
- if(isCore(tool))return load(tool);
- if(!isNote(tool)){
+ if(Object.hasOwn(modules,tool)){
+  const [{load}]=await Promise.all([import('./v1.js'),modules[tool]()]);
+  return load(tool);
+ }
+ if(!calculationTypes.includes(tool)){
   const {parse,render}=await import('./diagrams/index.js');
   return {render:({source},{width,dark,measure})=>({
    svg:render(parse('volvelle-'+tool,source),width,dark?'dark':'light',measure)
