@@ -3,7 +3,7 @@
    - compare: byte-identical check, warns if dev/golden has uncommitted changes
    - verify : compare AND assert dev/golden is fully committed (pre-merge gate) */
 import {goldenFigures} from './golden-figures.mjs';
-import {writeFileSync, readFileSync, mkdirSync} from 'node:fs';
+import {writeFileSync, readFileSync, readdirSync, mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const mode = process.argv[2];   // capture | compare | verify (compare + assert committed)
@@ -38,6 +38,16 @@ if(!entries.length){
 }
 mkdirSync(new URL('./golden/', import.meta.url), {recursive: true});
 let fails = 0;
+// A deck may lose a page after reflow. Old sheets on disk are not evidence
+// for the current renderer. Only the full run knows all generated names.
+if(!prefix){
+  for(const file of readdirSync(new URL('./golden/', import.meta.url))){
+    if(file.endsWith('.svg') && !Object.hasOwn(variants,file.slice(0,-4))){
+      console.error('STALE golden fixture: ' + file);
+      fails++;
+    }
+  }
+}
 for(const [k, svg] of entries){
   // Do not let an intentional fixture refresh bless illegible export labels.
   const small = [...svg.matchAll(/\bfont-size="([\d.]+)(?:px)?"/g)].find(m => Number(m[1]) < 12);
