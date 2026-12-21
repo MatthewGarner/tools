@@ -1,6 +1,7 @@
 /* Pure text export/import so the clipboard surface can be regression-tested.
    Markdown stays readable while carrying the roadmap facts that would otherwise
    disappear outside the SVG: bets, conditions, authored spans and safe links. */
+import {typeKeys,setTypeface} from '../assets/typography.js';
 import {STATUS_LABEL, DEFAULT_HORIZONS, genHorizons} from './parse.js';
 
 /* Text inside a title or note never changes how it is read back: the separator between title and note is
@@ -59,6 +60,7 @@ function itemMetadata(it){
 export function roadmapToMarkdown(model, {href = '', includeStory = false} = {}){
   const lines = [];
   if(model.title) lines.push('## ' + model.title, '');
+  for(const key of typeKeys) if(model.type?.[key]) lines.push('`'+setTypeface('',key,model.type[key])+'`','');
   for(const key of ['font', 'palette', 'paper', 'ink', 'accent', 'style', 'focus', 'group']){
     if(model[key] && model[key] !== ({font:'Chapter',palette:'house',group:'lane'})[key]) lines.push('`' + key + ': ' + model[key] + '`', '');
   }

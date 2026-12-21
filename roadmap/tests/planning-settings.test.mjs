@@ -18,7 +18,11 @@ test('automatic identifiers are stable, distinct and stay out of notes and durat
 test('changing audience leaves the proposal valid but rescheduling or changing capacity does not',()=>{
   const base=cleanPlan(example);
   const style=configure(source,{style:'register',palette:'ember',group:'owner',font:'DM Sans',headline:'Open decisions'});
-  const presented=cleanPlan({...example,text:style});
+  const styled=configure(style,{'display-font':'Georgia','body-font':'Arial','number-font':'Courier New'});
+  const remembered=values(read(styled));
+  assert.equal(remembered['number-font'],'Courier New');
+  assert.equal(configure(style,remembered),styled);
+  const presented=cleanPlan({...example,text:styled});
   assert.equal(sameRevision(base,presented),true);
   assert.equal(sameRevision(base,{...base,pins:['LIB']}),false);
   assert.equal(sameRevision(base,{...base,text:configure(style,{wip:10})}),false);

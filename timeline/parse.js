@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /timeline DSL → model. No DOM. Dates live as integer days since the epoch
    (UTC), so the renderer and the slip differ do plain arithmetic. Soft
    line-numbered warnings, never hard errors; srcLine on every item. */
@@ -65,7 +66,7 @@ export function parseLead(s){
 }
 
 export function parse(text, {today: clock, cache = true} = {}){
-  const model = {title: '', palette: '', accent: null, paper: null, ink: null, font: 'Chapter', style: 'field', today: null, verdict: null,
+  const model = {...figureType(text), title: '', palette: '', accent: null, paper: null, ink: null, font: 'Chapter', style: 'field', today: null, verdict: null,
     lanes: [], items: [], warnings: []};
   const nodes = [];                                        // every milestone line that can be linked: dated, derived, or unplaceable
   const lines = String(text).split(/\r?\n/);

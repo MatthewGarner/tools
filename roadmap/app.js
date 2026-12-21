@@ -20,7 +20,7 @@ import {moveItem} from './edit.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
-import {initWorkspace, setActionsEnabled, mountTouchUndo, FIT_READABILITY_FLOOR} from '../assets/workspace.js';
+import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, motionStill} from "../assets/motion.js";
 import {zoneSnapshot, drawLiveRules} from "./zone-motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -49,7 +49,6 @@ const EXAMPLES = [
   {name:'Reading app roadmap', src:
 `title: Lantern / Product roadmap
 style: focus
-palette: sage
 headline: Make reading a daily habit.
 horizons: Now, Next, Later
 
@@ -127,15 +126,15 @@ let fadeNext = false;   // set on a view switch or a what-if flip: the next rend
 let flipNext = false;   // set on a drop so the next render FLIP-glides cards (shared FLIP)
 const previewEl = $('preview');
 function renderWidth(){ return narrowWidth(previewEl); }
-/* Fit holds the artefact to its readable scale (FIT_READABILITY_FLOOR of its designed size). A reader whose pane is
-   narrower than that asks of the native width is given the time grid laid out for the pane: columns narrower, titles
+/* The smallest date and owner labels already use the readable minimum at 1:1.
+   Reflow whenever native width exceeds the pane, with narrower columns and titles
    stepping down no further than FIT_TITLE_DROP_MAX px (22px titles stay at 16px or more, which is 0.7 of their size).
    Returns the width to lay out for, or 0 when the native width already fits. */
 const FIT_TITLE_DROP_MAX = 6;
 function fitReflows(nativeWidth, narrow){
   if(narrow || !(ws.collapsed() || ws.reading())) return 0;
   const pane = previewEl.clientWidth;
-  return pane >= 520 && pane < nativeWidth * FIT_READABILITY_FLOOR ? pane : 0;
+  return pane >= 520 && pane < nativeWidth ? pane : 0;
 }
 /* When even the reflowed grid cannot reach that floor, say so rather than pan under a control that reads Fit, and say what
    the reader can do: how many columns do fit here, and that 100% shows them all with a sideways scroll. */
@@ -571,7 +570,6 @@ function doRefresh(){
     // A visible source rail still owns the draft, even without the SVG.
     if(!$('workspace').hasAttribute('data-shared-plan'))saveSource(text);
     syncAppearance(model);
-    $('fontchoice').value=model.font;
     setActionsEnabled(!!model.items.length);
     return;
   }
@@ -579,7 +577,6 @@ function doRefresh(){
   const narrow = !!liveWidth && liveWidth < 520;
   syncBoardWindow(model);
   syncHeadline(model);
-  if(document.activeElement !== $('fontchoice')) $('fontchoice').value=model.font;
   syncAppearance(model);
   syncWhatIfChip(model);
   syncConditionalityHealth(model);
@@ -1192,7 +1189,6 @@ $('changepreview').addEventListener('click', () => openSlidePreview(true));
 /* clicking a chip COMMITS style: as a text edit (one transaction, one undo
    step, URL-coherent) — the doc stays the only source of truth, the normal
    refresh loop re-syncs the active chip */
-$('fontchoice').addEventListener('change',()=>{editor.setText(setConfigKey(editor.getText(),'font',$('fontchoice').value));refresh();});
 /* the palette controls load the first time Appearance opens; once there, every refresh keeps them in step with the source */
 $('appearance').addEventListener('toggle',()=>{
   if($('appearance').open && !appearanceLoad) appearanceLoad = import('../assets/appearance-menu.js').then(({mountAppearance}) => {

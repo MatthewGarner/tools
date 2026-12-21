@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* Roadmap DSL → model. No DOM. */
 import {parseProjectionBasis} from '../assets/projection-basis.js';
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -512,7 +513,7 @@ export function roadmapVerdict(model){
    clause lets parse() discard the WHOLE value instead of accidentally
    presenting a partial world as the plan's basis. */
 export function parse(text, opts = {}){
-  const model = {title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
+  const model = {...figureType(text), title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
     lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'house', accent:null, paper:null, ink:null, font:'Chapter',
     style:null, focus:undefined, timeAxis:false, datedCount:DEFAULT_HORIZONS.length, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
   let currentH = -1;

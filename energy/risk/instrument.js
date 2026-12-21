@@ -1,3 +1,4 @@
+import {sceneFace} from '../../assets/instrument-scene.js';
 /* The instrument: a contract against the merchant year, on one shared £k/MW axis.
    Left, the payoff: for each merchant year (across), what the contract pays (up); merchant alone is
    the diagonal, and the gap between them is coloured by who gains. A ribbon beneath says how likely
@@ -77,18 +78,19 @@ export function rankAtX(g, x, view){
 
 /* Build the scene. view: restingView's shape (or the page's gliding copy of it).
    C: {ink, muted, bg, line, hair, accent, accentInk}; P: palette(); measure(text, font). */
-export function scene(R, view, {width, height, C, P, measure, font = 'sans-serif'}){
+export function scene(R, view, {width, height, C, P, measure, font = 'sans-serif', numberFont = font}){
+  const face = sceneFace(font, numberFont);
   const g = geometry(width, height), {l, top, sw, dx0, dw, ih, narrow} = g, {hi, lo, xlo, xhi} = view, items = [];
   const base = top + ih, clampY = v => Math.max(lo, Math.min(hi, v));
   const y = v => top + ih * (hi - clampY(v)) / (hi - lo), x = v => l + sw * (v - xlo) / (xhi - xlo), z = y(Math.max(lo, 0));
   const xs = i => xlo + (xhi - xlo) * i / (XS - 1), cw = dw / BINS, X = j => dx0 + (j + .5) * cw;
-  const fontOf = (size, weight) => `${weight} ${size}px ${font}`;
-  const tw = (s, size = 13, weight = 400) => measure(s, fontOf(size, weight));
+  const fontOf = (s, size, weight) => `${weight} ${size}px ${face(s)}`;
+  const tw = (s, size = 13, weight = 400) => measure(s, fontOf(s, size, weight));
   const f2 = n => n.toFixed(2);
   const text = (s, tx, ty, {size = 13, weight = 400, fill = C.muted, align = 'left', halo = false} = {}) => {
     const w = tw(s, size, weight), x0 = align === 'right' ? tx - w : align === 'center' ? tx - w / 2 : tx;
     if(x0 < 2) tx += 2 - x0; else if(x0 + w > width - 2) tx -= x0 + w - width + 2;   // never past the picture's edge
-    items.push({k: 'text', s, x: tx, y: ty, size, weight, fill, align, w, halo: halo ? C.bg : null});
+    items.push({k: 'text', family: face(s), s, x: tx, y: ty, size, weight, fill, align, w, halo: halo ? C.bg : null});
   };
   const line = (x1, y1, x2, y2, stroke, w = 1, dash = null, alpha = 1) => items.push({k: 'line', x1, y1, x2, y2, stroke, w, dash, alpha});
   const rect = (rx, ry, w, h, fill, alpha = 1) => items.push({k: 'rect', x: rx, y: ry, w, h, fill, alpha});

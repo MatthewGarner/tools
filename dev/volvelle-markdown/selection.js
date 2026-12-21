@@ -7,9 +7,9 @@ export const css=draftCSS+`
 .selection [hidden]{display:none}
 .selection .fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 16px;margin:10px 0 2px}
 .selection .wide{grid-column:1/-1}
-.selection label,.selection .context{font:550 16px/1.4 'DM Sans',system-ui,sans-serif;min-width:0}
+.selection label,.selection .context{font:550 16px/1.4 var(--vvl-body);min-width:0}
 .selection select{white-space:nowrap;text-overflow:ellipsis}
-.selection textarea,.selection input{font:400 16px/1.4 'DM Sans',system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.selection textarea,.selection input{font:400 16px/1.4 var(--vvl-body);white-space:pre-wrap;overflow-wrap:anywhere}
 .selection textarea{resize:vertical;field-sizing:content;max-height:10em}
 .selection input{display:block;width:100%;color:inherit;background:var(--paper,Canvas);margin-top:6px;padding:8px 10px;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);cursor:text}
 .selection .context{margin:8px 0 0}
@@ -17,7 +17,7 @@ export const css=draftCSS+`
 .selection .context b{font-weight:550}
 .selection .context p{margin:2px 0;font-size:14px}
 .selection .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;grid-column:1/-1}
-.selection .pair input{font-variant-numeric:tabular-nums;padding-inline:7px}
+.selection .pair input{font-family:var(--vvl-number);font-variant-numeric:tabular-nums;padding-inline:7px}
 @container(max-width:300px){.selection .pair{grid-template-columns:minmax(0,1fr)}}
 .selection .actions{display:flex;flex-wrap:wrap;gap:0 18px}
 

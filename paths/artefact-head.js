@@ -1,9 +1,9 @@
 /* Each wide /paths artefact header; extra: a line under the date */
 
-import {esc, txt} from '../assets/svg.js';
+import {esc} from '../assets/svg.js';
 import {line} from '../assets/svg-shapes.js';
 import {wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
-import {SANS, SERIF} from './face.js';
+import {SANS, txt, SERIF} from './face.js';
 
 const bounded = (value, max, measure, font) => String(value ?? '').split(/(\s+)/).map(token => {
   if(/^\s/.test(token) || measure(token, font) <= max) return token;
@@ -12,18 +12,18 @@ const bounded = (value, max, measure, font) => String(value ?? '').split(/(\s+)/
 }).join('');
 
 export function artefactHead({kicker, title, date, extra, verdict, width, pad, C, measure, rule = true}){
-  const ink = C.accentInk || C.brandText, tFont = `700 25px ${SERIF}`, tWidth = width - pad * 2 - (date ? 190 : 0);
+  const ink = C.accentInk || C.brandText, tFont = `400 25px ${SERIF}`, tWidth = width - pad * 2 - (date ? 190 : 0);
   let y = pad + 10;
-  let svg = '<g data-kind="artifact-header">' + txt(pad, y, kicker.toUpperCase(), 10, ink, {weight:700, tracking:1.8});
+  let svg = '<g data-kind="artifact-header">' + txt(pad, y, kicker.toUpperCase(), 12, ink, {weight:700, tracking:1.8});
   y += 28;
   const first = y;
   for(const value of wrapped(bounded(title, tWidth, measure, tFont), tWidth, measure, tFont).slice(0, 4)){
-    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="25" font-weight="700" fill="' + C.ink +
+    svg += '<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="25" font-weight="400" fill="' + C.ink +
       '">' + esc(value) + '</text>';
     y += 30;
   }
-  if(date) svg += txt(width - pad, first, date, 11, C.muted, {anchor:'end'});
-  if(extra) svg += txt(width - pad, first + 16, extra, 10, C.muted, {anchor:'end', weight:700, tracking:0.6});
+  if(date) svg += txt(width - pad, first, date, 12, C.muted, {anchor:'end'});
+  if(extra) svg += txt(width - pad, first + 16, extra, 12, C.muted, {anchor:'end', weight:700, tracking:0.6});
   const text = verdict?.line ?? verdict, fig = verdict?.fig || '';
   y -= 30;
   if(text){

@@ -72,6 +72,19 @@ isolated attractive screenshot. Use the golden suite and a fresh, harsh visual r
 to challenge unnecessary marks, weak item delineation, export/live divergence, and
 unearned blank space before calling the family complete.
 
+## Figure identity
+
+Check the complete view registry, including the less visible alternatives in
+a picker, comparison and presentation output. Try default, customised and
+reset typefaces. Inspect a figure followed by an unstyled one to catch leaked
+state. Measure labels after the host has applied its zoom. A nominal SVG size
+cannot establish legibility on screen. Use the real width for stacked layouts.
+
+The [design system](../../ARCHITECTURE.md#the-design-system) owns figure
+roles and persistence boundaries. Extend an existing reader or editor.
+Keep the choice in source when it is part of the figure. Keep the ordinary
+path free of font scans, network lookups and duplicate editors.
+
 ## Shared identity
 
 The personal website owns the canonical identity folder in its source tree; Tools checks in a pinned copy at

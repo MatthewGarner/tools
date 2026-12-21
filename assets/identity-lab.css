@@ -1,6 +1,6 @@
 /* The Lab's interface face is DM Sans (--ui), the same face and files as the tool pages (assets/identity-tools.css, which no Lab page loads).
    Declared here because every Lab page loads this file, in both deployments: the consolidated /lab/ routes and the Site packaged from lab/dist,
-   whose package step already copies this file and the two fonts. Newsreader stays for running prose only; Oswald for headings and numbers. */
+   whose package step already copies this file and the two fonts. Results follow the figure settings at the end of this file. */
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* The bench keeps its canvas geometry and semantic chart colours. */
@@ -76,3 +76,18 @@ body[data-lab-tool="mixer"] .view-nav{margin-bottom:16px;padding-bottom:12px}
   body[data-lab-tool="mixer"] .question-panel{gap:8px}
 }
 @media print{.lab-tool-switch{display:none}}
+
+/* Only results and working boards adopt figure type. The masthead,
+   contextual help and navigation stay in the interface family. */
+[data-lab-kind] main :is(.surface,.metrics,.stat,.panel,.reading,table,.card,.view-panel,.chart,svg,section,article,.team-board,.lane,.board,.metric,.readout,.instrument,.trace,.experiment-output,.experiment-body,#experiment-body){
+  font-family:var(--visual-body);--ui:var(--visual-body);--display:var(--visual-display);--serif:var(--visual-body)
+}
+[data-lab-kind] main :is(section,article,.panel,.reading,.card,.view-panel) :is(h2,h3){
+  font-family:var(--visual-display);font-weight:var(--visual-weight);letter-spacing:0
+}
+[data-lab-kind] main :is(.metric strong,.metric b,.stat strong,.stat b,.metric-value,.number,.count,.value,.step-number,.mono,.readout b,.gate-number,.timeline-ticks span,.team-numbers strong,.role-number,.dimension-number,.poss-step-number,.frame-number,.bar span,.queue-pill,.connection-count,.selection-count),
+[data-lab-kind] main :is(.experiment-output,.consistency-verdict,.poss-verdict,.authority-metrics,.metric,.readout) strong,
+[data-lab-kind] main :is(output,[data-visual-value]){
+  font-family:var(--visual-number);font-variant-numeric:tabular-nums
+}
+[data-lab-kind] main :is(.surface,.instrument,.trace){background:var(--mg-paper);box-shadow:none}

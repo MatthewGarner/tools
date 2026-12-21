@@ -673,6 +673,34 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a mixed note draws
  assert.equal(await page.locator('img,svg').count(),0);
 });
 
+for(const engine of [chromium,webkit])test(engine.name()+' · a standalone diagram or calculation owns a local type lifetime without a native poster',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:320,height:740}});
+ const metrics='// volvelle.number-font: monospace\ntitle: Week 12\nTickets = 3';
+ const decision='// volvelle.number-font: monospace\nmin: hours\nChoose?\n  A: 30\n  B: 15';
+ const diagram='// volvelle.number-font: monospace\n'+diagramExamples['volvelle-fermi'];
+ await page.evaluate(async code=>{
+  window.reader=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+ },adapter);
+ for(const [tool,source,selector] of [['metrics',metrics,'.root output'],['decision',decision,'td'],['fermi',diagram,'text[font-family=monospace]']]){
+  await page.evaluate(([name,body])=>{
+   window.release=reader.mount(document.body,'volvelle-'+name,body);
+  },[tool,source]);
+  const value=page.locator(selector).first();
+  await value.waitFor({timeout:5000});
+  assert.match(await value.evaluate(el=>getComputedStyle(el).fontFamily),/monospace/,tool);
+  assert.deepEqual(await page.evaluate(async()=>{
+   await document.fonts.ready;
+   const families=Array.from(document.fonts,f=>f.family.replace(/['"]/g,''));
+   return [...new Set(families)].sort();
+  }),['DM Sans','Instrument Serif'],tool);
+  assert.equal(await page.locator('head style').count(),1,tool);
+  await page.evaluate(()=>release());
+  assert.equal(await page.locator('head style').count(),0,tool);
+ }
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and browser bundles work offline',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());
@@ -1070,7 +1098,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await staff.getByText('Style',{exact:true}).click();
  const style=staff.locator('fieldset');
  await style.getByLabel('Palette').selectOption('sage');
- await style.getByLabel('Title font').fill('Georgia');
+ await style.getByLabel('Display font').fill('Georgia');
+ await style.getByLabel('Number font').fill('monospace');
+ assert.match(await style.getByRole('img').getByText('2',{exact:true}).first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
  await style.getByLabel('Accent').fill('red');
  assert.ok(await slider.isDisabled());
  await button('Apply style').click();
@@ -1086,12 +1116,15 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await button('Apply style').click();
  assert.ok(await slider.isEnabled());
  assert.match(decodeURIComponent(await picture.getAttribute('src')),/Georgia/);
+ assert.match(decodeURIComponent(await picture.getAttribute('src')),/font-family="monospace"/);
+ assert.match(await staff.locator('output').evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
  assert.equal(await staff.locator('output').textContent(),'£740');
  await button('Copy Markdown').click();
  const [branded]=blocks(await page.evaluate(()=>window.copied));
  assert.match(branded.source,/palette: sage/);
  assert.match(branded.source,/accent: #275044/);
  assert.match(branded.source,/volvelle.display-font: Georgia/);
+ assert.match(branded.source,/volvelle.number-font: monospace/);
  await button('Undo').click();
  assert.equal(await field.inputValue(),staffing);
  // Use a real host callback with a complete section. Exercise the entire
@@ -1100,7 +1133,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  const update=name=>note.getByRole('button',{name});
  await update('Explore decision').click();
  await note.getByText('Style',{exact:true}).click();
- await note.getByLabel('Title font').fill('Georgia');
+ await note.getByLabel('Display font').fill('Georgia');
  await note.getByLabel('Paper').fill('#faf7ef');
  await update('Apply style').click();
  await update('Review changes').click();

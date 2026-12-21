@@ -51,3 +51,12 @@ export function trapPopoverFocus(pop, onEscape, {trap = true, items = null} = {}
   if(first) first.focus();
   else { pop.tabIndex = -1; pop.focus(); }   // read-only popover (e.g. intraday's callout): focus the container itself
 }
+
+// A disclosure can finish loading after the initial toggle. Refit the
+// completed menu as well as its shell, including after a phone rotation.
+export function fitDisclosure(menu){
+  menu.style.translate = '';
+  const r = menu.getBoundingClientRect(), edge = 8, vw = document.documentElement.clientWidth;
+  const dx = r.left < edge ? edge - r.left : r.right > vw - edge ? vw - edge - r.right : 0;
+  if(dx) menu.style.translate = Math.round(dx) + 'px 0';
+}

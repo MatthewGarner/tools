@@ -15,9 +15,10 @@ const rule = (x,y,x2,y2,stroke) => {
   const vertical = x === x2, horizontal = y === y2;
   return `<line${attrs({x1:n(vertical?snap(x):x),y1:n(horizontal?snap(y):y),x2:n(vertical?snap(x2):x2),y2:n(horizontal?snap(y2):y2),stroke,'stroke-width':1})}/>`;
 };
-import {chapterColors} from '../assets/chapter-colors.js';
+import {schemeColors as chapterColors} from '../assets/chapter-schemes.js';
 import {fontStack} from '../assets/chapter-fonts.js';
-export {chapterColors, chapterContrast} from '../assets/chapter-colors.js';
+export {chapterColors};
+export {chapterContrast} from '../assets/chapter-colors.js';
 function blockSvg(block,x,y,fill,extra={}){
   return block.lines.map((line,index)=>`<text${attrs({x:n(x),y:n(y+block.size+index*block.step),'font-family':block.family,'font-size':block.size,'font-weight':block.weight,fill,...(index===0?extra:{})})}>${e(line)}</text>`).join('');
 }
@@ -27,7 +28,7 @@ function editAttrs(kind,item,label,raw){
 // A footer label is offered longest first; the first that fits the room is used, so nothing is cut.
 function pickScope(options,room,measure,small){
   const list=[].concat(options||[]).filter(Boolean);
-  const width=t=>(measure||((text,font)=>String(text).length*small.size*.53))(t,`${small.weight} ${small.size}px "${small.family}"`);
+  const width=t=>(measure||((text,font)=>String(text).length*small.size*.53))(t,`${small.weight} ${small.size}px ${fontStack(small.family)}`);
   return list.find(t=>width(t)<=room)||list.at(-1)||'';
 }
 // The projection's provenance in words, for the picture's own description.
@@ -121,7 +122,7 @@ export function renderChapter(model,ctx={}){
   if(detail)s.push(blockSvg({...small,lines:[detail]},M,fy-15,C.muted));
   // a slide with no rail ends its page number at the right content edge, where the rules end; with a rail it stays left of the rail
   const numberX=ctx.numberRight??(layout.railXFurniture!=null&&!rail?W-M:footerW);
-  if(many)s.push(`<text${attrs({x:numberX,y:fy,'font-family':layout.type.body,'font-size':small.size,fill:C.muted,'text-anchor':'end'})}>${e(`${ctx.page.index+1} of ${ctx.page.total}`)}</text>`);
+  if(many)s.push(`<text${attrs({x:numberX,y:fy,'font-family':layout.type.number,'font-size':small.size,fill:C.muted,'text-anchor':'end'})}>${e(`${ctx.page.index+1} of ${ctx.page.total}`)}</text>`);
   s.push('</svg>');return s.join('');
 }
 

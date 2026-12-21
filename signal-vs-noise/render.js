@@ -3,7 +3,7 @@
    byte-invariance). The COLLAPSE is the verdict artefact: all six on one shared
    band, acts ringed, the real signal walking out of the band, true-mean ticks. */
 import {esc} from '../assets/svg.js';
-import {SANS, FIG, txt, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {verdict} from './engine.js';
 
@@ -30,7 +30,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     : Math.round(Math.max(230, Math.min(360, (width - PAD * 2 - gap * (cols - 1)) / cols)));
   // The decision buttons follow the control kit: 44px high, 14px sentence case.
   // One column is drawn unscaled, so its text is set at the size the scaled phone grid used to show.
-  const one = cols === 1, btnH = 44, cardH = one ? 146 : 126, chH = one ? 48 : 34, lab = one ? 12 : 10, top = one ? 24 : 20;
+  const one = cols === 1, btnH = 44, cardH = one ? 146 : 126, chH = one ? 48 : 34, lab = 12, top = one ? 24 : 20;
   const W = PAD * 2 + cols * cardW + gap * (cols - 1);
   const rows = Math.ceil(s.people / cols);
   const gridTop = 70;
@@ -42,7 +42,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
   const hi = Math.max(s.band.hi, ...visible) + 2;
   const acted = new Set(calls.map(x => x.person + ':' + x.quarter));
   const parts = [];
-  if(cols > 1) parts.push(txt(PAD, 30, 'SIGNAL vs NOISE', 15, c.ink, {weight: 700, tracking: 0.5}));
+  if(cols > 1) parts.push(txt(PAD, 30, 'Signal vs noise', 22, c.ink, {family: SERIF, weight: 400}));
   const sub = cols === 1 ? 'Q' + (turn + 1) + '/' + s.quarters
     : 'QUARTER ' + (turn + 1) + ' OF ' + s.quarters + ' · FEATURES SHIPPED';
   parts.push(txt(PAD, 50, sub, lab, c.muted, {weight: 600, tracking: 0.8}));
@@ -54,7 +54,7 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
     const now = s.shown[p][turn];
     parts.push('<rect x="' + f1(cx) + '" y="' + f1(cy) + '" width="' + f1(cardW) + '" height="' + cardH +
       '" rx="0" fill="' + c.card + '" stroke="' + c.border + '"/>');
-    parts.push(txt(cx + 11, cy + top, s.names[p], one ? 16 : 13, c.ink, {weight: 650}));
+    parts.push(txt(cx + 11, cy + top, s.names[p], one ? 20 : 18, c.ink, {family: SERIF, weight: 400}));
     parts.push(txt(cx + cardW - 11, cy + top, String(now), one ? 19 : 15, c.ink, {weight: 700, anchor: 'end'}));
     // mini run-chart quarters 0..turn
     const chTop = cy + top + 8 + (one ? 2 : 0), chL = cx + 11, chW = cardW - 22;
@@ -118,7 +118,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
   const descWrap = narrow ? 44 : wide ? 95 : 130;
   const statWrap = narrow ? 42 : wide ? 95 : 96;
   const closeWrap = narrow ? 40 : wide ? 95 : 90;
-  const descFont = wide ? 13 : 12, statFont = wide ? 13 : 11.5, closeFont = wide ? 14 : 12.5;
+  const descFont = wide ? 13 : 12, statFont = wide ? 13 : 12, closeFont = wide ? 14 : 12.5;
   const v = verdict(s, calls);
   const parts = [];
   let y = 34;
@@ -129,7 +129,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
      char-count metric the body prose below uses (measure = length, width =
      vWrap chars). Height is returned, so the chart follows the wrap. */
   const V = svgVerdict({x: PAD, y, width: vWrap, line: v.line, fig: v.fig, copyTap: !!copyTap,
-    ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink, font: SANS,
+    ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink, font: SERIF, numberFont: MONO_FONT,
     measure: t => t.length, size: vFont});
   parts.push(V.svg);
   y += V.height + 4;
@@ -137,7 +137,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
     descWrap)){ parts.push(txt(PAD, y, line, descFont, c.muted)); y += 17; }
   y += 6;
   // axis words are the page's own (the play grid's heading: QUARTER n OF 8 · FEATURES SHIPPED)
-  parts.push(txt(PAD, y + 8, 'FEATURES SHIPPED', 11, c.muted, {weight: 600, tracking: 0.8}));
+  parts.push(txt(PAD, y + 8, 'FEATURES SHIPPED', 12, c.muted, {weight: 600, tracking: 0.8}));
   y += 16;
 
   // the shared collapse chart
@@ -145,7 +145,7 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
   const lo = Math.max(0, Math.min(s.band.lo, ...s.shown.flat()) - 2);
   const hi = Math.max(s.band.hi, ...s.shown.flat()) + 2;
   parts.push(bandRect(chL, chW, chTop, chH, c, lo, hi, s.band));
-  parts.push(txt(chL + chW - 4, yMap(s.band.hi, chTop, chH, lo, hi) - 3, 'routine variation band', narrow ? 10 : 9, c.muted, {anchor: 'end'}));
+  parts.push(txt(chL + chW - 4, yMap(s.band.hi, chTop, chH, lo, hi) - 3, 'routine variation band', 12, c.muted, {anchor: 'end'}));
   const xq = q => chL + q / (s.quarters - 1) * chW;
   const acted = new Set(calls.map(x => x.person + ':' + x.quarter));
   for(let p = 0; p < s.people; p++){
@@ -164,10 +164,10 @@ export function renderCollapse(s, c, calls = [], {width, copyTap, intent} = {}){
   }
   if(s.signalPerson != null)
     parts.push(txt(f1(chL + chW), f1(yMap(s.shown[s.signalPerson][s.quarters - 1], chTop, chH, lo, hi) + 15),
-      s.names[s.signalPerson] + ': the decline is a signal', 10, c.err, {weight: 700, anchor: 'end'}));
+      s.names[s.signalPerson] + ': the decline is a signal', 12, c.err, {weight: 700, anchor: 'end'}));
   for(let q = 0; q < s.quarters; q++)
-    parts.push(txt(f1(xq(q)), chTop + chH + 15, 'Q' + (q + 1), 11, c.muted, {anchor: q === 0 ? 'start' : q === s.quarters - 1 ? 'end' : 'middle'}));
-  parts.push(txt(f1(chL + chW / 2), chTop + chH + 29, 'QUARTER', 11, c.muted, {weight: 600, tracking: 0.8, anchor: 'middle'}));
+    parts.push(txt(f1(xq(q)), chTop + chH + 15, 'Q' + (q + 1), 12, c.muted, {anchor: q === 0 ? 'start' : q === s.quarters - 1 ? 'end' : 'middle'}));
+  parts.push(txt(f1(chL + chW / 2), chTop + chH + 29, 'QUARTER', 12, c.muted, {weight: 600, tracking: 0.8, anchor: 'middle'}));
   y = chTop + chH + 52;
 
   for(const line of wrap(v.coinFlip + ' investigations used a single point. ' + v.correctHolds +

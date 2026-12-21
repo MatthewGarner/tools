@@ -13,9 +13,11 @@ const measure=(s,f)=>s.length * (+f.match(/([\d.]+)px/)[1]) * .48;
 const ctx={measure,today:'2026-09-04'};
 test('font is a document setting, editable and portable through Markdown',()=>{
  const src=fixture('sparse');
- const m=parse(setConfigKey(src,'font','dm sans'));
+ const m=parse('// volvelle.display-font: Georgia\n// volvelle.body-font: Arial\n// volvelle.number-font: Courier New\n'+setConfigKey(src,'font','dm sans'));
  assert.equal(m.font,'DM Sans');assert.equal(m.items.length,6);
- assert.equal(parse(markdownToRoadmapDsl(roadmapToMarkdown(m))).font,'DM Sans');
+ const back=parse(markdownToRoadmapDsl(roadmapToMarkdown(m)));
+ assert.equal(back.font,'DM Sans');
+ assert.deepEqual(back.type,{'display-font':'Georgia','body-font':'Arial','number-font':'Courier New',warnings:[]});
  assert.equal(parse('font: missing\nNOW\nOne').font,'Chapter');
  assert.match(parse('font: missing\nNOW\nOne').warnings.join(' '),/unknown font/);
  assert.equal(setLane(src,parse(src).items[0].srcLine,'font'),src);

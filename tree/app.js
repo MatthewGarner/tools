@@ -175,7 +175,7 @@ function drawPicture(){
     if(focus) hot.add(focus.kind + ':' + focus.line);   // I-8: keep the focused mark whatever loadBearing now says
     const width = narrowWidth(pv);
     const svg = render(model, results, {colors: themeColors(), measure, dark: isDark(), edit: true, hot,
-      intent: width ? 'live-narrow' : 'live-wide', width,
+      intent: width ? 'live-narrow' : 'live-wide', width:width || pv.clientWidth,
       coarse: matchMedia('(pointer: coarse)').matches});
     keepFocus(pv, () => paint(svg, fromResult ? {} : REVEAL, {onSwap: reapplyActiveMark})); lastSvg = svg;
     if(focus) resyncFocusUI();   // repaint the slider's own extent/value + clear any mid-drag classes

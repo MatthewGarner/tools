@@ -4,7 +4,7 @@ import {createReader} from '../volvelle-markdown/reader.js';
 
 export const {mount,mountFigure,enhance}=createReader(parseFence,async tool=>{
  if(fences.includes(tool))return (await import('../volvelle-markdown/diagram.js')).paintDiagram;
- if(tool==='calculation')return (await import('../../volvelle/metric-decision-view.js')).paintCalculation;
+ if(tool==='calculation')return (await import('../volvelle-markdown/calculation.js')).paintCalculation;
  const [engine,{paint},interaction]=await Promise.all([
   load(tool),
   import('../volvelle-markdown/paint.js'),

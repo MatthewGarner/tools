@@ -2,10 +2,9 @@
    vertically; every Bet is one measured mark. Guides carry geometry; colour
    is reserved for loss and the missing-kill ring. */
 import {esc} from '../assets/svg.js';
-import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
 import {paintCtx, schemeLanes} from './paint.js';
-import {chosen} from '../assets/schemes.js';
 import {conditionReadings, measuredLines, quadrantDensity, sourceBets} from './layout.js';
 import {NSIM_TEXT, outcomeText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
 
@@ -20,48 +19,44 @@ const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
 const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf);
 
 function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
-  const gap = narrow ? 10 : 18, receiptW = (width - gap) / 2;
+  const gap = 18, stack = width < 480, receiptW = stack ? width : (width - gap) / 2;
   const parts = [];
-  /* narrow: the whole condition, wrapped, so the stress is never described as more than it is */
-  const captionOf = item => measuredLines(item.condition, '8.5px ' + SANS, receiptW, s => String(s).length * 4.3);
-  /* the reading is worded as on the Board ("P10 −360 · P90 +390"); where it is wider than its column it takes a second line */
-  const medFont = (narrow ? 8.2 : 8.6) + 'px ' + MONO_FONT;
-  const medOf = item => item.result ? measuredLines(outcomeText(item.result), medFont, receiptW, measure) : ['ADD SCOREABLE BETS'];
-  const medLines = Math.max(...[readings.baseline, readings.stress].map(item => medOf(item).length));
-  const extra = (medLines - 1) * 10;
-  const h = (narrow ? 67 + 10 * Math.max(...[readings.baseline, readings.stress].map(item => captionOf(item).length)) : 58) + extra;
+  let height = 0;
   [readings.baseline, readings.stress].forEach((item, i) => {
-    const x = x0 + i * (receiptW + gap), pf = item.result;
+    const x = stack ? x0 : x0 + i * (receiptW + gap), pf = item.result;
+    let y = y0 + (stack ? height : 0);
     parts.push('<g data-condition-receipt="" data-condition="' + item.key + '">');
-    if(i) parts.push('<line x1="' + r2(x - gap / 2) + '" y1="' + (y0 + 2) + '" x2="' + r2(x - gap / 2) +
-      '" y2="' + (y0 + h - 2) + '" stroke="' + c.border + '"/>');
-    parts.push(txt(x, y0 + 13, item.label.toUpperCase(), narrow ? 8.5 : 8.2, c.muted,
-      {weight: 700, tracking: '0.035em'}));
-    parts.push(mc(txt(x, y0 + 33, !pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf), narrow ? 11 : 12.5,
-      lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, mono: true})));
-    medOf(item).forEach((ln, li) => parts.push(mc(txt(x, y0 + 50 + li * 10, ln, narrow ? 8.2 : 8.6, c.ink, {weight: 600, mono: true}))));
-    if(narrow) captionOf(item).forEach((line, li) => parts.push(txt(x, y0 + 67 + extra + li * 10, line, 8.5, c.muted)));
+    function line(value, fill, weight, mono = false, pending = false){
+      for(const row of measuredLines(value, weight + ' 12px ' + (mono ? MONO_FONT : SANS), receiptW, measure)){
+        y += 16;
+        const label = txt(x, y, row, 12, fill, {weight, mono});
+        parts.push(pending ? mc(label) : label);
+      }
+    }
+    line(item.label.toUpperCase(), c.muted, 700);
+    line(!pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf), lossIsHigh(pf) ? c.err : c.accentInk, 700, true, true);
+    line(pf ? outcomeText(pf) : 'ADD SCOREABLE BETS', c.ink, 600, true, true);
+    if(narrow) line(item.condition, c.muted, 400);
     parts.push('</g>');
+    height = Math.max(height, y - y0 + 10);
   });
-  return {parts, height: h};
+  if(!stack) parts.push(`<path d="M${x0+receiptW+gap/2} ${y0+2}v${height-5}" stroke="${c.border}"/>`);
+  return {parts, height};
 }
 
 /* lane hues: the shared, contrast-validated ramp — cycled, never invented.
    `dark` defaults false (bets/app.js doesn't thread a theme flag into the
    board renderer either; the future toggle-wiring task can pass ctx.dark). */
 const LANE_HUES = Object.values(PALETTES);
-/* a chosen colour: the palette's lanes (paint.js); none: page accent, ember, ocean, plum; in an embed, the named ramp */
 export function laneRamp(model, ctx){
-  if(chosen(model) && ctx.colors && ctx.colors.bg) return schemeLanes(model, ctx.colors);
-  if(ctx.embed || !ctx.colors || !ctx.colors.accent) return LANE_HUES;
-  return [{light: ctx.colors.accent, dark: ctx.colors.accent}, PALETTES.ember, PALETTES.ocean, PALETTES.plum];
+  return ctx.colors?.bg ? schemeLanes(model, ctx.colors) : LANE_HUES;
 }
 const laneHue = (i, dark, ramp = LANE_HUES) => ramp[i % ramp.length][dark ? 'dark' : 'light'];
 
 export function renderQuadrant(model, sim, ctx = {}){
   ctx = paintCtx(model, ctx);
-  useFace(ctx);
-  return (!!ctx.width && ctx.width < 520) ? renderNarrow(model, sim, ctx) : renderWide(model, sim, ctx);
+  ctx = useFace(ctx, model);
+  return (ctx.compact || !!ctx.width && ctx.width < 520) ? renderNarrow(model, sim, ctx) : renderWide(model, sim, ctx);
 }
 
 /* shared prep: flat bet list w/ lane index, portfolio EV domain (always ⊇ 0,
@@ -303,7 +298,9 @@ const CAP_LOW = 'LOW ODDS OF SUCCESS: 10% OR LESS';
 function captionLines(geo, measure){
   const font = '700 ' + geo.tickSize + 'px ' + SANS, w = s => measure(s, font) + s.length * .06 * geo.tickSize;
   return w(CAP_HIGH) + w(CAP_LOW) + 24 <= geo.plotX1 - geo.plotX0 ? [[CAP_HIGH], [CAP_LOW]]
-    : [['HIGH ODDS', '90% OR MORE'], ['LOW ODDS', '10% OR LESS']];
+    : w('90% OR MORE') + w('10% OR LESS') + 24 > geo.plotX1 - geo.plotX0
+      ? [['HIGH ODDS', '≥ 90%'], ['LOW ODDS', '≤ 10%']]
+      : [['HIGH ODDS', '90% OR MORE'], ['LOW ODDS', '10% OR LESS']];
 }
 function captionBoxes(geo, measure){
   const font = '700 ' + geo.tickSize + 'px ' + SANS, [high, low] = captionLines(geo, measure);
@@ -465,7 +462,7 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     const bx = it.chipX ?? it.cx, by = it.chipY ?? it.cy;
     parts.push('<rect x="' + r2(bx - CHIP.w / 2) + '" y="' + r2(by - CHIP.h / 2) + '" width="' + CHIP.w + '" height="' + CHIP.h +
       '" fill="' + c.card + '" stroke="' + it.hue + '" stroke-width="1"/>');
-    parts.push(txt(bx, by + 3, it.id, 7.5, c.ink, {weight: 700, mono: true, anchor: 'middle'}));
+    parts.push(txt(bx, by + 3, it.id, 12, c.ink, {weight: 700, mono: true, anchor: 'middle'}));
   }
 
   // legend: lane swatches + mark-language notes, flow-wrapped; each mark is drawn as the shape it names (a glyph would fall
@@ -478,12 +475,15 @@ function plotAndLegend(model, sim, c, measure, P, geo){
   let lx = plotX0, ly = plotY1 + 4 + tickSize + 2 + axisTitleSize + 22;
   const rowH = legendSize + 8, SW = 14;
   for(const it of legendItems){
-    const w = measure(it.text, legendFont) + SW + 20;
+    const tracked = (s,font) => measure(s,font) + s.length * legendSize * 0.02;
+    const rows = measuredLines(it.text, legendFont, plotX1 - plotX0 - SW, tracked);
+    const w = Math.max(...rows.map(row => tracked(row, legendFont))) + SW + 20;
     if(lx + w - 20 > plotX1 && lx > plotX0){ lx = plotX0; ly += rowH; }
     const cy = ly - legendSize * 0.35, r = it.shape === 'dot' ? 3.5 : 4.5;
     parts.push('<circle data-legend="" cx="' + r2(lx + 5) + '" cy="' + r2(cy) + '" r="' + r + '" fill="' + (it.shape === 'dot' ? it.color : 'none') +
       '" stroke="' + it.color + '" stroke-width="1.25"' + (it.shape === 'dashed' ? ' stroke-dasharray="2 2"' : '') + '/>');
-    parts.push(txt(lx + SW, ly, it.text, legendSize, it.color, {weight: 700, tracking: '0.02em'}));
+    rows.forEach((row,i) => parts.push(txt(lx + SW, ly + i * rowH, row, legendSize, it.color, {weight: 700, tracking: '0.02em'})));
+    ly += (rows.length - 1) * rowH;
     lx += w;
   }
   let bottomY = ly + 6;
@@ -493,8 +493,11 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     if(keyOnly.length){
       const ids = keyOnly.map(it => it.sourceOrder).sort((a, b) => a - b), spans = [];
       for(let i = 0; i < ids.length;){ let j = i; while(j + 1 < ids.length && ids[j + 1] === ids[j] + 1) j++; const id = n => 'B' + String(n).padStart(2, '0'); spans.push(i === j ? id(ids[i]) : id(ids[i]) + '–' + id(ids[j])); i = j + 1; }
-      parts.push(txt(geo.keyX0, bottomY + 18, (keyed.length - keyOnly.length) + ' of ' + keyed.length + ' bets carry their number on the plot; ' + spans.join(', ') + ' (' + keyOnly.length + ') are in the key only.', legendSize, c.muted, {weight: 700}));
-      bottomY += 20;
+      const keyNote = (keyed.length - keyOnly.length) + ' of ' + keyed.length + ' bets carry their number on the plot; ' + spans.join(', ') + ' (' + keyOnly.length + ') are in the key only.';
+      for(const label of measuredLines(keyNote, '700 ' + legendSize + 'px ' + SANS, geo.keyX1 - geo.keyX0, measure)){
+        bottomY += legendSize + 5;
+        parts.push(txt(geo.keyX0, bottomY, label, legendSize, c.muted, {weight: 700}));
+      }
     }
     const key = makeKey(keyed, geo, measure, geo.keyX0, geo.keyX1, bottomY + 16);
     parts.push(...drawKey(key, c, keyed.length === items.length));
@@ -508,7 +511,7 @@ function makeKey(chips, geo, measure, x0, x1, y0){
   const cols = geo.keyCols || 1, colGap = 16, colW = (x1 - x0 - (cols - 1) * colGap) / cols;
   const nameWidth = colW - 72;
   const rows = chips.slice().sort((a, b) => a.sourceOrder - b.sourceOrder).map(it => {
-    const lines = measuredLines(it.name, '600 11.5px ' + SANS, nameWidth, measure);
+    const lines = measuredLines(it.name, '600 12px ' + SANS, nameWidth, measure);
     return {id: it.id, hue: it.hue, nameLines: lines, micro: microFor(it.b), height: 26 + lines.length * 14};
   });
   const perCol = Math.ceil(rows.length / cols), cells = [];
@@ -524,13 +527,13 @@ function makeKey(chips, geo, measure, x0, x1, y0){
 function drawKey(K, c, all = false){
   const out = ['<rect data-quadrant-key="" x="' + r2(K.x0) + '" y="' + r2(K.y0) + '" width="' + r2(K.x1 - K.x0) + '" height="' + r2(K.height) +
     '" fill="' + c.card + '" stroke="' + c.border + '"/>'];
-  out.push(txt(K.x0 + 14, K.y0 + 24, (all ? 'KEY' : 'KEY · BETS WITH A NUMBER'), 10, c.accentInk, {weight: 700, tracking: '0.09em'}));
+  out.push(txt(K.x0 + 14, K.y0 + 24, (all ? 'KEY' : 'KEY · BETS WITH A NUMBER'), 12, c.accentInk, {weight: 700, tracking: '0.09em'}));
   for(const {row, col, y} of K.cells){
     const cx0 = K.x0 + 12 + col * (K.colW + K.colGap), ky = K.y0 + 38 + y;
     out.push('<line x1="' + r2(cx0) + '" y1="' + r2(ky) + '" x2="' + r2(cx0 + K.colW - 12) + '" y2="' + r2(ky) + '" stroke="' + c.border + '"/>');
-    out.push(txt(cx0 + 2, ky + 20, row.id, 9.5, row.hue, {weight: 700, mono: true}));
-    row.nameLines.forEach((ln, i) => out.push(txt(cx0 + 46, ky + 19 + i * 14, ln, 11.5, c.ink, {weight: 600})));
-    out.push(txt(cx0 + 46, ky + 21 + row.nameLines.length * 14, row.micro, 9.5, c.muted, {mono: true}));
+    out.push(txt(cx0 + 2, ky + 20, row.id, 12, row.hue, {weight: 700, mono: true}));
+    row.nameLines.forEach((ln, i) => out.push(txt(cx0 + 46, ky + 19 + i * 14, ln, 12, c.ink, {weight: 600})));
+    out.push(txt(cx0 + 46, ky + 21 + row.nameLines.length * 14, row.micro, 12, c.muted, {mono: true}));
   }
   return out;
 }
@@ -544,35 +547,35 @@ function renderWide(model, sim, ctx){
   const parts = [];
   const right = 930;
 
-  const titleLines = measuredLines(model.title || 'Bets board', '600 24px ' + SANS, 400, measure);
+  const titleLines = measuredLines(model.title || 'Bets board', '400 24px ' + SERIF, 400, measure);
   titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="30" y="' + (52 + i * 26) +
-    '" font-family="' + SANS + '" font-size="24" font-weight="600" fill="' + c.ink + '">' +
+    '" font-family="' + SERIF + '" font-size="24" font-weight="400" fill="' + c.ink + '">' +
     esc(line) + '</text>'));
   const strapY = Math.max(74, 52 + (titleLines.length - 1) * 26 + 22);
   parts.push(txt(30, strapY, 'TOTAL STAKE ' + amount(P.totalStake),
-    10, c.muted, {mono: true, tracking: '0.05em'}));
+    12, c.muted, {mono: true, tracking: '0.05em'}));
   const receipt = conditionReceipt(P.conditions, 460, 16, right - 460, c, false, measure);
   parts.push(...receipt.parts);
 
   let panelTop = strapY + 28;
   if(P.unscored.length){
     const copy = 'NOT SCORED · ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
-    for(const line of measuredLines(copy, '700 9px ' + SANS, right - 60, measure)){
-      parts.push(txt(30, panelTop + 12, line, 9, c.err, {weight: 700, tracking: '0.03em'}));
+    for(const line of measuredLines(copy, '700 12px ' + SANS, right - 60, measure)){
+      parts.push(txt(30, panelTop + 12, line, 12, c.err, {weight: 700, tracking: '0.03em'}));
       panelTop += 13;
     }
     panelTop += 5;
   }
   let geo = {plotX0: 92, plotY0: panelTop + 22, plotX1: right, plotY1: panelTop + 22 + 400,
-    dark, ramp: laneRamp(model, ctx), rMin: 10, rMax: 30, nameSize: 12.5, microSize: nameOnly ? null : 10, tickSize: 9.5, axisTitleSize: 10.5,
-    legendSize: 9.5, unit: model.unit, padX: 16, padTop: 16};
+    dark, ramp: laneRamp(model, ctx), rMin: 10, rMax: 30, nameSize: 12.5, microSize: nameOnly ? null : 12, tickSize: 12, axisTitleSize: 12,
+    legendSize: 12, unit: model.unit, padX: 16, padTop: 16};
   geo = {...geo, keyX0: 30, keyX1: right, keyCols: 2};
   const {parts: body, bottomY} = plotAndLegend(model, sim, c, measure, P, geo);
 
   const panelBot = bottomY + 14;
   parts.push(...body);
-  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 9, c.muted, {tracking: '0.04em'}));
-  if(model.unit) parts.push(txt(right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 9, c.muted, {anchor: 'end', tracking: '0.05em'}));
+  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 12, c.muted, {tracking: '0.04em'}));
+  if(model.unit) parts.push(txt(right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 12, c.muted, {anchor: 'end', tracking: '0.05em'}));
 
   const H = panelBot + 40;
   const stress = P.conditions.stress.result;
@@ -587,32 +590,32 @@ function renderWide(model, sim, ctx){
 function renderNarrow(model, sim, ctx){
   const c = ctx.colors, measure = ctx.measure || ((s) => String(s).length * 7);
   const dark = !!ctx.dark;
-  const W = Math.max(300, Math.round(ctx.width)), pad = 16;
+  const W = Math.max(260, Math.round(ctx.width)), pad = 16;
   const P = prep(model, sim);
   const parts = [];
   let y = 30;
-  const titleLines = measuredLines(model.title || 'Bets board', '600 21px ' + SANS, W - pad * 2, measure);
+  const titleLines = measuredLines(model.title || 'Bets board', '400 21px ' + SERIF, W - pad * 2, measure);
   titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="' + pad + '" y="' + (y + i * 24) +
-    '" font-family="' + SANS + '" font-size="21" font-weight="600" fill="' + c.ink + '">' +
+    '" font-family="' + SERIF + '" font-size="21" font-weight="400" fill="' + c.ink + '">' +
     esc(line) + '</text>'));
   y += titleLines.length * 24 - 2;
-  parts.push(txt(pad, y, (P.flat.length + P.unscored.length) + ' bets · ' + model.groups.filter(g => g.bets.length).length + ' lanes · stake ' + amount(P.totalStake), 11, c.muted)); y += 12;
+  parts.push(txt(pad, y, (P.flat.length + P.unscored.length) + ' bets · ' + model.groups.filter(g => g.bets.length).length + ' lanes · stake ' + amount(P.totalStake), 12, c.muted)); y += 12;
   const receipt = conditionReceipt(P.conditions, pad, y, W - pad * 2, c, true, measure);
   parts.push(...receipt.parts); y += receipt.height + 12;
   if(P.unscored.length){
     const copy = 'NOT SCORED · ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
-    for(const line of measuredLines(copy, '700 9px ' + SANS, W - pad * 2, measure)){
-      parts.push(txt(pad, y, line, 9, c.err, {weight: 700})); y += 13;
+    for(const line of measuredLines(copy, '700 12px ' + SANS, W - pad * 2, measure)){
+      parts.push(txt(pad, y, line, 12, c.err, {weight: 700})); y += 13;
     }
     y += 4;
   }
 
   const plotX0 = pad + 40, plotX1 = W - pad - 4, plotW = plotX1 - plotX0;
   const plotY0 = y + 4, plotY1 = plotY0 + plotW;   // square-ish: height ≈ width
-  const geo = {plotX0, plotY0, plotX1, plotY1, dark, ramp: laneRamp(model, ctx), rMin: 6, rMax: 16, nameSize: 11, microSize: null,
+  const geo = {plotX0, plotY0, plotX1, plotY1, dark, ramp: laneRamp(model, ctx), rMin: 6, rMax: 16, nameSize: 12, microSize: null,
     // The narrow surface can be scaled a little by the workspace chrome; keep
-    // its smallest authored labels above the 8px displayed legibility floor.
-    tickSize: 9, axisTitleSize: 9.5, legendSize: 9, unit: model.unit, padX: 10, padTop: 8};
+    // its smallest authored labels above the 12px displayed legibility floor.
+    tickSize: 12, axisTitleSize: 12, legendSize: 12, unit: model.unit, padX: 10, padTop: 8};
   geo.keyX0 = pad; geo.keyX1 = W - pad; geo.keyCols = 1;
   const {parts: body, bottomY} = plotAndLegend(model, sim, c, measure, P, geo);
   parts.push(...body);

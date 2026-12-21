@@ -2,7 +2,7 @@
    Layout: verdict block, cycle-time histogram, two small WIP-sweep charts
    (never dual-axis). This SVG is what exports — the canvas strip never does. */
 import {esc} from '../assets/svg.js';
-import {SANS, FIG, txt, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 
 const W = 860, PAD = 26;
@@ -41,7 +41,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
-  s.push(txt(PAD, y + 4, 'FLOW', 10, C.muted, {weight: 600, tracking: 1}));   // the model's title, as the other Flow exports carry theirs
+  s.push(txt(PAD, y + 4, 'FLOW', 12, C.muted, {weight: 600, tracking: 1}));   // the model's title, as the other Flow exports carry theirs
   y += 24;
 
   /* ---- verdict (Swiss 6b anatomy: VERDICT kicker + one display line whose
@@ -52,7 +52,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   const lead = result.lead;
   const {line, fig} = readoutVerdictParts(result);
   const V = svgVerdict({x: PAD, y: y + 14, width: W - PAD * 2, line, fig, copyTap: !!ctx.copyTap,
-    ink: C.ink, muted: C.muted, brandText: C.brandText || C.ink, font: String(SANS), measure: ctx.measure});
+    ink: C.ink, muted: C.muted, brandText: C.brandText || C.ink, font: String(SERIF), numberFont: MONO_FONT, measure: ctx.measure});
   s.push(V.svg);
   y = y + 14 + V.height + 4;
   const prose = (text, color = C.muted, weight = 400) => {
@@ -77,7 +77,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
 
   /* ---- cycle-time histogram ---- */
   const histH = 120, histW = W - PAD * 2;
-  s.push(txt(PAD, y + 4, 'LEAD TIME, REQUEST TO DONE', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 4, 'LEAD TIME, REQUEST TO DONE', 12, C.muted, {weight: 600, tracking: 1}));
   y += 14;
   const samples = result.leadSamples || [];
   const maxDay = Math.max(1, Math.ceil(lead.p95 * 1.3));
@@ -99,10 +99,10 @@ export function renderReadout(result, sweep, knee, params, ctx){
     const x = PAD + Math.min(1, q / maxDay) * histW;
     s.push('<line x1="' + f1(x) + '" y1="' + y + '" x2="' + f1(x) + '" y2="' + (y + histH - 14) +
       '" stroke="' + C.ink + '" stroke-width="1" stroke-dasharray="3 3"/>');
-    s.push(txt(x + 4, y + 10, label + ' ' + day(q), 10.5, C.ink, {weight: 600}));
+    s.push(txt(x + 4, y + 10, label + ' ' + day(q), 12, C.ink, {weight: 600}));
   }
-  s.push(txt(PAD, y + histH, '0', 10, C.muted));
-  s.push(txt(PAD + histW, y + histH, day(maxDay), 10, C.muted, {anchor: 'end'}));
+  s.push(txt(PAD, y + histH, '0', 12, C.muted));
+  s.push(txt(PAD + histW, y + histH, day(maxDay), 12, C.muted, {anchor: 'end'}));
   y += histH + 24;
 
   /* ---- WIP sweep: two small charts, shared x ---- */
@@ -110,7 +110,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   const maxWip = sweep[sweep.length - 1].wip;
   const sx = i => (i - 1) / (maxWip - 1) * (chW - 8) + 4;
   const chart = (x0, title, vals, colour, marker) => {
-    s.push(txt(x0, y + 4, title, 10, C.muted, {weight: 600, tracking: 1}));
+    s.push(txt(x0, y + 4, title, 12, C.muted, {weight: 600, tracking: 1}));
     const top = y + 14, maxV = Math.max(...vals) * 1.08 || 1;
     s.push('<rect x="' + x0 + '" y="' + top + '" width="' + chW + '" height="' + (chH - 30) +
       '" fill="none" stroke="' + C.border + '"/>');
@@ -120,9 +120,9 @@ export function renderReadout(result, sweep, knee, params, ctx){
     const kx = x0 + sx(knee), ky = top + (chH - 30) * (1 - kv / maxV);
     s.push('<circle cx="' + f1(kx) + '" cy="' + f1(ky) + '" r="4" fill="' + colour +
       '" stroke="' + C.card + '" stroke-width="1.5"/>');
-    if(marker) s.push(txt(kx + 6, ky < top + 16 ? ky + 15 : ky - 4, 'WIP ' + knee, 10, C.ink, {weight: 600}));   /* below the plateau when above it meets the frame */
-    s.push(txt(x0, y + chH, 'WIP 1', 10, C.muted));
-    s.push(txt(x0 + chW, y + chH, String(maxWip), 10, C.muted, {anchor: 'end'}));
+    if(marker) s.push(txt(kx + 6, ky < top + 19 ? ky + 17 : ky - 5, 'WIP ' + knee, 12, C.ink, {weight: 600}));   /* below the plateau when above it meets the frame */
+    s.push(txt(x0, y + chH, 'WIP 1', 12, C.muted));
+    s.push(txt(x0 + chW, y + chH, String(maxWip), 12, C.muted, {anchor: 'end'}));
   };
   chart(PAD, 'THROUGHPUT / WEEK vs WIP LIMIT', sweep.map(p => p.throughputPerWeek), C.accent, true);
   if(narrow) y += chH + 24;
@@ -155,11 +155,11 @@ export function renderExpedite(reading, ctx){
   let y = PAD + 20;
   const off = reading.effectivePerWeek < .05;
   const head = off ? 'No priority lane: standard work is the one queue.' :
-    'Expedited work averages <tspan font-weight="700">' + esc(dayRate(exp)) + '</tspan>; standard work averages <tspan font-weight="700">' + esc(dayRate(standard)) + '</tspan>.';
+    'Expedited work averages <tspan font-family="' + MONO_FONT + '" font-weight="700">' + esc(dayRate(exp)) + '</tspan>; standard work averages <tspan font-family="' + MONO_FONT + '" font-weight="700">' + esc(dayRate(standard)) + '</tspan>.';
   const plain = off ? 'No priority lane: standard work is the one queue.' :
     'Expedited work averages ' + dayRate(exp) + '; standard work averages ' + dayRate(standard) + '.';
-  s.push(txt(PAD, y, 'EXPEDITE LANE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
-  s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
+  s.push(txt(PAD, y, 'EXPEDITE LANE', 12, C.muted, {weight: 600, tracking: 1})); y += 30;
+  s.push('<text x="' + PAD + '" y="' + y + '" font-size="22" font-family="' + SERIF + '" fill="' + C.ink + '">' + head + '</text>'); y += 24;
   const sub = off ? 'Set a priority arrival rate to see the trade.' :
     'The lane uses the same people and WIP. The ' + (tax > 0 ? day(tax) + ' gap is waiting shifted onto standard work.' : 'difference is random variation in the runs, not extra capacity.');
   s.push(txt(PAD, y, sub, 12.5, tax > 0 ? C.err : C.muted, tax > 0 ? {weight: 600} : {})); y += 30;
@@ -170,14 +170,14 @@ export function renderExpedite(reading, ctx){
   const max = Math.max(1, ...rows.map(([, r]) => r?.p85 || 0));
   rows.forEach(([label, r, colour], i) => {
     const ry = y + i * 48, value = r ? r.mean : 0, p85 = r ? r.p85 : 0;
-    s.push(txt(PAD, ry + 12, label, 10, C.muted, {weight: 600, tracking: 1}));
+    s.push(txt(PAD, ry + 12, label, 12, C.muted, {weight: 600, tracking: 1}));
     s.push('<rect x="' + (PAD + 150) + '" y="' + ry + '" width="' + (W - PAD * 2 - 260) + '" height="18" fill="' + C.track + '"/>');
     s.push('<rect x="' + (PAD + 150) + '" y="' + ry + '" width="' + f1(Math.max(2, value / max * (W - PAD * 2 - 260))) + '" height="18" fill="' + colour + '"/>');
     s.push('<line x1="' + f1(PAD + 150 + p85 / max * (W - PAD * 2 - 260)) + '" y1="' + (ry - 3) + '" x2="' + f1(PAD + 150 + p85 / max * (W - PAD * 2 - 260)) + '" y2="' + (ry + 21) + '" stroke="' + C.ink + '" stroke-width="1"/>');
-    s.push(txt(W - PAD, ry - 8, r ? day(r.mean) + ' mean · P85 ' + day(r.p85) : 'no completed items', 11.5, C.ink, {anchor: 'end', weight: 600}));
+    s.push(txt(W - PAD, ry - 8, r ? day(r.mean) + ' mean · P85 ' + day(r.p85) : 'no completed items', 12, C.ink, {anchor: 'end', weight: 600, family: r ? MONO_FONT : SANS}));
   });
   y += 112;
-  s.push(txt(PAD, y, 'Priority arrival rate ' + f1(reading.effectivePerWeek) + '/week · total throughput ' + f1(reading.throughputPerWeek) + '/week', 11.5, C.muted));
+  s.push(txt(PAD, y, 'Priority arrival rate ' + f1(reading.effectivePerWeek) + '/week · total throughput ' + f1(reading.throughputPerWeek) + '/week', 12, C.muted));
   const H = y + 26;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
@@ -188,28 +188,28 @@ export function renderDice(game, ctx){
   const C = ctx.colors, s = [], n = game.stations;
   let y = PAD + 20;
   const average = game.delivered / game.days;
-  const head = 'Every station averages about <tspan font-weight="700">' + game.averageRoll + '</tspan> units/day. The system delivered <tspan font-weight="700">' + f1(average) + '</tspan>.';
+  const head = 'Every station averages about <tspan font-family="' + MONO_FONT + '" font-weight="700">' + game.averageRoll + '</tspan> units/day. The system delivered <tspan font-family="' + MONO_FONT + '" font-weight="700">' + f1(average) + '</tspan>.';
   const plain = 'Every station averages about ' + game.averageRoll + ' units/day. The system delivered ' + f1(average) + '.';
-  s.push(txt(PAD, y, 'DEPENDENT DICE', 10, C.muted, {weight: 600, tracking: 1})); y += 30;
-  s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' + head + '</text>'); y += 24;
+  s.push(txt(PAD, y, 'DEPENDENT DICE', 12, C.muted, {weight: 600, tracking: 1})); y += 30;
+  s.push('<text x="' + PAD + '" y="' + y + '" font-size="22" font-family="' + SERIF + '" fill="' + C.ink + '">' + head + '</text>'); y += 24;
   const sub = game.finalWip ? game.finalWip + ' items wait between steps after ' + game.days + ' days.' : 'In this short run, every buffer cleared. Roll again to see the variation.';
   s.push(txt(PAD, y, sub, 12.5, game.finalWip ? C.err : C.muted, game.finalWip ? {weight: 600} : {})); y += 34;
   const gap = 16, cardW = (W - PAD * 2 - gap * (n - 1)) / n;
   for(let i = 0; i < n; i++){
     const x = PAD + i * (cardW + gap);
     s.push('<rect x="' + f1(x) + '" y="' + y + '" width="' + f1(cardW) + '" height="76" fill="' + C.bg + '" stroke="' + C.border + '"/>');
-    s.push(txt(x + 10, y + 17, 'STEP ' + (i + 1), 10, C.muted, {weight: 600, tracking: 1}));
-    s.push(txt(x + 10, y + 40, f1(game.realisedAverage[i]) + ' avg roll', 14, C.ink, {weight: 700}));
-    s.push(txt(x + 10, y + 60, i < n - 1 ? game.buffers[i] + ' waiting after' : game.delivered + ' delivered', 10.5, i < n - 1 && game.buffers[i] ? C.err : C.muted));
+    s.push(txt(x + 10, y + 17, 'STEP ' + (i + 1), 12, C.muted, {weight: 600, tracking: 1}));
+    s.push(txt(x + 10, y + 40, f1(game.realisedAverage[i]) + ' avg roll', 14, C.ink, {weight: 700, family: MONO_FONT}));
+    s.push(txt(x + 10, y + 60, i < n - 1 ? game.buffers[i] + ' waiting after' : game.delivered + ' delivered', 12, i < n - 1 && game.buffers[i] ? C.err : C.muted, {family: MONO_FONT}));
     if(i < n - 1) s.push('<line x1="' + f1(x + cardW) + '" y1="' + (y + 38) + '" x2="' + f1(x + cardW + gap) + '" y2="' + (y + 38) + '" stroke="' + C.muted + '" stroke-dasharray="3 3"/>');
   }
   y += 102;
   const chH = 60, maxWip = Math.max(1, ...game.daily.map(d => d.wip));
-  s.push(txt(PAD, y, 'WORK WAITING BETWEEN STEPS', 10, C.muted, {weight: 600, tracking: 1})); y += 10;
+  s.push(txt(PAD, y, 'WORK WAITING BETWEEN STEPS', 12, C.muted, {weight: 600, tracking: 1})); y += 10;
   const bw = (W - PAD * 2) / game.daily.length;
   game.daily.forEach((d, i) => { const h = d.wip / maxWip * chH; if(h) s.push('<rect x="' + f1(PAD + i * bw + 1) + '" y="' + f1(y + chH - h) + '" width="' + f1(Math.max(1, bw - 2)) + '" height="' + f1(h) + '" fill="' + C.err + '"/>'); });
   y += chH + 18;
-  s.push(txt(PAD, y, 'One simulated run. Each step has the same distribution. Dependencies turn variation into waiting.', 11.5, C.muted));
+  s.push(txt(PAD, y, 'One simulated run. Each step has the same distribution. Dependencies turn variation into waiting.', 12, C.muted));
   const H = y + 26;
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(plain + ' ' + sub) + '"><rect width="' + W + '" height="' + H + '" fill="' + C.card + '"/>' + s.join('') + '</svg>';
 }
@@ -220,12 +220,12 @@ export function renderBatch(econ, params, ctx){
   const C = ctx.colors;
   const s = [];
   let y = PAD + 6;
-  s.push(txt(PAD, y + 14, 'BATCH ECONOMICS', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 14, 'BATCH ECONOMICS', 12, C.muted, {weight: 600, tracking: 1}));
   y += 38;
   const batchHead = 'Economic batch ≈ ' + econ.optimum + (econ.optimum === 1 ? ' item' : ' items') +
     ', or ' + wk(econ.optimumWeeks * 5) + ' of demand per release.';
-  s.push('<text x="' + PAD + '" y="' + y + '" font-size="19" fill="' + C.ink + '">' +
-    'Economic batch ≈ <tspan font-weight="700">' + econ.optimum +
+  s.push('<text x="' + PAD + '" y="' + y + '" font-size="22" font-family="' + SERIF + '" fill="' + C.ink + '">' +
+    'Economic batch ≈ <tspan font-family="' + MONO_FONT + '" font-weight="700">' + econ.optimum +
     (econ.optimum === 1 ? ' item' : ' items') + '</tspan>, or ' +
     esc(wk(econ.optimumWeeks * 5)) + ' of demand per release.' + '</text>');
   y += 24;
@@ -252,32 +252,33 @@ export function renderBatch(econ, params, ctx){
   line('holding', C.muted, 1.5, '7 3');
   line('total', C.accent, 2.5);
   const last = econ.curve[maxB - 1];
-  const tw = (t, w) => ctx.measure ? ctx.measure(t, w + ' 10.5px ' + SANS) : t.length * 6.3;
+  const tw = (t, w) => ctx.measure ? ctx.measure(t, w + ' 12px ' + SANS) : t.length * 6.3;
   const ox = sx(econ.optimum), oy = sy(econ.optimumCost), cx = sx(Math.min(maxB, econ.currentBatch));
   const ol = 'economic batch: ' + econ.optimum, yl = 'yours: ' + econ.currentBatch, ow = tw(ol, 600), hx = PAD + chW - 6;
   const ends = [['transaction cost / item', 'transaction'], ['holding cost / item', 'holding']].map(([t, k]) => [hx - tw(t, 400), sy(last[k]) - 5, t]);
-  const fixed = [...ends, [cx + 5, top + 12, yl, 600]];
+  const yoursX = cx + tw(yl,600) + 12 > PAD + chW ? cx - tw(yl,600) - 6 : cx + 6;
+  const fixed = [...ends, [yoursX, top + 15, yl, 600]];
   const yAt = (k, u) => { const f = (u - PAD) / chW * (maxB - 1), i = Math.min(maxB - 2, f | 0), a = econ.curve[i][k]; return sy(a + (econ.curve[i + 1][k] - a) * (f - i)); };
   /* the first spot 4px clear of curves, marker, yours line, labels and frame */
   const clear = (lx, ly) => {
-    const x0 = lx - 4, x1 = lx + ow + 4, y0 = ly - 12, y1 = ly + 7;
+    const x0 = lx - 5, x1 = lx + ow + 5, y0 = ly - 15, y1 = ly + 8;
     if(x0 < PAD || x1 > PAD + chW || y0 < top || y1 > top + chH - 30 || cx > x0 && cx < x1 || ox + 5 > x0 && ox - 5 < x1 && oy + 5 > y0 && oy - 5 < y1) return false;
-    if(fixed.some(([a, y, t, w]) => a < x1 && a + tw(t, w || 400) > x0 && y - 8 < y1 && y + 3 > y0)) return false;
+    if(fixed.some(([a, y, t, w]) => a < x1 && a + tw(t, w || 400) > x0 && y - 10 < y1 && y + 4 > y0)) return false;
     for(let u = x0; u < x1 + 3; u += 3) for(const k of ['total', 'holding', 'transaction']){ const v = yAt(k, Math.min(u, x1)); if(v > y0 && v < y1) return false; }
     return true;
   };
   let lx = ox + 7, ly = oy - 7;
   find: for(const dy of [-8, -18, -30, -44, 18, 30, 44]) for(const dx of [8, -8 - ow, -ow / 2, cx + 8 - ox, cx - 8 - ow - ox]) if(clear(ox + dx, oy + dy)){ lx = ox + dx; ly = oy + dy; break find; }
-  for(const [, y, t] of ends) s.push(txt(hx, y, t, 10.5, C.muted, {anchor: 'end'}));
+  for(const [, y, t] of ends) s.push(txt(hx, y, t, 12, C.muted, {anchor: 'end'}));
   s.push('<circle cx="' + f1(ox) + '" cy="' + f1(oy) + '" r="4.5" fill="' + C.accent +
     '" stroke="' + C.card + '" stroke-width="1.5"/>');
-  s.push(txt(lx, ly, ol, 10.5, C.ink, {weight: 600}));
+  s.push(txt(lx, ly, ol, 12, C.ink, {weight: 600}));
   s.push('<line x1="' + f1(cx) + '" y1="' + top + '" x2="' + f1(cx) + '" y2="' + (top + chH - 30) +
     '" stroke="' + (meaningfulPenalty ? C.err : C.muted) + '" stroke-width="1" stroke-dasharray="3 3"/>');
-  s.push(txt(cx + 5, top + 12, yl, 10.5, meaningfulPenalty ? C.err : C.muted, {weight: 600}));
-  s.push(txt(PAD, top + chH - 8, '1 item per batch', 10, C.muted));
-  s.push(txt(PAD + chW, top + chH - 8, maxB + ' items', 10, C.muted, {anchor: 'end'}));
-  s.push(txt(PAD, top - 6, gbp(maxV) + ' / item', 10, C.muted));
+  s.push(txt(yoursX, top + 15, yl, 12, meaningfulPenalty ? C.err : C.muted, {weight: 600}));
+  s.push(txt(PAD, top + chH - 8, '1 item per batch', 12, C.muted));
+  s.push(txt(PAD + chW, top + chH - 8, maxB + ' items', 12, C.muted, {anchor: 'end'}));
+  s.push(txt(PAD, top - 6, gbp(maxV) + ' / item', 12, C.muted));
   y = top + chH + 8;
 
   const H = y;
@@ -299,7 +300,7 @@ export function renderTriage(triage, params, initialBacklog, ctx){
   let y = PAD + 6;
   const drainMode = triage.mode === 'drain';
   const top0 = triage.levers[0];
-  s.push(txt(PAD, y + 14, 'QUEUE TRIAGE', 10, C.muted, {weight: 600, tracking: 1}));
+  s.push(txt(PAD, y + 14, 'QUEUE TRIAGE', 12, C.muted, {weight: 600, tracking: 1}));
   y += 38;
   const B = b => ({b});
   let parts;
@@ -311,7 +312,8 @@ export function renderTriage(triage, params, initialBacklog, ctx){
     parts = ['Best lever for lead time: ', B(top0.label), '. P85 goes from ' + day(triage.base.leadP85) + ' to ', B(day(top0.leadP85)), '.'];
   }
   const headPlain = parts.map(p => p.b ?? p).join('');
-  const m = (t, wt, z) => ctx.measure ? ctx.measure(t, wt + ' ' + z + 'px ' + SANS) : t.length * z * 0.6;
+  const familyFor = (t, z) => /^\d/.test(t) ? MONO_FONT : z === 19 ? SERIF : SANS;
+  const m = (t, wt, z) => ctx.measure ? ctx.measure(t, wt + ' ' + z + 'px ' + familyFor(t, z)) : t.length * z * 0.6;
   /* wrap at spaces; a bold run keeps its tspan across the break */
   const para = (runs, z, fill, lh) => {
     const words = []; let cur = [];
@@ -324,8 +326,8 @@ export function renderTriage(triage, params, initialBacklog, ctx){
       lines[lines.length - 1].push(...w); lw += ww;
     }
     for(const l of lines){
-      s.push('<text x="' + PAD + '" y="' + y + '" font-size="' + z + '" fill="' + fill + '">' +
-        l.map(([t, b]) => b ? '<tspan font-weight="700">' + esc(t) + '</tspan>' : esc(t)).join('') + '</text>');
+      s.push('<text x="' + PAD + '" y="' + y + '" font-size="' + z + '" font-family="' + (z === 19 ? SERIF : SANS) + '" fill="' + fill + '">' +
+        l.map(([t, b]) => b || familyFor(t, z) === MONO_FONT ? '<tspan font-family="' + familyFor(t, z) + '" font-weight="' + (b ? 700 : 400) + '">' + esc(t) + '</tspan>' : esc(t)).join('') + '</text>');
       y += l === lines[lines.length - 1] ? lh : Math.max(lh, z * 1.3);
     }
   };
@@ -340,7 +342,7 @@ export function renderTriage(triage, params, initialBacklog, ctx){
   const vtxt = l => val(l) == null ? 'never drains' : drainMode ? wk(val(l)) : day(val(l)) + ' P85';
   const rowH = nw ? 46 : 34, by = nw ? 20 : 4;
   const barX = nw ? PAD : PAD + 250;
-  const barW = nw ? W - PAD * 2 - 10 - Math.max(...triage.levers.map(l => m(vtxt(l), 600, 11.5))) : W - PAD - barX - 130;
+  const barW = nw ? W - PAD * 2 - 10 - Math.max(...triage.levers.map(l => m(vtxt(l), 600, 12))) : W - PAD - barX - 130;
   const finite = triage.levers.map(val).filter(v => v != null);
   const baseVal = drainMode ? triage.base.drainDays : triage.base.leadP85;
   if(baseVal != null) finite.push(baseVal);
@@ -353,13 +355,13 @@ export function renderTriage(triage, params, initialBacklog, ctx){
     if(v == null){
       s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + by) + '" width="' + barW +
         '" height="16" rx="3" fill="none" stroke="' + C.err + '" stroke-dasharray="4 3"/>');
-      vals.push(txt(barX + barW + 8, ry + by + 12, 'never drains', 11.5, C.err, {weight: 600, halo: C.card}));
+      vals.push(txt(barX + barW + 8, ry + by + 12, 'never drains', 12, C.err, {weight: 600, halo: C.card}));
     } else {
       const bw = Math.max(3, v / maxV * barW);
       s.push('<rect data-bar="' + l.id + '" x="' + barX + '" y="' + (ry + by) + '" width="' + f1(bw) +
         '" height="16" rx="3" fill="' + (rec ? C.accent : C.track) + '"' +
         (rec ? '' : ' stroke="' + C.border + '"') + '/>');
-      vals.push(txt(barX + bw + 8, ry + by + 12, vtxt(l), 11.5, rec ? C.ink : C.muted, {weight: rec && 600, halo: C.card}));
+      vals.push(txt(barX + bw + 8, ry + by + 12, vtxt(l), 12, rec ? C.ink : C.muted, {family: MONO_FONT, weight: rec && 600, halo: C.card}));
     }
   });
   const rowsH = triage.levers.length * rowH;
@@ -367,7 +369,7 @@ export function renderTriage(triage, params, initialBacklog, ctx){
     const bx = barX + baseVal / maxV * barW;
     s.push('<line x1="' + f1(bx) + '" y1="' + (y - 2) + '" x2="' + f1(bx) + '" y2="' + (y + rowsH - 6) +
       '" stroke="' + C.ink + '" stroke-width="1" stroke-dasharray="3 3"/>');
-    s.push(txt(bx + 5, y - 6, 'today', 10, C.muted));
+    s.push(txt(bx + 5, y - 6, 'today', 12, C.muted));
   }
   s.push(...vals);
   y += rowsH + 10;

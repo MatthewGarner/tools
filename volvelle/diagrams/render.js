@@ -34,7 +34,7 @@ function brush(c){
  const arrow=(x,y,down,color=accent)=>stroke(`M${x-4} ${y-down*6}l4 ${down*6} 4 ${-down*6}`,color,1.8);
  const small={size:13,fill:muted},tag={size:13,fill:accent,...bold};
  const note=(y,s)=>{c.ruleAt(y);return c.block(c.p,y+12,s,c.span,small)};
- return {...c,len,stroke,dot,arrow,smallText:small,tag,note};
+ return {...c,len,stroke,dot,arrow,smallText:small,tag,note,smallValue:{...small,face:c.number},valueTag:{...tag,face:c.number}};
 }
 
 function loop(c,m,y){
@@ -89,13 +89,13 @@ function loop(c,m,y){
 function fermi(c,m,y){
  const {p,span,small,text,ink,accent,muted,block,stroke,rule,measure}=c;
  const [root,...rows]=m.rows;
- const result={size:small?38:54,face:c.serif,weight:400,fill:accent};
+ const result={size:small?35:48,face:c.number,weight:400,fill:accent};
  y=block(p,y,interval(root),span,result);
  y=block(p,y+3,m.unit||root.name,span,bold)+13;
  c.ruleAt(y);
  const step=Math.min(small?16:25,span*.18/Math.max(...rows.map(r=>r.depth)));
  const spine=[null,y],values=rows.map(r=>r.raw?r.raw.replace(/\s*\.\.\s*/,' – '):interval(r));
- const val={size:small?14:16,...end,...bold};
+ const val={face:c.number,size:small?14:16,...end,...bold};
  const amount=Math.min(span*.41,Math.max(...values.map(v=>measure(v,val)))+6);
  const operators=new Map(m.rows.filter(r=>r.op).map(r=>[r.b,glyph[r.op]]));
  for(const [i,r] of rows.entries()){
@@ -132,10 +132,10 @@ function graph(c,m,y){
  if(dense){
   for(const group of groups){
    c.ruleAt(y);
-   y=block(p,y+10,'Stage '+group[0].depth,span,tag)+5;
+   y=block(p,y+10,'Stage '+group[0].depth,span,c.valueTag)+5;
    for(const r of group){
     y=block(p+16,y,r.name,span-16,{...bold,fill:key(r)});
-    y=block(p+16,y+2,info(r)+(r.inputs.length?' · From '+r.inputs.join(', '):''),span-16,smallText)+11;
+    y=block(p+16,y+2,info(r)+(r.inputs.length?' · From '+r.inputs.join(', '):''),span-16,!influence&&r.reach?c.smallValue:smallText)+11;
    }
   }
  }else{
@@ -175,7 +175,7 @@ function graph(c,m,y){
    if(!influence)stroke(`M${x-w/2} ${top}h${w}`,color,2);
    const at=cy-(len(r.name,width,label)+20)/2;
    block(x,at,r.name,width,{...label,fill:color});
-   text(x,cy+(len(r.name,width,label)+12)/2,info(r),{...smallText,...center});
+   text(x,cy+(len(r.name,width,label)+12)/2,info(r),{...(!influence&&r.reach?c.smallValue:smallText),...center});
   }
   y-=small?22:29;
  }
@@ -230,7 +230,7 @@ function frontier(c,m,y){
    const w=span/columns,x=p+22+w*j;
    text(x-22,y+14,ordinal(i+j),{...tag,fill:r.dominated?muted:accent});
    const line=block(x,y,r.name,w-29,{...bold,fill:r.dominated?ink:accent});
-   bottom=Math.max(bottom,block(x,line+2,r.x+'  /  '+r.y+' · '+(r.dominated?'Dominated':'Frontier'),w-29,smallText));
+   bottom=Math.max(bottom,block(x,line+2,r.x+'  /  '+r.y+' · '+(r.dominated?'Dominated':'Frontier'),w-29,c.smallValue));
   }
   y=bottom+10;
  }
@@ -246,7 +246,7 @@ function scenarios(c,m,y){
  if(m.unit)y=block(p,y,m.unit,span,tag)+8;
  for(const [i,r] of m.rows.entries()){
   const value=format(r.value)+(i?'  ('+delta(r.delta)+')':'  ·  Baseline');
-  const row={size:15,...bold},val={...row,...end,fill:i?accent:muted};
+  const row={size:15,...bold},val={...row,...end,face:c.number,fill:i?accent:muted};
   const together=measure(r.name,row)+measure(value,val)+15<span;
   y=block(p,y,r.name,together?span-measure(value,val)-10:span,row);
   if(together)text(p+span,y-6,value,val);
@@ -262,7 +262,7 @@ function scenarios(c,m,y){
 }
 
 function sensitivity(c,m,y){
- const {p,span,ink,accent,paper,block,measure,text,stroke,draw,tag,smallText}=c;
+ const {p,span,ink,accent,paper,block,measure,text,stroke,draw,valueTag:tag,smallText}=c;
  const wide=span>=465,labelSpace=wide?Math.min(180,span*.27):0;
  const left=p+labelSpace,right=p+span,track=right-left;
  const values=m.rows.flatMap(r=>r.cases.map(item=>item.value));
@@ -307,7 +307,7 @@ function sensitivity(c,m,y){
   if(hi-lo<1)c.dot((lo+hi)/2,cy,4,paper,ink);
   // Centre the case labels on their own ends, including when both cases
   // lie on the same side. Spread only the labels if the bar is too short.
-  const half=(track-12)/2,opts={...smallText,fill:ink};
+  const half=(track-12)/2,opts={...c.smallValue,fill:ink};
   const [first,second]=[a,b].map(item=>item.label+' → '+show(item.value));
   const w1=Math.min(half,measure(first,opts)+5),w2=Math.min(half,measure(second,opts)+5);
   const start=Math.max(left,lo-w1/2),stop=Math.min(right,hi+w2/2);

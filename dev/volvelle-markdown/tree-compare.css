@@ -1,6 +1,6 @@
-.trial .scenarios .switch{font:400 24px/1.15 'Instrument Serif',Georgia,serif}
+.trial .scenarios .switch{font:400 24px/1.15 var(--vvl-display)}
 /* A quirks-mode Markdown host can reset the table text to its own ink. */
-.trial .scenarios table{color:inherit;font:inherit;border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.trial .scenarios td{font-family:var(--vvl-number)}.trial .scenarios table{color:inherit;font:inherit;border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;margin-bottom:10px}
 .trial .scenarios caption{text-align:left;font-weight:600;margin-bottom:6px}
 .trial .scenarios th,.trial .scenarios td{text-align:right;font-weight:400;vertical-align:middle;padding:5px 0 5px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .trial .scenarios th:first-child{text-align:left;padding-left:0}

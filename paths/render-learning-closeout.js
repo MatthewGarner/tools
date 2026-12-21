@@ -2,18 +2,18 @@
    presents author-owned close-out text and derived documentation currency. It
    never evaluates evidence quality, causal truth, or the delivery projection. */
 
-import {esc, txt, wash} from '../assets/svg.js';
+import {esc, wash} from '../assets/svg.js';
 import {displayName} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, FIG, useFace} from './face.js';
+import {SANS, SERIF, txt, FIG, useFace} from './face.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
 
 const label = value => String(value || '—').replace(/-/g, ' ').replace(/^./, first => first.toUpperCase());
 const nameOf = decision => displayName(decision);
 
-function textBlock(value, width, measure, {size = 12, weight = 550, lineHeight = 17} = {}){
-  const lines = wrapped(value || 'Not written', width, measure, `${weight} ${size}px ${SANS}`);
+function textBlock(value, width, measure, {family = SANS, size = 12, weight = 550, lineHeight = 17} = {}){
+  const lines = wrapped(value || 'Not written', width, measure, `${weight} ${size}px ${family}`);
   return {lines:lines.length ? lines : ['Not written'], size, weight, lineHeight,
     height:Math.max(1, lines.length) * lineHeight};
 }
@@ -24,7 +24,7 @@ function field(labelText, value, width, measure, options = {}){
 }
 
 function drawField(item, x, y, C){
-  let svg = txt(x, y + 8, item.label.toUpperCase(), 8, C.muted, {weight:800, tracking:0.8});
+  let svg = txt(x, y + 8, item.label.toUpperCase(), 12, C.muted, {weight:800, tracking:0.8});
   let cursor = y + 28;
   for(const value of item.body.lines){
     svg += txt(x, cursor, value, item.body.size, C.ink, {weight:item.body.weight});
@@ -44,7 +44,7 @@ function section(title, fields, x, y, width, C, measure, narrow){
   }
   const height = 42 + pad + rows.reduce((sum, row) => sum + row.height + 18, 0);
   let svg = `<g data-kind="closeout-section">` + rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
-    txt(x + pad, y + 25, title.toUpperCase(), 9, C.accentInk, {weight:800, tracking:1});
+    txt(x + pad, y + 25, title.toUpperCase(), 12, C.accentInk, {weight:800, tracking:1});
   let cursor = y + 46;
   for(const row of rows){
     row.items.forEach((item, index) => { svg += drawField(item, x + pad + index * (fieldWidth + gap), cursor, C); });
@@ -82,7 +82,7 @@ function render(source, decision, receipt, ctx, narrow){
   const width = narrow ? Math.max(300, Number(ctx?.width) || 390) : Math.max(720, Number(ctx?.width) || 900);
   const pad = narrow ? 14 : 34, inner = width - pad * 2;
   const question = textBlock(decision?.question || nameOf(decision), inner - (narrow ? 0 : 180), measure,
-    {size:narrow ? 22 : 27, weight:700, lineHeight:narrow ? 27 : 33});
+    {size:narrow ? 22 : 27, family:SERIF, weight:400, lineHeight:narrow ? 27 : 33});
   const qualifier = receipt?.qualifier || 'The author states these contents. They do not certify the evidence, the cause or the research quality.';
   const sections = [];
   sections.push(section('Learning contract and current truth', [
@@ -107,9 +107,14 @@ function render(source, decision, receipt, ctx, narrow){
   const states = receiptStates(receipt);
   if(history.length) sections.push(section('Append-only history', history, pad, 0, inner, C, measure, narrow));
 
-  const headerHeight = pad + 24 + question.height + 84;
+  const stampHeight = narrow ? 3 * 52 + 2 * 7 : 52;
+  const kicker = wrapped('LEARNING CLOSE-OUT · ONE DECISION', inner,
+    (s,font) => measure(s,font) + s.length * 1.1, '800 12px ' + SANS);
+  const dateOffset = narrow && source?.date ? 17 : 0;
+  const headerExtra = (kicker.length - 1) * 16 + dateOffset;
+  const headerHeight = pad + 24 + headerExtra + question.height + stampHeight + 32;
   const gap = 14;
-  const qualifierBlock = textBlock(qualifier, inner, measure, {size:9, weight:600, lineHeight:13});
+  const qualifierBlock = textBlock(qualifier, inner, measure, {size:12, weight:600, lineHeight:13});
   const total = headerHeight + sections.reduce((sum, item) => sum + item.height + gap, 0) + qualifierBlock.height + pad + 26;
   const title = `${nameOf(decision)} — learning close-out`;
   const description = `Learning close-out for ${decision?.question || nameOf(decision)}. ` +
@@ -121,26 +126,28 @@ function render(source, decision, receipt, ctx, narrow){
     `<title id="paths-closeout-name">${esc(title)}</title><desc id="paths-closeout-description">${esc(description)}</desc>` +
     rect(0, 0, width, total, C.bg);
   let y = pad;
-  svg += txt(pad, y + 9, 'LEARNING CLOSE-OUT · ONE DECISION', 9, C.accentInk, {weight:800, tracking:1.1});
-  if(source?.date) svg += txt(width - pad, y + 9, String(source.date), 9, C.muted, {weight:700, anchor:'end'});
+  kicker.forEach((value,i) => { svg += txt(pad, y + 9 + i * 16, value, 12, C.accentInk, {weight:800, tracking:1.1}); });
+  y += headerExtra;
+  if(source?.date) svg += txt(width - pad, y + 9, String(source.date), 12, C.muted, {weight:700, anchor:'end'});
   y += 35;
-  for(const value of question.lines){ svg += txt(pad, y, value, question.size, C.ink, {weight:question.weight}); y += question.lineHeight; }
+  for(const value of question.lines){ svg += txt(pad, y, value, question.size, C.ink, {family:SERIF, weight:question.weight}); y += question.lineHeight; }
   y += 13;
   const stateStamps = [
     ['RECORD', label(states.record)],
     ['CARRY-FORWARD', label(states.carryForward)],
     ['CURRENCY', label(states.currency)],
   ];
-  const stampGap = narrow ? 7 : 10, stampWidth = (inner - stampGap * 2) / 3;
+  const stampGap = narrow ? 7 : 10, stampWidth = narrow ? inner : (inner - stampGap * 2) / 3;
   stateStamps.forEach((state, index) => {
-    const x = pad + index * (stampWidth + stampGap);
+    const x = narrow ? pad : pad + index * (stampWidth + stampGap);
+    const top = narrow ? y + index * (52 + stampGap) : y;
     const currencyChanged = index === 2 && states.currency !== 'current' && states.currency !== 'not-applicable';
-    svg += rect(x, y, stampWidth, 52, currencyChanged ? wash(C.accent, '0D') : C.surface,
+    svg += rect(x, top, stampWidth, 52, currencyChanged ? wash(C.accent, '0D') : C.surface,
       {stroke:currencyChanged ? C.accent : C.border, sw:1}) +
-      txt(x + 9, y + 16, state[0], narrow ? 6.5 : 7.5, C.muted, {weight:800, tracking:0.6}) +
-      txt(x + 9, y + 37, state[1], narrow ? 8.5 : 10, C.ink, {weight:750});
+      txt(x + 9, top + 16, state[0], 12, C.muted, {weight:800, tracking:0.6}) +
+      txt(x + 9, top + 37, state[1], 12, C.ink, {weight:750});
   });
-  y += 68;
+  y += stampHeight + 16;
   for(const item of sections){
     /* Sections are drawn at y=0 so one exact translation keeps their geometry
        and authored text together without recomputing every field coordinate. */
@@ -149,16 +156,16 @@ function render(source, decision, receipt, ctx, narrow){
   }
   svg += line(pad, y + 2, width - pad, y + 2, C.border, 1);
   y += 22;
-  for(const value of qualifierBlock.lines){ svg += txt(pad, y, value, 9, C.muted, {weight:600}); y += 13; }
+  for(const value of qualifierBlock.lines){ svg += txt(pad, y, value, 12, C.muted, {weight:600}); y += 13; }
   return svg + '</svg>';
 }
 
 export function renderLearningCloseOut(source, decision, receipt, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   return render(source, decision, receipt, ctx, false);
 }
 
 export function renderLearningCloseOutNarrow(source, decision, receipt, ctx = {}){
-  useFace(ctx);
+  ctx = useFace(ctx);
   return render(source, decision, receipt, ctx, true);
 }

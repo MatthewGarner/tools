@@ -1,5 +1,6 @@
 import {parse,markdown} from './model.js';
 import {render} from './render.js';
+import {faces} from '../typography.js';
 
 // A reader borrows its host's typography. It never fetches fonts or visits a
 // note path. A page with custom controls can reuse just the responsive drawing.
@@ -86,7 +87,7 @@ export function surface(slot,measure,onDraw,observe){
 
 const css=`
 :host{display:block;min-width:0;color:inherit;font:inherit;overflow-wrap:anywhere}
-summary,button{font:600 15px system-ui,sans-serif;min-height:44px;color:inherit;cursor:pointer}
+summary,button{font:600 15px var(--vvl-body,system-ui,sans-serif);min-height:44px;color:inherit;cursor:pointer}
 summary{line-height:44px}
 button{border:none;padding:0;margin-right:14px;background:none;text-decoration:underline;text-underline-offset:4px}
 button:disabled{opacity:.6;cursor:default;text-decoration:none}
@@ -113,7 +114,11 @@ export function mount(host,info,source){
   previous=value;status.textContent='';error.textContent='';
   undo.disabled=!history.length;
   reset.disabled=value===source;
-  try{slot.set(parse(info,value));copy.disabled=false}
+  try{
+   const model=parse(info,value);
+   frame.style.setProperty('--vvl-body',faces(model.type).sans);
+   slot.set(model);copy.disabled=false;
+  }
   catch(e){slot.set(null);error.textContent=e.message;copy.disabled=true}
  }
  input.value=source;

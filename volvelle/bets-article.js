@@ -17,8 +17,8 @@ function readings(result,portfolio){
 }
 
 export function betsArticle(m,sim,ctx){
- const {w,p,span,small,ink,muted,accent,paper,serif,
-  draw,text,block,header,measure,ruleAt,finish}=article(m,ctx,'plum');
+ const {w,p,span,small,ink,muted,accent,paper,serif,number,answer,
+  draw,text,block,header,measure,ruleAt,finish}=article(m,ctx);
  const {baseline,stress}=conditionReadings(sim),scenarios=[baseline,stress];
  const rows=sourceBets(m,sim),valid=rows.filter(r=>r.rec.scoreable);
  const total=valid.reduce((sum,{b})=>sum+(b.stake[0]+b.stake[1])/2,0);
@@ -33,6 +33,7 @@ export function betsArticle(m,sim,ctx){
  const desc=[title,units,stake];
  let y=header(units||'Allocation',title,stake);
  const note={size:13,fill:muted},name={size:small?15:16,weight:650};
+ const values={...note,face:number};
  const scenarioScale=domain(scenarios.map(s=>s.result).filter(Boolean));
  const betScale=domain(valid.map(r=>r.rec.ev));
  // Cap the interval at its two reported percentiles. A split median
@@ -51,21 +52,21 @@ export function betsArticle(m,sim,ctx){
   const [low,median,high]=readings(result,portfolio);
   const facts=[low,median,high].join(' · ');
   desc.push(facts);
-  if(measure(facts,note)<=width-3)return block(x,top+26,facts,width,note);
+  if(measure(facts,values)<=width-3)return block(x,top+26,facts,width,values);
   // Keep percentile and amount together. A split median is one fact.
-  const end=block(x,top+26,median,width,{...note,weight:650,fill:ink});
+  const end=block(x,top+26,median,width,{...values,weight:650,fill:ink});
   const tails=low+' · '+high;
-  if(measure(tails,note)<=width-3)return block(x,end,tails,width,note);
-  return block(x,block(x,end,low,width,note),high,width,note);
+  if(measure(tails,values)<=width-3)return block(x,end,tails,width,values);
+  return block(x,block(x,end,low,width,values),high,width,values);
  }
- const odds={size:small?39:48,face:serif,weight:400,fill:accent};
+ const odds={size:small?36:44,face:number,weight:400,fill:accent};
  const left=Math.max(measure('Loss risk',note),...scenarios.map(s=>measure(lossText(s.result)||'—',odds)))+(small?14:38);
  const chart=p+left;
  const stacked=scenarios.some(s=>{
   if(measure(s.label,name)>span-left-3)return true;
   if(!s.result)return false;
   const [low,median,high]=readings(s.result,true);
-  return Math.max(measure(median,{...note,weight:650}),measure(low+' · '+high,note))>span-left-3;
+  return Math.max(measure(median,{...values,weight:650}),measure(low+' · '+high,values))>span-left-3;
  });
  y=Math.max(block(p,y,'Loss risk',left-4,note),block(chart,y,'Portfolio outcome',span-left,note))+3;
  for(const s of scenarios){
@@ -107,10 +108,10 @@ export function betsArticle(m,sim,ctx){
   desc.push(b.name,terms,stop,audit);
   draw(`<g data-line="${b.srcLine}">`);
   y=block(p,top,b.name,width,name);
-  if(measure(terms,note)<=width-3)y=block(p,y+2,terms,width,note);
+  if(measure(terms,values)<=width-3)y=block(p,y+2,terms,width,values);
   else{
-   y=block(p,y+2,'Stake '+stakeOf(b)+' · Odds '+oddsOf(b),width,note);
-   y=block(p,y,'Payoff '+payoffOf(b),width,note);
+   y=block(p,y+2,'Stake '+stakeOf(b)+' · Odds '+oddsOf(b),width,values);
+   y=block(p,y,'Payoff '+payoffOf(b),width,values);
   }
   if(stop)y=block(p,y+1,stop,width,note);
   if(audit)y=block(p,y+2,audit,width,{...note,fill:accent,weight:650});
@@ -133,7 +134,7 @@ export function betsArticle(m,sim,ctx){
   if(sim.concentration.share<1)concentration=concentration.replace(/100% of total stake\.$/,'over 99% of total stake.');
   if(valid.length!==rows.length)concentration=concentration.replace(/of total stake\.$/,'of scored stake.');
   ruleAt(y);
-  y=block(p,y+13,concentration,span,{size:small?22:25,face:serif,weight:400,fill:accent});
+  y=answer(y+13,concentration,concentration.match(/\d+%/)?.[0],small?22:25);
   desc.push(concentration);
  }
  return finish(y,desc.filter(Boolean).join('. '),'bets');

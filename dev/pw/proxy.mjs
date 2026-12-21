@@ -15,6 +15,35 @@ const switchView=name=>page.getByRole('button',{name,exact:true}).click();
 await page.getByRole('button',{name:'Edit the target',exact:true}).waitFor();
 await page.locator('#verdict .vline').waitFor();
 const pageVerdict=()=>page.locator('#verdict .vline').innerText();
+// Export widths differ from the live panel. A scoped receipt used to print
+// the theory ID through its date and the reported-pattern caption off the page.
+const clashes=await page.evaluate(async()=>{
+  const [{INVITATION_HUNT,MONITOR_HUNT,TRADE_OFF_HUNT},{parse},{project},{renderHunt,renderHuntNarrow,renderHuntReceipt}]
+    =await Promise.all(['example','parse','project','render-hunt'].map(name=>import('./'+name+'.js')));
+  await document.fonts.ready;
+  const context=document.createElement('canvas').getContext('2d');
+  const measure=(text,font)=>{context.font=font;return context.measureText(text).width;};
+  const host=document.body.appendChild(document.createElement('div')),bad=[];
+  try{
+    for(const example of [INVITATION_HUNT,MONITOR_HUNT,TRADE_OFF_HUNT]){
+      const hunt=project(parse('// volvelle.body-font: Verdana\n// volvelle.number-font: Courier New\n'+example));
+      for(const [width,draw] of [[300,renderHuntNarrow],[300,renderHuntReceipt],[520,renderHuntReceipt],[860,renderHunt],[1200,renderHunt]]){
+        host.innerHTML=draw(hunt,{width,interactive:true,measure});
+        const seen=[];
+        for(const text of host.querySelectorAll('text')){
+          const box=text.getBBox();
+          if(+text.getAttribute('font-size')<12||box.x<0||box.x+box.width>width||
+            seen.some(b=>Math.min(box.right,b.right)-Math.max(box.left,b.left)>1&&Math.min(box.bottom,b.bottom)-Math.max(box.top,b.top)>4))
+            bad.push(draw.name+' at '+width+'px, '+text.textContent);
+          seen.push(box);
+        }
+      }
+    }
+  }finally{host.remove();}
+  return bad;
+});
+check('all exports fit their labels and keep 12px type '+clashes.join(', '),!clashes.length);
+
 const visible=svg=>svg.replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>/g,'').replace(/<[^>]+>/g,'\n').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ');
 async function fullSvg(){
   await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();

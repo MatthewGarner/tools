@@ -3,7 +3,7 @@
    Share. Every visible control must be wired before data-shell-ready. */
 import {button, shellRow, offer} from './recent-ui.js';
 import {shareModel} from './model-link.js';
-import {trapPopoverFocus} from './popover-focus.js';
+import {fitDisclosure, trapPopoverFocus} from './popover-focus.js';
 import {linkFragment} from './link-note.js';
 
 /* Disclosure menus: Escape or a press elsewhere closes the open one (Escape returns focus to its summary); an open menu is
@@ -25,10 +25,7 @@ document.addEventListener('toggle', e => {
   const d = e.target;
   const menu = d.matches?.(DISCLOSURE + '[open]') && d.querySelector(':scope > .action-menu');
   if(!menu) return;
-  menu.style.translate = '';
-  const r = menu.getBoundingClientRect(), edge = 8, vw = document.documentElement.clientWidth;
-  const dx = r.left < edge ? edge - r.left : r.right > vw - edge ? vw - edge - r.right : 0;
-  if(dx) menu.style.translate = Math.round(dx) + 'px 0';
+  fitDisclosure(menu);
 }, true);
 
 export {offer as provide};

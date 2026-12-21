@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /wardley DSL → map model. No DOM. Edges mean "A needs B" (B sits below A). */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
@@ -13,7 +14,7 @@ export function stageOf(x){
 }
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, paper: null, ink: null, verdict: null,
+  const model = {...figureType(text), title: '', palette: '', accent: null, paper: null, ink: null, verdict: null,
     anchors: [], components: new Map(), edges: [], warnings: []};
   const lines = text.split(/\r?\n/);
   const key = s => s.toLowerCase();

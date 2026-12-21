@@ -24,6 +24,7 @@ import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput}
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {observatoryPages, observatoryColors} from './observatory.js';
+import {faces} from '../assets/typography.js';
 import {wireAppearance} from '../assets/palette-wiring.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
 import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
@@ -462,20 +463,22 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'palette', 'accent', 'paper', 'ink', 'today', 'verdict', 'style', 'font']);
 
 /* Presentation controls write the same source the renderer and URL consume. The palette menu (assets/appearance-menu.js)
-   loads when Appearance first opens; with no colour chosen the timeline keeps its Chapter colours. */
-syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink|today|verdict|style|font)\s*:/i, getModel: () => model, pageDefault: 'Chapter',
+   loads when Appearance first opens. */
+syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink|today|verdict|style|font)\s*:/i, getModel: () => model,
   colors: (m, dark) => observatoryColors(m, {dark})});
 function syncSettings(){
   $('forecastTab').setAttribute('aria-pressed',String(forecast.active()));
   for(const button of $('stylepicker').querySelectorAll('[data-style]')) button.setAttribute('aria-pressed',String(!forecast.active()&&button.dataset.style===model.style));
-  if(document.activeElement!==$('fontchoice')) $('fontchoice').value=model.font || 'Chapter';
   syncAppearance(model);
   const colors=observatoryColors(model,{dark:isDark()});
   // Authored palette and typography style the Field, never the shared page shell.
   for(const surface of [$('workspace'),$('slidepreviewdialog')]){
     for(const name of ['bg','card','ink','muted','border','accent','err','tint']) surface.style.setProperty('--'+name,colors[name]);
     surface.style.setProperty('--accent-ink',colors.accent);
-    surface.style.setProperty('--observatory-display',model.font==='DM Sans'?"'DM Sans'":"'Instrument Serif'");
+    const type=faces(model.type,model);
+    surface.style.setProperty('--observatory-display',type.serif);
+    surface.style.setProperty('--observatory-body',type.sans);
+    surface.style.setProperty('--observatory-number',type.number);
   }
   $('field').dataset.capability=`views.${model.style || 'field'}`;
   /* Review with nothing to compare says so beside the view tabs and offers the action; the chart itself does not move */
@@ -494,9 +497,6 @@ $('stylepicker').addEventListener('click',event=>{
   for(const b of $('stylepicker').querySelectorAll('[data-style]')) b.setAttribute('aria-pressed',String(b===button));   // pressed with the press, not a frame behind the view
   motionOverride='fade';
   editor.setText(setConfig(editor.getText(),'style',button.dataset.style));refreshNow();
-});
-for(const [id,key] of [['fontchoice','font']]) $(id).addEventListener('change',()=>{
-  editor.setText(setConfig(editor.getText(),key,$(id).value));refresh();
 });
 $('editsource').addEventListener('click',()=>{ws.setCollapsed(!ws.collapsed());if(!ws.collapsed())focusSource();});   // the rail is visible from the first frame of the open, so focus lands
 /* closing the rail from its own tab would leave focus on nothing (document.body): hand it to Edit source, but only when the

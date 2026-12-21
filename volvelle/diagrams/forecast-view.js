@@ -2,12 +2,12 @@ import {day,scoreNote,scoreText,statusLabel} from './forecast.js';
 
 const end={anchor:'end'},bold={weight:650};
 export function forecast(c,m,y){
- const {p,span,serif,block,text,measure,ruleAt,smallText,ink,accent,muted,rule,dot,stroke}=c;
+ const {p,span,number,smallValue,block,text,measure,ruleAt,smallText,ink,accent,muted,rule,dot,stroke}=c;
  const right=p+span;
  const date=value=>value.slice(0,4)===m.asOf.slice(0,4)?day(value).slice(0,-5):day(value);
  y=block(p,y,'Yes = '+m.yes,span,{size:c.small?15:17,lh:c.small?20:23})+12;
  const score=m.scored?scoreText(m.brier):'—';
- const big={face:serif,size:c.small?34:44,weight:450,fill:accent};
+ const big={face:number,size:c.small?32:40,weight:450,fill:accent};
  // Near-zero scores can be long. Wrap the explanation below the number,
  // even if the typeface is wider than expected.
  const offset=measure(score,big)+19;
@@ -16,12 +16,12 @@ export function forecast(c,m,y){
  const x=next?p+offset:p;
  const bottom=block(p,y,score,span,big);
  const subtitle=block(x,next?y+2:bottom,summary,right-x,{...bold,size:14});
- y=Math.max(bottom,block(x,subtitle+1,detail,right-x,smallText))+14;
+ y=Math.max(bottom,block(x,subtitle+1,detail,right-x,smallValue))+14;
  ruleAt(y);
  const made=r=>'Made '+date(r.made);
  const result=r=>statusLabel(r)+(r.loss==null?'':' · '+scoreText(r.loss));
- const outcome={size:14,...bold,...end};
- const col1=Math.max(100,...m.rows.flatMap(r=>[measure(date(r.target),bold),measure(made(r),smallText)]))+14;
+ const outcome={size:14,...bold,...end,face:number},target={...bold,face:number};
+ const col1=Math.max(100,...m.rows.flatMap(r=>[measure(date(r.target),target),measure(made(r),smallValue)]))+14;
  const col2=Math.max(155,...m.rows.map(r=>measure(result(r),outcome)))+14;
  const prob={size:14,...bold,halo:true};
  const rail=Math.max(180,measure('99.99%',prob)*2+34);
@@ -32,17 +32,17 @@ export function forecast(c,m,y){
   text(p,y+22,'Target day',smallText);
   text(right,y+22,'Result · squared error',{...smallText,...end});
  }
- text(left-7,y+22,'No · 0%',smallText);
- text(stop+7,y+22,'100% · Yes',{...smallText,...end});
+ text(left-7,y+22,'No · 0%',smallValue);
+ text(stop+7,y+22,'100% · Yes',{...smallValue,...end});
  y+=32;
  for(const r of m.rows){
   const close=r.loss!=null;
   const label=!wide&&close?statusLabel(r)+' · error² '+scoreText(r.loss):result(r);
   const status={...outcome,fill:close||r.status==='overdue'?accent:muted};
   const recorded=r.recorded?'Logged '+date(r.recorded)+' · '+r.evidence:'';
-  const dateWidth=measure(date(r.target),bold)+5;
+  const dateWidth=measure(date(r.target),target)+5;
   const fits=wide||dateWidth+measure(label,outcome)+16<=span;
-  const at=block(p,y+8,date(r.target),wide?col1:span,bold);
+  const at=block(p,y+8,date(r.target),wide?col1:span,target);
   const after=block(right,fits?y+8:at,label,wide?col2:span,status);
   const mid=wide?y+26:after+14;
   const forecastX=left+width*r.percent/100;
@@ -60,10 +60,10 @@ export function forecast(c,m,y){
   const flip=forecastX-left>room&&(stop-forecastX<room||(close?r.status==='yes':r.percent>50));
   text(forecastX+(flip?-11:11),mid+5,r.percent+'%',{...prob,anchor:flip?'end':'start'});
   if(wide){
-   y=Math.max(block(p,at,made(r),col1,smallText),
-    recorded?block(right,after,recorded,col2-4,{...smallText,...end}):after)+10;
+   y=Math.max(block(p,at,made(r),col1,smallValue),
+    recorded?block(right,after,recorded,col2-4,{...smallValue,...end}):after)+10;
   }else{
-   y=block(p,mid+16,made(r)+(recorded?' · '+recorded:''),span,smallText)+7;
+   y=block(p,mid+16,made(r)+(recorded?' · '+recorded:''),span,smallValue)+7;
   }
   ruleAt(y);
  }

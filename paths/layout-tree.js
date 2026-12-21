@@ -1,7 +1,7 @@
 /* /paths wide tree geometry. Pure: this module returns numbers and source
    references only; SVG and display copy belong to render-tree.js. */
 
-import {SANS} from './face.js';
+import {SANS, useFace} from './face.js';
 import {displayName} from './names.js';
 
 export const TREE_GEOMETRY = Object.freeze({
@@ -12,8 +12,8 @@ export const TREE_GEOMETRY = Object.freeze({
   spineW: 164,
   itemW: 184,
   questionW: 220,
-  diamondW: 132,
-  diamondH: 112,
+  diamondW: 156,
+  diamondH: 130,
   unitGap: 18,
   questionLead: 52,
   questionGap: 72,
@@ -31,11 +31,11 @@ export const TREE_GEOMETRY = Object.freeze({
 
 /* measured in the face the artefact is drawn in (a face is chosen per render, so these stringify on use) */
 const FONT = {toString: () => '600 13px ' + SANS};
-const NOTE_FONT = {toString: () => '10px ' + SANS};
-const META_FONT = {toString: () => '600 9px ' + SANS};
+const NOTE_FONT = {toString: () => '12px ' + SANS};
+const META_FONT = {toString: () => '600 12px ' + SANS};
 
 function safeMeasure(measure, text, font = FONT){
-  const value = Number(measure(String(text ?? ''), font));
+  const value = Number(measure(String(text ?? ''), String(font)));
   return Number.isFinite(value) && value >= 0 ? value : String(text ?? '').length * 7;
 }
 
@@ -226,7 +226,8 @@ function placeUnplaced(items, y, canvasWidth, measure, G){
 
    `width` is the requested viewport. `contentWidth` is the wide artefact width;
    callers can pan it when `overflow` is true. */
-export function treeLayout(projection, {width = 1200, measure = text => String(text).length * 7} = {}){
+export function treeLayout(projection, ctx = {}){
+  const {width = 1200, measure = text => String(text).length * 7} = useFace(ctx);
   const G = TREE_GEOMETRY;
   const numericWidth = Number(width);
   const requestedWidth = Math.max(1, Number.isFinite(numericWidth) ? numericWidth : 1200);

@@ -1,10 +1,7 @@
-/* Chart colours under the eight palettes (assets/accent.js chartColors, 2026-12-12). A chart that chooses no colour keeps
-   the page's own; one that chooses a palette, paper, ink or accent takes every role from it, and every role that carries
-   text stays readable on the paper and on the card. */
+/* Every text role must read on both the paper and the card. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chartColors} from '../assets/accent.js';
-import {mix} from '../assets/series.js';
 import {SCHEMES, contrast} from '../assets/schemes.js';
 import {SCHEME_NAMES} from '../assets/palette-names.js';
 
@@ -19,12 +16,10 @@ const PAGE = {
 const TEXT = c => [['ink', c.ink], ['muted', c.muted], ['accentInk', c.accentInk], ['brandText', c.brandText], ['err', c.err],
   ...Object.entries(c.statusInk).map(([k, v]) => ['statusInk.' + k, v])];
 
-test('a chart with no colour chosen keeps the page colours, washed with its accent as before', () => {
+test('a chart with no colour chosen takes the same house palette as an explicit choice', () => {
   for(const dark of [false, true]){
     const k = PAGE[dark ? 'dark' : 'light'], c = chartColors({title: 'T', palette: '', accent: null}, {dark, colors: k});
-    assert.equal(c.ink, k.ink); assert.equal(c.accent, k.accent); assert.equal(c.brandText, k.brandText);
-    assert.equal(c.bg, mix(k.bg, k.accent, dark ? .06 : .05), 'the 6% / 5% accent wash on the page paper');
-    assert.equal(c.card, mix(k.card, k.accent, dark ? .06 : .02));
+    assert.deepEqual(c,chartColors({palette:'house'}, {dark,colors:k}));
     assert.equal(chartColors(null, {dark, colors: k}), k, 'no model: the page colours untouched');
   }
 });

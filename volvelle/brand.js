@@ -35,7 +35,7 @@ export const styleSets={
  Journal:{palette:'sage','display-font':'Instrument Serif','body-font':'DM Sans'},
  Studio:{palette:'ocean','display-font':'DM Sans','body-font':'DM Sans'},
  Press:{palette:'ember','display-font':'Georgia','body-font':'Arial'},
- Ledger:{palette:'slate','display-font':'monospace','body-font':'DM Sans'}
+ Ledger:{palette:'slate','display-font':'monospace','body-font':'DM Sans','number-font':'monospace'}
 };
 
 export function readStyle(text){

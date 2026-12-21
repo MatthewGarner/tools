@@ -290,3 +290,17 @@ test('header labels leave clear air above the verdict and the author-stated line
     for(const g of gaps) assert.ok(g.gap >= 4 && g.gap <= 8, name + ' ' + g.label + ' gap ' + g.gap);
   }
 });
+
+test('author type survives the whole export and the scoped receipt, without leaking into a later chart', () => {
+  const model = parse('// volvelle.display-font: Book Face\n// volvelle.body-font: Label Face\n// volvelle.number-font: Value Face\n'+source());
+  for(const draw of [renderHunt,renderHuntNarrow,renderHuntReceipt]){
+    const hunt = draw===renderHuntReceipt ? project(model) : fullHuntProjection(model);
+    const fonts = new Set();
+    const svg=draw(hunt,context({measure:(text,font)=>{fonts.add(String(font));return measure(text);}}));
+    for(const face of ['Book Face','Label Face','Value Face']){
+      assert.ok([...fonts].some(font=>font.includes(face)),draw.name+' measures '+face);
+      assert.ok(svg.includes(face),draw.name+' draws '+face);
+    }
+    assert.doesNotMatch(draw(project(parse(source())),context()),/Book Face|Label Face|Value Face/);
+  }
+});

@@ -1,7 +1,7 @@
 /* Fixed 16:9 portfolio-summary render for Copy PNG. It is intentionally a
    deterministic selection, not a compressed claim that all bets are shown. */
 import {esc} from '../assets/svg.js';
-import {SANS, MONO_FONT, FIG, txt, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
 import {paintCtx} from './paint.js';
 import {conditionReadings, measuredLines} from './layout.js'
@@ -64,17 +64,17 @@ const unscoredCopy = selection => selection.unscored.length
 function presentationTitle(text, measure){
   const width = 940;
   for(const size of [42, 38, 34, 30, 26, 22]){
-    const lines = measuredLines(text, '600 ' + size + 'px ' + SANS, width, measure);
+    const lines = measuredLines(text, '400 ' + size + 'px ' + SERIF, width, measure);
     if(lines.length <= 2) return {lines, size, leading: Math.round(size * 1.1), refused: false};
   }
-  const lines = measuredLines(text, '600 22px ' + SANS, width, measure);
+  const lines = measuredLines(text, '400 22px ' + SERIF, width, measure);
   return lines.length <= 3 ? {lines, size: 22, leading: 25, refused: false} : {lines, refused: true};
 }
 
 function titleLine(x, y, line, size, c){
   return '<text data-bets-title-line="" x="' + x + '" y="' + y +
-    '" font-family="' + SANS + '" font-size="' + size +
-    '" font-weight="600" fill="' + c.ink + '">' + esc(line) + '</text>';
+    '" font-family="' + SERIF + '" font-size="' + size +
+    '" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>';
 }
 
 function titleRefusal(title, c){
@@ -84,7 +84,7 @@ function titleRefusal(title, c){
     '<rect width="1920" height="1080" fill="' + c.bg + '"/><line x1="96" y1="162" x2="1824" y2="162" stroke="' + c.ink + '" stroke-width="2"/>' +
     titleLine(96, 116, 'Title too long for presentation field', 42, c) +
     txt(96, 210, 'SHORTEN THE AUTHORED TITLE, THEN COPY PNG AGAIN', 14, c.muted, {weight: 700, tracking: '0.09em'}) +
-    txt(96, 1040, 'ALLOCATION FIELD · SOURCE TITLE PRESERVED IN SVG METADATA', 11, c.muted, {weight: 700, tracking: '0.1em'}) +
+    txt(96, 1040, 'ALLOCATION FIELD · SOURCE TITLE PRESERVED IN SVG METADATA', 12, c.muted, {weight: 700, tracking: '0.1em'}) +
     '</svg>';
 }
 
@@ -95,7 +95,7 @@ function densityRefusal(title, c){
     '<rect width="1920" height="1080" fill="' + c.bg + '"/><line x1="96" y1="162" x2="1824" y2="162" stroke="' + c.ink + '" stroke-width="2"/>' +
     titleLine(96, 116, 'Selection too dense for presentation field', 42, c) +
     txt(96, 210, 'SHORTEN POSITION OR KILL TEXT, THEN COPY PNG AGAIN', 14, c.muted, {weight: 700, tracking: '0.09em'}) +
-    txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 11, c.muted, {weight: 700, tracking: '0.1em'}) +
+    txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 12, c.muted, {weight: 700, tracking: '0.1em'}) +
     '</svg>';
 }
 
@@ -103,9 +103,9 @@ function rowPlan(record, C, measure){
   const b = record.b;
   const names = measuredLines(b.name, '600 17px ' + SANS, C.nameEnd - C.name, measure);
   const killText = b.kill && ('fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''));
-  const kills = killText ? measuredLines(killText, '10px ' + SANS, C.nameEnd - C.name, measure) : [];
+  const kills = killText ? measuredLines(killText, '12px ' + SANS, C.nameEnd - C.name, measure) : [];
   /* the audit note lives in the column between the range bar and the right edge: it wraps there and ends at the edge */
-  const audits = (record.rec.audits.length ? record.rec.audits : ['—']).flatMap(a => measuredLines(a, '700 9.5px ' + SANS, C.right - C.audit0, measure));
+  const audits = (record.rec.audits.length ? record.rec.audits : ['—']).flatMap(a => measuredLines(a, '700 12px ' + SANS, C.right - C.audit0, measure));
   const height = Math.max(58, 20 + names.length * 19 + kills.length * 13, 18 + audits.length * 14);
   return {names, kills, audits, height};
 }
@@ -146,7 +146,7 @@ function admittedSelection(selection, C, startY, measure){
    plate's factual header, so malformed source gets its own vertical room
    rather than colliding with a right-aligned annotation. */
 function receiptPlan(selection, sim, measure){
-  const font = '700 10.5px ' + SANS, width = 1728;
+  const font = '700 12px ' + SANS, width = 1728;
   const exceptions = omittedMaterialExceptions(selection);
   const rows = [];
   if(selection.remainder || selection.unscored.length) rows.push(
@@ -166,11 +166,11 @@ function conditionReceipt(readings, x0, y0, width, c){
     const x = x0 + i * (receiptW + gap), pf = item.result;
     if(i) parts.push('<line x1="' + (x - gap / 2) + '" y1="' + y0 + '" x2="' + (x - gap / 2) + '" y2="' + (y0 + 68) + '" stroke="' + c.border + '"/>');
     parts.push('<g data-condition-receipt="" data-condition="' + item.key + '">');
-    parts.push(txt(x, y0 + 13, item.label.toUpperCase(), 10.5, c.muted, {weight: 700, tracking: '0.07em'}));
+    parts.push(txt(x, y0 + 13, item.label.toUpperCase(), 12, c.muted, {weight: 700, tracking: '0.07em'}));
     parts.push(txt(x, y0 + 40, !pf ? 'NOT AVAILABLE' : 'P(LOSES MONEY) ' + lossText(pf), 20,
       lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, mono: true}));
     parts.push(txt(x, y0 + 61, pf ? 'MEDIAN ' + p50Text(pf) + ' · P10 ' + pv(pf, pf.p10) + ' · P90 ' + pv(pf, pf.p90) : 'Correct invalid terms',
-      11.5, c.ink, {weight: 600, mono: true}));
+      12, c.ink, {weight: 600, mono: true}));
     parts.push('</g>');
   });
   return parts;
@@ -191,8 +191,8 @@ function portfolioExposureRails(readings, x0, x1, y0, c, measure){
     [readings.stress.label.toUpperCase(), stress, c.err, c.err]].forEach(([label, result, tone, ink], index) => {
     y += 58 + (index ? (rows - 1) * 12 : 0);
     out.push('<g data-portfolio-exposure="" data-condition="' + (index ? 'shared' : 'independent') + '">');
-    out.push(txt(x0, y + 10, label, 10, index ? c.err : c.muted, {weight: 700, tracking: '0.08em'}));
-    out.push(txt(x1, y + 10, lossText(result) + ' BELOW ZERO · MEDIAN ' + p50Text(result), 10, ink,
+    out.push(txt(x0, y + 10, label, 12, index ? c.err : c.muted, {weight: 700, tracking: '0.08em'}));
+    out.push(txt(x1, y + 10, lossText(result) + ' BELOW ZERO · MEDIAN ' + p50Text(result), 12, ink,
       {weight: 700, tracking: '0.05em', anchor: 'end'}));
     out.push('<line x1="' + x0 + '" y1="' + (y + 28) + '" x2="' + x1 + '" y2="' + (y + 28) +
       '" stroke="' + c.border + '" stroke-width="1"/>');
@@ -211,11 +211,11 @@ function portfolioExposureRails(readings, x0, x1, y0, c, measure){
       {key: 'P10', valueText: pv(result, result.p10), x: scale(result.p10)},
       {key: 'P50', valueText: p50Text(result), x: scale(result.split ? (result.split.lo + result.split.hi) / 2 : result.p50)},
       {key: 'P90', valueText: pv(result, result.p90), x: scale(result.p90)}],
-      {x0, x1, measure, font: '9.5px ' + MONO_FONT, zero: lo < 0 ? {x: scale(0)} : null});
+      {x0, x1, measure, font: '12px ' + MONO_FONT, zero: lo < 0 ? {x: scale(0)} : null});
     rows = labels.rows;
     for(const l of labels.labels){
       const mid = /P50/.test(l.key);
-      out.push(txt(l.x, y + 48 + l.row * 12, l.text, 9.5, mid ? (index ? c.err : c.ink) : c.muted, {mono: true, weight: mid ? 700 : undefined, anchor: l.anchor}));
+      out.push(txt(l.x, y + 48 + l.row * 12, l.text, 12, mid ? (index ? c.err : c.ink) : c.muted, {mono: true, weight: mid ? 700 : undefined, anchor: l.anchor}));
     }
     out.push('</g>');
   });
@@ -226,7 +226,7 @@ const exRound = value => Math.round(value * 100) / 100;
 
 export function renderBetsPresentation(model, sim, ctx = {}){
   ctx = paintCtx(model, ctx);
-  useFace({...ctx, intent: 'presentation'});
+  ctx = useFace({...ctx, intent: 'presentation'}, model);
   const c = ctx.colors, measure = ctx.measure || (s => String(s).length * 14);
   const authoredTitle = model.title || 'Bets board';
   const title = presentationTitle(authoredTitle, measure);
@@ -290,16 +290,16 @@ export function renderBetsPresentation(model, sim, ctx = {}){
     row.lines.forEach((line, index) => {
       const attr = row.key === 'unscored' ? ' data-bets-unscored-line=""' : '';
       parts.push('<text' + attr + ' x="96" y="' + (receiptY + index * 13) +
-        '" font-size="10.5" font-weight="700" letter-spacing="0.03em" fill="' + tone + '">' + esc(line) + '</text>');
+        '" font-size="12" font-weight="700" letter-spacing="0.03em" fill="' + tone + '">' + esc(line) + '</text>');
     });
     receiptY += row.lines.length * 13;
   }
 
   for(const [label, x, anchor] of [['POSITION', C.left, 'start'], ['STAKE', C.stake, 'end'], ['ODDS', C.odds, 'end'],
     ['PAYOFF', C.payoff, 'end'], ['EV P10', C.p10, 'end'], ['EV P50', C.p50, 'end'], ['EV P90', C.p90, 'end']])
-    parts.push(txt(x, headY, label, 10, c.muted, {weight: 700, tracking: '0.08em', anchor}));
-  parts.push(txt((C.range0 + C.range1) / 2, headY, 'P10 to P90', 10, c.muted, {weight: 700, tracking: '0.08em', anchor: 'middle'}));
-  parts.push(txt(C.right, headY, 'AUDIT NOTE', 10, c.muted, {weight: 700, tracking: '0.08em', anchor: 'end'}));
+    parts.push(txt(x, headY, label, 12, c.muted, {weight: 700, tracking: '0.08em', anchor}));
+  parts.push(txt((C.range0 + C.range1) / 2, headY, 'P10 to P90', 12, c.muted, {weight: 700, tracking: '0.08em', anchor: 'middle'}));
+  parts.push(txt(C.right, headY, 'AUDIT NOTE', 12, c.muted, {weight: 700, tracking: '0.08em', anchor: 'end'}));
   parts.push('<line x1="96" y1="' + (headY + 14) + '" x2="1824" y2="' + (headY + 14) + '" stroke="' + c.ink + '" stroke-width="1.5"/>');
 
   /* a short plan spreads over the plate instead of leaving a band of empty paper under its table */
@@ -311,8 +311,8 @@ export function renderBetsPresentation(model, sim, ctx = {}){
       if(group !== null) y += 8;
       group = record.group.name;
       const groupRows = displayed.filter(item => item.group.name === group);
-      parts.push(txt(C.left, y + 13, group.toUpperCase(), 11, c.accentInk, {weight: 700, tracking: '0.11em'}));
-      parts.push(txt(C.right, y + 13, 'STAKE ' + amount(groupRows.reduce((n, item) => n + stakeMid(item.b), 0)), 10, c.muted, {mono: true, anchor: 'end'}));
+      parts.push(txt(C.left, y + 13, group.toUpperCase(), 12, c.accentInk, {weight: 700, tracking: '0.11em'}));
+      parts.push(txt(C.right, y + 13, 'STAKE ' + amount(groupRows.reduce((n, item) => n + stakeMid(item.b), 0)), 12, c.muted, {mono: true, anchor: 'end'}));
       y += 24;
     }
     const b = record.b, e = record.rec.ev;
@@ -320,9 +320,9 @@ export function renderBetsPresentation(model, sim, ctx = {}){
     const rowH = planned + rowPad;
     const ry = y + rowPad / 2;   // the row's content sits in the middle of its band
     parts.push('<g data-row="bet" data-id="' + record.id + '">');
-    parts.push(txt(C.id, ry + 21, record.id, 10, c.muted, {weight: 700, mono: true}));
+    parts.push(txt(C.id, ry + 21, record.id, 12, c.muted, {weight: 700, mono: true}));
     names.forEach((line, i) => parts.push(txt(C.name, ry + 20 + i * 19, line, 17, c.ink, {weight: 600})));
-    kills.forEach((line, i) => parts.push(txt(C.name, ry + 23 + names.length * 19 + i * 13, line, 10, c.muted)));
+    kills.forEach((line, i) => parts.push(txt(C.name, ry + 23 + names.length * 19 + i * 13, line, 12, c.muted)));
     for(const [x, value] of [[C.stake, stakeOf(b)], [C.odds, oddsOf(b)], [C.payoff, payoffOf(b)]])
       parts.push(txt(x, ry + 21, value, 14, c.ink, {mono: true, anchor: 'end'}));
     for(const [x, value] of [[C.p10, e.p10], [C.p50, e.p50], [C.p90, e.p90]])
@@ -330,7 +330,7 @@ export function renderBetsPresentation(model, sim, ctx = {}){
     parts.push('<line x1="' + C.range0 + '" y1="' + (ry + 18) + '" x2="' + C.range1 + '" y2="' + (ry + 18) + '" stroke="' + c.border + '"/>');
     parts.push('<line data-exposure-range="" x1="' + ex(e.p10) + '" y1="' + (ry + 18) + '" x2="' + ex(e.p90) + '" y2="' + (ry + 18) + '" stroke="' + (e.p50 < 0 ? c.err : c.accent) + '" stroke-width="5" stroke-opacity="0.72"/>');
     parts.push('<line data-exposure-median="" x1="' + ex(e.p50) + '" y1="' + (ry + 10) + '" x2="' + ex(e.p50) + '" y2="' + (ry + 26) + '" stroke="' + c.ink + '" stroke-width="2"/>');
-    audits.forEach((audit, i) => parts.push(txt(C.right, ry + 21 + i * 14, audit, 9.5, record.rec.audits.length ? c.err : c.muted,
+    audits.forEach((audit, i) => parts.push(txt(C.right, ry + 21 + i * 14, audit, 12, record.rec.audits.length ? c.err : c.muted,
       {weight: 700, anchor: 'end'})));
     parts.push('</g>');
     y += rowH;
@@ -343,9 +343,9 @@ export function renderBetsPresentation(model, sim, ctx = {}){
   const railY = Math.max(y + (selection.remainder ? MORE_LINE : 0) + 34, 880);
   parts.push(...portfolioExposureRails(conditions, 96, 1824, railY, c, measure));
 
-  if(partial) parts.push(txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 11, c.muted,
+  if(partial) parts.push(txt(96, 1040, 'ALLOCATION FIELD · FULL DETAIL: DOWNLOAD SVG', 12, c.muted,
     {weight: 700, tracking: '0.1em'}));
-  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 11, c.muted,
+  parts.push(txt(1824, 1040, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 12, c.muted,
     {anchor: 'end', tracking: '0.06em'}));
   const baseline = reading(conditions.baseline.result), stress = reading(conditions.stress.result);
   const svgTitle = esc(authoredTitle + ': allocation field');

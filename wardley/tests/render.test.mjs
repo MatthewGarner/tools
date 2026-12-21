@@ -49,9 +49,9 @@ test('field: neutral ruler, dependency projection, metrics and factual readout',
   assert.ok(!s.includes('VISIBLE ↑'), 'the DSL has no measured visibility value');
   /* every stage name is a centred uppercase micro on the one ruler */
   for(const w of ['GENESIS', 'CUSTOM', 'PRODUCT', 'COMMODITY'])
-    assert.match(s, new RegExp('text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.3"[^>]*>' + w + '<'), w);
+    assert.match(s, new RegExp('text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.3"[^>]*>' + w + '<'), w);
   /* …and they all share one baseline, beneath the ruler */
-  const ys = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle" font-size="10"/g)].map(m => +m[1]);
+  const ys = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle" font-size="12"/g)].map(m => +m[1]);
   assert.equal(ys.length, 4);
   assert.equal(new Set(ys).size, 1, 'stage labels sit on one baseline');
   assert.match(s, /has <tspan class="vfig"[^>]*>1 direct dependant/);

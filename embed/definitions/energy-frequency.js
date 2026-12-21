@@ -1,3 +1,4 @@
+import {faces} from '../../assets/typography.js';
 import {runGrid} from '../../energy/frequency/grid.js';
 import {scene, restingView, toSVG, palette, summary, outcome} from '../../energy/frequency/instrument.js';
 import {decodeState} from '../../energy/frequency/state.js';
@@ -21,7 +22,7 @@ export const definition = base('energy-frequency', 'Frequency & inertia', 'See h
       const C = {ink: k.ink, muted: k.muted, bg: k.bg || k.card, line: k.border, hair: mix(k.border, k.bg || k.card, .55), accent: k.accent, accentInk: k.accentInk || k.accent};
       // An article's padding can leave less than the classic 320px minimum on a portrait phone.
       const width = Math.max(240, Math.min(c.width, ctx.width || c.width)), height = width < 560 ? 420 : Math.round(Math.min(600, Math.max(460, width * .5)));
-      const sc = scene(R, restingView(R), {width, height, C, P: palette(c.dark), measure: c.measure, font: 'system-ui,sans-serif'});
+      const sc = scene(R, restingView(R), {width, height, C, P: palette(c.dark), measure: c.measure, font: faces(c.type).sans, numberFont: faces(c.type).number});
       return {svg: toSVG(sc, {title: 'Frequency & inertia: ' + outcome(R)}), summary: outcome(R) + ' ' + summary(R) + ' The model is an illustrative aggregate grid model, not an operational forecast.'};
     }}});
 definition.views.trace.defaultControls = ['inertia', 'containment'];

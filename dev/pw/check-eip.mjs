@@ -210,6 +210,9 @@ check('label rename lands in text and diagram', await until(async () => ((await 
     let box = null;
     for(let i = 0; i < 40 && !box; i++){
       await page.locator('#preview[data-sim="final"]').waitFor();
+      // The final branch can be outside the pane now that Fit protects
+      // 12px labels. Exercise the same pan available to the reader.
+      await marker(line).scrollIntoViewIfNeeded();
       box = await marker(line).boundingBox();
       if(!box) await page.waitForTimeout(25);
     }
@@ -3268,6 +3271,10 @@ if(scope.wants("bets")){
   await p.goto((process.env.BASE || 'http://localhost:8087') + '/bets/', {waitUntil: 'networkidle'});
   await openExamples(p); await p.getByRole('button', {name: 'Lantern portfolio'}).click();
   await p.waitForTimeout(500);
+  // Readable chart text can now fold the rail at this width. Open it before
+  // editing so the undo target is visible without a mid-edit blur.
+  if (await p.locator('#railtab').getAttribute('aria-expanded') !== 'true') await p.locator('#railtab').click();
+  await p.locator('.cm-content').waitFor({state:'visible'});
   const baseline = await sourceBaseline(p, 'bets-src');
   const undo = () => undoStep(p);
 
@@ -3300,7 +3307,7 @@ if(scope.wants("bets")){
   // dodge-the-text-element trick roadmap's suite uses
   const cardBody = line => p.locator('#preview svg g[data-edit="cardmenu"][data-line="' + line + '"] rect[data-hit]');
   const tapCard = async line => {
-    await tapCardMenu(p, await cardBody(line).boundingBox(), line);
+    await tapCardMenu(p, cardBody(line), line);
   };
   await tapCard(7);
   check('bets: card menu shows the six rows (Rename + values + dynamic kill + Remove)', await until(async () => ((await p.locator('.eip-pop button').allInnerTexts()).join('|') ===

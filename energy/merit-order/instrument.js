@@ -1,3 +1,4 @@
+import {sceneFace} from '../../assets/instrument-scene.js';
 /* The instrument: the hour's offers (left) and the day's prices (right) on one shared price
    axis, joined by the price line from where demand meets the offers to that hour. Pure:
    frames and scenes are plain data. The page paints a scene on a canvas every frame
@@ -68,14 +69,15 @@ export const hourAtX = (g, x) => Math.max(0, Math.min(23, (x - g.dx0) / g.bw - .
 
 /* Build the scene. view: {hi, lo, xm, t, curve, bars, ghost, frame} (the gliding display values,
    or restingView's). C: {ink, muted, bg, line, hair, accent, accentInk}; P: palette(); measure(text, font). */
-export function scene(day, view, {width, height, C, P, measure, font = 'sans-serif'}){
+export function scene(day, view, {width, height, C, P, measure, font = 'sans-serif', numberFont = font}){
+  const face = sceneFace(font, numberFont);
   const g = geometry(width, height), {l, top, sw, dx0, dw, bw, ih} = g, {hi, lo, xm, frame} = view, items = [];
   const y = v => top + ih * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo), z = y(0), base = top + ih;
-  const fontOf = (size, weight) => `${weight} ${size}px ${font}`;
+  const fontOf = (s, size, weight) => `${weight} ${size}px ${face(s)}`;
   const text = (s, x, yy, {size = 13, weight = 400, fill = C.muted, align = 'left', halo = false} = {}) => {
-    const w = measure(s, fontOf(size, weight)), x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    const w = measure(s, fontOf(s, size, weight)), x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
     if(x0 < 2) x += 2 - x0; else if(x0 + w > width - 2) x -= x0 + w - width + 2;   // never past the picture's edge
-    items.push({k: 'text', s, x, y: yy, size, weight, fill, align, halo: halo ? C.bg : null});
+    items.push({k: 'text', family: face(s), s, x, y: yy, size, weight, fill, align, halo: halo ? C.bg : null});
   };
   const line = (x1, y1, x2, y2, stroke, w = 1, dash = null, alpha = 1) => items.push({k: 'line', x1, y1, x2, y2, stroke, w, dash, alpha});
 
@@ -109,11 +111,11 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
     let k1 = k0; while(k1 + 1 < SAMPLES && frame.name[k1 + 1] === n) k1++;
     const x0 = l + k0 * cw, x1 = l + (k1 + 1) * cw;
     items.push({k: 'rect', x: x0, y: base + 5, w: Math.max(1, x1 - x0 - 1), h: 4, fill: P[frame.fam[k0]] ?? C.muted, alpha: used(k0) ? 1 : .3});
-    if(x1 - x0 >= measure(n, fontOf(13, 400)) + 6 && x0 >= lastEnd && !named.has(n)){ named.add(n); text(n, (x0 + x1) / 2, base + 25, {align: 'center'}); lastEnd = x1; }
+    if(x1 - x0 >= measure(n, fontOf(n, 13, 400)) + 6 && x0 >= lastEnd && !named.has(n)){ named.add(n); text(n, (x0 + x1) / 2, base + 25, {align: 'center'}); lastEnd = x1; }
     k0 = k1 + 1;
   }
-  const axisGW = fmt(xm) + ' GW', room = sw - measure(axisGW, fontOf(13, 400)) - 14;
-  const cap = ['Offers this hour, cheapest first', 'Offers, cheapest first', 'Cheapest first'].find(c => measure(c, fontOf(13, 400)) <= room);
+  const axisGW = fmt(xm) + ' GW', room = sw - measure(axisGW, fontOf(axisGW, 13, 400)) - 14;
+  const cap = ['Offers this hour, cheapest first', 'Offers, cheapest first', 'Cheapest first'].find(c => measure(c, fontOf(c, 13, 400)) <= room);
   if(cap) text(cap, l, base + 44);
   text(axisGW, l + sw, base + 44, {align: 'right'});
 
@@ -127,7 +129,7 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
   const right = xd > l + sw * .55, ax = right ? Math.max(xd, xr) : Math.min(xd, xr), al = right ? 'right' : 'left';
   const head = shifted ? gw(D) + ' from plants' : 'Demand ' + gw(D);
   text(head, ax, top - 30, {align: al, fill: C.ink, weight: 600});
-  const headEnd = right ? ax : ax + measure(head, fontOf(13, 600));   // the hour's label keeps clear of this one
+  const headEnd = right ? ax : ax + measure(head, fontOf(head, 13, 600));   // the hour's label keeps clear of this one
   if(shifted){ const fl = frame.raw - D; text(`${gw(Math.abs(fl))} ${fl > 0 ? 'from' : 'into'} batteries`, ax, top - 14, {align: al, fill: P.storageInk ?? P.storage, weight: 600}); }
 
   /* the day: one bar per hour on the same price axis, coloured by the offer that set it */
@@ -166,62 +168,22 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
   const xt = dx0 + (view.t + .5) * bw, yp = y(frame.price);
   line(xd, yp, xt, yp, C.accent, 1.5, null, .9);
   line(xt + .5, top - 24, xt + .5, base + 4, C.ink, 1);
-  const ha = xt > dx0 + dw - 30 ? 'right' : xt < dx0 + 30 ? 'left' : 'center', hw = measure(hr(view.t), fontOf(13, 600));
+  const ha = xt > dx0 + dw - 30 ? 'right' : xt < dx0 + 30 ? 'left' : 'center', hw = measure(hr(view.t), fontOf(hr(view.t), 13, 600));
   const hx0 = ha === 'right' ? xt - hw : ha === 'center' ? xt - hw / 2 : xt;
   if(hx0 < headEnd + 8) text(hr(view.t), headEnd + 8, top - 30, {align: 'left', fill: C.ink, weight: 600});
   else text(hr(view.t), xt, top - 30, {align: ha, fill: C.ink, weight: 600});
   for(const cx of [xd, xt]) items.push({k: 'dot', cx, cy: yp, r: 5, fill: C.accent, ring: C.bg});
   /* the price and its setter sit beside the demand line, on the side with room, never over the price axis */
-  const pw = Math.max(measure(priceText(frame.price), fontOf(16, 600)), measure(label(frame.set), fontOf(13, 400)));
+  const pw = Math.max(measure(priceText(frame.price), fontOf(priceText(frame.price), 16, 600)), measure(label(frame.set), fontOf(label(frame.set), 13, 400)));
   const left = xd > l + sw * .38 && xd - 10 - pw >= l + 4, lx = left ? xd - 10 : xd + 10, la = left ? 'right' : 'left';
   text(priceText(frame.price), lx, yp - 24, {align: la, fill: C.accentInk, weight: 600, size: 16, halo: true});
   text(label(frame.set), lx, yp - 8, {align: la, fill: C.ink, halo: true});
   return {width, height, font, items};
 }
 
-/* Paint a scene on a 2D canvas context (already scaled for the device's pixel ratio). */
-export function paintCanvas(ctx, sc){
-  ctx.clearRect(0, 0, sc.width, sc.height);
-  for(const it of sc.items){
-    ctx.globalAlpha = it.alpha ?? 1;
-    if(it.k === 'line'){ ctx.strokeStyle = it.stroke; ctx.lineWidth = it.w; ctx.setLineDash(it.dash ?? []); ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke(); }
-    else if(it.k === 'path'){ const p = new Path2D(it.d); if(it.fill){ ctx.fillStyle = it.fill; ctx.fill(p); } if(it.stroke){ ctx.strokeStyle = it.stroke; ctx.lineWidth = it.w; ctx.setLineDash(it.dash ?? []); ctx.stroke(p); } }
-    else if(it.k === 'rect'){ if(it.fill){ ctx.fillStyle = it.fill; ctx.fillRect(it.x, it.y, it.w, it.h); } if(it.stroke){ ctx.setLineDash([]); ctx.strokeStyle = it.stroke; ctx.lineWidth = it.sw; ctx.strokeRect(it.x, it.y, it.w, it.h); } }
-    else if(it.k === 'bar'){ ctx.fillStyle = it.fill; ctx.fill(new Path2D(barPath(it))); }
-    else if(it.k === 'dot'){ ctx.setLineDash([]); ctx.beginPath(); ctx.arc(it.cx, it.cy, it.r, 0, 7); ctx.fillStyle = it.fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = it.ring; ctx.stroke(); }
-    else if(it.k === 'text'){
-      ctx.font = `${it.weight} ${it.size}px ${sc.font}`; ctx.textAlign = it.align; ctx.textBaseline = 'alphabetic';
-      if(it.halo){ ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = it.halo; ctx.setLineDash([]); ctx.strokeText(it.s, it.x, it.y); }
-      ctx.fillStyle = it.fill; ctx.fillText(it.s, it.x, it.y);
-    }
-  }
-  ctx.globalAlpha = 1; ctx.setLineDash([]);
-}
-function barPath({x, y, w, h, r, up}){
-  const f = n => n.toFixed(2);
-  return up
-    ? `M${f(x)} ${f(y + h)}V${f(y + r)}Q${f(x)} ${f(y)} ${f(x + r)} ${f(y)}H${f(x + w - r)}Q${f(x + w)} ${f(y)} ${f(x + w)} ${f(y + r)}V${f(y + h)}Z`
-    : `M${f(x)} ${f(y)}V${f(y + h - r)}Q${f(x)} ${f(y + h)} ${f(x + r)} ${f(y + h)}H${f(x + w - r)}Q${f(x + w)} ${f(y + h)} ${f(x + w)} ${f(y + h - r)}V${f(y)}Z`;
-}
-
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const n2 = v => (Math.round(v * 100) / 100).toString();
-/* The same scene as an SVG document. */
-export function toSVG(sc, {title = 'Merit order', bg = null} = {}){
-  const a = it => it.alpha != null && it.alpha !== 1 ? ` opacity="${n2(it.alpha)}"` : '';
-  const dash = it => it.dash ? ` stroke-dasharray="${it.dash.join(' ')}"` : '';
-  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${sc.width}" height="${sc.height}" viewBox="0 0 ${sc.width} ${sc.height}" font-family="${esc(sc.font)}" role="img"><title>${esc(title)}</title>`;
-  if(bg) out += `<rect width="100%" height="100%" fill="${bg}"/>`;
-  for(const it of sc.items){
-    if(it.k === 'line') out += `<line x1="${n2(it.x1)}" y1="${n2(it.y1)}" x2="${n2(it.x2)}" y2="${n2(it.y2)}" stroke="${it.stroke}" stroke-width="${it.w}"${dash(it)}${a(it)}/>`;
-    else if(it.k === 'path') out += `<path d="${it.d}" fill="${it.fill ?? 'none'}"${it.stroke ? ` stroke="${it.stroke}" stroke-width="${it.w}"` : ''}${dash(it)}${a(it)}/>`;
-    else if(it.k === 'rect') out += `<rect x="${n2(it.x)}" y="${n2(it.y)}" width="${n2(it.w)}" height="${n2(it.h)}" fill="${it.fill ?? 'none'}"${it.stroke ? ` stroke="${it.stroke}" stroke-width="${it.sw}"` : ''}${a(it)}/>`;
-    else if(it.k === 'bar') out += `<path d="${barPath(it)}" fill="${it.fill}"/>`;
-    else if(it.k === 'dot') out += `<circle cx="${n2(it.cx)}" cy="${n2(it.cy)}" r="${it.r}" fill="${it.fill}" stroke="${it.ring}" stroke-width="2"/>`;
-    else if(it.k === 'text') out += `<text x="${n2(it.x)}" y="${n2(it.y)}" font-size="${it.size}"${it.weight !== 400 ? ` font-weight="${it.weight}"` : ''}${it.align !== 'left' ? ` text-anchor="${it.align === 'right' ? 'end' : 'middle'}"` : ''}${it.halo ? ` stroke="${it.halo}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"` : ''} fill="${it.fill}">${esc(it.s)}</text>`;
-  }
-  return out + '</svg>';
-}
+export {paintCanvas} from '../../assets/instrument-scene.js';
+import {toSVG as exportScene} from '../../assets/instrument-scene.js';
+export const toSVG = (sc, options) => exportScene(sc, {title: 'Merit order', ...options});
 
 /* One plain sentence of what the picture says at hour t. */
 export function summary(day, t){

@@ -1,3 +1,4 @@
+import {applyFigureType} from '../assets/palette-wiring.js';
 import {assumptions, midpoints, trialTree, solve, summary} from './scenario.js';
 import {WORLDS} from './engine.js';
 import {parseMoney} from './parse.js';
@@ -16,12 +17,12 @@ const css=`
 #trial .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,40%)}
 #trial section{padding:var(--pad);min-width:0;overflow-wrap:anywhere}
 #trial section+section{border-left:1px solid var(--border)}
-#trial p{margin:8px 0;font-size:15px;color:var(--muted)}
+#trial p{margin:12px 0;font-size:15px;color:var(--muted)}
 #trial button,#trial summary{font:600 15px/1.3 var(--ui);background:none;border:0;padding:0;color:var(--accent);min-height:44px;min-width:44px;cursor:pointer}
 #trial button:disabled{cursor:default;color:var(--muted)}
 #trial summary{padding-block:12px}
 #trial :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#trial label{display:block;font:500 15px/1.4 var(--ui);margin:10px 0 0}
+#trial label{display:block;font:500 15px/1.4 var(--ui);margin:12px 0 0}
 #trial input,#trial select{display:block;width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--border);min-height:44px;font:400 16px/1.4 var(--ui);padding:8px;margin-top:4px;text-overflow:ellipsis}
 #trial select{appearance:none;padding-right:32px}
 #trial label:has(select){position:relative}
@@ -29,11 +30,11 @@ const css=`
 #trial .note{margin-top:0}
 #trial .eyebrow{font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
 #trial .chart{margin-top:16px;max-height:40dvh;overflow:auto}
-#trial .row{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid var(--border);padding:11px 6px}
+#trial .row{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid var(--border);padding:12px 6px}
 #trial .row>b,#trial .scale-line{grid-column:1/-1}
 #trial .row>b{font-weight:500}
 #trial .row span:last-child{color:var(--accent);text-align:right;font-weight:600}
-#trial .scale-line{position:relative;height:2px;margin:10px 2px;background:var(--border)}
+#trial .scale-line{position:relative;height:2px;margin:12px 2px;background:var(--border)}
 #trial .scale-line::before,#trial .scale-line::after{position:absolute;content:'';box-sizing:border-box;width:13px;height:13px;border-radius:100%;left:var(--base);top:50%;transform:translate(-50%,-50%);background:var(--bg);border:2px solid var(--muted);z-index:1}
 #trial .scale-line::after{left:var(--next);background:var(--accent);border-color:var(--accent);width:7px;height:7px}
 #trial .bridge{position:absolute;top:0;bottom:0;background:var(--accent);left:min(var(--base),var(--next));width:max(0px,calc(max(var(--base),var(--next)) - min(var(--base),var(--next))))}
@@ -43,6 +44,7 @@ const css=`
 #trial .see,#trial .edit{display:none}
 #trial .use{padding:0 14px;background:var(--accent);color:var(--brand-on);margin-top:6px}
 #trial [role=alert]{color:var(--err)}
+#trial .row span,#trial input,#trial .limit :is(b,strong),#trial .report :is(b,strong),#trial .math p{font-family:var(--figure-number)}
 @media(max-width:760px){
  #trial .grid{display:block}
  #trial section+section{border-left:0;border-top:1px solid var(--border)}
@@ -123,6 +125,7 @@ export function compareScenarios(model,results,focus){
   dialog.id='trial';
   dialog.setAttribute('aria-labelledby','trial-title');
   dialog.innerHTML=markup;
+  applyFigureType(dialog,model);
   const get=s=>dialog.querySelector(s), say=(s,text)=>{get(s).textContent=text};
   const menu=get('select'), amount=get('[name=amount]'), target=get('[name=target]');
   const pins=get('.pins'), chart=get('.chart'), sample=get('.sample'), use=get('.use');

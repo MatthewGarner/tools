@@ -286,16 +286,30 @@ than raw colour values, and the viewer's chosen theme beats the media query. Eve
 colour is contrast-validated against the real surface, in both themes, before it's
 committed.
 
-The visual language is consistent enough that the tools read as one family: a
-neo-grotesque display face over a system body (the Swiss Instrument system,
-adopted 2026-07-30); square status tags that carry a tinted
-fill *and* a coloured label (never colour alone, so they survive colour-blindness
-and greyscale export); short accent bars; a certainty fade for less-committed
-content and a dashed ghost for placeholders; and one spatial system shared across
-every tool. A new tool ships with the full artefact anatomy — a titled header with
-a date and a metrics line, a treated surface with in-plane labels, deliberate mark
-weights, content-driven height, and a single quotable **verdict** line. Diagrams
-export from source as SVG/PNG/slide, independent of on-screen zoom.
+Tools and Volvelle share one figure identity. The default is House from
+`assets/schemes.js` in the reader’s theme. Use the shared colour roles for
+the paper, text and accent. Keep colour that explains a state, series or
+domain distinction and pair it with a label or shape. A host, example or
+alternate layout must not silently supply its own brand. The surrounding
+site, vault and editor keep their own navigation and control typography.
+
+`assets/typography.js` owns display (Instrument Serif), body (DM Sans) and
+numbers (follows body until set). Resolve styles before measuring. Pass the
+same families to text wrapping, canvas painting, SVG and export. Number
+roles include dates, units, axes and calculated results. An authored name
+like “Phase 2” remains one label. Never fetch an author’s local font or
+include it in a download. The bundled families provide offline fallbacks.
+
+In a document, style choices travel with the source through undo, Markdown,
+the standalone reader and the plugin. In a calculator or simulation with no
+figure source they are a local reading preference. Article previews are
+memory-only and leave the full-tool link alone.
+
+A narrow reading layout and a draggable board may use different geometry.
+Preserve the selected view, information, type and colour in both. Share the
+projection and use the available width. If a compact composition would omit
+a fact, use the complete drawing and identify the fallback. Render exports
+from source independently of on-screen zoom.
 
 Phones are a first-class target, not an afterthought. Tap targets clear 44px; text
 inputs are at least 16px so iOS doesn't zoom the page; and board-width diagrams pan

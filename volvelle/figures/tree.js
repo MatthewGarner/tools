@@ -3,6 +3,7 @@ import {parse as parseTree} from '../../tree/parse.js';
 import {createEvalMemo} from '../../tree/eval-memo.js';
 import {render as drawTree} from '../../tree/render.js';
 import {appearance,intent,headerSettings} from './common.js';
+import {fallback} from './common.js';
 import {articleTree} from '../tree-article.js';
 
 const results=createEvalMemo();
@@ -21,7 +22,8 @@ const tree={
    const drawing=articleTree(m,p,ctx);
    if(drawing)return drawing;
   }
-  return drawTree(m,p,{...ctx,edit:false,intent:intent(ctx)});
+  const svg=drawTree(m,p,{...ctx,edit:false,intent:intent(ctx)});
+  return ctx.article&&!ctx.diff?fallback(svg,'tree-depth'):svg;
  }
 };
 export default tree;

@@ -1,10 +1,10 @@
 /* /paths Possible Plans artefact. Pure: consumes the existing plan projection. */
 
-import {esc, txt, wash, wrapText} from '../assets/svg.js';
+import {esc, wash, wrapText} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
-import {SANS, SERIF, FIG, useFace} from './face.js';
+import {SANS, txt, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
 import {artefactHead} from './artefact-head.js';
@@ -45,7 +45,7 @@ function safeMeasure(measure, value, font){
   return Number.isFinite(width) && width >= 0 ? width : String(value ?? '').length * 7;
 }
 
-function clipped(value, maxWidth, measure, font = '600 10px ' + SANS){
+function clipped(value, maxWidth, measure, font = '600 12px ' + SANS){
   const source = String(value ?? '');
   if(safeMeasure(measure, source, font) <= maxWidth) return source;
   let out = source;
@@ -90,7 +90,7 @@ function boundedTokens(value, maxWidth, measure, font){
 }
 
 function titleLines(value, width, measure, size = 24){
-  return hardWrapped(String(value || UNTITLED), width, measure, `700 ${size}px ${SERIF}`);
+  return hardWrapped(String(value || UNTITLED), width, measure, `400 ${size}px ${SERIF}`);
 }
 
 function artifactData(projection, ctx){
@@ -183,7 +183,7 @@ function assignmentRows(plan, width, measure){
     if(seen.size) rows.push({kind:'gap', text:''});
     seen.add(signature);
     for(const label of labels){
-      const wrapped = hardWrapped(label, width, measure, '600 9px ' + SANS);
+      const wrapped = hardWrapped(label, width, measure, '600 12px ' + SANS);
       for(const text of wrapped) rows.push({kind:'label', text});
     }
   }
@@ -215,9 +215,9 @@ function shareFigure(shares, x, y, width, C, measure, narrow = false){
     const py = narrow ? y + index * (partHeight + gap) : y;
     svg += '<g data-kind="share-part">' + rect(px, py, partWidth, partHeight, C.surface, {stroke:C.border, sw:1}) +
       rect(px, py, Math.max(2, partWidth * (Number(share) || 0)), 3, colour) +
-      txt(px + 10, py + 19, clipped(label, partWidth - 20, measure), 9, C.ink, {weight:700}) +
+      txt(px + 10, py + 19, clipped(label, partWidth - 20, measure), 12, C.ink, {weight:700}) +
       txt(px + 10, py + 38, `${count} of ${shares.denominator} · ${Math.round((Number(share) || 0) * 100)}%`,
-        11, colour, {weight:700}) + '</g>';
+        12, colour, {weight:700}) + '</g>';
   }
   svg += '</g>';
   return {svg, height:narrow ? parts.length * partHeight + (parts.length - 1) * gap : partHeight};
@@ -226,21 +226,26 @@ function shareFigure(shares, x, y, width, C, measure, narrow = false){
 function refusal(data, x, y, width, C, measure, narrow = false){
   const pad = narrow ? 14 : 22;
   const lineWidth = width - pad * 2;
-  const reasonLines = wrapText(data.worlds.reason, `700 ${narrow ? 17 : 21}px ${SERIF}`, lineWidth, measure);
+  const reasonLines = wrapText(data.worlds.reason, `400 ${narrow ? 17 : 21}px ${SERIF}`, lineWidth, measure);
   const height = pad + 18 + reasonLines.length * (narrow ? 23 : 28) + 48;
   let svg = '<g data-kind="plans-refusal">' + rect(x, y, width, height, wash(C.waiting, '0D'),
     {stroke:C.border, sw:1}) + line(x, y, x, y + height, C.waiting, 4) +
-    txt(x + pad, y + pad, 'POSSIBLE PLANS UNAVAILABLE', 9, C.muted, {weight:700, tracking:1});
+    txt(x + pad, y + pad, 'POSSIBLE PLANS UNAVAILABLE', 12, C.muted, {weight:700, tracking:1});
   let baseline = y + pad + 28;
   for(const text of reasonLines){
     svg += '<text x="' + (x + pad) + '" y="' + baseline + '" font-family="' + SERIF +
-      '" font-size="' + (narrow ? 17 : 21) + '" font-weight="700" fill="' + C.ink + '">' +
+      '" font-size="' + (narrow ? 17 : 21) + '" font-weight="400" fill="' + C.ink + '">' +
       esc(text) + '</text>';
     baseline += narrow ? 23 : 28;
   }
-  svg += txt(x + pad, y + height - 18, 'Use style: tree to see the decision paths.', 10, C.muted,
+  svg += txt(x + pad, y + height - 18, 'Use style: tree to see the decision paths.', 12, C.muted,
     {weight:600}) + '</g>';
   return {svg, height};
+}
+
+const covers = plan => `COVERS ${plan.covers} ${plan.covers === 1 ? 'COMBINATION' : 'COMBINATIONS'} OF ANSWERS`;
+function planColumnWidth(plans, measure){
+  return Math.max(205, ...plans.map(plan => Math.ceil(measure(covers(plan), '700 12px ' + SANS) + covers(plan).length * .5 + 24)));
 }
 
 function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
@@ -249,7 +254,7 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
   const available = Math.max(1, minimumWidth - itemWidth);
   /* Few-plan matrices share the artefact's right edge with the header and
      figure; many-plan matrices grow horizontally rather than crushing cells. */
-  const columnWidth = Math.max(205, available / Math.max(1, plans.length));
+  const columnWidth = Math.max(planColumnWidth(plans, measure), available / Math.max(1, plans.length));
   const width = itemWidth + columnWidth * plans.length;
   const assignmentSets = plans.map(plan => assignmentRows(plan, columnWidth - 20, measure));
   const headerHeight = Math.max(86, ...assignmentSets.map(rows => 52 + rows.reduce((sum, row) =>
@@ -260,7 +265,7 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
     const title = hardWrapped(item.title || 'Untitled item', itemWidth - 24, measure, '600 12px ' + SANS);
     const cells = plans.map(plan => {
       const display = planCellDisplay(projection, plan, row.identity);
-      return {display, lines:hardWrapped(display.label, columnWidth - 34, measure, '700 9px ' + SANS)};
+      return {display, lines:hardWrapped(display.label, columnWidth - 34, measure, '700 12px ' + SANS)};
     });
     const cellLines = Math.max(1, ...cells.map(cell => cell.lines.length));
     return {row, item, title, cells,
@@ -270,7 +275,7 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
   let svg = '<g data-kind="plans-matrix">';
   svg += rect(x, y, width, height, C.surface, {stroke:C.border, sw:1});
   svg += rect(x, y, itemWidth, headerHeight, wash(C.accent, '0D')) +
-    txt(x + 14, y + 24, 'WORK', 9, C.muted, {weight:700, tracking:1}) +
+    txt(x + 14, y + 24, 'WORK', 12, C.muted, {weight:700, tracking:1}) +
     txt(x + 14, y + 44, 'Items × distinct possible plans', 12, C.ink, {weight:700});
   for(const [index, plan] of plans.entries()){
     const px = x + itemWidth + index * columnWidth;
@@ -278,16 +283,16 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
     svg += '<g data-kind="plan-column"><title>' + esc(contextTitle) + '</title>' +
       rect(px, y, columnWidth, headerHeight, wash(C.accent, index % 2 ? '08' : '10')) +
       rect(px, y, 3, headerHeight, C.accent) +
-      txt(px + 12, y + 20, `POSSIBLE PLAN ${index + 1}`, 9, C.ink, {weight:700, tracking:0.8}) +
-      txt(px + 12, y + 37, `COVERS ${plan.covers} ${plan.covers === 1 ? 'COMBINATION' : 'COMBINATIONS'} OF ANSWERS`,
-        8, C.muted, {weight:700, tracking:0.5});
+      txt(px + 12, y + 20, `POSSIBLE PLAN ${index + 1}`, 12, C.ink, {weight:700, tracking:0.8}) +
+      txt(px + 12, y + 37, covers(plan),
+        12, C.muted, {weight:700, tracking:0.5});
     let ay = y + 55;
     for(const assignment of assignmentSets[index]){
       if(assignment.kind === 'gap'){
         svg += line(px + 12, ay - 4, px + columnWidth - 12, ay - 4, C.border, 1);
         ay += 7;
       } else {
-        svg += txt(px + 12, ay, assignment.text, 9, C.muted, {weight:600});
+        svg += txt(px + 12, ay, assignment.text, 12, C.muted, {weight:600});
         ay += 13;
       }
     }
@@ -299,9 +304,9 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
     svg += '<g data-kind="plan-item-row"><title>' + esc(entry.item.title || 'Untitled item') + '</title>' +
       rect(x, rowY, width, entry.height, fill) + line(x, rowY, x + width, rowY, C.border, 1);
     const status = statusOf(entry.item);
-    svg += txt(x + 14, rowY + 16, periodLabel(entry.item, status, itemWidth - 28, measure), 8, C.muted,
+    svg += txt(x + 14, rowY + 16, periodLabel(entry.item, status, itemWidth - 28, measure), 12, C.muted,
       {weight:700, tracking:0.7});
-    if(status) svg += txt(x + itemWidth - 14, rowY + 16, status.toUpperCase(), 8, C[status],
+    if(status) svg += txt(x + itemWidth - 14, rowY + 16, status.toUpperCase(), 12, C[status],
       {weight:700, anchor:'end', tracking:0.5});
     for(const [lineIndex, title] of entry.title.entries())
       svg += txt(x + 14, rowY + 35 + lineIndex * 15, title, 12, C.ink, {weight:600});
@@ -312,7 +317,7 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
       svg += line(px, rowY, px, rowY + entry.height, C.border, 1) +
         rect(px + 12, rowY + 13, 3, Math.max(24, displayLines.length * 13), colour);
       for(const [lineIndex, displayLine] of displayLines.entries())
-        svg += txt(px + 23, rowY + 27 + lineIndex * 13, displayLine, 9, colour, {weight:700});
+        svg += txt(px + 23, rowY + 27 + lineIndex * 13, displayLine, 12, colour, {weight:700});
     }
     svg += '</g>';
     rowY += entry.height;
@@ -321,13 +326,13 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
 }
 
 export function renderPlans(projection, ctx){
-  useFace(ctx);
+  ctx = useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const data = artifactData(projection, ctx);
   if(Number(ctx.width) > 0 && Number(ctx.width) < 520) return renderPlansNarrow(projection, ctx);
   const planCount = Math.max(1, data.plans.length);
-  const matrixNatural = 260 + planCount * 205;
+  const matrixNatural = 260 + planCount * planColumnWidth(data.plans || [], measure);
   const width = Math.max(760, Math.ceil(ctx.width || 1160), PAD * 2 + matrixNatural);
   const header = artefactHead({kicker:'Plans', title:data.title, date:data.date, verdict:data.readout, width, pad:PAD, C, measure});
   let y = header.height + 22, content = '';
@@ -352,10 +357,10 @@ function narrowHeader(data, width, C, measure){
   let y = NARROW_PAD + 20, svg = '<g data-kind="artifact-header">';
   for(const title of titles){
     svg += '<text x="' + NARROW_PAD + '" y="' + y + '" font-family="' + SERIF +
-      '" font-size="22" font-weight="700" fill="' + C.ink + '">' + esc(title) + '</text>';
+      '" font-size="22" font-weight="400" fill="' + C.ink + '">' + esc(title) + '</text>';
     y += 26;
   }
-  if(data.date){ svg += txt(NARROW_PAD, y, data.date, 10, C.muted); y += 17; }
+  if(data.date){ svg += txt(NARROW_PAD, y, data.date, 12, C.muted); y += 17; }
   y += 8;
   svg += line(NARROW_PAD, y, width - NARROW_PAD, y, C.border, 1) + '</g>';
   return {svg, height:y + 14};
@@ -364,8 +369,8 @@ function narrowHeader(data, width, C, measure){
 /* The period name shares a line with the status tag. A long heading is clipped to what the tag leaves
    free, so it can never run underneath DONE / DOING / RISK / BLOCKED. */
 function periodLabel(item, status, lineWidth, measure){
-  const tag = status ? safeMeasure(measure, status.toUpperCase(), '700 8px ' + SANS) + 16 : 0;
-  return clipped(String(item.period || '').toUpperCase(), lineWidth - tag - 8, measure, '700 8px ' + SANS);
+  const tag = status ? safeMeasure(measure, status.toUpperCase(), '700 12px ' + SANS) + 16 : 0;
+  return clipped(String(item.period || '').toUpperCase(), lineWidth - tag - 8, measure, '700 12px ' + SANS);
 }
 
 function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
@@ -376,33 +381,34 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
     const display = planCellDisplay(projection, plan, item.identity);
     const status = statusOf(item);
     const meta = hardWrapped((status ? status.toUpperCase() + ' · ' : '') + display.label,
-      width - 38, measure, '700 9px ' + SANS);
+      width - 38, measure, '700 12px ' + SANS);
     /* Title and state are two real rows. The old arithmetic put the state
        baseline one pixel above the next divider, so descenders crossed it. */
     return {item, title, display, status, meta,
       height:43 + title.length * 15 + meta.length * 13};
   });
-  const height = 58 + assignmentsHeight + itemRows.reduce((sum, row) => sum + row.height, 0);
+  const coverLines = hardWrapped(covers(plan), width - 28, (s,f)=>measure(s,f)+.5*s.length, '700 12px ' + SANS);
+  const extra = (coverLines.length-1)*15;
+  const height = 58 + extra + assignmentsHeight + itemRows.reduce((sum, row) => sum + row.height, 0);
   const contextTitle = contextTitleFor(plan);
   let svg = '<g data-kind="narrow-plan"><title>' + esc(contextTitle) + '</title>' +
     rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
     rect(x, y, 4, height, C.accent) +
-    txt(x + 14, y + 19, `POSSIBLE PLAN ${planIndex + 1}`, 9, C.ink, {weight:700, tracking:0.8}) +
-    txt(x + 14, y + 37, `COVERS ${plan.covers} ${plan.covers === 1 ? 'COMBINATION' : 'COMBINATIONS'} OF ANSWERS`,
-      8, C.muted, {weight:700, tracking:0.5});
-  let ay = y + 55;
+    txt(x + 14, y + 19, `POSSIBLE PLAN ${planIndex + 1}`, 12, C.ink, {weight:700, tracking:0.8}) +
+    coverLines.map((label,i)=>txt(x + 14, y + 37 + i * 15, label, 12, C.muted, {weight:700, tracking:0.5})).join('');
+  let ay = y + 55 + extra;
   for(const row of assignment){
     if(row.kind === 'gap'){
       svg += line(x + 14, ay - 4, x + width - 14, ay - 4, C.border, 1); ay += 7;
-    } else { svg += txt(x + 14, ay, row.text, 9, C.muted, {weight:600}); ay += 13; }
+    } else { svg += txt(x + 14, ay, row.text, 12, C.muted, {weight:600}); ay += 13; }
   }
-  let rowY = y + 58 + assignmentsHeight;
+  let rowY = y + 58 + extra + assignmentsHeight;
   for(const [rowIndex, row] of itemRows.entries()){
     svg += '<g data-kind="narrow-plan-item"><title>' + esc(row.item.title || 'Untitled item') + '</title>';
     if(rowIndex) svg += line(x + 14, rowY, x + width - 14, rowY, C.border, 1);
-    svg += txt(x + 14, rowY + 15, periodLabel(row.item, row.status, width - 28, measure), 8, C.muted,
+    svg += txt(x + 14, rowY + 15, periodLabel(row.item, row.status, width - 28, measure), 12, C.muted,
       {weight:700, tracking:0.7});
-    if(row.status) svg += txt(x + width - 14, rowY + 15, row.status.toUpperCase(), 8, C[row.status],
+    if(row.status) svg += txt(x + width - 14, rowY + 15, row.status.toUpperCase(), 12, C[row.status],
       {weight:700, anchor:'end'});
     for(const [index, title] of row.title.entries())
       svg += txt(x + 14, rowY + 34 + index * 15, title, 12, C.ink, {weight:600});
@@ -410,7 +416,7 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
     const colour = cellColour(row.display.kind, C);
     svg += rect(x + 14, metaY - 9, 3, Math.max(13, row.meta.length * 13), colour);
     for(const [index, meta] of row.meta.entries())
-      svg += txt(x + 24, metaY + index * 13, meta, 9, colour, {weight:700});
+      svg += txt(x + 24, metaY + index * 13, meta, 12, colour, {weight:700});
     svg += '</g>';
     rowY += row.height;
   }
@@ -418,16 +424,16 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
 }
 
 export function renderPlansNarrow(projection, ctx){
-  useFace(ctx);
+  ctx = useFace(ctx);
   const measure = typeof ctx.measure === 'function' ? ctx.measure : value => String(value).length * 7;
   const C = palette(ctx.colors || {});
   const data = artifactData(projection, ctx);
-  const width = Math.max(280, Math.min(520, Number(ctx.width) || 360));
+  const width = Math.max(260, Number(ctx.width) || 360);
   const header = narrowHeader(data, width, C, measure);
   let y = header.height, content = '<g data-kind="plans-narrow">';
   const readoutLine = data.readout ? boundedTokens(data.readout.line,
     width - NARROW_PAD * 2, measure, '700 17px ' + SANS) : '';
-  const readout = data.readout ? svgVerdict({x:NARROW_PAD, y:y + 2, width:width - NARROW_PAD * 2,
+  const readout = data.readout ? svgVerdict({numberFont:String(MONO_FONT), x:NARROW_PAD, y:y + 2, width:width - NARROW_PAD * 2,
     line:readoutLine, fig:data.readout.fig, ink:C.ink, muted:C.muted,
     brandText:C.brandText, font:SANS, measure, size:17}) : {svg:'', height:0};
   if(readout.svg){ content += '<g data-kind="artifact-verdict">' + readout.svg + '</g>'; y += readout.height + 20; }

@@ -85,11 +85,12 @@ Use [Style a Markdown note](notes.html#style) to open or paste a note, preview a
 
 A saved style travels between the studio and all nine Markdown editors. Choose **Style → Load style** in a draft. A saved JSON file includes typography and colours only.
 
-The nine reading layouts and Ripple share two type settings. Put each on its own comment line. Existing tools keep their native font and layout controls. The four colour fields are ordinary native settings.
+From 0.25.0, all figure layouts, standalone diagrams and calculations accept the same three font comments. Put any of them inside the figure block on its own line. Display controls headings and conclusions, Body controls labels and prose, and Numbers controls values. The defaults are Instrument Serif for display and DM Sans for body. Numbers follow the body font unless set separately. A display override takes precedence over a native `font:` choice. The four colour fields are ordinary settings. The default palette is `house`.
 
 ```text
 // volvelle.display-font: Georgia
 // volvelle.body-font: DM Sans
+// volvelle.number-font: monospace
 palette: tide
 accent: #155c64
 ink: #162329
@@ -104,7 +105,7 @@ const updated = renderer.withBrand(figure, {...brand, 'display-font': 'Georgia'}
 const {svg} = renderer.render(updated, {article: true, width: 375});
 ```
 
-`withBrand` replaces all six brand fields and leaves the original figure intact. Pass `{}` to restore the defaults. For one setting use `change(figure, 'body-font', 'Verdana')`. Pass an empty string to clear it. Both the synchronous API and the on-demand engine support these operations.
+`withBrand` replaces the complete style and leaves the original figure intact. Pass `{}` to restore the defaults. For one setting use `change(figure, 'body-font', 'Verdana')`. Pass an empty string to clear it. Both the synchronous API and the on-demand engine support these operations.
 
 ## Use the JavaScript library
 

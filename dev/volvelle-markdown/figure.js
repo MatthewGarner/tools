@@ -2,7 +2,7 @@ import {paintDiagram} from './diagram.js';
 import {fences} from '../../volvelle/diagrams/fences.js';
 import {parseFence,render,readBrand,withBrand} from '../../volvelle/api.js';
 import {createReader} from './reader.js';
-import {paintCalculation} from '../../volvelle/metric-decision-view.js';
+import {paintCalculation} from './calculation.js';
 import {paint} from './paint.js';
 import * as roadmap from './roadmap.js';
 import * as timeline from './timeline.js';

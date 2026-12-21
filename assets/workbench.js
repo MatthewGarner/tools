@@ -1,3 +1,5 @@
+import {applyFigureType} from './palette-wiring.js';
+import {typeDirective} from './typography.js';
 import {button,esc} from './workbench-ui.js';
 
 const sheet=new URL('workbench.css',import.meta.url).href;
@@ -48,8 +50,14 @@ export function mountWorkbench(app,makeViews){
     if(!model)return;
     const text=editor.getText();
     if(source!==text){
-      if(!views.content||source==null||views.content(source)!==views.content(text))views.reset();
+      // A type-only edit must not discard rehearsal choices or guardrails.
+      const content = value => {
+        const plain = value.split(/\r?\n/).filter(line=>!typeDirective.test(line)).join('\n');
+        return views.content ? views.content(plain) : plain;
+      };
+      if(source==null || content(source)!==content(text)) views.reset();
       source=text;
+      applyFigureType(panel,model);
     }
     // An explicit figure in the source also controls the first view of a shared link.
     const nextStyle=app.style?.();

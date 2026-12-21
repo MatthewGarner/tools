@@ -1,3 +1,4 @@
+import {chartColors} from '../../assets/accent.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {renderOverlay} from '../render-overlay.js';
@@ -124,26 +125,22 @@ test('narrow: the verdict wraps to multiple lines instead of truncating', () => 
   assert.equal(countVerdictLines(narrowSvg(), 24), 0, 'narrow drops to the 17px size');
 });
 
-test('the in-SVG verdict is the Swiss 6b block: ink line with no label above it, ONE brand figure', () => {
-  const s = svg();
-  ook(!s.includes('VERDICT'), 'no label above the verdict');
-  ook(s.includes("letter-spacing=\"-0.36\""), 'absolute -0.36px tracking on the 24px line');
-  // exactly one run in brandText, and it is the key figure — never the whole line
-  const figs = s.match(/<tspan class="vfig" fill=\"#D62015\">([^<]*)<\/tspan>/g) || [];
+test('the verdict is a single house display line with only the key quantity accented', () => {
+  const s = svg(), colors = chartColors({}, ctx);
+  assert.doesNotMatch(s, /VERDICT/);
+  const figs = [...s.matchAll(/<tspan class="vfig" fill="([^"]+)"[^>]*>([^<]*)<\/tspan>/g)];
   assert.equal(figs.length, 1);
-  assert.equal(figs[0], "<tspan class=\"vfig\" fill=\"#D62015\">" + verdictOf(sessionStats(M, RESP)).fig + '</tspan>');
-  ook(s.includes("font-size=\"24\" font-weight=\"700\" letter-spacing=\"-0.36\" fill=\"#222\""),
-    'the verdict line itself is INK, not accent — red discipline');
-  ook(!s.includes("font-size=\"24\" font-weight=\"700\" letter-spacing=\"-0.36\" fill=\"#08c\""),
-    'the old wholly-accent verdict is gone');
+  assert.equal(figs[0][1], colors.brandText);
+  assert.equal(figs[0][2], verdictOf(sessionStats(M, RESP)).fig);
+  assert.ok(s.includes(`font-size="24" font-weight="400" letter-spacing="-0.36" fill="${colors.ink}"`));
 });
 
-test('verdict brandText falls back to ink when a ctx predates the token', () => {
+test('the house accent stays readable when a host supplies no brand colour', () => {
   const bare = {colors: {...ctx.colors}, measure: ctx.measure};
-  delete bare.colors.brandText;   // a ctx from before the token existed
+  delete bare.colors.brandText;
   const s = renderOverlay(M, sessionStats(M, RESP), bare);
-  ook(!s.includes('undefined'), 'no undefined fill leaks into the export');
-  ook(s.includes("<tspan class=\"vfig\" fill=\"#222\">"), 'the figure falls back to ink');
+  assert.doesNotMatch(s, /undefined/);
+  assert.ok(s.includes(`<tspan class="vfig" fill="${chartColors({}, bare).brandText}"`));
 });
 
 test('narrow: panel headlines wrap to multiple 13px lines', () => {
@@ -228,16 +225,17 @@ test('a very long title is cut at four lines with an ellipsis', () => {
   for(const title of ['Long title words '.repeat(400), 'W'.repeat(20000)]){
     const m = parse('title: ' + title + '\nShip by Q3 :: prob');
     const s = renderOverlay(m, sessionStats(m, RESP), ctx);
-    const lines = [...s.matchAll(/<text x="\d+" y="[\d.]+" font-family="[^"]*" font-size="22" font-weight="700"[^>]*>([^<]*)</g)].map(x => x[1]);
+    const lines = [...s.matchAll(/<text x="\d+" y="[\d.]+" font-family="[^"]*" font-size="26" font-weight="400"[^>]*>([^<]*)</g)].map(x => x[1]);
     assert.equal(lines.length, 4, 'four title lines, not ' + lines.length);
     assert.match(lines[3], /…$/);
   }
 });
 
-test('palette: and accent: set the chart colours; without them the chart keeps the page colours', () => {
+test('a palette or accent replaces House, regardless of host colours', () => {
   const SRC = 'names: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks';
   const draw = (head, c = ctx) => { const m = parse(head + SRC); return renderOverlay(m, sessionStats(m, RESP), c); };
-  assert.ok(draw('').includes('#08c') && draw('').includes('fill="#f7f8f6"'), 'no palette: the page accent on the page paper');
+  assert.equal(draw(''), draw('palette: house\n'));
+  assert.equal(draw(''), draw('', {...ctx, colors: {...ctx.colors, bg:'#ff0000', accent:'#ff0000'}}));
   const ocean = draw('palette: ocean\n');
   assert.ok(ocean.includes('#1F4FD8') && !ocean.includes('#08c'), 'palette: ocean replaces the page accent');
   assert.ok(!ocean.includes('fill="#f7f8f6"'), 'the paper takes the palette wash');

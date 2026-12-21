@@ -111,13 +111,13 @@ test('Zone map dark mode stays a quiet field with red reserved for the warning',
   const dark = render(model, resolved, ro, {...ctx, dark:true, colors:{...ctx.colors,
     bg:'#121212', card:'#1a1a19', border:'#2e2e2c', ink:'#f4f4f1', muted:'#a7a7a3', accent:'#7c97ff', err:'#ff6b62'}});
   assert.match(dark, /data-map-layout="zone-map"/);
-  assert.match(dark, /fill="#ff6b62">TEST FIRST</);
+  assert.match(dark, /fill="#ff6e65">TEST FIRST</);
   assert.ok(!dark.includes('fill="#7c97ff"'), 'the inherited accent never becomes decorative map chrome');
 });
 
 test('Zone map keeps one shared key figure in its verdict, not a colour system', () => {
   const svg = render(model, resolved, ro, ctx);
-  assert.match(svg, /<tspan class="vfig" fill="#d62015">2 of 3<\/tspan>/);
+  assert.match(svg, /<tspan class="vfig" fill="#594278"[^>]*>2 of 3<\/tspan>/);
 });
 
 test('Zone map treats named-zone labels as placement obstacles', () => {

@@ -143,6 +143,7 @@ export function project(model, selectedTheoryId = null){
   else status = 'needs completion';
 
   const projection = {
+    ...(model?.type ? {type:model.type} : {}),
     title: model?.title || '',
     date: model?.date || '',
     palette: model?.palette || '',

@@ -5,7 +5,7 @@
    invisible, so the dots below carry the base rate and the curves show the
    overlap/threshold trade-off (the standard signal-detection picture). */
 import {esc} from '../assets/svg.js';
-import {SANS, FIG, txt, useFace} from './face.js';
+import {SANS, SERIF, FIG, txt, useFace} from './face.js';
 
 /* score axis + plot margins, shared so app.js can invert a drag's clientX → t */
 export const AXIS = {X0: -3, X1: 6, ML: 16, MR: 16};
@@ -22,7 +22,7 @@ export function tFromSvgX(svgX, w){
 
 export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
   useFace(intent);
-  const ml = AXIS.ML, mr = AXIS.MR, mt = 26, mb = 30;
+  const ml = AXIS.ML, mr = AXIS.MR, mt = 30, mb = 40;
   const px = w - ml - mr, py = h - mt - mb, base = mt + py;
   const xp = x => ml + (x - X0) / (X1 - X0) * px;
   const yp = v => base - clamp(v, 0, 1) * py * 0.9;   // v in 0..1, headroom at top
@@ -56,7 +56,7 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
   for(let x = X0; x <= X1; x++){
     parts.push('<line x1="' + r1(xp(x)) + '" y1="' + base + '" x2="' + r1(xp(x)) + '" y2="' + (base + 4) +
       '" stroke="' + c.border + '" stroke-width="1"/>');
-    parts.push(txt(xp(x), base + 16, String(x), 10, c.muted, {anchor: 'middle'}));
+    parts.push(txt(xp(x), base + 16, String(x), 12, c.muted, {anchor: 'middle'}));
   }
 
   // curves: benign (muted ring-language), real (accent), area fills then strokes
@@ -66,8 +66,8 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
   parts.push('<path d="' + line(real) + '" fill="none" stroke="' + c.accent + '" stroke-width="2"/>');
 
   // curve labels
-  parts.push(txt(xp(0), yp(1) - 6, 'benign', 11, c.muted, {anchor: 'middle', weight: 600}));
-  parts.push(txt(xp(clamp(dprime, 0, X1)), yp(1) - 6, 'real', 11, c.accentInk || c.accent, {anchor: 'middle', weight: 700}));
+  parts.push(txt(xp(0) - (xp(dprime) - xp(0) < 52 ? 28 : 0), yp(1) - 6, 'benign', 12, c.muted, {anchor: 'middle', weight: 600}));
+  parts.push(txt(Math.min(w - 22, xp(clamp(dprime, 0, X1)) + (xp(dprime) - xp(0) < 52 ? 18 : 0)), yp(1) - 6, 'real', 12, c.accentInk || c.accent, {anchor: 'middle', weight: 700}));
 
   // threshold: drag group — visible grip pill + 44px invisible hit rect + value
   parts.push('<g data-drag="threshold" tabindex="0" role="slider" aria-label="Alarm threshold"' +
@@ -75,13 +75,13 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
   parts.push('<line x1="' + r1(tx) + '" y1="' + mt + '" x2="' + r1(tx) + '" y2="' + base +
     '" stroke="' + c.ink + '" stroke-width="1.5" stroke-dasharray="4 3"/>');
   parts.push('<rect x="' + r1(tx - 6) + '" y="' + (mt - 4) + '" width="12" height="14" rx="0" fill="' + c.ink + '"/>');
-  parts.push(txt(tx, mt - 8, 'threshold ' + r1(t), 10, c.ink, {anchor: 'middle', weight: 600, halo: c.card}));
+  parts.push(txt(clamp(tx, 64, w - 64), mt - 8, 'threshold ' + r1(t), 12, c.ink, {anchor: 'middle', weight: 600, halo: c.card}));
   parts.push('<rect data-hit="" x="' + r1(tx - 22) + '" y="' + mt + '" width="44" height="' + py +
     '" fill="' + c.bg + '" fill-opacity="0"/>');
   parts.push('</g>');
 
   // caption
-  parts.push(txt(ml, h - 4, 'Curves have equal height. The dots below show the base rate.', 9, c.muted));
+  parts.push(txt(ml, h - 4, 'Curves have equal height. The dots below show the base rate.', 12, c.muted));
 
   parts.push('</svg>');
   return parts.join('');
@@ -116,10 +116,10 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
   const line = (text, size = 14, color = c.ink, weight = 400) => {
     const max = Math.floor((W - P * 2) / (size * .56));
     const chunks = String(text).match(new RegExp('.{1,' + max + '}(?:\\s|$)|.{1,' + max + '}', 'g')) || [];
-    for(const chunk of chunks){ s.push(txt(P, y, chunk.trim(), size, color, {weight})); y += size * 1.45; }
+    for(const chunk of chunks){ s.push(txt(P, y, chunk.trim(), size, color, {weight, family: size === 26 ? SERIF : undefined})); y += size * 1.45; }
   };
-  line('ALARM · BASE RATE', 11, c.muted, 700);
-  y += 12; line(reading.alarm, 26, c.ink, 600);
+  line('ALARM · BASE RATE', 12, c.muted, 700);
+  y += 12; line(reading.alarm, 26, c.ink, 400);
   line(reading.miss, 14); y += 8;
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
   line(reading.fine, 13, c.muted);
@@ -128,7 +128,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
     .replace('class="dists"', 'x="' + P + '" y="' + y + '"')
     .replace('The dots below show the base rate.', 'The population below shows the base rate.');
   s.push(plot); y += 246;
-  line('1,000 CASES, FIXED SEED', 11, c.muted, 700); y += 8;
+  line('1,000 CASES, FIXED SEED', 12, c.muted, 700); y += 8;
   /* Three small groups on row one; the large quiet group is a full-width band on row two (same dot size and pitch). */
   const group = (x, top, key, label, columns) => {
     s.push(txt(x, top + 28, String(counts[key]), 30, c.ink, {weight: 700}));
@@ -141,7 +141,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
   y = group(P, rowEnd, 'tn', 'correctly quiet', Math.floor((W - P * 2) / 8));
   line('This run uses a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
   line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
-  if(href){ y += 8; line('Open this model: ' + href, 9, c.muted); }
+  if(href){ y += 8; line('Open this model: ' + href, 12, c.muted); }
   const H = Math.ceil(y + 24);
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + ' role="img" aria-label="' + esc(reading.alarm) + '"><rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }

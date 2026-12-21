@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /proxy DSL → authored model. Pure; no DOM and no inference.
    Measurements live only on the hunt/report pattern. Theory blocks contain
    authored mechanisms and outcomes, never the proxy or its readings. */
@@ -111,6 +112,7 @@ export function parse(input){
     return model;
   }
 
+  Object.assign(model,figureType(text));
   const lines = text.split(/\r?\n/);
   const warn = (ln, message) => model.warnings.push(`line ${ln + 1}: ${message}`);
   /* The same fault on many lines is one warning: three or more are summarised with their range. */

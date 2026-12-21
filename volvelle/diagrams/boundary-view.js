@@ -4,7 +4,7 @@ const end={anchor:'end'},mid={anchor:'middle'},bold={weight:650};
 export function boundary(c,m,y){
  const {p,span,ink,rule,muted,paper,accent,smallText,tag,measure,text,block,stroke,dot,ruleAt}=c;
  const right=p+span;
- const header={size:14,...bold},body={size:14};
+ const header={size:14,...bold},body={size:14},numeric={...body,face:c.number};
  const goal=m.min?'Minimise ':'Maximise ';
  const long=m.probability.exact.length>15;
  const at=long?m.probability.short:m.probability.label;
@@ -15,30 +15,30 @@ export function boundary(c,m,y){
  const headline=m.winners.length>1?compactChoice(m.winners):current.name;
  const result={face:c.serif,size:c.small?29:36,weight:450,balance:true};
  const amount='Expected '+m.unit+' · '+current.expectedText.replace('/',' / ');
- const together=measure(headline,result)+measure(amount,body)+20<span;
- y=block(p,y,'At '+at+' for '+m.first,span,tag);
+ const together=measure(headline,result)+measure(amount,numeric)+20<span;
+ y=block(p,y,'At '+at+' for '+m.first,span,c.valueTag);
  const answer=block(p,y+2,headline,span,result);
  y=Math.max(answer,block(together?right:p,together?y+result.size*.42:answer,amount,span,
-  {...body,...(together?end:{})}))+11;
- if(long)y=block(p,y,'p = '+m.probability.exact.replace('/',' / '),span,smallText)+7;
+  {...numeric,...(together?end:{})}))+11;
+ if(long)y=block(p,y,'p = '+m.probability.exact.replace('/',' / '),span,c.smallValue)+7;
  ruleAt(y);
  const axis=goal+'expected '+m.unit;
  const tie=m.switches.length===1?m.switches[0]:null;
  const mark=tie?'Tie at '+(tie.exact.length>15?tie.short:tie.label):'';
- const markWidth=measure(mark,tag);
+ const markWidth=measure(mark,c.valueTag);
  const markBeside=measure(axis,smallText)+markWidth+34<=span;
  y=block(p,y+10,axis,span,smallText);
  if(tie&&markWidth+19<=span){
   const start=markBeside?right-markWidth:p+16;
   if(!markBeside)y+=20;
   dot(start-11,y-10,4.5,paper,accent);
-  text(start,y-6,mark,tag);
+  text(start,y-6,mark,c.valueTag);
  }
  // Reserve a margin for the vertical scale. Very wide values go in
  // labelled rows, leaving the full width available to compare lines.
  const tickWidth=Math.max(...m.ticks.map(t=>measure(t.label,smallText)))+11;
  const stacked=tickWidth>span*.28;
- if(stacked)y=block(p,y+3,'High · '+m.ticks.at(-1).label,span,smallText);
+ if(stacked)y=block(p,y+3,'High · '+m.ticks.at(-1).label,span,c.smallValue);
  const left=p+(stacked?5:tickWidth);
  const stop=right-22-Math.max(...m.rows.map((_,i)=>measure(label(i),tag)));
  const width=stop-left,height=Math.max(145,Math.min(246,width*.5),m.rows.length*25);
@@ -86,7 +86,7 @@ export function boundary(c,m,y){
   stroke(`M${X(t)} ${bottom+3}v4`,muted);
   text(X(t),y,t*100+'%',{...smallText,...(t===0?{}:t===1?end:mid)});
  }
- if(stacked)y=block(p,y+5,'Low · '+m.ticks[0].label,span,smallText);
+ if(stacked)y=block(p,y+5,'Low · '+m.ticks[0].label,span,c.smallValue);
  y=block(p+span/2,y+7,'Chance of '+m.first,span,{...smallText,...mid})+13;
  ruleAt(y);
 
@@ -94,13 +94,13 @@ export function boundary(c,m,y){
  const now='At '+(long?m.probability.short:m.probability.exact);
  const headings=[m.first,m.second,now];
  const values=r=>[r.firstText,r.secondText,r.expectedText];
- const widths=headings.map((h,i)=>Math.max(measure(h,smallText),...m.rows.map(r=>measure(values(r)[i],header)))+8);
+ const widths=headings.map((h,i)=>Math.max(measure(h,i===2?c.smallValue:smallText),...m.rows.map(r=>measure(values(r)[i],header)))+8);
  const nameWidth=span-widths.reduce((a,b)=>a+b,0)-36;
  const table=nameWidth>=Math.min(140,Math.max(63,...m.rows.map((_,i)=>measure(name(i),header)+8)));
  if(table){
   const columns=[right-widths[2]-widths[1]-24,right-widths[2]-12,right];
   text(p,y+22,'Option',smallText);
-  headings.forEach((h,i)=>text(columns[i],y+22,h,{...smallText,...end}));
+  headings.forEach((h,i)=>text(columns[i],y+22,h,{...(i===2?c.smallValue:smallText),...end}));
   y+=31;
   for(const [i,r] of m.rows.entries()){
    const selected=m.winners.includes(r.name);
@@ -112,15 +112,15 @@ export function boundary(c,m,y){
   for(const [i,r] of m.rows.entries()){
    const labelStyle={...header,fill:m.winners.includes(r.name)?accent:ink};
    const value=now+' · '+r.expectedText.replace('/',' / ');
-   const needed=measure(value,labelStyle)+6;
+   const needed=measure(value,{...labelStyle,face:c.number})+6;
    const fits=span-needed>Math.min(100,measure(name(i),header)+10);
    const bottom=block(p,y+9,name(i),fits?span-needed-8:span,labelStyle);
-   const aligned={...labelStyle,...end};
+   const aligned={...labelStyle,...end,face:c.number};
    if(needed>span){
     y=block(right,bottom,now,span,aligned);
     y=block(right,y,r.expectedText.replace('/',' / '),span,aligned);
    }else y=Math.max(bottom,block(right,fits?y+9:bottom,value,fits?needed:span,aligned));
-   y=block(p,y+1,m.first+' '+r.firstText+' · '+m.second+' '+r.secondText,span,smallText)+5;
+   y=block(p,y+1,m.first+' '+r.firstText+' · '+m.second+' '+r.secondText,span,c.smallValue)+5;
   }
  }
  y+=7;ruleAt(y);
@@ -132,8 +132,8 @@ export function boundary(c,m,y){
   const tied=r.winners.length>1;
   const what=compactChoice(r.winners);
   const style={...header,fill:tied?ink:accent,...end};
-  const beside=measure(r.span,body)+measure(what,style)+24<=span;
-  const lower=block(p,y,r.span,span,body);
+  const beside=measure(r.span,numeric)+measure(what,style)+24<=span;
+  const lower=block(p,y,r.span,span,numeric);
   y=Math.max(lower,block(right,beside?y:lower,what,span,style))+6;
   if(r.detail)y=block(p,y,r.detail,span,smallText)+6;
  }

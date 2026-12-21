@@ -71,7 +71,7 @@ test('the agenda, the receipt and the close-out each name a face on the picture 
   for(const svg of [renderLearningAgenda(a, {...NATIVE, width:1160}),
     renderLearningAgendaReceipt(a, {...NATIVE, width:760, selectedKey:'pricing'}),
     renderLearningCloseOut({}, {key:'pricing', name:'pricing', question:'Q?', answer:{direction:'yes'}}, {basisKind:'observation', carryForward:'scoped-finding'}, NATIVE)])
-    assert.match(svg, /^<svg[^>]* font-family="'DM Sans',sans-serif"/, svg.slice(0, 120));
+    assert.match(svg, /^<svg[^>]* font-family="'DM Sans',Arial,sans-serif"/, svg.slice(0, 120));
 });
 
 /* XP-2 */

@@ -1,3 +1,6 @@
+import {visualPaint as themeColors} from '../assets/visual-paint.js';
+import {visualType} from '../assets/tool-visual-type.js';
+import {setFaces} from './face.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 /* DOM shell: sliders → sim → readout + canvas strip. Engine and readout are pure. */
 import {simulate, WEEK} from './engine.js';
@@ -7,7 +10,7 @@ import {expediteSensitivity} from './expedite.js';
 import {diceGame} from './dice.js';
 import {renderReadout, renderBatch, renderTriage, renderExpedite, renderDice, markdownSummary, readoutVerdictParts} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
-import {measure, themeColors, onThemeChange} from '../assets/app-common.js';
+import {measure, onThemeChange} from '../assets/app-common.js';
 import {wireExports, announceExport, flashButton} from '../assets/exports.js';
 import {copyMarkdown} from '../assets/markdown-copy.js';
 import {mountMotion} from '../assets/motion.js';
@@ -333,9 +336,15 @@ function drawFrame(state, tau){
   g.clearRect(0, 0, w, h);
   const laneX = {backlog: 14,
     wip0: Math.max(100, w * 0.22), wip1: Math.min(w * 0.78, w - 82), done: w - 52};
-  g.font = '600 10px ' + SANS;
+  g.font = '600 12px ' + SANS;
   g.fillStyle = C.muted;
-  g.fillText('BACKLOG' + (state && state.backlogNow > 24 ? ' · ' + state.backlogNow : ''), laneX.backlog, 12);
+  g.fillText('BACKLOG', laneX.backlog, 12);
+  if(state?.backlogNow > 24){
+    const gap = g.measureText('BACKLOG ').width;
+    g.font = '600 12px ' + MONO_FONT;
+    g.fillText(String(state.backlogNow), laneX.backlog + gap, 12);
+    g.font = '600 12px ' + SANS;
+  }
   g.fillText('IN PROGRESS →', laneX.wip0, 12);
   g.fillText('DONE', laneX.done, 12);
   g.strokeStyle = C.border;
@@ -410,6 +419,7 @@ wireCard('triage', (d, c) => renderTriage(d.triage, d.p, d.initialBacklog, c), d
 wireCard('expedite', (d, c) => renderExpedite(d.expedite, c), d => 'expedite-' + d.expedite.requestedPerWeek);
 wireCard('dice', (d, c) => renderDice(d.dice, c), d => 'dice-' + d.dice.days);
 
+visualType({setFaces, redraw: () => { if(booted){ refresh(); drawFrame(animState, animState?.t1 || 0); } }});
 loadHouseFont().then(() => {
   useHouseLive();
   if(booted) refresh();

@@ -17,7 +17,8 @@ import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from 
 import {offer as provide, store as savedCopies} from '../../assets/recent-ui.js';
 import {paintMetrics} from '../../assets/verdict.js';
 import './face-house.js';
-import {useHouseLive, SANS, GENERIC} from './face.js';
+import {visualType} from '../../assets/tool-visual-type.js';
+import {useHouseLive, SANS, GENERIC, setFaces, SERIF, MONO_FONT} from './face.js';
 
 const fmt = (v, d = 0) => (+v).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
 const signed = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), d);
@@ -141,7 +142,7 @@ async function boot(){
   function draw(){
     if(!W || !frame) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, font: String(SANS)}));
+    paintCanvas(ctx, scene(R, view(), {width: W, height: H, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}));
   }
   let lastLive = '';
   function readouts(){
@@ -263,8 +264,8 @@ async function boot(){
   const exportSvg = () => {
     if(!houseFontReady()) return null;
     const c = themeColors(), y = Math.round(S.tT), label = sceneOf(S.scene).label;
-    const svg = toSVG(scene(R, restingView(R, y), {width: 1200, height: 540, C, P, measure, font: String(SANS)}), {title: 'Cycle budget: ' + summary(R, y), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E1 · CYCLES', title: 'Cycle budget', sub: summary(R, y), date: exportDate(), colors: c}),
+    const svg = toSVG(scene(R, restingView(R, y), {width: 1200, height: 540, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Cycle budget: ' + summary(R, y), bg: c.bg});
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E1 · CYCLES', title: 'Cycle budget', sub: summary(R, y), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one value per input, spreads on a lognormal curve, linear wear, perfect foresight of each day, no market depth.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
@@ -276,6 +277,7 @@ async function boot(){
 
   /* ---- theme and font ---- */
   onThemeChange(() => { colours(); draw(); });
+  visualType({setFaces, redraw: draw});
   loadHouseFont().then(() => { useHouseLive(); draw(); }, () => {
     const line = $('exportstatus');
     line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

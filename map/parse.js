@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /map DSL → model. No DOM. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {PRESET_NAMES} from './zones.js';
@@ -25,7 +26,7 @@ export function parseRules(src){
 }
 
 export function parse(text){
-  const model = {title: '', palette: '', accent: null, paper: null, ink: null, preset: null, verdict: null,
+  const model = {...figureType(text), title: '', palette: '', accent: null, paper: null, ink: null, preset: null, verdict: null,
     axes: {x: null, y: null}, grid: null, cellNames: [], ruleZones: [],
     items: [], warnings: []};
   const lines = text.split(/\r?\n/);

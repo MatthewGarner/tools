@@ -4,6 +4,7 @@ import {tools,specimen,fence,connect} from './api.js';
 import {examples} from './diagrams/examples.js';
 import {markdown} from './diagrams/model.js';
 import {styleSets} from './brand.js';
+import {faces,typography,portableMeasure} from './typography.js';
 import {styleMarkdown} from '../dev/volvelle-package/edit.js';
 import {calculateNotes} from '../dev/volvelle-package/calculate.js';
 import {applyNoteStyle} from './markdown-style.js';
@@ -20,6 +21,26 @@ const native=connect(tools.map(tool=>({...specimen(tool),id:tool})),0,1).map(f=>
 const diagrams=Object.entries(examples).map(([key,s])=>markdown(key,s)).join('\n\n');
 const preamble='\uFEFF---\ntitle: Before\n---\n\n~~~~text\n```volvelle-loop\n```\n~~~~';
 const text=[preamble,native,diagrams,example,'After.'].join('\n\n').replaceAll('\n','\r\n');
+
+test('number fonts survive every Markdown fence and reset independently of the body',()=>{
+ const profile={'body-font':'Reading Face','number-font':'Value Face'};
+ const next=styleMarkdown(text,profile);
+ const count=s=>s.match(/^\/\/ volvelle\.number-font: Value Face\r?$/gm)?.length??0;
+ assert.equal(count(next.markdown),next.figures.length);
+ assert.equal(styleMarkdown(next.markdown,profile).markdown,next.markdown);
+ const reset=styleMarkdown(next.markdown,{'body-font':'Reading Face'}).markdown;
+ assert.equal(count(reset),0);
+ assert.equal(faces(typography(reset)).number,faces(profile).sans);
+ assert.throws(()=>styleMarkdown(text,{'number-font':'bad; font'}),/local font/);
+ assert.deepEqual(calculateNotes({Club:next.markdown}),calculateNotes({Club:text}));
+});
+
+test('a missing number face reserves the width of its body fallback too',()=>{
+ const type=typography('// volvelle.number-font: Value Face');
+ assert.match(faces(type).number,/Value Face/);
+ const metric=portableMeasure((text,font)=>font.includes('Value Face')?2:20,type);
+ assert.equal(metric('10','500 15px '+faces(type).number),20);
+});
 
 test('a style travels across all figure families without changing calculations or approving stale links',()=>{
  const next=styleMarkdown(text,styleSets.Studio,{expectedMarkdown:text});

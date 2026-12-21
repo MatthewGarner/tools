@@ -6,6 +6,26 @@ import {reviewRecord} from './forecast-controls.js';
 import {examples,prompts} from './examples.js';
 
 const model=(name,source)=>parse('volvelle-'+name,source);
+test('every diagram uses author-selected faces, with values distinct from names that contain digits',()=>{
+ const settings='// volvelle.display-font: Head\n// volvelle.body-font: Label\n// volvelle.number-font: Value\n';
+ for(const [fence,example] of Object.entries(examples))for(const width of [280,960]){
+  const m=parse(fence,settings+example);
+  const svg=render(m,width);
+  const glyphs=[...svg.matchAll(/<text [^>]*font-family="'([^']+)'[^>]*>([^<]*)<\/text>/g)];
+  assert.equal(glyphs.length,svg.split('<text ').length-1,fence);
+  assert.ok(glyphs.every(([,name])=>['Head','Label','Value'].includes(name)),fence);
+  for(const [,name,value] of glyphs){
+   if(/^[−+]?[\d,.]+%?$/.test(value))assert.equal(name,'Value',fence+' '+value);
+  }
+ }
+ const m=model('fermi',settings+'title: Route 12\nTotal = Zone 2 * Trips\nZone 2 = 5 .. 8\nTrips = 2');
+ const measured=[];
+ const svg=render(m,840,'dark',(value,font)=>{measured.push([value,font]);return value.length*7});
+ for(const [value,face] of [['Route 12','Head'],['Zone 2','Label'],['10 – 16','Value']]){
+  assert.ok(measured.some(([s,f])=>s===value&&f.includes(face)),value+' measured');
+  assert.ok(svg.split('<text ').some(fragment=>fragment.includes('>'+value+'</text>')&&fragment.includes("font-family=\"'"+face+"'")),value+' drawn');
+ }
+});
 test('the gallery, one-word fences and reversible trials cover every diagram',()=>{
  assert.deepEqual(Object.keys(examples),fences);
  for(const [info,body] of Object.entries(examples)){

@@ -49,8 +49,8 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
     '<div class="registerwrap"><table class="register"><thead><tr>' +
     '<th></th><th>Risk</th><th>Exposure' + u + '</th><th>Likely</th><th>Status</th><th>Age</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table></div>' +
-    '<p class="portfolio">Portfolio exposure <b>' + fmt(port.p50) + u + '</b> [' + fmt(port.p10) + '–' + fmt(port.p90) +
-      '] — the sum if every risk landed independently; correlated risks stack higher than this.</p>' +
+    '<p class="portfolio">Portfolio exposure <b>' + fmt(port.p50) + u + '</b> <span class="range">[' + fmt(port.p10) + '–' + fmt(port.p90) +
+      ']</span> — the sum if every risk landed independently; correlated risks stack higher than this.</p>' +
     (stale ? '<p class="stalenag">' + stale + ' risk' + (stale === 1 ? '' : 's') +
       ' not reviewed in 90 days — a stale register lies. Review them or close them.</p>' : '') +
     (interactive ? '<div class="actions">' +

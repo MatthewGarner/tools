@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 /* /case DSL → model. The binder layer: config + exhibit lines, soft
    line-numbered warnings, srcLine on every node. An exhibit reuses roadmap's
    link grammar — `[Lane:] Label -> url [// note]` — so nothing new to learn.
@@ -137,7 +138,7 @@ export function continuation(lines, from, base = indentOf(lines[from])){
 }
 
 export function parse(text){
-  const model = {title: '', question: '', status: 'open', verdict: null,
+  const model = {...figureType(text), title: '', question: '', status: 'open', verdict: null,
     palette: null, accent: null, paper: null, ink: null, headline: '', decision: '', unresolved: '', owner: '', date: '', reviewBy: '', reconsider: '', constraints: '', view: 'brief', font: 'chapter', theme: 'system', options: [], claims: [], reviews: [], exhibits: [], lanes: [], warnings: [], srcLines: {}};
   const lines = String(text ?? '').split(/\r?\n/);
   const notes = [];

@@ -397,7 +397,7 @@ function colorsFor(current){
 }
 
 function context(current, extra = {}){
-  return {colors:colorsFor(current), measure, dark:isDark(), today:projection?.today || todayString,
+  return {type:current?.type, colors:colorsFor(current), measure, dark:isDark(), today:projection?.today || todayString,
     projection, ...extra};
 }
 
@@ -1149,7 +1149,7 @@ function doRefresh(){
       const interactive = {interactive:true, selectedKey:selectedDecision?.key || null};
       svg = narrow
         ? renderOutline(topology, context(model, {width, ...interactive}))
-        : renderTree(topology, treeLayout(topology, {width:width || 1160, measure}),
+        : renderTree(topology, treeLayout(topology, {type:model.type, width:width || 1160, measure}),
           context(model, interactive));
     } else if(questionView){
       const interactive = {interactive:true, selectedKey:selectedOverviewDecision?.key || null,
@@ -1670,7 +1670,7 @@ function wideSvg(){
   if(style === 'conditions') return renderConditions(overview, context(model, overviewSelection));
   if(style === 'agenda') return renderLearningAgenda(overview, context(model, overviewSelection));
   if(!topology) return null;
-  const layout = treeLayout(topology, {width:1160, measure});
+  const layout = treeLayout(topology, {type:model.type, width:1160, measure});
   return legibleExport(renderTree(topology, layout, context(model, {intent:'native', selectedKey:selectedDecision?.key || null})));
 }
 const embedded = svg => svg && houseFontReady() ? embedHouseFont(svg) : null;

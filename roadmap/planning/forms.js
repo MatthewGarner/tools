@@ -29,7 +29,7 @@ export function settingsForm(s,m){
     <div>
       <fieldset><legend>Colour scheme</legend><div class="swatches">${colors}</div></fieldset>
       <div class="hexes">${['accent','paper','ink'].map(name=>field(name,name,m[name],'placeholder="Auto" pattern="#[0-9a-fA-F]{6}" title="Use a six-digit hex colour or leave blank"')).join('')}</div>
-      ${choose('font','Typography',{'Chapter':'Chapter · serif headings','DM Sans':'DM Sans'},m.font)}
+      <div data-planner-type></div>
       ${choose('cover','Planner header',{none:'Plain',coast:'Coast illustration',image:'Your own image'},s.cover||'none')}
       <label class="field" id="upload" ${s.cover==='image'?'':'hidden'}><span>Choose an image up to 2 MB</span><input type="file" name="art" accept="image/png,image/jpeg,image/webp"></label>
       <small>Header artwork stays in this browser. Shared plans and slide decks use the selected typography and colours.</small>

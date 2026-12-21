@@ -1,3 +1,4 @@
+import {faces} from '../../assets/typography.js';
 import {SCENES, DEFAULTS, RANGES, runLife, normalise, sceneOf} from '../../energy/cycles/life.js';
 import {scene, restingView, toSVG, palette, summary} from '../../energy/cycles/instrument.js';
 import {decodeState} from '../../energy/cycles/state.js';
@@ -22,7 +23,7 @@ export const definition = base('energy-cycles', 'Cycle budget', "See what one cy
       const c = context(ctx), k = c.colors ?? {}, R = runLife(state.p), y = Math.min(state.y, R.p.years - 1);
       const C = {ink: k.ink, muted: k.muted, bg: k.bg || k.card, line: k.border, hair: mix(k.border, k.bg || k.card, .55), accent: k.accent, accentInk: k.accentInk || k.accent};
       const width = c.width, height = width < 560 ? 340 : Math.round(Math.min(500, Math.max(380, width * .44)));
-      const sc = scene(R, restingView(R, y), {width, height, C, P: palette(c.dark), measure: c.measure, font: 'system-ui,sans-serif'});
+      const sc = scene(R, restingView(R, y), {width, height, C, P: palette(c.dark), measure: c.measure, font: faces(c.type).sans, numberFont: faces(c.type).number});
       return {svg: toSVG(sc, {title: 'Cycle budget: ' + summary(R, y)}), summary: summary(R, y) + ' The model is illustrative: one value per input, linear wear and no market depth.'};
     }}});
 definition.views.life.defaultControls = ['year', 'second', 'budget'];

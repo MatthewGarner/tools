@@ -3,7 +3,7 @@ import {parse as parseTimeline,parseDate,STYLES} from '../../timeline/parse.js';
 import {setConfig as setTimeline} from '../../timeline/edit-targets.js';
 import {forecast,limitations,initialTarget} from '../../timeline/forecast/forecast.js';
 import {render as drawTimeline} from '../../timeline/render.js';
-import {appearance,intent} from './common.js';
+import {appearance,intent,fallback} from './common.js';
 import {setConfigLine} from '../../assets/config-line.js';
 import {withForecast} from '../instruments-forecast.js';
 import {timelineArticle} from '../timeline-article.js';
@@ -65,7 +65,8 @@ const timeline={
    if(inline)return inline;
   }
   const field=drawTimeline(m,{...ctx,today:p.today,intent:mode},ctx.diff,{edit:false,intent:mode});
-  return prediction?withForecast(field,p,ctx):field;
+  const svg=prediction?withForecast(field,p,ctx):field;
+  return ctx.article&&!ctx.diff&&m.style==='field'?fallback(svg,'no-dated-events'):svg;
  }
 };
 export default timeline;

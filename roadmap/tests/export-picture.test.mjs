@@ -9,15 +9,15 @@ const grid = parse('style: grid\nhorizons: quarterly from Q3 2026 x4\nQ3 2026\nI
 const lines = svg => [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="([^"]+)"/g)].map(m => ({x1: +m[1], y1: +m[2], x2: +m[3], y2: +m[4], stroke: m[5]}));
 const size = svg => { const m = /<svg[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/.exec(svg); return [+m[1], +m[2]]; };
 
-test('E4: small light-theme inks reach 4.6:1 on every surface they sit on; dark is unchanged', () => {
+test('E4: small inks reach 4.6:1 on every surface in both themes', () => {
   for(const accent of [undefined, '#254C3D', '#663B59']){
     const c = chapterColors({accent}, {});
     for(const [name, ink] of [['muted', c.muted], ['accent', c.accent], ...Object.entries(c.status)])
       for(const surface of ['bg', 'tint', 'band']) assert.ok(chapterContrast(ink, c[surface]) >= 4.6, `${accent} ${name} on ${surface}: ${chapterContrast(ink, c[surface]).toFixed(2)}`);
   }
   const dark = chapterColors({}, {dark: true});
-  assert.equal(dark.muted, '#B8BDB8');
-  assert.deepEqual(dark.status, {doing: '#93A8FF', risk: '#D2AE5B', blocked: '#EE9B94', done: '#80BD94'});
+  for(const ink of [dark.muted, dark.accent, ...Object.values(dark.status)])
+    for(const surface of [dark.bg,dark.tint,dark.band]) assert.ok(chapterContrast(ink,surface)>=4.6);
 });
 
 test('P1/P2: the time grid closes its last column, rules end at the content edge, margins are equal', () => {

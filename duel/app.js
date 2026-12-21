@@ -1,3 +1,5 @@
+import {visualType} from '../assets/tool-visual-type.js';
+visualType();
 import {mountRecentSave} from '../assets/recent-work.js';
 /* DOM shell: setup → duel loop → live readout. Engine + renderers are pure;
    this file owns the DOM, the duel log, hash state, tag/re-duel edits, keyboard. */

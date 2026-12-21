@@ -358,13 +358,12 @@ function form(f){
  if(f.tool==='case')layout+=text('question','Question')+text('headline','Headline')+text('decision','Decision')+text('owner','Owner');
  if(f.tool==='tree')layout+=text('currency','Currency');
  if(f.tool==='bets')layout+=text('unit','Unit');
- if(['case','timeline'].includes(f.tool))layout+='<label>Native typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font==='dm-sans'?'DM Sans':m.font==='chapter'?'Chapter':m.font,'data-setting="font"')+'</label>';
  const brand=forTool(f.tool).readBrand(f);
- const detail=[brand['display-font'],brand['body-font'],brand.palette&&cap(brand.palette)].filter(Boolean).join(' · ');
+ const detail=[brand['display-font'],brand['body-font'],brand['number-font'],brand.palette&&cap(brand.palette)].filter(Boolean).join(' · ');
  return `<div class="settings">
  ${b('<span aria-hidden="true">Aa</span><div><strong>Type &amp; colour</strong><span>'+esc(detail||(brand.ink||brand.paper||brand.accent?'Custom colours':'Figure defaults'))+'</span></div>'+ic('arrow'),'style','style-launch')}
  ${text('title','Title')}${layout}${snapshotPanel(f)}
- ${f.tool==='roadmap'?text('headline','Headline')+'<label>Native typography'+select({'Chapter':'Chapter','DM Sans':'DM Sans'},m.font,'data-setting="font"')+'</label>':''}
+ ${f.tool==='roadmap'?text('headline','Headline'):''}
  ${f.tool==='paths'?text('today','Evaluate on · YYYY-MM-DD'):''}
  ${f.tool==='roadmap'?text('date','Date')+text('wip','Work in progress limit')+`<label>Register grouping${select({lane:'Lane',outcome:'Outcome',status:'Status',owner:'Owner'},m.group,'data-setting="group"')}</label>`:''}
  ${advancedSettings(f,inspection)}

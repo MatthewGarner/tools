@@ -1,10 +1,11 @@
+import {figureType} from '../assets/typography.js';
 /* /gauge DSL → session model. No DOM. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 export const MAX_QUESTIONS = 20;
 
 export function parse(text){
-  const model = {title: '', names: false, palette: '', accent: null, paper: null, ink: null, questions: [], warnings: [], verdict: null};
+  const model = {...figureType(text), title: '', names: false, palette: '', accent: null, paper: null, ink: null, questions: [], warnings: [], verdict: null};
   const lines = text.split(/\r?\n/);
   const firstOf = new Map();   // folded question text -> the line it was first written on
   for(let ln = 0; ln < lines.length; ln++){
@@ -74,6 +75,7 @@ export function parse(text){
     else firstOf.set(folded, ln);
     model.questions.push(q);
   }
+  if(model.type) model.warnings.push(...model.type.warnings);
   return model;
 }
 

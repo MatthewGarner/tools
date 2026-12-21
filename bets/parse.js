@@ -1,3 +1,4 @@
+import {figureType} from '../assets/typography.js';
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 /* Bets DSL → model. Grammar (2-space indents, `//` comments):
      title:/unit:/palette:/accent:/paper:/ink:   config, before the first group
@@ -55,7 +56,7 @@ function splitAttrs(text){
 }
 
 export function parse(text){
-  const model = {title: '', unit: '', palette: '', accent: '', paper: '', ink: '', groups: [], warnings: []};
+  const model = {...figureType(text), title: '', unit: '', palette: '', accent: '', paper: '', ink: '', groups: [], warnings: []};
   const warn = (line, msg) => model.warnings.push({line, msg});
   const lines = String(text ?? '').split('\n');
   let seenGroup = false, curGroup = null, curBet = null;

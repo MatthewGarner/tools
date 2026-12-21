@@ -2,6 +2,14 @@
 
 [Try the worked examples](../diagrams.html). The examples use a single-word fence so a Markdown host can pass on the language even when it hides the rest of the opener. Each diagram stands alone. It has no note links or remote dependencies.
 
+To set typefaces, put any of these lines above the title inside the diagram block. Use one installed family name per line. Values follow the body font unless you give them a separate font.
+
+```text
+// volvelle.display-font: Georgia
+// volvelle.body-font: Arial
+// volvelle.number-font: monospace
+```
+
 ```volvelle-fermi
 title: How many rides on Saturday?
 unit: rides per day

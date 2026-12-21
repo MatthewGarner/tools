@@ -1,3 +1,4 @@
+import {visualTypeContract} from './_visual-type.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {decodeHash} from '../../assets/series.js';
@@ -109,5 +110,6 @@ await test('Every Energy tool page reaches the Energy landing from its strip',as
     await all.click();await page.waitForURL(u=>new URL(u).pathname==='/energy/');
   }
 });
+await test('Visual type follows live results, secondary views and reload, with a local reset', () => visualTypeContract(browser,base));
 await browser.close();
 process.exitCode=failed?1:0;

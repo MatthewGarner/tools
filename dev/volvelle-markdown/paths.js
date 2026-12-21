@@ -9,9 +9,9 @@ export const css=pathsCSS+draftCSS+`
 [data-question] .paths-ui>:not(svg){display:none}
 .draft:has(.question:not([hidden]))>:not(.question){display:none}
 .draft .question{border:0;padding:4px 0 12px;margin:0;min-width:0}
-.draft .question legend{font:400 28px/1.15 'Instrument Serif',Georgia,serif;max-width:100%}
+.draft .question legend{font:400 28px/1.15 var(--vvl-display);max-width:100%}
 .draft .question label{display:block;min-width:0;font-size:14px}
-.draft .question input{display:block;font:400 16px/1.4 'DM Sans',Arial,sans-serif;width:100%;margin-top:4px;padding:8px 10px;cursor:text;background:var(--paper,Canvas);border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:5px}
+.draft .question input{display:block;font:400 16px/1.4 var(--vvl-body);width:100%;margin-top:4px;padding:8px 10px;cursor:text;background:var(--paper,Canvas);border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:5px}
 .draft .question>div{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:14px 0 6px}
 .draft .question .wide{grid-column:1/-1}
 .draft .question button{margin-right:20px}

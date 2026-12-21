@@ -120,9 +120,12 @@ try{
   await desktop();
   assert.equal(await plan.locator('.coast').count(),0);
   await click('custom');await plan.locator('input[value=ocean]').check();
-  await field('font','DM Sans');await field('cover','coast');await submit();
+  await fill('display-font','DM Sans');await fill('body-font','Arial');await fill('number-font','Courier New');
+  await field('cover','coast');await submit();
   await plan.locator('.coast').waitFor();
-  await click('custom');await field('cover','none');await submit();
+  await click('custom');
+  assert.equal(await plan.locator('dialog [name=number-font]').inputValue(),'Courier New');
+  await field('cover','none');await submit();
   await plan.locator('.coast').waitFor({state:'detached'});
   await click('view:grid');
   await p.locator('#preview [data-chapter-layout=grid]').waitFor();

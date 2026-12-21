@@ -1,3 +1,4 @@
+import {houseColors} from '../../assets/accent.js';
 import {validateState,applyControl,statePath} from '../core/schema.js';
 import {definitionMetadata,readExampleState,validateControls,selectView,upgradeState} from '../core/definition.js';
 import {fullToolURL,decodeArticleFragment} from '../core/codec.js';
@@ -11,11 +12,9 @@ function element(tag, attributes = {}, text){
   return node;
 }
 function renderContext(width){
-  const css = getComputedStyle(document.documentElement), get = name => css.getPropertyValue('--'+name).trim();
-  const colors = Object.fromEntries(['card','border','ink','muted','grid','accent','bg','err','track','brand'].map(name=>[name,get(name)]));
-  colors.accentInk=get('accent-ink');colors.brandText=get('brand-text');
-  colors.status=Object.fromEntries(['done','doing','risk','blocked'].map(name=>[name,get('st-'+name)]));
-  colors.statusInk=Object.fromEntries(['done','doing','risk','blocked'].map(name=>[name,get('st-'+name+'-ink')]));
+  const colors = houseColors(document.documentElement.dataset.theme==='dark');
+  for(const key of ['bg','ink','accent','accentInk','muted','card','border','err'])
+    document.documentElement.style.setProperty('--'+(key==='accentInk'?'accent-ink':key),colors[key]);
   Object.assign(colors,{paper:colors.bg,background:colors.bg,line:colors.border,text:colors.ink});
   const canvas=document.createElement('canvas'), context=canvas.getContext('2d');
   return {width,theme:document.documentElement.dataset.theme,dark:document.documentElement.dataset.theme==='dark',colors,
@@ -58,6 +57,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
   document.documentElement.dataset.theme=system.matches?'dark':'light';
   let assetsReady=false,externalTheme=false,ready=false,disposed=false,revision=0,scheduled=0;
   let state,committed,selection,controls=new Map(),previousWidth=0,previousHeight=0,resizeFrame=0;
+  let typePreview;
   let projector,layout,caption,preview,original;
   const error=element('p',{role:'alert',class:'embed-error',hidden:''});
   const stage=element('div',{class:'embed-stage','aria-label':'Tool illustration'});
@@ -108,7 +108,9 @@ export async function mount(definition, root=document.getElementById('embed'), o
       const width=Math.max(240,Math.floor(stage.clientWidth));
       const projected=projector ? await projector.project(next,selection.id) : undefined;
       if(disposed || ticket!==revision)return;
-      const result=await selection.view.render(next,{...renderContext(width),preview},projected);
+      const source=definition.controls.source&&typeof next.t==='string';
+      const shown=source&&typePreview?typePreview.styled(next):next;
+      const result=await selection.view.render(shown,{...renderContext(width),preview,...typePreview?.context()},projected);
       if(disposed || ticket!==revision)return;
       const fragment=outputFragment(result), href=handoff(next);
       if(layout){
@@ -116,6 +118,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
         layout.value=preview||original;
         caption.textContent=preview?'Preview only':'View';
       }
+      if(!source)typePreview?.apply(fragment);
       stage.replaceChildren(fragment);summary.textContent=result.summary;link.href=href;
       if(standalone)history.replaceState(null,'',location.pathname+location.search+new URL(href).hash);
       stage.setAttribute('aria-busy','false');stage.setAttribute('aria-label',selection.view.title);
@@ -195,6 +198,21 @@ export async function mount(definition, root=document.getElementById('embed'), o
     header.append(element('p',{class:'embed-eyebrow'},definition.title),element('h1',{},selection.view.title));
     if(definition.status!=='active')header.append(element('p',{class:'embed-note'},definition.status==='archived'?'An archived experiment.':'An earlier version of this workbench.'));
     root.replaceChildren(header,error,form,stage,overflow,description,live,footer);
+    // Reader preference only. No storage or change to the host's controls,
+    // source, published example, worker input or full-tool handoff.
+    const display=element('details',{class:'embed-description embed-type'});
+    display.append(element('summary',{},'Figure fonts'));
+    display.addEventListener('toggle',async()=>{
+      if(!display.open||display.dataset.loaded)return;
+      display.dataset.loaded='true';
+      try{
+        const {previewType}=await import('./preview-type.js');
+        if(!disposed)typePreview=previewType(display,schedule);
+      }catch{
+        display.append(element('p',{role:'alert'},'The type controls could not load.'));
+      }
+    });
+    description.after(display);
     selection.controls.forEach(addControl);
     if(selection.view.layouts && selection.controls.includes('source')){
       const field=element('div',{class:'embed-control layout'});

@@ -1,3 +1,5 @@
+import {visualType} from '../assets/tool-visual-type.js';
+visualType();
 import {rankResultRows, pctStr} from './render.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';

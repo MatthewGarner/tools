@@ -1,16 +1,15 @@
 import {brandKeys,validateBrand} from './brand.js';
-import {typeKeys,typography} from './typography.js';
+import {typeKeys,typography,typeDirective} from './typography.js';
 
 // Calculation and single-word diagram fences reserve these fields.
 // Native tool DSLs have their own header rules and must use withBrand.
-const field=/^[ \t]*(?:(palette|ink|paper|accent)[ \t]*:|\/\/[ \t]*volvelle\.(display-font|body-font)[ \t]*:)[ \t]*(.*)$/i;
+const colour=/^[ \t]*(palette|ink|paper|accent)[ \t]*:[ \t]*(.*)$/i;
 // Once a decision tree starts, a child called “Ink: 100” is a payoff.
 function fields(tool){
  let header=true;
  return line=>{
   if(tool==='decision'&&!/^\s*(?:$|\/\/|(?:title|currency|palette|accent|paper|ink|verdict|plan|test)\s*:)/i.test(line))header=false;
-  const match=field.exec(line);
-  return header||match?.[2]?match:null;
+  return (header&&colour.exec(line))||typeDirective.exec(line);
  };
 }
 export function blockStyle(source,tool){
@@ -19,7 +18,7 @@ export function blockStyle(source,tool){
  if(warnings.length)throw Error(warnings[0]);
  for(const line of source.split(/\r\n?|\n/)){
   const match=read(line);
-  if(match?.[1])brand[match[1].toLowerCase()]=match[3].split('//')[0].trim();
+  if(match&&!typeKeys.includes(match[1].toLowerCase()))brand[match[1].toLowerCase()]=match[2].split('//')[0].trim();
  }
  if(brand.palette&&tool==='decision')brand.palette=brand.palette.toLowerCase();
  return validateBrand(brand);
@@ -36,8 +35,8 @@ export function withBlockStyle(source,brand,tool){
  for(const line of source.split(/\r\n?|\n/)){
   const match=read(line);
   if(!match){lines.push(line);continue}
-  const key=(match[1]||match[2]).toLowerCase();
-  const comment=match[1]&&match[3].match(/[ \t]*\/\/.*$/)?.[0];
+  const key=match[1].toLowerCase();
+  const comment=!typeKeys.includes(key)&&match[2].match(/[ \t]*\/\/.*$/)?.[0];
   if(next[key]&&!written.has(key)){
    lines.push(label(key)+(comment||''));
    written.add(key);
@@ -49,7 +48,7 @@ export function withBlockStyle(source,brand,tool){
 
 // Keep the example controls available after styling a worked calculation.
 export function withoutStyle(text){
- return text.split('\n').filter(line=>!field.test(line)).join('\n');
+ return text.split(/\r?\n/).filter(line=>!colour.test(line)&&!typeDirective.test(line)).join('\n');
 }
 
 // A derived chart should carry the decision's style. An unrecognised

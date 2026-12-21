@@ -21,6 +21,7 @@
                 first load with no interaction
    Public product names and routes come from assets/tool-names.js. */
 
+import {SOURCE_TOOLS, RETIRED_SOURCE_TOOLS} from '../assets/saved-work-keys.js';
 import {productNames} from '../assets/tool-names.js';
 import {ENERGY_TOOL_DIRS, BINDERS} from './tool-dirs.mjs';
 
@@ -60,6 +61,12 @@ const ASSISTANT = [{id: 'copy-syntax', label: 'Copy syntax for an assistant'}, {
 const COPY_ONLY = [ASSISTANT[0]];
 const VOLVELLE = {id: 'volvelle', label: 'Use in a Volvelle document'};
 const FIGURE = [VOLVELLE, ...ASSISTANT];
+// Source editors use their own undoable Appearance controls. Local reading
+// preferences belong in File on instruments with no editable source.
+const FONTS = {id:'figure-fonts', label:'Figure fonts…'};
+function shellItems(dir, items){
+  return SOURCE_TOOLS.includes(dir) && !RETIRED_SOURCE_TOOLS.includes(dir) ? items : Object.freeze([...items, FONTS]);
+}
 const page = (name, anchor, {new: fresh, examples, templates, share, items = [], workspaces = null, ownLink = false, longName = false}) =>
   Object.freeze({name, anchor, new: fresh, examples, templates, share, items: Object.freeze(items), workspaces, ownLink, longName, anchorBudget: false, shell: false});
 
@@ -87,4 +94,4 @@ export const SHELL_MANIFEST = Object.freeze(Object.fromEntries(Object.entries({
   risk: {...page('Risk transfer', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
   frequency: {...page('Frequency & inertia', '#chartwrap', {new: false, examples: true, templates: false, share: true, longName: true}), shell: true},
   'merit-order': {...page('Merit order', '#chartwrap', {new: false, examples: true, templates: true, share: true}), shell: true},
-}).map(([dir, entry]) => [dir, Object.freeze(entry)])));
+}).map(([dir, entry]) => [dir, Object.freeze({...entry, items:shellItems(dir, entry.items)})])));

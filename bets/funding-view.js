@@ -1,10 +1,12 @@
+import {applyFigureType} from '../assets/palette-wiring.js';
 import {download,slugify} from '../assets/app-common.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {runSimulations} from './sim-memo.js';
 import {candidates,chooseFunding,fundedModel,selectFunding} from './funding.js';
 import {explain,stakeText,netText,withUnit,rules,ranges,stress,constraints,riskReading} from './funding-summary.js';
 
-const markup=`<style>
+const markup=`<style>#fund .ledger td:not(:first-child),#fund .pick-set label span:nth-child(n+3),#fund input[inputmode=decimal],#fund #fund-budget{font-family:var(--figure-number)}
+
 #fund{box-sizing:border-box;width:min(1080px,96vw);max-height:94dvh;padding:0;overflow:auto;overscroll-behavior:contain;--gap:clamp(14px,3vw,30px);background:var(--bg);border:1px solid var(--border);color:var(--ink);font:16px/1.4 var(--ui);font-variant-numeric:tabular-nums}
 #fund::backdrop{background:rgb(22 18 30/.48)}
 #fund header,#fund .pair,#fund .rule{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -16,14 +18,14 @@ const markup=`<style>
 #fund .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,38%)}
 #fund section{padding:var(--gap);min-width:0;overflow-wrap:anywhere}
 #fund .settings{border-left:1px solid var(--border)}
-#fund p{font:400 15px/1.4 var(--ui);color:var(--muted);margin:8px 0}
+#fund p{font:400 15px/1.4 var(--ui);color:var(--muted);margin:12px 0}
 #fund p:empty{display:none}
 #fund .context{font-weight:500;color:var(--muted);margin:0 0 6px}
 #fund .return{display:block;border:0;padding:0;font-size:18px;color:var(--accent);font-weight:600;margin:6px 0 14px}
 #fund .usage{height:10px;display:flex;background:var(--border);gap:0}
 #fund .usage i{height:100%;box-sizing:border-box;background:var(--accent);box-shadow:inset -2px 0 var(--bg)}
 #fund table{border-collapse:collapse;text-align:right;width:100%;table-layout:fixed}
-#fund th,#fund td{padding:8px 0;border-bottom:1px solid var(--border);vertical-align:top;font-size:15px;font-weight:400}
+#fund th,#fund td{padding:12px 0;border-bottom:1px solid var(--border);vertical-align:top;font-size:15px;font-weight:400}
 #fund thead th{color:var(--muted);font-size:14px;border-bottom:1px solid var(--muted)}
 #fund th:first-child{text-align:left;padding-right:9px;width:50%}
 #fund .risk th:first-child{width:33%}
@@ -34,7 +36,7 @@ const markup=`<style>
 #fund .ledger tr:not(.selected){color:var(--muted)}
 #fund .ledger .selected td:last-child,#fund .selected small{color:var(--accent)}
 #fund small{display:block;font-size:14px;font-weight:400}
-#fund .ledger-body{max-height:max(180px,36dvh);overflow:auto;margin:8px 0 14px}
+#fund .ledger-body{max-height:max(180px,36dvh);overflow:auto;margin:12px 0 14px}
 #fund .ledger th[scope=col]{position:sticky;top:0;background:var(--bg)}
 #fund .alternative{color:var(--ink)}
 #fund button:not(.btn),#fund summary{font:600 15px/1.35 var(--ui);min-height:44px;min-width:44px;border:0;padding:0;background:none;color:var(--accent);cursor:pointer}
@@ -42,7 +44,7 @@ const markup=`<style>
 #fund summary{padding-block:12px}
 #fund details,#fund .rule{border-top:1px solid var(--border);margin-top:14px}
 #fund .rule{padding-block:7px;font-size:15px}
-#fund label{display:block;font:500 16px/1.3 var(--ui);margin:10px 0}
+#fund label{display:block;font:500 16px/1.3 var(--ui);margin:12px 0}
 #fund input,#fund select,#fund textarea{display:block;width:100%;min-width:0;box-sizing:border-box;background:var(--bg);color:var(--ink);border-radius:0;border:1px solid var(--border);min-height:44px;font:400 16px/1.4 var(--ui);padding:8px;margin-top:4px;text-overflow:ellipsis}
 #fund input[type=range]{accent-color:var(--accent);border:0;padding:0;margin:0;cursor:pointer}
 #fund .cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,37%);align-items:center;gap:12px}
@@ -179,6 +181,7 @@ export function openFunding(model,source,starting={}){
   dialog.id='fund';
   dialog.setAttribute('aria-labelledby','fund-title');
   dialog.innerHTML=markup;
+  applyFigureType(dialog,model);
   const get=s=>dialog.querySelector(s), say=(s,text)=>{get(s).textContent=text};
   const budget=get('#fund-budget'),slider=get('[type=range]');
   const project=get('[name=project]'),need=get('[name=need]');

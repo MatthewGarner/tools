@@ -7,9 +7,9 @@ const strong={size:15,weight:650};
 const smallNum={size:14,weight:550};
 export function distribution(c,m,y){
  const {p,span,ruleAt,measure,text,accent,ink,muted,smallText}=c;
- y=pair(c,y,'Mean '+display(m.mean),'Median '+display(m.median),{size:c.small?18:21,weight:650,fill:accent},strong)+3;
+ y=pair(c,y,'Mean '+display(m.mean),'Median '+display(m.median),{face:c.number,size:c.small?18:21,weight:650,fill:accent},{...strong,face:c.number})+3;
  const below=m.rows.filter(r=>r.value<0).at(-1);
- y=pair(c,y,m.unit,below?below.cumulative+'% below zero':'',smallText,c.tag)+12;
+ y=pair(c,y,m.unit,below?below.cumulative+'% below zero':'',smallText,c.valueTag)+12;
  ruleAt(y);
  const longest=Math.ceil(Math.max(measure('Outcome',smallText),...m.rows.map(r=>measure(display(r.value),strong))))+8;
  const freq=Math.ceil(Math.max(measure('Chance',smallText),...m.rows.map(r=>measure(r.percent+'%',strong))))+6;
@@ -51,7 +51,7 @@ export function fan(c,m,y){
  const {p,span,accent,muted,ink,paper,measure,text,stroke,block,smallText}=c;
  const {rows,levels}=m,mid=levels.indexOf(50),last=rows.at(-1);
  const min=Math.min(...rows.map(r=>r.values[0])),max=Math.max(...rows.map(r=>r.values.at(-1)));
- y=pair(c,y,m.unit,'Final median '+display(last.values[mid]))+16;
+ y=pair(c,y,m.unit,'Final median '+display(last.values[mid]),c.tag,c.smallValue)+16;
  const {a,b,X,Y,points,after}=periods(c,rows,y,min,max);
  for(let j=0;j<mid;j++){
   const low=points(j),high=points(levels.length-1-j);
@@ -62,14 +62,14 @@ export function fan(c,m,y){
  for(const [i,r] of rows.entries())if(!i||r===last||(b-a)/(rows.length-1)>15)
   c.dot(X(i),Y(r.values[mid]),r===last?4.5:3,r===last?ink:paper,ink);
  y=after();
- const widest=Math.ceil(Math.max(...rows.flatMap(r=>r.values.map(v=>measure(display(v),smallNum))),measure('P90',smallText)))+13;
+ const widest=Math.ceil(Math.max(...rows.flatMap(r=>r.values.map(v=>measure(display(v),smallNum))),measure('P90',c.smallValue)))+13;
  const left=Math.max(span*.25,Math.min(span*.46,span-levels.length*widest));
  if(span-left>=levels.length*widest){
   const advance=(span-left)/levels.length;
   const x=i=>p+left+(i+1)*advance;
   c.ruleAt(y);y+=8;
   text(p,y+13,'Period',smallText);
-  levels.forEach((k,i)=>text(x(i),y+13,'P'+k,{...smallText,...end}));
+  levels.forEach((k,i)=>text(x(i),y+13,'P'+k,{...c.smallValue,...end}));
   y+=23;
   for(const row of rows){
    c.ruleAt(y);y+=8;
@@ -79,8 +79,8 @@ export function fan(c,m,y){
  }else{
   for(const row of rows){
    c.ruleAt(y);
-   y=pair(c,y+9,row.name,'P50  '+display(row.values[mid]),strong,c.tag)+3;
-   for(let j=0;j<mid;j++)y=block(p,y,'P'+levels[j]+'–P'+levels.at(-1-j)+'   '+display(row.values[j])+' to '+display(row.values.at(-1-j)),span,smallText);
+   y=pair(c,y+9,row.name,'P50  '+display(row.values[mid]),strong,c.valueTag)+3;
+   for(let j=0;j<mid;j++)y=block(p,y,'P'+levels[j]+'–P'+levels.at(-1-j)+'   '+display(row.values[j])+' to '+display(row.values.at(-1-j)),span,c.smallValue);
    y+=8;
   }
  }
@@ -91,7 +91,7 @@ export function fan(c,m,y){
 // When a wide matrix would squeeze names, turn each row into a ledger.
 export function regret(c,m,y){
  const {p,span,accent,ink,block,ruleAt,measure,smallText}=c;
- y=block(p,y,'Lowest worst regret · '+display(m.minimax)+' '+m.unit,span,c.tag)+4;
+ y=block(p,y,'Lowest worst regret · '+display(m.minimax)+' '+m.unit,span,c.valueTag)+4;
  y=block(p,y,m.winners.join(' · '),span,{size:c.small?20:25,weight:600,balance:true})+15;
  const peak=Math.max(...m.rows.map(r=>r.worst));
  const columns=[...m.states,'Worst'];
@@ -128,7 +128,7 @@ export function regret(c,m,y){
  }else{
   for(const r of m.rows){
    ruleAt(y);
-   y=pair(c,y+10,r.name,'Worst '+display(r.worst),{...strong,fill:r.winner?accent:ink},r.winner?c.tag:strong)+7;
+   y=pair(c,y+10,r.name,'Worst '+display(r.worst),{...strong,fill:r.winner?accent:ink},r.winner?c.valueTag:{...strong,face:c.number})+7;
    r.regrets.forEach((v,i)=>{
     const start=y;
     y=pair(c,y+4,m.states[i],display(v),smallText,smallNum)+4;
@@ -142,7 +142,7 @@ export function regret(c,m,y){
 
 export function calibration(c,m,y){
  const {p,span,accent,paper,rule,muted,text,smallText,ruleAt,stroke}=c;
- y=pair(c,y,display(m.total)+' resolved',rate(m.observed)+' yes')+9;
+ y=pair(c,y,display(m.total)+' resolved',rate(m.observed)+' yes',c.valueTag,c.smallValue)+9;
  const side=Math.min(280,span-59);
  const across=span-side>=340;
  const offset=across?p:p+(span-side-59)/2;
@@ -170,7 +170,7 @@ export function calibration(c,m,y){
  }
  for(const r of m.rows){
   ruleAt(at,start);
-  at=pairAt(at+9,r.percent+'%',display(r.yes)+' / '+display(r.count)+' · '+rate(r.observed),smallNum,{...smallNum,fill:accent})+10;
+  at=pairAt(at+9,r.percent+'%',display(r.yes)+' / '+display(r.count)+' · '+rate(r.observed),smallNum,{...smallNum,face:c.number,fill:accent})+10;
  }
  y=Math.max(bottom,at);
  return c.note(y,'The diagonal marks agreement. Above it, more cases came true than predicted. Below it, fewer did. Each dot shows one group. Small groups can vary widely.');

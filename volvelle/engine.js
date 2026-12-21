@@ -1,6 +1,7 @@
 // Both the synchronous studio registry and v1's on-demand loader use these
 // operations. Dependencies specific to one language live in its adapter.
 import {format,metadata,today,views,figureViews} from './notation.js';
+import {houseColors as colors} from '../assets/accent.js';
 import {setConfigLine} from '../assets/config-line.js';
 import {typeKeys,typography,setTypeface} from './typography.js';
 import {brandKeys,brandSettings,validateBrand} from './brand.js';
@@ -22,16 +23,6 @@ export const estimate=(text,font='')=>{
  for(const ch of String(text))units+=/[ iIl.,:;]/.test(ch)?.32:/[MW@]/.test(ch)?.96:/[^\x00-\xff]/.test(ch)?1.04:/[A-Z]/.test(ch)?.74:.59;
  return units*size;
 };
-function colors(dark){
- const palette=(a,b)=>(dark?b:a).split(' ');
- const [bg,card,border,ink,muted,accent,accentInk,brand,brandText,err,track]=palette(
-  '#FBFBFA #F4F4F1 #D9D9D5 #111111 #6B6B68 #1F4FD8 #1A44C2 #E2231A #D62015 #B3403A #EDF0EE',
-  '#121212 #1A1A19 #2E2E2C #F1F1EE #8F8F8A #7C97FF #93A8FF #FF4B3E #FF4B3E #E07A72 #232E37');
- const status=([done,doing,risk,blocked])=>({done,doing,risk,blocked});
- return {bg,card,border,ink,muted,accent,accentInk,brand,brandText,err,track,grid:'transparent',
-  status:status(palette('#1D7A3E #1F4FD8 #9A6A00 #B3403A','#3FA163 #7C97FF #B9880F #D96A61')),
-  statusInk:status(palette('#1C753C #1A44C2 #8E6200 #B3403A','#55AC75 #93A8FF #BE9122 #DD7B73'))};
-}
 export function scopeSvg(svg,prefix){
  if(!prefix)return svg;
  if(!/^[a-zA-Z][\w-]*$/.test(prefix))throw Error('Choose a short SVG prefix.');
@@ -124,11 +115,10 @@ export function engine(tool,adapter){
   const result=snapshot(f,day,baseline);
   let svg=f.tool==='paths'&&f.view==='ripple'?
    adapter.ripple(result,day,{...ctx,type:result.type}):renderFigure(f,ctx,result).svg;
-  // Some boards use a fixed canvas even in a fluid host. Reuse the same
-  // projection for their narrow drawing, including any forecast or simulation.
-  // Decide from the actual SVG so each adapter still owns its geometry.
-  if(ctx.article&&width>=520&&Number(svg.match(/\bviewBox="0 0 ([\d.]+)/)?.[1])>width+1){
-   svg=renderFigure(f,{...ctx,width:519},result).svg.replace('<svg ','<svg data-volvelle-layout="compact" ');
+  // A narrow composition is a layout choice, not a fictitious viewport.
+  // Reuse the model and simulation and give the stacked view the full column.
+  if(article&&Number(svg.match(/\bviewBox="0 0 ([\d.]+)/)?.[1])>width&&width>=520){
+   svg=renderFigure(f,{...ctx,compact:true},result).svg.replace('<svg ','<svg data-volvelle-layout="compact" ');
   }
   return {svg:scopeSvg(svg,prefix),warnings:result.warnings,view:f.view||result.view,diagnostics:diagnostics(result)};
  }

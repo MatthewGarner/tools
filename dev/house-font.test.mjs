@@ -1,26 +1,22 @@
-/* The house face for charts: same unicode ranges as the Chapter faces (it cannot import them), the page accent as the unset default,
+/* The house face for charts: same local files and loader as portable figures, a stable default independent of host colour,
    and a face that is never in force without a registration. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import {FONT_FACES} from '../assets/chapter-fonts.js';
+import {loadChapterFonts, chapterFontsReady, embedChapterFonts} from '../assets/chapter-font-loader.js';
+import {loadHouseFont, houseFontReady, embedHouseFont} from '../assets/house-font.js';
 import {chartColors, chartAccent} from '../assets/accent.js';
 import {PALETTES} from '../assets/series.js';
 import {createFace} from '../assets/face.js';
-const src = fs.readFileSync(new URL('../assets/house-font.js', import.meta.url), 'utf8');
-test('house-font.js declares the Chapter DM Sans files and unicode ranges', () => {
-  for(const f of FONT_FACES.filter(f => f.family === 'DM Sans')){
-    assert.ok(src.includes(f.file), f.file);
-    assert.ok(src.includes(f.unicodeRange), f.file + ' range');
-  }
-  assert.ok(!/from ['"][^'"]*chapter-font/.test(src), 'no import of the Chapter loader');
+test('native tools use the same display, body and number fallback fonts as portable figures', () => {
+  assert.equal(loadHouseFont, loadChapterFonts);
+  assert.equal(houseFontReady, chapterFontsReady);
+  assert.equal(embedHouseFont, embedChapterFonts);
 });
 const colors = {accent: '#594278', bg: '#faf8f2', card: '#eee9f3', border: '#c9c2d1', ink: '#111111'};
-test('no palette or accent: the chart takes the page accent, washed on the page paper', () => {
+test('no palette or accent: the house paper is stable on any host', () => {
   const c = chartColors({palette: '', accent: null}, {colors, dark: false});
   assert.equal(c.accent, '#594278');
-  assert.notEqual(c.bg, colors.bg);
-  assert.equal(c.ink, '#111111');
+  assert.deepEqual(c,chartColors({palette:'house'},{colors,dark:false}));
 });
 test('a named palette or an accent keeps its own hue and the fixed neutral wash', () => {
   assert.equal(chartAccent({palette: 'ocean'}, {colors, dark: false}), PALETTES.ocean.light);
@@ -30,8 +26,8 @@ test('a named palette or an accent keeps its own hue and the fixed neutral wash'
   assert.equal(ocean.accent, '#1F4FD8');
   assert.equal(ocean.bg, chartColors({palette: 'ocean'}, {colors: {...colors, bg: '#000000'}, dark: false}).bg, 'the base does not depend on the page');
 });
-test('a page-less accent that is not a hex is left as given', () => {
-  assert.deepEqual(chartColors({palette: ''}, {colors: {accent: 'rebeccapurple'}}), {accent: 'rebeccapurple'});
+test('a host cannot inject an unrelated accent into the figure', () => {
+  assert.equal(chartColors({palette: ''}, {colors: {accent: 'rebeccapurple'}}).accent,'#594278');
 });
 test('a face is the tool system stack until a house face is registered and live or leaving the page', () => {
   const f = createFace({sans: 'SYS', mono: 'MONO'});

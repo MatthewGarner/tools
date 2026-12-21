@@ -1,3 +1,4 @@
+import {faces} from '../../assets/typography.js';
 import {SCENES, DEFAULTS, RANGES, runDay, normalise, sceneOf} from '../../energy/merit-order/day.js';
 import {scene, restingView, toSVG, palette, summary} from '../../energy/merit-order/instrument.js';
 import {decodeState, isIntradayState} from '../../energy/merit-order/state.js';
@@ -24,7 +25,7 @@ const v1 = base(id, title, description,
       const c = context(ctx), k = c.colors ?? {}, day = runDay(state.p);
       const C = {ink: k.ink, muted: k.muted, bg: k.bg || k.card, line: k.border, hair: mix(k.border, k.bg || k.card, .55), accent: k.accent, accentInk: k.accentInk || k.accent};
       const width = c.width, height = width < 560 ? 320 : Math.round(Math.min(480, Math.max(340, width * .42)));
-      const sc = scene(day, restingView(day, state.h), {width, height, C, P: palette(c.dark), measure: c.measure, font: 'system-ui,sans-serif'});
+      const sc = scene(day, restingView(day, state.h), {width, height, C, P: palette(c.dark), measure: c.measure, font: faces(c.type).sans, numberFont: faces(c.type).number});
       return {svg: toSVG(sc, {title: 'Merit order: ' + summary(day, state.h)}), summary: summary(day, state.h) + ' The model is illustrative: one day, a uniform price and perfect foresight, with no network constraints or strategic bidding.'};
     }}});
 v1.views.day.defaultControls = ['hour', 'wind', 'gas'];

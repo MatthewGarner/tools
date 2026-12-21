@@ -19,7 +19,6 @@ Sync is reliable @ 84,24
 Recaps help @ 61,31`},
  paths:{name:figureNames.paths,label:'Decide',question:'What changes if the pilot fails?',caption:'The same pilot supports two plans. We can commit to the test while keeping both outcomes open.',body:'Offer private circles to a random group of new readers and compare their week-four retention with a solo group. A five-point lift earns a safety review. We need both results before expanding.',source:`title: The pilot decision
 style: tree
-palette: ember
 today: 2027-01-05
 
 decision lift:

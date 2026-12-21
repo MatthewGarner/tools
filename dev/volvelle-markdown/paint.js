@@ -1,40 +1,13 @@
 import {figureNames} from '../../assets/figure-views.js';
-import {noteQueues} from './paint-queue.js';
+import {acquireFonts,releaseFonts,posterFonts,readerType} from './fonts.js';
+import {typography} from '../../volvelle/typography.js';
 import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
-import {embedFontCSS,FONT_FACES} from '../../assets/chapter-fonts.js';
-
-const fonts=new WeakMap(),fontCSS=VOLVELLE_FONT_CSS;
-// Each isolated SVG has to carry its own fonts. Match the actual visible
-// text against the same unicode ranges the browser uses for these faces.
-const faceRules=fontCSS.split('\n').map((rule,i)=>{
- const {unicodeRange}=FONT_FACES[i];
- const ranges=unicodeRange.replaceAll('U+','').replaceAll(',','').replace(/[\dA-F]{4}/g,'\\u$&');
- return {rule,covers:new RegExp('['+ranges+']','u')};
-});
-function posterFonts(text){
- // Retain both faces in each used range. Native alternatives can inherit
- // a font from a group or use a system stack without a literal family name.
- return faceRules.filter(f=>f.covers.test(text)).map(f=>f.rule).join('\n');
-}
-function acquireFonts(doc){
- let entry=fonts.get(doc);
- if(!entry){
-  const style=doc.createElement('style');
-  style.textContent=fontCSS;
-  doc.head.append(style);
-  const ready=Promise.allSettled(['DM Sans','Instrument Serif'].map(f=>doc.fonts.load('16px "'+f+'"','aČ')));
-  entry={style,ready,count:0,cache:new Map(),...noteQueues(doc)};
-  fonts.set(doc,entry);
- }
- entry.count++;
- return entry;
-}
+import {embedFontCSS} from '../../assets/chapter-fonts.js';
 
 const css=`
 :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
 img{display:block;width:100%;height:auto}
-img.compact{max-width:720px;margin-inline:auto}
 details{margin:.5em 0;font-size:.9em}
 summary{cursor:pointer}
 [hidden],.controls[hidden],.controls:has(+div .paths-ui [data-path=close]){display:none}
@@ -45,10 +18,10 @@ summary{cursor:pointer}
 .pan:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .controls{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;padding:4px clamp(16px,4.4%,40px);background:var(--paper,Canvas);color:var(--ink,CanvasText);border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
 .controls .vvl-picker{margin-right:auto}
-.controls span{font:600 12px 'DM Sans',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
-.controls .cue{font:14px 'DM Sans',Arial,sans-serif;letter-spacing:0;text-transform:none}
-.scale{border:0;min-height:44px;background:none;color:inherit;font:550 14px 'DM Sans',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.toggle{border:0;padding:0;background:none;color:var(--accent,currentColor);min-height:44px;font:650 15px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.controls span{font:600 12px var(--vvl-body);letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
+.controls .cue{font:14px var(--vvl-body);letter-spacing:0;text-transform:none}
+.scale{border:0;min-height:44px;background:none;color:inherit;font:550 14px var(--vvl-body);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.toggle{border:0;padding:0;background:none;color:var(--accent,currentColor);min-height:44px;font:650 15px var(--vvl-body);cursor:pointer}
 .toggle:hover{text-decoration:underline;text-underline-offset:4px}
 .controls button:focus-visible{outline:2px solid currentColor}
 .controls .scale{padding:0}
@@ -160,6 +133,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    }
    const input=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
    const shown=previewFigure(input,preview);
+   readerType(frame,typography(shown.source));
    const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout,view}=posterFor(face,shown,ctx,render,win);
    if(picker===undefined){
     picker=viewPicker(doc,figure.tool,view,value=>{
@@ -250,10 +224,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
   disposed=true;
   unwatch();
   win.removeEventListener('beforeprint',print);
-  // The host often replaces every section in one synchronous edit.
-  if(!--face.count)win.queueMicrotask(()=>{
-   if(!face.count){face.style.remove();face.cache.clear();fonts.delete(doc)}
-  });
+  releaseFonts(doc);
   frame.remove();
  };
 }
