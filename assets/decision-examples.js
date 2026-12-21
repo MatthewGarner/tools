@@ -2,9 +2,13 @@ import {normaliseText,searchTerms} from './suite-catalog.js';
 
 // Catalogue metadata belongs to the two search pages. Keep both independent
 // of the decision workspaces, and never carry a search term to an example.
-export const workedDecisions = {href:'/decisions/',title:'Multi-part decisions',detail:'Start your own decision or try a launch, a service plan or a funding choice.'};
+export const workedDecisions = {href:'/decisions/',title:'Multi-part decisions',detail:'Start with a risk, priorities or a capacity limit.'};
 const examples = [
   ['', workedDecisions.title, workedDecisions.detail, 'worked examples cases new multipart multiple figures'],
+  ['/rank/#offers','Compare job offers','Weigh growth, flexibility and team fit.', 'jobs priorities preferences careers career offer personal choices'],
+  ['/rank/#capacity','Allocate team capacity','Choose work that fits the available weeks.', 'limited time work plan planning dependencies allocation'],
+  ['metrics/#new','Build an estimate','Combine two inputs or start with one number.', 'assumption calculate metric'],
+  ['linked/#new','Is it worth the risk?','Start your own choice with a chance of success.', 'start new risk uncertain launch service'],
   ['linked/', 'Linked decisions', 'See when new evidence changes a decision.', 'assumptions notes metrics live pinned choices staffing book cover link evidence'],
   ['metrics/', 'Metric trees', 'Check whether a rota covers the hours you need.', 'build draw capacity volunteers staffing calculations linked inputs'],
   ['launch/', 'Launch or wait?', 'Find out whether a pilot is worth running.', 'price test product experiment value information reading club retention conversion assumptions'],
@@ -18,7 +22,7 @@ const examples = [
   ['linked/#festival', 'Choose a festival venue', 'See how a mixed survey result changes which venue to book.', 'festival tickets experiments attendance multi outcome report venue hall survey waitlist evidence'],
   ['linked/#open', 'Open linked notes', 'Check connections between your own Markdown notes.', 'local files inputs dependencies markdown calculations across'],
   ['#reopen', 'Reopen a funding note', 'Review your chosen bets or recalculate a portfolio.', 'open markdown file'],
-].map(([path,title,detail,keywords])=>({href:'/decisions/'+path,title,detail,text:normaliseText([title,detail,keywords].join(' '))}));
+].map(([path,title,detail,keywords])=>({href:path.startsWith('/')?path:'/decisions/'+path,title,detail,text:normaliseText([title,detail,keywords].join(' '))}));
 
 export function findExamples(query) {
   const terms=searchTerms(query);

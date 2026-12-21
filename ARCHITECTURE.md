@@ -75,6 +75,13 @@ front door. A decision starter creates portable Markdown for the same editor
 that opens existing notes. Volvelle teaches the language and how to set up a
 reader wherever the figure will be used.
 
+A question can select a starting state in an existing editor. Retain its
+meaning when someone reopens their work. Personal priorities use weights
+with equal effort. Capacity planning uses time, value and prerequisites.
+An estimate can become a live input in its own note. Moving to another tab
+creates a separate copy. Never convert a map position into a probability or
+silently turn a range into a point.
+
 Workshops help people think together, Models explain how systems
 behave and Workbenches help people develop new thinking. Each can use
 Volvelle where a figure helps. Energy keeps its own specialist destination.

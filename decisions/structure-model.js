@@ -1,0 +1,175 @@
+// Every control edits the same portable Markdown. Source coordinates come
+// from the authored tree, never the projection with linked values filled in.
+import {scanFences} from '../assets/figure-fence.js';
+import {metricBlock,nextID} from './build-metric.js';
+import {calculationInfo} from '../volvelle/metric-info.js';
+import {decimal} from '../volvelle/metrics.js';
+import {calculationsIn,resolveCalculations} from '../volvelle/metric-decision.js';
+import {trialMarkdown} from '../volvelle/input-review.js';
+import {describeLinks,previewReference} from '../volvelle/reference-review.js';
+
+function check(ok,message){if(!ok)throw Error(message)}
+function name(s){
+ check(typeof s==='string'&&s.trim()&&!/[\p{Cc}\[\]]|\(p=|^\s*\/\//iu.test(s),'Use a plain name on one line without links or probability settings.');
+ return s.trim();
+}
+function read(raw,prob=false){
+ const value=Number(raw);
+ check(typeof raw==='string'&&/^-?(?:\d+(\.\d+)?|\.\d+)$/.test(raw.trim())&&Math.abs(value)<=Number.MAX_SAFE_INTEGER/100&&Number(value.toFixed(2))===value,
+  'Enter amounts and chances as numbers with up to two decimal places.');
+ if(prob)check(value>=0&&value<=100,'Use a chance from 0 to 100%.');
+ return value;
+}
+const ratio=p=>Number((p/100).toFixed(4));
+
+function shape(entry,option,block,entries){
+ const {path}=entry;
+ function field(node,prob=false){
+  const i=node.srcLine,line=block.body[i].code;
+  const ref=entry.refs.find(r=>r.i===i&&r.prob===prob);
+  const value=ref?ref.current:(prob?node.p:node.value).lo;
+  const initial=prob?Number((value*100).toPrecision(14)):value;
+  if(ref){
+   const target=entries.find(e=>e.path===(ref.note||path)&&e.model?.id===ref.id);
+   const label=(ref.mode==='live'?'Live':'Pinned')+' · '+(target?.model.title||ref.id);
+   // Shared, pinned, cross-note and computed inputs already have their own
+   // review flow. Changing an option must not also rewrite other branches.
+   if(ref.mode==='live'&&target?.path===path&&target.usedBy.length===1&&target.model.rows.size===1&&!target.model.rows.get(target.model.root).mode)
+    return {initial,label,prob,target};
+   return {initial,label,readOnly:true};
+  }
+  const raw=prob?node.pRaw:node.valueRaw;
+  const start=prob?line.indexOf('(p='+raw+')')+3:line.trimEnd().length-raw.length;
+  if(line.slice(start,start+raw.length)!==raw||prob&&start<3)return {initial,readOnly:true};
+  return {initial,prob,i,start,end:start+raw.length};
+ }
+ let node=option;
+ while(node.kind==='decision'&&node.children.length===1)node=node.children[0];
+ const i=option.srcLine;
+ const out={line:block.start+1+i,i,option:option.label,fields:{}};
+ if(node.kind==='leaf')out.fields.fixed=field(node);
+ if(node.kind==='chance'&&node.children.length===2&&node.children.every(c=>c.kind==='leaf')){
+  const [first,second]=node.children[0].p==='rest'?node.children.toReversed():node.children;
+  out.first=first.label;
+  out.second=second.label;
+  out.fields={chance:field(first,true),win:field(first),loss:field(second)};
+  if(second.p!=='rest')out.complement=field(second,true);
+ }
+ return out;
+}
+
+export function structureModel({entry,entries,notes,path}){
+ const original=notes.get(path),record=entries.indexOf(entry);
+ const index=entries.filter(e=>e.path===path).indexOf(entry);
+ const {blocks,lines}=scanFences(original,calculationInfo),block=blocks[index];
+ check(block?.figure.source===entry.source&&entry.now&&!entry.unverified,'Check the decision and its linked values first.');
+ const options=entry.before.model.root.children.map(o=>shape(entry,o,block,entries));
+ const objects=Object.fromEntries(notes);
+ const eol=lines[block.start].eol;
+ const restricted=/^(?:test|plan):/m.test(entry.source);
+ const line=index=>block.start+1+index;
+ const literals=()=>describeLinks(objects).find(f=>f.note===path&&f.block===index).literals;
+
+ function preview(data){
+  const {action}=data;
+  const edits=[];
+  let markdown=original,metric,id,option,checkLabel;
+  function patch(i,start,end,value){
+   const at=lines[line(i)].index+block.body[i].prefix.length;
+   edits.push({start:at+start,end:at+end,value});
+  }
+  function create(title,value,prob){
+   check(blocks.length<32,'Use up to 32 calculations in one note.');
+   title=name(title);
+   id=nextID(entries,path,title);
+   const fields={id,title};
+   if(data.rule==='product'||data.rule==='ratio'){
+    const first=read(data.value),other=read(data.other);
+    check(action==='assume'&&data.rule===(prob?'ratio':'product'),'Select an estimate that fits the value.');
+    check(first>=0,'Use a non-negative count.');
+    if(prob){
+     check(Number.isInteger(first)&&Number.isInteger(other)&&other>0&&first<=other,'Use whole counts with at least one trial and no more successes than trials.');
+     metric=metricBlock({...fields,first:'Successes',value:first,unit:'trials',op:'/',second:'Trials',other,measure:'trials'});
+    }else metric=metricBlock({...fields,first:'Quantity',value:first,unit:'units',op:'*',second:'Net amount',other,measure:entry.currency+'/units'});
+   }else metric=metricBlock({...fields,first:prob?'Chance':'Amount',value:decimal(value),unit:prob?'':entry.currency});
+   return ' live [[#'+id+']]';
+  }
+  if(action==='add'){
+   check(!restricted,'This decision specifies a test or a plan. Update the options and instructions together in Markdown.');
+   option=options.length;
+   checkLabel=name(data.option);
+   const level=block.body[options.at(-1).i].code.match(/^\s*/)[0];
+   const prefix=block.indent+level;
+   const rows=[prefix+checkLabel];
+   if(data.kind==='fixed')rows[0]+=': '+read(data.fixed);
+   else{
+    check(data.kind==='chance','Choose a fixed amount or two outcomes.');
+    const first=name(data.first),second=name(data.second);
+    check(first!==second,'Use two different outcome names.');
+    const p=read(data.chance,true),link=create(data.assumption,ratio(p),true);
+    rows.push(prefix+'  '+first+' (p='+p+'%'+link+'): '+read(data.win),prefix+'  '+second+' (p=rest): '+read(data.loss));
+   }
+   const position=lines[block.end].index;
+   edits.push({start:position,end:position,value:rows.join(eol)+eol});
+  }else if(action==='assume'){
+   const field=literals()[data.literal];
+   check(field,'Choose an unlinked amount or chance.');
+   create(data.assumption,field.saved,field.probability);
+  }else{
+   check(action==='edit','Choose an action.');
+   option=data.index;
+   const current=options[option];
+   check(current,'Choose an option.');
+   checkLabel=name(data.option);
+   if(current.option!==checkLabel){
+    const code=block.body[current.i].code,start=code.search(/\S/);
+    check(!restricted&&code.startsWith(current.option,start),'Rename this option in Markdown so its links and instructions stay together.');
+    patch(current.i,start,start+current.option.length,checkLabel);
+   }
+   function update(field,raw){
+    if(raw===undefined||String(field.initial)===raw||String(raw).trim()&&Number(raw)===field.initial)return;
+    check(!field.readOnly,'Change a shared, calculated or pinned value at its source.');
+    const value=read(raw,field.prob);
+    if(field.target){
+     const {model,source}=field.target;
+     markdown=trialMarkdown({...objects,[path]:markdown},{note:path,id:model.id,row:model.root,value:field.prob?ratio(value):value,expectedSource:source}).markdown;
+    }else patch(field.i,field.start,field.end,decimal(value)+(field.prob?'%':''));
+   }
+   for(const [key,field] of Object.entries(current.fields))update(field,data[key]);
+   if(current.complement&&data.chance!==undefined&&String(current.fields.chance.initial)!==data.chance)
+    update(current.complement,String(Number((100-read(data.chance,true)).toFixed(2))));
+  }
+  // A directly edited metric may precede the tree. Rebase its original
+  // offsets once before applying the non-overlapping literal replacements.
+  const updated=scanFences(markdown,calculationInfo).blocks[index];
+  const shift=updated.index-block.index;
+  if(metric)markdown=markdown.slice(0,updated.after)+eol+eol+metric.replaceAll('\n',eol)+markdown.slice(updated.after);
+  for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start))
+   markdown=markdown.slice(0,start+shift)+value+markdown.slice(end+shift);
+  if(action==='assume'){
+   markdown=previewReference({...objects,[path]:markdown},{note:path,block:index,expectedSource:entry.source,literal:data.literal,mode:'live',replacement:'#'+id}).markdown;
+  }
+  check(markdown!==original,'Change an option before previewing it.');
+  const docs=new Map([...notes].map(([key,text])=>[key,calculationsIn(key===path?markdown:text)]));
+  const next=resolveCalculations(docs)[record];
+  check(next?.now&&!next.unverified,next?.error||'The edited decision could not be verified. Check its inputs.');
+  if(action!=='assume'){
+   check(next.now.options.length===options.length+Number(action==='add')&&next.now.options[option]?.label===checkLabel,
+    'Use a plain option name without an amount or a setting.');
+   if(action==='add'&&data.kind==='chance'){
+    const [first,second]=next.now.model.root.children[option].children;
+    check(first?.label===data.first.trim()&&second?.label===data.second.trim(),'Check the outcome names.');
+   }
+  }
+  // Only the affected calculation blocks belong in the preview. A direct
+  // edit of a live number changes the metric, not the decision's fallback.
+  const changed=scanFences(markdown,calculationInfo).blocks.filter((b,i)=>{
+   const prior=blocks[metric&&i>index?i-1:i];
+   return prior?.figure.source!==b.figure.source||prior?.figure.tool!==b.figure.tool;
+  });
+  const update=changed.map(b=>markdown.slice(b.index,b.after)).join('\n\n');
+  const linked=id&&next.refs.find(r=>!r.note&&r.id===id);
+  return {markdown,now:next.now,id,linked,update};
+ }
+ return {options,literals,restricted,preview};
+}

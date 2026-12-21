@@ -60,6 +60,9 @@ const FUNDING_NOTE='bets/funding-record.js';
 LAZY.add(FUNDING_NOTE);
 LAZY.add('bets/funding-inputs.js');
 LAZY.add('decisions/funding-review-page.js');
+// Only when arriving with a specific problem or developing an existing figure.
+LAZY.add('rank/decision-start.js');
+LAZY.add('assets/figure-entry-dialog.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
 const ARTICLE_CHUNKS={'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':82000,'embed/runtime/projector.js':3000};
@@ -371,6 +374,14 @@ test('the Timeline Due before… panel stays a small lazy chunk', () => {
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
   /* 2026-12-06: fetched when the card menu's Due before… row opens (timeline/app.js imports it on demand). Actual 4.5k. */
   assert.ok(bytes <= 6_000, 'Timeline Due before chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+});
+
+test('Rank decision examples stay optional and small',()=>{
+  const file='rank/decision-start.js',cold=pageLoad('rank/index.html');
+  const extras=[...moduleGraph(file)].filter(f=>!cold.has(f));
+  assert.ok(!cold.has(file));
+  const bytes=extras.reduce((n,f)=>n+size(f),0);
+  assert.ok(bytes<=14_000,'Optional examples weigh '+bytes+' bytes ('+extras.join(', ')+')');
 });
 
 test('the Rank pounds-and-weeks chunk stays small', () => {

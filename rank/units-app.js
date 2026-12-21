@@ -1,5 +1,4 @@
-/* Rank in pounds and weeks: the mode's table, results and copy. Loaded when the mode is first opened (see app.js),
-   so a scores page never carries it. The engine is ./units.js and the strings are ./units-render.js; this file owns the DOM. */
+/* Rank loads the pounds-and-weeks table on first use. */
 import {captureFlip, applyFlip} from '../assets/motion.js';
 import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
@@ -58,7 +57,7 @@ const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a valu
   `;
 const rowsOf = list => list.map(r => ({name: r[0], v: r[1], w: r[2], needs: r[3]}));
 
-export function mountUnits({$, persist, hashLink, initial, onRender = () => {}}){
+export function mountUnits({$, persist, hashLink, initial, figure, onRender = () => {}}){
   const state = initial ? {items: initial.items.map(r => ({...r})), cap: initial.cap} : {items: rowsOf(UNITS_EXAMPLES[0].items), cap: UNITS_EXAMPLES[0].cap};
   $('pane-units').innerHTML = PANE; $('uresultcard').innerHTML = RESULTS;
   const ids = new WeakMap(); let nextId = 0;
@@ -201,7 +200,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     if(lines.length > 6){ const sp = document.createElement('span'); sp.textContent = 'and ' + (lines.length - 6) + ' more.'; $('uproblems').append(sp); }
     const has = R.readable > 0;
     $('uph').hidden = has; $('uresults').hidden = !has;
-    if(!has) return;
+    if(!has){onRender(R);return;}
     $('ufootnote').textContent = unitsFootnote(R);
     const v = lastVerdict = unitsVerdict(R);
     paintVerdict($('uverdict'), v.headline, v.fig);
@@ -209,7 +208,7 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
     const holder = $('urrows'), old = captureFlip(holder, 'data-item-idx');
     holder.innerHTML = unitsResultRows(R);
     applyFlip(holder, 'data-item-idx', old);
-    onRender();
+    onRender(R);
   }
   function schedule(ms){ clearTimeout(timer); timer = setTimeout(() => { timer = null; render(); }, ms); }
 
@@ -248,14 +247,17 @@ export function mountUnits({$, persist, hashLink, initial, onRender = () => {}})
   let copyTimer = 0;
   $('ucopydoc').addEventListener('click', async () => {
     clearTimeout(timer); timer = null; render();
-    await new Promise(done => pend.whenFinal(done));   // the Markdown is of the final figures, never the dimmed ones
+    await new Promise(done => pend.whenFinal(done));
     if(!last || !last.readable) return;
+    const info = {result: last, verdict: unitsVerdict(last), items: state.items.map(r=>({...r}))};
+    const snapshot = figure?.(last);
     const link = await hashLink();
-    const txt = unitsMarkdown({result: last, verdict: unitsVerdict(last), items: state.items, link});
+    const txt = unitsMarkdown({...info,link}) + (snapshot||'');
     const say = t => { $('uexportstatus').textContent = t; $('uexportstatus').hidden = !t; };
     say('');
     try{
       await navigator.clipboard.writeText(txt);
+      if(figure)say(snapshot?'Copied the table and allocation figure.':'Copied the table only.');
       $('ucopydoc').textContent = 'Copied';
       clearTimeout(copyTimer); copyTimer = setTimeout(() => { $('ucopydoc').textContent = 'Copy as Markdown'; }, 2000);
     }catch(e){ say('This browser blocked the copy. Copy the Markdown from the dialog.'); prompt('Copy the Markdown:', txt); }

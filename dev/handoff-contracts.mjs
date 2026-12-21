@@ -11,6 +11,18 @@ function deepFreeze(value, seen = new Set()){
 }
 
 const contractList = [
+  ...['tree','map'].map(tool=>({
+    id:tool+'-to-decision',source:tool==='tree'?'Decision tree':'Assumption map',
+    target:'Decisions',route:'/'+tool+'/ → /decisions/linked/',action:'Use in a decision',
+    kind:tool==='tree'?'fixed case and live estimate':'selected assumptions',
+    retained:tool==='tree'?['tree source and comments','selected case','one live estimate']:['title','selected wording'],
+    omitted:tool==='tree'?['simulation results','source URL']:['coordinates','tests and notes','unselected assumptions','source URL'],
+    confirmation:'Review the selection before opening an independent copy in a new tab.',
+    returnPath:'The source stays open. The one-use tab exchange does not write back.',
+    evidence:'dev/pw/_figure-entry.mjs',
+    callSites:[{file:tool+'/index.html',marker:'id="todecision"'},
+      {file:tool+'/app.js',marker:"openDecision('"+tool+"'"}],
+  })),
   ...[
     ['gauge', 'Gauge', 'groupbrief', 'revealed aggregate or offline finding', 'participant data and session keys'],
     ['duel', 'Duel', 'duelbrief', 'provisional rank, ties and loops', 'other contenders and criteria'],
@@ -114,6 +126,11 @@ export const REQUIRED_CONTRACT_FIELDS = Object.freeze([
  * and the release test discovers those markers from the real UI source. A new
  * visible handoff therefore cannot be hidden by simply forgetting a contract. */
 const sourceActionList = [
+  ...['tree','map'].map(tool=>({
+    contractId:tool+'-to-decision',sourceActionId:'todecision',
+    sourceFile:tool+'/index.html',launchFile:tool+'/app.js',
+    launchMarker:"openDecision('"+tool+"'",
+  })),
   {
     contractId: 'rank-to-case', sourceActionId: 'rankbrief',
     sourceFile: 'rank/index.html', launchFile: 'rank/app.js',
@@ -165,7 +182,7 @@ export const HANDOFF_SOURCE_MANIFEST = deepFreeze(sourceActionList);
 
 const TEXT_FIELDS = ['source', 'target', 'route', 'action', 'kind', 'confirmation', 'returnPath', 'evidence'];
 const ID = /^[a-z][a-z0-9-]*$/;
-const ROUTE = /^\/[a-z-]+\/ → \/[a-z-]+\/$/;
+const ROUTE = /^\/[a-z-]+\/ → \/(?:[a-z-]+|decisions\/linked)\/$/;
 const FILE = /^[a-z0-9-]+(?:\/[a-z0-9-]+)*\/(?:[a-z0-9-]+)\.(?:js|html)$/;
 const MARKER = /^[^\r\n]{1,180}$/;
 

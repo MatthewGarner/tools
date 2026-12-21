@@ -94,7 +94,7 @@ const toolsMarkup = `<!-- front-door:start -->
 <div class="destinations">
 <a class="catalogue-library start" href="/volvelle/">${symbol}<span><strong>Find a figure</strong><span>Volvelle visual library · ${allFigures.length} figures</span></span></a>
 <nav class="tools-links" aria-label="Work in Tools">
-<a class="start" href="${escape(href)}">${connected}<span><strong>${escape(start)}</strong><span>Test how evidence changes a choice.</span></span></a>
+<a class="start" href="${escape(href)}">${connected}<span><strong>${escape(start)}</strong><span>Compare risks, plans or priorities.</span></span></a>
 <div class="collections">${other.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join('')}</div>
 </nav>
 </div>

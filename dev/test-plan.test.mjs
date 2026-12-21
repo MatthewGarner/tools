@@ -149,3 +149,10 @@ test('Git collection includes branch, staged, unstaged, untracked and both renam
     assert.throws(()=>changedPaths({base:'missing-ref',cwd}));
   }finally{rmSync(cwd,{recursive:true,force:true});}
 });
+
+test('each source tool exercises its handoff to the shared Decisions page',()=>{
+  const graph=dependencyEdges([]);
+  for(const file of ['tree/app.js','map/app.js','decisions/linked/index.html','decisions/figure-entry.js'])
+    assert.ok(planChanges([file],graph).suites.includes('volvelle.mjs'),file);
+  assert.equal(planChanges(['decisions/linked/index.html'],graph).mode,'full');
+});

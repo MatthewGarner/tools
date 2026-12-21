@@ -2,10 +2,8 @@
 // names a temporary channel. No Markdown, notes or storage keys in URLs.
 import {launch,note} from '../volvelle/launch-model.js';
 
-const expired='The copy expired. Keep the original tab open and try again.';
-const unsupported='This browser cannot copy directly between tabs. Download Markdown to keep your note.';
+import {sendCopy,receiveCopy} from '../assets/figure-entry-channel.js';
 const invalid='This is not a complete reading club note. No copy was opened.';
-const lifetime=10000;
 const maxBytes=256*1024;
 
 export function checkClubNote(text){
@@ -30,55 +28,10 @@ export function checkClubNote(text){
  return text;
 }
 
-function exchange(id,send){
- if(typeof BroadcastChannel==='undefined')throw Error(unsupported);
- return new Promise((resolve,reject)=>{
-  const channel=new BroadcastChannel('reading-club-copy/'+id);
-  const deadline=Date.now()+lifetime;
-  const expire=()=>finish(null,expired);
-  const timer=setTimeout(expire,lifetime);
-  function finish(value,error){
-   clearTimeout(timer);
-   window.removeEventListener('pagehide',expire);
-   channel.close();
-   if(error)reject(Error(error));else resolve(value);
-  }
-  window.addEventListener('pagehide',expire);
-  let sent=false;
-  channel.onmessage=({data})=>{
-   if(Date.now()>=deadline)return expire();
-   if(send){
-    if(!sent&&data==='ready'){
-     sent=true;
-     channel.postMessage({markdown:send});
-    }else if(sent&&data==='accepted')finish();
-    else if(data==='rejected')finish(null,invalid);
-   }else{
-    try{
-     const text=checkClubNote(data?.markdown);
-     channel.postMessage('accepted');
-     finish(text);
-    }catch(error){
-     channel.postMessage('rejected');
-     finish(null,error.message);
-    }
-   }
-  };
-  try{
-   if(send)window.open('/decisions/linked/#reading-club-copy='+id,'_blank','noopener');
-   else channel.postMessage('ready');
-  }catch{finish(null,unsupported)}
- });
-}
-
 export function sendReadingClub(text){
- if(!globalThis.crypto?.randomUUID)throw Error(unsupported);
- return exchange(crypto.randomUUID(),checkClubNote(text));
+ return sendCopy('reading-club-copy',{markdown:checkClubNote(text)});
 }
 
 export function receiveReadingClub(){
- const id=location.hash.slice('#reading-club-copy='.length);
- history.replaceState(history.state,'',location.pathname+location.search);
- if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))throw Error(invalid);
- return exchange(id);
+ return receiveCopy('reading-club-copy',data=>checkClubNote(data?.markdown));
 }

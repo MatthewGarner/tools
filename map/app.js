@@ -109,6 +109,7 @@ function doRefresh(){
   renderWarnings();
   updateUnread(text, model);
   setActionsEnabled(!!lastSvg);
+  $('todecision').hidden = model.preset !== 'assumptions' || !model.items.length;
   $('togauge').hidden = !gaugeHandoff(model, ro);
   rememberSource('map-src', text);
   clearTimeout(hashTimer);
@@ -121,6 +122,10 @@ const editor = createEditor({
   doc: '',
   onChange: debounced(refresh, 120),
 });
+$('todecision').onclick=async()=>{
+  try{(await import('../assets/figure-entry-dialog.js')).openDecision('map',()=>editor.getText(),parse);}
+  catch{const line=$('exportstatus');line.hidden=false;line.textContent='Could not open Decisions. Try again.';}
+};
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)
 function modelLinkState(){
   const state = {t: editor.getText()};
