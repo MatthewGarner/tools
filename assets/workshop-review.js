@@ -65,7 +65,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   <p role="alert"></p>
   <p role="status"></p>
   ${workshopSubject(method)?`<p>Paste the Markdown in Decision record → Include a workshop finding. This shortcut sends no workshop data.</p>
-  <button type="button" class="linked">Open Linked decisions ↗</button>`:''}
+  <button type="button" class="linked">Open Decision tree ↗</button>`:''}
 </form>`;
   const get=s=>dialog.querySelector(s);
   const form=get('form'), select=get('select'), target=get('a'), preview=get('[readonly]');

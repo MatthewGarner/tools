@@ -3,18 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Linked decisions · Tools</title>
+<title>Open a decision · Tools</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="modulepreload" href="/decisions/metric-page.js">
-<link rel="modulepreload" href="/decisions/linked/comparison.js">
-<link rel="modulepreload" href="/volvelle/decision-trial.js">
-<link rel="modulepreload" href="/volvelle/metric-decision-view.js">
-<link rel="modulepreload" href="/volvelle/metric-decision.js">
-<link rel="modulepreload" href="/volvelle/calculation-style.js">
-<link rel="modulepreload" href="/volvelle/brand.js">
-<link rel="modulepreload" href="/tree/parse.js">
-<link rel="modulepreload" href="/assets/figure-views.js">
-<script type="module" async src="./first.js"></script>
 <script src="/assets/pwa.js" defer></script>
 <script type="module" src="/assets/identity/appearance.js"></script>
 <script src="/assets/identity/theme-init.js"></script>
@@ -24,9 +14,7 @@
 <link rel="stylesheet" href="/assets/figure-page.css">
 <link rel="stylesheet" href="/decisions/page.css">
 <link rel="stylesheet" href="/decisions/metric-page.css">
-<link rel="stylesheet" href="/decisions/connections.css">
-<link rel="stylesheet" href="/decisions/structure.css">
-<script type="module" src="/decisions/metric-page.js"></script>
+<script type="module" src="/decisions/linked/open.js"></script>
 <link rel="stylesheet" href="/assets/visual-type.css">
 <script type="module" src="/decisions/visual-type.js"></script>
 </head>
@@ -66,100 +54,10 @@
 </div>
 <p role="alert"></p>
 <button class="main-action" type="submit">Create decision →</button>
-<p>Created decisions autosave in this browser. Download Markdown for a portable copy.</p>
+<p>Opens in Decision tree and saves in this browser. Download Markdown for a portable copy.</p>
 </form>
-<section class="working" hidden>
-<small>Decisions · Local copy</small>
-<h1 tabindex="-1" id="current"></h1>
-<p id="overview"></p><small id="edits"></small>
-<div class="bar note-tools">
-<label>Active note<select id="note"></select></label>
-<select id="jump" aria-label="Go to a calculation" hidden></select>
-<button id="up-undo" hidden>Undo edit</button>
-<button id="save" class="main-action">Download .md</button>
-</div>
-<div class="bar secondary-tools">
-<button id="estimate">Add estimate</button>
-<button id="add">Add notes</button>
-<button id="edit">Edit Markdown ↓</button>
-<button id="connections">Trace connections</button>
-<button id="combine">Combine calculations</button>
-</div>
-<p id="warning" role="alert"></p>
-</section>
-<section class="lead">
-<small>Linked decisions</small>
-<h1>Should we book <em>cover?</em></h1>
-<div class="bar"><button class="main-action" id="open-notes">Open your notes</button><a href="#source">Edit Markdown ↓</a></div>
-</section>
-<div id="figures"></div>
-<section class="control">
-<h2>Live or pinned?</h2>
-<p>We planned for three busy Saturdays in ten. The latest count is live, so the decision follows it. Pin the original 30% to see what you would choose without the newer count.</p>
-<label class="pin"><input type="checkbox" id="pinned"> Pin the chance at 30%</label>
-<strong id="balance" aria-live="polite"></strong>
-</section>
-<section class="source">
-<div class="bar"><h2>Your Markdown</h2><button id="copy">Copy all</button><button id="undo" disabled>Undo</button></div>
-<p id="status" role="status"></p>
-<textarea id="source" autocomplete="off" spellcheck="false" aria-label="Linked decision Markdown">```volvelle-metrics
-id: busy
-title: Ten recent Saturdays
-Busy share = Busy / Observed
-Busy = 6 days
-Observed = 10 days
-```
-
-```volvelle tree
-title: Weekend cover
-Hire?
-  Book cover: -500
-    Demand
-      Busy (p=30% live [[#busy]]): 2000
-      Quiet (p=rest): 100
-  Rotate: 250
-  Wait: 100
-```</textarea>
-</section>
-<section class="guide">
-<div class="scope" hidden>
-<h2>Working on a copy</h2>
-<p>Change an input beside the decision to try a different answer. Your note stays the same until you review and apply the change. <b>Copy trial Markdown</b> keeps the trial as a separate figure with fixed values.</p>
-<p class="boundary-tip">The slider previews a change. Apply it to your working copy, then download the note to keep it. Each option uses the same pair of outcomes.</p>
-<p>Only the notes open here can affect each other. Review changes by selecting an underlined number. Live values follow edits. Pinned values keep the recorded number.</p>
-<p>Check the save status above. Download each note to keep its prose and comments in your own files. Files on disk are never changed. For a single portable model choose <b>Combine calculations</b>.</p>
-<button id="clear-notes">Clear notes</button>
-</div>
-<div class="example-intro"><h2>From evidence to a decision</h2>
-<a href="/decisions/metrics/" target="_blank" rel="noopener">Try a metric tree on its own ↗</a>
-<p>The fraction of busy days estimates the chance of another busy day. This assumes the ten days represent the coming weekend. A small sample can be misleading.</p>
-<p>Booking costs £500. A busy day earns £2,000 and a quiet day earns £100 before this cost. Rotate guarantees £250. Wait guarantees £100. Compare the expected values, then open <b>Show working</b> to check them.</p>
-<p><b>Copy all</b> keeps both figures and their links. Paste into a note with Volvelle Figures. <b>Copy standalone Markdown</b> on the decision gives you an ordinary decision tree with the numbers fixed. Open it in <a href="/tree/" target="_blank" rel="noopener">Decision tree</a> via File → Paste source.</p></div>
-<details><summary>Simulate or work backwards</summary>
-<p>In <b>Compare assumptions</b>, set the low and high for each input and choose <b>Compare</b>.</p>
-<p><b>Simulate uncertain inputs</b> checks all options on the same draws. Keep whole days in the weekend example. To model a shared trend, change both movement settings from zero to +1. The estimates will move in step. Each draw still uses the probabilities inside the decision.</p>
-<p><b>What would it take to win?</b> finds the smallest tested level that meets your lead at every combination of the other endpoints. Ask how many busy days justify booking when you could observe 10 to 20 days. There could be different results between the levels you test.</p>
-</details>
-<details><summary>Compare experiments</summary>
-<p>Choose <b>Compare assumptions</b>, then <b>Compare experiments</b>. Price up to eight tests against acting now. The example assumes £10 per day of waiting. Set it to zero to see the longer test take the lead.</p>
-<p>Use one option with uncertain outcomes and at least one certain alternative. For two outcomes, estimate how often the whole sample reports each correctly. For more outcomes, specify the chance of each possible report in each case. Sample size changes the fee. You supply any change in report quality.</p>
-<p>Open <b>Would a second test help?</b> to price a follow-up only when the first result leaves enough uncertainty. Check that the tests use independent evidence for each possible outcome.</p>
-<p><a href="./#festival" target="_blank" rel="noopener noreferrer">Try the festival booking ↗</a> Compare a waitlist check with a ticket survey. Which venue would you choose if the survey result were mixed?</p>
-<p>Choose a test to see which report would change your action. Copy its brief or unplaced assumptions, or copy the full comparison as a fixed decision tree. No changes are made to the linked notes.</p></details>
-<details><summary>Link notes in Obsidian</summary>
-<p>Move the metric block into a note called Demand. Replace <code>[[#busy]]</code> with <code>[[Demand#busy]]</code> in the decision. A live input follows saved changes. A pin keeps its recorded value and shows the latest reading.</p>
-<p>Use an exact note path within the vault. If a source moves, review the replacement using <b>Repair link</b>. Only open trusted notes. Their references can read further linked notes in the same vault. This page only reads the text here.</p></details>
-<details><summary>Write your own linked decision</summary>
-<p>Use fixed values. With your notes open, choose <b>Trace connections</b>, then <b>Link a value</b>. Pick an input and a metric with the same units. See the effects of following it live or keeping your saved number pinned before applying.</p>
-<p>To write a link by hand, give a linked probability an explicit fallback, a mode and a reference inside the brackets. Give its other branch <code>(p=rest)</code>. The source must return a unitless ratio from zero to one.</p>
-<p>For a linked payoff write <code>Rotate: 250 live [[#rota]]</code>. Its metric must return the exact unit of the tree, such as <code>Payoff = 280 £</code>. For time, reach or other measurements use <code>min: hours</code> or <code>max: people</code> in place of currency. There are no exchange rates or implicit conversions.</p>
-<p>Use <code>pinned</code> in place of <code>live</code> to hold the recorded input. Saved values supply the original comparison and serve as fallbacks. To change this example freely, edit the Markdown. Undo restores an earlier draft.</p></details>
-<details><summary>Keep a workshop finding with your choice</summary>
-<p>Take one question from <a href="/gauge/" target="_blank" rel="noopener noreferrer">Group estimates</a>, one risk from a <a href="/premortem/" target="_blank" rel="noopener noreferrer">Premortem</a> register or one contender from a <a href="/duel/" target="_blank" rel="noopener noreferrer">pairwise ranking</a>. Choose <b>Review for a brief</b> or <b>Run offline</b> for a paper estimate. Remove identifying details and copy the Markdown.</p>
-<p>Here, choose <b>Decision record → Include a workshop finding</b>. Paste the block or choose the downloaded file. Explain the concern, how you’ll respond and what would change your mind. The model stays unchanged.</p>
-<p>For example, if cover could cancel, you might arrange a reserve and switch to Rotate if nobody confirms by Friday. Download the full note to keep it for review.</p></details>
-<a href="/decisions/launch/" target="_blank" rel="noopener">Work through a launch, pilot and review ↗</a>
-</section>
+<section class="transfer" id="opening"><p role="status">Opening the decision…</p>
+<p><a href="/tree/">Decision tree</a> draws a decision and the estimates behind it.</p></section>
 </main>
 </body>
 </html>

@@ -8,7 +8,7 @@ import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
 import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
-import {flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
+import {amountIn, spanIn, flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
 
 export const NARROW = 520;
 const T = {pad:32, bottom:24};
@@ -25,13 +25,12 @@ function intent(ctx){
   return ctx.slide ? 'presentation' : (ctx.edit ? 'live-wide' : 'native');
 }
 function values(model){
-  const cur = model.currency || '£';
-  const money = v => (v < 0 ? '−' : '') + cur + fmt(Math.abs(v));
+  const money = amountIn(model.currency, fmt), span = spanIn(model.currency, fmt);
   return {
     money,
-    pair: (a, b) => sharedStep(a, b).map(money).join(' … '),
-    value: node => node.noValue ? 'no value' : (!node.value ? '' : node.value.lo === node.value.hi ? money(node.value.lo) : money(node.value.lo) + ' … ' + money(node.value.hi)),
-    range: v => !v ? '' : v.lo === v.hi ? money(v.lo) : money(v.lo) + ' … ' + money(v.hi),
+    pair: (a, b) => span(...sharedStep(a, b), ' … '),
+    value: node => node.noValue ? 'no value' : (!node.value ? '' : node.value.lo === node.value.hi ? money(node.value.lo) : span(node.value.lo, node.value.hi, ' … ')),
+    range: v => !v ? '' : v.lo === v.hi ? money(v.lo) : span(v.lo, v.hi, ' … '),
     prob: p => p == null ? '' : p === 'rest' ? 'rest' : p.lo === p.hi ? 'p=' + Number(p.lo.toPrecision(3)) : 'p=' + Number(p.lo.toPrecision(3)) + '–' + Number(p.hi.toPrecision(3)),
   };
 }
@@ -107,7 +106,7 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
     if(h){
       const recIsA = h.aNode ? h.aNode === rec : h.a === rec.label;
       const share = recIsA ? h.aShare : 1-h.aShare;
-      msg += ' · higher expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
+      msg += ' · ' + (model.min ? 'lower' : 'higher') + ' expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
     }
     if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head shows the recommended option only.';
     const size=presentation ? 18 : 12, lineHeight=presentation ? 24 : 16;
@@ -140,8 +139,8 @@ function card(item, model, results, ctx, C, layout, v, tops){
   if(node.value){ const text=v.value(node), h=ctx.edit&&!node.noValue&&hot.has('value:'+node.srcLine); out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',text,'Edit payoff: '+node.label,ctx.edit,h)+'</text>'); if(h) out.push('<line x1="'+(x+15)+'" y1="'+(ty+2)+'" x2="'+(x+105)+'" y2="'+(ty+2)+'" stroke="'+C.accent+'" stroke-dasharray="1.5,2"/>'); ty+=14; }
   const st=results.stats.get(node);
   if(st){
-    /* the expected value and its range are two lines: one line is wider than the card */
-    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+(active?'EXPECTED ':'ALTERNATIVE · EV ')+e(v.money(st.mean))+'</text>'); ty+=14;
+    const ev=v.money(st.mean);
+    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+(active?'EXPECTED ':ev.length>(item.w-145)/7?'EV ':'ALTERNATIVE · EV ')+e(ev)+'</text>'); ty+=14;
     out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+e(v.pair(st.p10,st.p90))+'</text>'); ty+=14;
     const side=evSide(st);
     if(side){

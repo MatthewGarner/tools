@@ -25,7 +25,7 @@ export function alternatives(entry){
 // The chart is independent. Include the immediate options and their
 // fixed outcomes only. A test fee belongs to a different decision.
 export function decisionBoundary(entry){
- if(!entry.now||entry.now.options.length>6)return null;
+ if(!entry.now||entry.now.options.length>6||entry.now.model.ranged)return null;
  const pairs=alternatives(entry);
  if(!pairs)return null;
  const options=entry.now.model.root.children;

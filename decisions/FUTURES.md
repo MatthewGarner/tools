@@ -1,6 +1,6 @@
 # Test a linked decision
 
-In [Tools](https://tools.matthewgarner.me/decisions/linked/), choose **Compare assumptions**. Select the option whose advantage matters. Enter a low and a high in each input’s original unit and choose **Compare**. Start with the weekend example to see how the number of busy days and the number of observations affect the choice to book cover.
+In [Decision tree](https://tools.matthewgarner.me/decisions/linked/), choose **Compare assumptions**. Select the option whose advantage matters. Enter a low and a high in each input’s original unit and choose **Compare**. Start with the weekend example to see how the number of busy days and the number of observations affect the choice to book cover.
 
 Each result uses the same decision tree, costs, equations and linked inputs as the open note. A 20% probability is 0.2. An input that supplies several branches changes once per case. Pinned readings stay fixed. If a trial creates an impossible probability or a division by zero, the run stops and identifies the case. Dropping those cases would bias the result.
 

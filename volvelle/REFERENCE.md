@@ -239,7 +239,11 @@ Obsidian reads up to 32 explicitly connected local Markdown files while these fi
 
 ### Work with your own notes
 
-[Open your notes](../decisions/linked/#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. Imported copies survive a reload in this tab. Choose **This tab only → Save in this browser** to include all the open notes in Your work and Backup. It has no vault access and writes nothing back to disk.
+[Open your notes](../decisions/linked/#open) or paste Markdown. Select the decision and any notes it references. Use the exact paths in the links, such as `Team/Demand` without the `.md` suffix. You can open up to 32 UTF-8 files of 2 MB each, with up to 32 calculations per note. Tools has no vault access and writes nothing back to disk.
+
+A note with a decision opens in [Decision tree](../tree/). The notes become one document: the decision’s note in full, then a block for each estimate it uses, with the links rewritten to match. If a source is missing, its link and saved value stay and a warning names the line. The draft saves in this browser and appears in Your work and Backup. Your original notes stay separate, and Obsidian keeps following the links between them.
+
+Notes with only metrics open in [Metric trees](../decisions/metrics/) and stay separate. Those copies survive a reload in this tab. Choose **This tab only → Save in this browser** to keep them in Your work and Backup.
 
 Follow **Go to** to see the source of a value and **Used by** to return to a decision. Select an underlined number to try an edit. **Pin saved value** uses the number written beside the link, which may differ from the current reading. Review the effects before applying. **Undo** restores the previous draft.
 
@@ -249,11 +253,11 @@ For a change suggested by a script or an agent, choose **Trace connections → R
 
 To add a link, choose **Link a value** under **Trace connections**. Pick a saved value, a metric with an ID in an open note, then **Live** to follow it or **Pinned** to keep your number and compare. Only compatible units appear. A source cannot depend on this figure, even through a pin. The proposed line retains your exact number as its fallback. Check all affected open calculations before choosing **Apply to copy**. **Undo** restores the previous text.
 
-You can also choose **Link to metric** from an underlined value. To work on an ordinary `volvelle tree` here, give it a goal such as `max: £` above the first choice. Then choose **Link a value** to compare the first link with the saved values. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`.
+In a metric tree you can also choose **Link to metric** from an underlined value. To link the first number of an ordinary decision tree, choose **Link an estimate…** under the picture. The number becomes an estimate below the tree, and the branch follows it. Select a linked number in the picture to go to its estimate, pin it, change its source or unlink it. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`.
 
 If a source moved, open its replacement and choose **Repair link**. To compare another source, choose **Change source**. Select a verified metric with matching units. Check the line and the effect on downstream results before choosing **Apply to copy**. A probability also has to fall between zero and one. A pin changes only where it looks for a comparison. **Show line** selects the reference in the original note. Use **Undo** to restore the previous link. The [agent commands](../dev/volvelle-package/AGENTS-API.md) support the same inspection and repair.
 
-Download each edited note before leaving. **Download .md** includes the full active note with its original prose. **Combine calculations** gathers its metrics and decisions plus their linked metrics, including pinned sources, into one portable note. It gives conflicting IDs distinct names and rewrites the links. It leaves out surrounding prose but keeps comments inside figures. Check the preview before sharing.
+Download the note to update your own files. **Download .md** includes the full note with its prose. In Metric trees, **Combine calculations** gathers its metrics and decisions plus their linked metrics, including pinned sources, into one portable note. It gives conflicting IDs distinct names and rewrites the links. It leaves out surrounding prose but keeps comments inside figures. Check the preview before sharing.
 
 ### Review a change before saving
 
@@ -287,7 +291,8 @@ The saved 30% makes booking worth £170, below the guaranteed £250 for rotating
 
 This is an ordinary `volvelle tree`. A link, a goal, a plan or a test makes it
 a linked decision, calculated with the rest of the note. Without them the tree
-is drawn on its own and can use ranges. This block was called
+is drawn on its own. Either kind can use ranges, and a range counts as its
+average. This block was called
 `volvelle-decision` before 0.28.0. Change that first line to `volvelle tree`,
 and add `max: £` if the block has no link.
 
@@ -336,7 +341,7 @@ To look for a switch, run the extra check below the comparison. It tries 17 even
 
 With two to eight inputs we also try every combination of low and high values. Each option’s regret is the best expected value in that case minus its own. The smallest maximum regret limits the shortfall across these cases. There are no probability weights. Check that the combinations make sense together and remember that intermediate values could do worse. An invalid combination blocks the joint ranking.
 
-In [Tools](../decisions/linked/), choose **Compare**, then **Simulate uncertain inputs** to compare options under shared draws, or **What would it take to win?** to search a grid of levels against all other endpoint combinations. [Read the methods and reproduce a run](../decisions/FUTURES.md). A simulation concerns the expected value of each option under different assumptions. The histogram takes away a fixed set of counts. A target result applies only to tested settings.
+In [Decision tree](../decisions/linked/), choose **Compare assumptions**, then **Simulate uncertain inputs** to compare options under shared draws, or **What would it take to win?** to search a grid of levels against all other endpoint combinations. [Read the methods and reproduce a run](../decisions/FUTURES.md). A simulation concerns the expected value of each option under different assumptions. The histogram takes away a fixed set of counts. A target result applies only to tested settings.
 
 For one or more designs in Tools, choose **Compare experiments**. Provide sample size, the reliability of the entire test for each outcome, fees and days. With three or more outcomes, specify the chance of each possible report given each true outcome. The [festival example](../decisions/linked/#festival) compares a waitlist check with a survey and shows how a mixed report changes the venue choice. The [experiment guide](../decisions/EXPERIMENTS.md) explains the limits, calculation, exports and offline command.
 
@@ -348,7 +353,7 @@ For more than two outcomes, compare complete report rates in [the festival examp
 
 In [Worked decisions](../decisions/), each full calculation opens with your selected values. For the funding example, change the budget from £11,000 to £10,000. Marketing now fits and the two editions together do not. **Note** exports the chosen positions as a Volvelle figure and keeps the original board and trial rules together. Paste those two blocks into **Reopen a funding note** to run a fresh comparison. Neither the prose nor the independently editable figure can change those rules. See [the funding tool](../bets/) to write your own board.
 
-[Try the reading club](../decisions/launch/). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. **Open a copy in Linked decisions** sends an independent Markdown copy, including dated decisions and reasons, to a new tab on the same site. No note text goes in the URL. Edit the equations there or open the downloaded note in [Linked decisions](../decisions/linked/#open). **Copy decision boundary** takes a snapshot of the immediate choices and their fixed outcomes. It excludes the pilot and fee. This action is available for a verified choice between a two-outcome bet and up to five certain alternatives when the chart can express the numbers without rounding.
+[Try the reading club](../decisions/launch/). At 60% chance of strong retention the expected first-year surplus is £19,200. Test information is worth £1,920 before a £2,000 fee. At 20% the immediate decision changes to Wait. A positive test can change it back to Launch, so the information is worth £3,840. Use **Edit Markdown** to see the exact numbers and **Download Markdown** to keep this worked example. The page keeps the equations fixed. **Open a copy in Decision tree** sends an independent Markdown copy, including dated decisions and reasons, to a new tab on the same site. No note text goes in the URL. Edit the equations there or open the downloaded note in [Decision tree](../decisions/linked/#open). **Copy decision boundary** takes a snapshot of the immediate choices and their fixed outcomes. It excludes the pilot and fee. This action is available for a verified choice between a two-outcome bet and up to five certain alternatives when the chart can express the numbers without rounding.
 
 [Try the retention cohort](../decisions/launch/#cohort). Paste twelve complete monthly counts of the original paying members, starting with all joiners. Exclude new members and anyone who returned after a gap. The example has 500 payments from 100 joiners. At £15 net per payment the strong margin becomes £75 per member. **Use this cohort** links that metric to the strong case in `£/people`. Waiting now leads by £2,400. Neither the weak margin nor the probability of strong retention comes from the cohort.
 
@@ -370,9 +375,9 @@ plan: Wait | Keep the waiting list | Interview readers | Revisit the offer
 
 ### Record a choice and revisit it
 
-Open **Decision record** on a verified linked decision. Pick the option you actually chose, give the reason and a review condition, then add it to your note. Download the full note to keep the record. Combining calculations only exports the working models.
+Open **Decision record** on a verified linked decision. Pick the option you actually chose, give the reason and a review condition, then add it to your note. Download the full note to keep the record in your files.
 
-Keep one judgement with a choice. In the workshop choose **Review for a brief**, remove identifying details and add any disagreement. Choose **Copy Markdown** or **Download .md**. **Open Linked decisions** takes you to the example without sending the finding. You can also keep the file and continue later.
+Keep one judgement with a choice. In the workshop choose **Review for a brief**, remove identifying details and add any disagreement. Choose **Copy Markdown** or **Download .md**. **Open Decision tree** takes you to the example without sending the finding. You can also keep the file and continue later.
 
 - [Group estimates](../gauge/) carries one revealed question and its summary. **Run offline** records a facilitator’s account of a paper exercise. Neither establishes accuracy or consensus.
 - [Premortem](../premortem/) carries one failure from **Risk register** and the number of actions. A scored risk keeps the workshop’s 90% range for its likelihood. An unscored risk stays unscored. Action details, owners and votes stay in the register.

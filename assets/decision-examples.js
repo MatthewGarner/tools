@@ -9,7 +9,7 @@ const examples = [
   ['/rank/#capacity','Allocate team capacity','Choose work that fits the available weeks.', 'limited time work plan planning dependencies allocation'],
   ['metrics/#new','Build an estimate','Combine two inputs or start with one number.', 'assumption calculate metric'],
   ['linked/#new','Is it worth the risk?','Start your own choice with a chance of success.', 'start new risk uncertain launch service'],
-  ['linked/', 'Linked decisions', 'See when new evidence changes a decision.', 'assumptions notes metrics live pinned choices staffing book cover link evidence'],
+  ['linked/', 'Linked decision', 'See when new evidence changes a decision.', 'assumptions notes metrics live pinned choices staffing book cover link evidence'],
   ['metrics/', 'Metric trees', 'Check whether a rota covers the hours you need.', 'build draw capacity volunteers staffing calculations linked inputs'],
   ['launch/', 'Launch or wait?', 'Find out whether a pilot is worth running.', 'price test product experiment value information reading club retention conversion assumptions'],
   ['service/', 'Plan a bus service', 'Balance the number of rides against waiting times.', 'saturday buses service planning routes allocation constraints waiting demand trade-offs regret frontier compare scenarios boundary estimates robustness timetable'],

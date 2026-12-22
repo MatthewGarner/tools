@@ -32,7 +32,7 @@ export function compare(source,base,index,track){
   option=parent;parent=parentOf(root,option);
  }
  const options=root.children,own=options.indexOf(option);
- const rivals=options.filter(c=>c!==option).sort((a,b)=>mean(b)-mean(a));
+ const rivals=options.filter(c=>c!==option).sort((a,b)=>(m.min?-1:1)*(mean(b)-mean(a)));
  const rival=rivals[0],other=options.indexOf(rival);
  const name=c=>options.some(o=>o!==c&&o.label===c.label)?c.label+' (line '+(c.srcLine+1)+')':c.label;
  const left=name(option),right=name(rival);
@@ -47,15 +47,17 @@ export function compare(source,base,index,track){
  const fraction=(target-low)/delta;
  const cut=lo+fraction*(hi-lo);
  const switches=fraction>0&&fraction<1;
- const above=delta>0?left:right,below=delta>0?right:left;
+ // Where the goal is the lowest, the option that falls below the other takes the lead.
+ const rises=(delta>0)!==!!m.min,above=rises?left:right,below=rises?right:left;
+ const first=(target>low)!==!!m.min?right:left;
  const input=(field.ambiguous?field.label:field.node.label)+(prob?' probability':' payoff');
  let heading,formula;
  if(!delta){
-  heading=target===low?'Both options tie throughout this range.':(target>low?right:left)+' leads throughout this range.';
+  heading=target===low?'Both options tie throughout this range.':first+' leads throughout this range.';
  }else if(fraction===0||fraction===1){
   heading='A tie at '+text(cut)+'. '+(fraction===0?above:below)+' leads elsewhere in this range.';
  }else if(!switches){
-  heading=(target>low?right:left)+' leads throughout this range.';
+  heading=first+' leads throughout this range.';
  }else{
   if(Math.abs(delta)<.01||money(low)===money(high)||text(cut)===text(lo)||text(cut)===text(hi))
    return unavailable('The switch is too close to show precisely here. Try larger units or inspect the source.');

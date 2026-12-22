@@ -1,3 +1,4 @@
+import {linked} from './_linked.mjs';
 // Standalone journey for the on-demand Tools comparison. Optional shots:
 // EXPERIMENT_SHOTS=/tmp/pricing node dev/pw/experiment-comparison.mjs
 import {chromium,webkit} from 'playwright';
@@ -18,7 +19,11 @@ try{
    page.on('request',r=>requests.push(r.url()));
    await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copyValue=s}}}));
    await page.goto(server.base+'/decisions/linked/');
-   const original=await page.locator('#source').inputValue();
+   const doc=linked(page);
+   await doc.ready();
+   const original=await doc.source.inputValue();
+   // Safari's arrows used to cover the last digit of a long amount.
+   assert.equal(await doc.card.locator('.study .rail input[type=number]').first().evaluate(el=>getComputedStyle(el).appearance),'textfield');
    const button=name=>page.getByRole('button',{name,exact:true});
    const panel=page.locator('.experiments');
    const loaded=()=>requests.some(url=>url.endsWith('/decisions/experiment-panel.js'));
@@ -51,7 +56,7 @@ try{
    await panel.locator('.design').last().tap();
    assert.match(await panel.locator('.answer h4').first().innerText(),/Longer check/);
    await panel.getByText('How this was calculated').click();
-   assert.match(await panel.locator('.method').innerText(),/£5 setup.*40 × £3.*4 days.*£10 per day = £165/);
+   assert.match(await panel.locator('.method').first().innerText(),/£5 setup.*40 × £3.*4 days.*£10 per day = £165/);
    const settings=JSON.parse(await copy('test settings'));
    assert.equal(settings.tests.length,2);assert.equal(settings.tests[1].secondAccuracy,.9);
    assert.equal(settings.dayCost,10);
@@ -76,19 +81,18 @@ try{
    await delay.fill('999');
    await button('Compare tests').click();
    await panel.getByText('Act now. Every test costs more than it adds.').waitFor();
-   assert.equal(await page.locator('#source').inputValue(),original);
+   assert.equal(await doc.source.inputValue(),original);
    await panel.locator('.answer').press('Escape');
    assert.ok(await button('Compare experiments').evaluate(el=>el.matches(':focus')));
    await button('Compare experiments').click();
    await panel.getByText('Quick check adds £18').waitFor();
-   await page.locator('#pinned').check();
-   await page.locator('#balance').filter({hasText:'Pinned at 30%'}).waitFor();
+   await doc.source.fill(original.replace('live [[#busy]]','pinned [[#busy]]'));
+   assert.equal(await doc.choice.innerText(),'Rotate');
    assert.equal(await panel.count(),0,'a changed link removes the old comparison');
    // A pasted decision starts with no invented power or prices.
    await page.setViewportSize({width:320,height:760});
    const custom=original.replace('Busy (p=', 'A very high number of last minute bookings (p=');
-   await page.locator('#source').fill(custom);
-   await page.locator('button#add').waitFor();
+   await doc.source.fill(custom);
    await button('Compare assumptions').tap();
    await button('Compare experiments').tap();
    await panel.getByLabel('Test name').waitFor();
@@ -101,7 +105,7 @@ try{
    await button('Compare tests').tap();
    await panel.getByText('Impossible').waitFor();
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-   assert.equal(await page.locator('#source').inputValue(),custom);
+   assert.equal(await doc.source.inputValue(),custom);
    assert.deepEqual(errors,[]);
    console.log(engine.name(),'· linked experiment comparison, mobile, desktop, fixed handoffs and stale reset passed');
   }finally{await browser.close()}

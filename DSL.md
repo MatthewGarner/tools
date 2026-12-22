@@ -17,7 +17,7 @@ Jump to a tool: [proxy](#proxy) · [paths](#paths) · [roadmap](#roadmap) · [wa
 
 ### Linked decision objectives
 
-A `volvelle tree` with a goal, a link, a `plan:` or a `test:` is a linked decision. [Linked decisions](decisions/linked/) edits it, with fixed amounts. The Decision tree page reads every other tree, including ranges. One goal such as `min: hours` or `max: people` replaces the currency declaration. Compare expected values in the same direction at every decision, including follow-ups. Preserve that goal in fixed exports. A likelihood is always unitless. [See the linked decision examples](volvelle/REFERENCE.md#linked-decisions).
+A `volvelle tree` block with a link, a goal, a `plan:` or a `test:` is a linked decision. [Decision tree](tree/) edits it as one document, together with the `volvelle-metrics` blocks its numbers follow. Amounts and probabilities can be ranges, and a range counts as its average. One goal such as `min: hours` or `max: people` replaces the currency declaration. Compare expected values in the same direction at every decision, including follow-ups. Preserve that goal in fixed exports. A likelihood is always unitless. [See the linked decision examples](volvelle/REFERENCE.md#linked-decisions).
 
 ## Shared conventions
 

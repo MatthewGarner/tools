@@ -1,10 +1,10 @@
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
-import {mountModelLink} from '../assets/model-link.js';
+import {mountModelLink, SHARE_MAX} from '../assets/model-link.js';
 /* State, refresh loop, saved trees, exports, boot. */
-import {parse} from './parse.js';
+import {parse, isConfigLine} from './parse.js';
 import {evalDet, findByLine, probabilityActionState, refMid, sliderExtent, loadBearing, hingesBeyondTrack} from './engine.js';
-import {pricedCopy, seamCopy} from './format.js';
+import {amountIn, pricedCopy, seamCopy} from './format.js';
 import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
 import {linkSource} from '../assets/source-link.js';
@@ -26,6 +26,7 @@ import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/worksp
 import {mountMotion, scrollPageTo} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace, cardMenu} from '../assets/edit-in-place.js';
+import {setConfigLine} from '../assets/config-line.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {validators, applies, subtreeRange, childLineFor, applyExplore, exploreProbOps, hasIncomingProb} from './edit-targets.js';
 import {STARTER} from './starter.js';
@@ -35,6 +36,7 @@ import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {createSimPending, holdWhilePending, keepFocus, afterFieldCloses} from '../assets/sim-pending.js';
 import {createSliderCommit} from './slider-commit.js';
 
+const CONFIG_LINES = {test: isConfigLine};
 const evalMemo = createEvalMemo();   // the evaluation is kept, keyed on the tree: a theme change, zoom or re-layout never re-runs it
 
 const $ = id => document.getElementById(id);
@@ -90,6 +92,40 @@ let lastGood = null;      // {root, results}: the last picture drawn from final 
 let asked = null;         // the model the run in flight was asked for
 let simError = '';        // the engine's message when it could not evaluate this tree; '' otherwise
 let lastText = '', drawnDoc;
+/* A tree with its estimates is a Markdown document (decisions/tree-document.js). The reader and the panel under the picture load
+   for one, and only then: an ordinary tree never pays for them. `notes` is the document as read, null for an ordinary tree. */
+const LINKED_LINE = /^(?:plan|test):|^(?!\s*\/\/).*\b(?:live|pinned)\s+\[\[/;
+const isDocument = text => /^ {0,3}(`{3,}|~{3,})[ \t]*volvelle\b/m.test(text);
+let reader = null, loadingReader = null, notes = null, panel = null, chosen = 0;
+const notesHost = $('notes');
+function loadReader(){
+  return loadingReader ||= Promise.all([import('../decisions/tree-document.js'), import('../decisions/tree-panel.js')]).then(async ([read, ui]) => {
+    await ui.styles();
+    panel = ui.mountTreePanel({host: notesHost, commit: writeDocument, select: showSource, choose(i){ chosen = i; doRefresh(); }});
+    reader = read;
+  }).catch(error => { loadingReader = null; throw error; });
+}
+/* one undoable change that leaves the lines it did not touch, and the caret in them, alone */
+function writeDocument(next){
+  const old = editor.getText();
+  let a = 0, b = 0;
+  while(a < old.length && old[a] === next[a]) a++;
+  while(b < Math.min(old.length, next.length) - a && old.at(-1 - b) === next.at(-1 - b)) b++;
+  editor.view.dispatch({changes: {from: a, to: old.length - b, insert: next.slice(a, next.length - b)}, userEvent: 'input.complete'});
+  clearTimeout(changeTimer); doRefresh();
+}
+function showSource(from, to){
+  if(ws.collapsed() || ws.reading()) ws.setCollapsed(false);
+  const {doc} = editor.view.state;
+  editor.view.focus();
+  editor.view.dispatch({selection: {anchor: doc.line(from + 1).from, head: doc.line(Math.min(to + 1, doc.lines)).to}, scrollIntoView: true});
+}
+/* settings (the palette, the written verdict) belong inside the tree's own block */
+const settings = {
+  getText: () => notes ? reader.treeText(notes) : editor.getText(),
+  setText: text => editor.setText(notes ? reader.withTree(notes, text) : text),
+};
+const linkAt = (kind, line) => notes?.links.has(kind + ':' + line);
 let fromResult = false;   // this repaint is the final figures arriving over a pending one: the reveal already playing is not played again
 let inlineNow = false;   // the first picture of a small tree is drawn from the evaluation in the boot task
 const seqr = createSimSequencer({
@@ -147,18 +183,30 @@ function paintModel(){
   if(committingFocus && focus){ applyLiveWinner(evalDet(model).rec); setPending(true); }
   pending.begin();
   asked = model;
-  seqr.request(evalMemo.key(model), {root: model.root});
+  seqr.request(evalMemo.key(model), {root: model.root, min: model.min});
 }
 function doRefresh(){
   drawnDoc = editor.view.state.doc;
   lastText = editor.getText();
-  model = parse(lastText);
-  syncAppearance(model);
-  simError = '';
-  paintModel();
   rememberSource('tree-src', lastText);
   clearTimeout(hashTimer);
   hashTimer = setTimeout(writeHash, 400);
+  if(isDocument(lastText)){
+    if(!reader){ loadReader().then(doRefresh, error => renderWarnings(error.message)); return; }
+    notes = reader.readDocument(lastText, chosen);
+    notes.choice = chosen;
+    model = notes.model;
+  }else{
+    notes = null; model = parse(lastText);
+    const at = lastText.split('\n').findIndex(l => LINKED_LINE.test(l));
+    if(at >= 0) model.warnings.unshift('line ' + (at + 1) + ': Links, plans and tests need a “volvelle tree” block.');
+  }
+  $('todecision').hidden = !!notes;
+  syncAppearance(model);
+  simError = '';
+  paintModel();
+  notesHost.hidden = !notes;
+  if(notes) panel.draw(notes);
 }
 /* draw `model` with `results`, whatever state the figures are in */
 function drawPicture(){
@@ -202,16 +250,22 @@ const editor = createEditor({
   onChange: scheduleRefresh,
 });
 $('todecision').onclick=async()=>{
-  try{(await import('../assets/figure-entry-dialog.js')).openDecision('tree',()=>editor.getText(),parse);}
-  catch{const line=$('exportstatus');line.hidden=false;line.textContent='Could not open Decisions. Try again.';}
+  const line=$('exportstatus'),source=editor.getText();
+  const say=text=>{line.hidden=!text;line.textContent=text};
+  say('');
+  try{
+    const {linkEstimate}=await import('../decisions/link-estimate.js');
+    await linkEstimate({source,current:()=>editor.getText()===source,commit:writeDocument,say});
+  }catch{say('Could not open the estimate. Try again.')}
 };
 mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: () => undoRefresh()});   // phones have no ⌘Z (Rule 2)
-function modelLinkState(){
-  const state = {t: editor.getText()};
+/* An article holds no estimates, so it gets today's numbers. */
+function modelLinkState({article} = {}){
+  const state = {t: article && notes ? reader.fixedTree(notes) : editor.getText()};
   if(ws.collapsed()) state.e = 0;
   return state;
 }
-function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState()); }
+function writeHash(){ if(shouldPersist()) writeHashState(modelLinkState(), SHARE_MAX); }
 const ws = initWorkspace({
   workspace: $('workspace'), tab: $('railtab'),
   preview: $('preview'), zoomHost: $('zoomctl'),
@@ -318,7 +372,7 @@ function reapplyActiveMark(){
 
 const formatValueText = (kind, x) => kind === 'prob'
   ? Math.round(x * 100) + '%'
-  : (model.currency || '£') + Math.round(x).toLocaleString();
+  : amountIn(model.currency, v => v.toLocaleString())(Math.round(x));
 
 function setNotch(el, x, pct){
   if(x === null || x === undefined || !isFinite(x)){ el.hidden = true; return; }
@@ -469,16 +523,19 @@ function exploreRowsFor(el){
   if(!node) return [];
   const kind = el.dataset.edit;
   const probabilityActions = probabilityActionState(node);
-  const hasProb = probabilityActions.editable;
-  const hasValue = !!node.value && !node.noValue;   // an unvalued outcome has nothing to explore: it is typed
+  const linkedProb = linkAt('prob', node.srcLine), linkedValue = linkAt('value', node.srcLine);
+  const hasProb = probabilityActions.editable && !linkedProb;
+  const hasValue = !!node.value && !node.noValue && !linkedValue;   // an unvalued outcome has nothing to explore: it is typed
   const rows = [];
+  for(const [on, field, name] of [[linkedProb, 'prob', 'probability'], [linkedValue, 'value', 'value']])
+    if(on) rows.push({label: 'Linked ' + name + '…', commit: {kind: 'linked', line: node.srcLine, value: field}});
   if(hasProb && kind !== 'cardmenu-chance') rows.push({label: 'Edit probability…', opens: 'prob'});
   /* Explore only makes sense where there's an actual decision to re-route (evalDet/loadBearing's
      own precondition) — a tree with no root-level decision (e.g. a bare chance/leaf root) has no
      recommendation for the slider to price against, so don't offer it there. The plain typed-entry
      row above is unaffected — it's just precise numeric entry, independent of routing. */
   if(model.root && model.root.kind === 'decision' && model.root.children.length >= 2){
-    if(probabilityActions.explorable) rows.push({label: 'Explore odds…', commit: {kind: 'explore', line: node.srcLine, value: 'prob'}});
+    if(probabilityActions.explorable && !linkedProb) rows.push({label: 'Explore odds…', commit: {kind: 'explore', line: node.srcLine, value: 'prob'}});
     if(hasValue) rows.push({label: 'Explore payoff…', commit: {kind: 'explore', line: node.srcLine, value: 'value'}});
   }
   rows.push(sourceRow(el));
@@ -615,6 +672,14 @@ exploreClose.addEventListener('click', () => {
   if(t) t.focus({preventScroll: true});
 });
 
+/* a number that follows an estimate is changed at the estimate, or unlinked: typing over it would lose the link */
+function openLink(kind, el){
+  const line = +el.dataset.line;
+  if(!linkAt(kind, line)) return false;
+  panel.inspect(kind + ':' + line);
+  return true;
+}
+const ownValue = el => linkAt('value', +el.dataset.line) ? null : {label: 'Edit value…', opens: 'value'};
 const treeEip = attachEditInPlace(preview, {
   hitSlop: 12,   // a mouse reaches a 9-11px number or label from 12px above or below it
   kinds: {
@@ -623,10 +688,12 @@ const treeEip = attachEditInPlace(preview, {
        is only ever present when ctx.hot marked that exact tspan). Returns false (fall through to
        the normal popover) for every non-hot instance of the same kind. */
     prob: {validate: validators.prob, custom: el => {
+      if(openLink('prob', el)) return true;
       if(!el.hasAttribute('data-hot')) return false;
       engageSlider({kind: 'prob', line: +el.dataset.line}); return true;
     }},
     value: {validate: validators.value, custom: el => {
+      if(openLink('value', el)) return true;
       if(!el.hasAttribute('data-hot')) return false;
       engageSlider({kind: 'value', line: +el.dataset.line}); return true;
     }},
@@ -636,13 +703,13 @@ const treeEip = attachEditInPlace(preview, {
       placeholder: () => (model && results) ? treeVerdictParts(model, results).line : ''},
     // Field rows may rely on the shared menu fallback when a node has
     // no value yet. Only children of chance nodes have incoming odds.
-    'cardmenu-decision': cardMenu({field: {label: 'Edit value…', opens: 'value'}, add: 'option', extra: exploreRowsFor}),
+    'cardmenu-decision': cardMenu({field: ownValue, add: 'option', extra: exploreRowsFor}),
     'cardmenu-chance': cardMenu({
-      field: el => hasIncomingProb(model && findByLine(model, +el.dataset.line))
+      field: el => !linkAt('prob', +el.dataset.line) && hasIncomingProb(model && findByLine(model, +el.dataset.line))
         ? {label: 'Edit probability…', opens: 'prob'} : null,
       add: 'outcome', extra: exploreRowsFor,
     }),
-    'cardmenu-leaf': cardMenu({field: {label: 'Edit value…', opens: 'value'}, add: 'outcome', remove: 'Remove', extra: exploreRowsFor}),
+    'cardmenu-leaf': cardMenu({field: ownValue, add: 'outcome', remove: 'Remove', extra: exploreRowsFor}),
     // Only explicit roots have their own source. An implicit root shares
     // its first child's line and supplies an Add action only.
     'cardmenu-root-decision': rootMenu('option'),
@@ -655,15 +722,16 @@ const treeEip = attachEditInPlace(preview, {
       return;
     }
     commitEdit(kind, lineNo, oldRaw, newValue, el);
-    if(kind !== 'explore' && !kind.startsWith('cardmenu-')) refreshNow();   // a menu row that opens a field changes nothing to repaint
+    if(kind !== 'explore' && kind !== 'linked' && !kind.startsWith('cardmenu-')) refreshNow();   // a menu row that opens a field changes nothing to repaint
   },
 });
 function commitEdit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
-      getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i,
+      ...settings,
+      configRe: CONFIG_LINES,
       getLine: () => (model && results) ? treeVerdictParts(model, results).line : '',
     })) return;
+    if(kind === 'linked'){ panel.inspect(newValue + ':' + lineNo); return; }
     if(kind === 'explore'){ engageSlider({kind: newValue, line: lineNo}); return; }
     if(kind.startsWith('cardmenu-')){
       if(newValue === '✖＋ Add option' || newValue === '✖＋ Add outcome'){
@@ -698,7 +766,12 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
 }
 
 /* ---------- chips ---------- */
-provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+provide({blank: () => editor.setText(STARTER), examples: [...EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
+  ...[['Cycle or bus · linked estimates', '#commute'], ['Rollout size · linked estimates', '#rollout']].map(([name, id]) => ({name, pick: async () => {
+    const {note} = (await import('../decisions/linked/examples.js')).examples[id];
+    editor.setText(note);
+    adoptExample(() => editor.getText(), [note]);
+  }}))]});
 
 
 /* ---------- header anatomy (Swiss 6b) ---------- */
@@ -713,11 +786,10 @@ function metricCounts(){
   const n = model.root.kind === 'decision' ? model.root.children.length : null;
   const leaves = countLeaves(model.root);
   const st = results.stats.get(model.root);
-  const cur = model.currency || '£';
   return [
     ...(n !== null ? [n + (n === 1 ? ' option' : ' options')] : []),
     leaves + (leaves === 1 ? ' outcome' : ' outcomes'),
-    ...(st && !unvalued(model) ? ['EV ' + (st.mean < 0 ? '−' : '') + cur + fmt(Math.abs(st.mean))] : []),
+    ...(st && !unvalued(model) ? ['EV ' + amountIn(model.currency, fmt)(st.mean)] : []),
   ];
 }
 
@@ -725,7 +797,7 @@ function metricCounts(){
 // reference to the editor or writes to the source, history, hash or storage.
 const scenarios=$('scenarios');
 scenarios.onclick=async()=>{
-  if(scenarios.hasAttribute('aria-busy'))return;
+  if(scenarios.hasAttribute('aria-busy') || notes && panel.compare())return;
   scenarios.setAttribute('aria-busy','true');
   const status=$('exportstatus');
   status.hidden=true;status.textContent='';
@@ -764,7 +836,7 @@ const exportButtons = {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng
 holdWhilePending(Object.values(exportButtons), pending, {say: text => { const line = $('exportstatus'); if(line){ line.textContent = text; line.hidden = !text; } }});
 wireExports({
   buttons: exportButtons,
-  editable: {button:$('exportmd'), tool:'tree', read:() => editor.getText(), parse},
+  editable: {button:$('exportmd'), tool:'tree', read:() => editor.getText(), parse:text => notes ? notes.model : parse(text)},
   getSvg: () => svgString('native'),
   getSlide: () => svgString('presentation'),
   slug,
@@ -790,20 +862,25 @@ onThemeChange(rerender);
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
+  const url = new URL(location.href), open = url.searchParams.get('open');
+  if(open) url.searchParams.delete('open');
   if(hash && hash.e === 0) ws.setCollapsed(true);
   if(!text){
     try{ text = localStorage.getItem('tree-src') || ''; }catch(e){}
   }
-  await houseFontOrTimeout(300);
+  await Promise.all([houseFontOrTimeout(300), isDocument(text) ? loadReader().catch(() => {}) : null]);
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
-  const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
+  const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(isDocument(editor.getText()) && reader ? reader.readDocument(editor.getText()).model : parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked, open === 'own'); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
   // Discovery picks a control once, after the normal link/draft/example
   // selection. Don't carry a navigation preference into a shared model.
-  const url = new URL(location.href);
+  if(open){
+    try { history.replaceState(history.state, '', url); }catch {}
+    if(notes && open !== 'own') return panel.open(open);
+  }
   const intent = url.searchParams.get('focus');
   if(intent !== 'source' && intent !== 'compare') return;
   url.searchParams.delete('focus');
@@ -822,11 +899,16 @@ onThemeChange(rerender);
 
 /* try-it specimens: the syntax reference inserts into the editor (2026-08-02) */
 import {wireSyntaxTry} from '../assets/syntax-try.js';
-wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'palette', 'accent', 'paper', 'ink', 'verdict']);
+wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'currency', 'min', 'max', 'palette', 'accent', 'paper', 'ink', 'verdict'], specimen => {
+  if(!notes || !isConfigLine(specimen)) return false;
+  const [, key, value] = /^\s*(\w+)\s*:\s*(.*)$/.exec(specimen);
+  settings.setText(setConfigLine(settings.getText(), key, value, CONFIG_LINES));
+  return true;
+});
 
-mountModelLink({getState: modelLinkState});
+mountModelLink({getState: modelLinkState, maxLength: SHARE_MAX});
 mountAssistantItems({tool: 'tree', editor, unreadWarnings: source => parse(source).warnings});
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
-syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
+syncAppearance = wireAppearance({editor: Object.assign(Object.create(editor), settings), refresh, configRe: CONFIG_LINES, getModel: () => model});

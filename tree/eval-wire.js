@@ -44,8 +44,8 @@ export function decodeResults(root, wire){
   };
 }
 
-/* the job both the worker and the inline fallback run: payload {root} in, wire results out */
-export function runEvaluation({root}, run = evaluate){
-  const results = run({root});
-  return encodeResults(root, results, hotKeys({root}));
+/* the job both the worker and the inline fallback run: payload {root, min} in, wire results out */
+export function runEvaluation({root, min}, run = evaluate){
+  const results = run({root, min});
+  return encodeResults(root, results, hotKeys({root, min}));
 }

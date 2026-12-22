@@ -104,7 +104,14 @@ export function workingCopy(kind,place){
  };
  function recover(){
   const token=location.hash.match(/^#work=([a-f0-9]{32})$/);
-  const ref=token?{scope:'browser',key:'mg:file:1:'+kind+':'+token[1]}:history.state?.work;
+  let ref=history.state?.work;
+  if(token){
+   // Another page of this site can pass a copy on without making it durable.
+   const key='mg:file:1:'+kind+':'+token[1];
+   let scope='browser';
+   try{if(localStorage.getItem(key)===null&&sessionStorage.getItem(key)!==null)scope='tab'}catch{}
+   ref={scope,key};
+  }
   if(!ref||FILE_KEY.exec(ref.key)?.[1]!==kind||!['browser','tab'].includes(ref.scope))return;
   try{
    const raw=storage(ref.scope).getItem(ref.key);

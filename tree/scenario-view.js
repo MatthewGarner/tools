@@ -2,6 +2,7 @@ import {applyFigureType} from '../assets/palette-wiring.js';
 import {assumptions, midpoints, trialTree, solve, summary} from './scenario.js';
 import {WORLDS} from './engine.js';
 import {parseMoney} from './parse.js';
+import {amountIn} from './format.js';
 
 const css=`
 #trial{width:min(990px,96vw);max-height:94dvh;box-sizing:border-box;border:1px solid var(--border);padding:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--ui);overflow:auto;overscroll-behavior:contain}
@@ -117,8 +118,10 @@ export function compareScenarios(model,results,focus){
   const names=model.root.children.map((node,i,all)=>
     all.some(o=>o!==node&&o.label===node.label)?node.label+' (line '+(node.srcLine+1)+')':node.label);
   const baseline=midpoints(model), actual=summary(model,results);
-  const money=n=>(n<0?'−':'')+model.currency+Math.abs(n).toLocaleString('en-GB',
-    Math.abs(n)<1?{maximumSignificantDigits:4}:{maximumFractionDigits:Math.abs(n)<1000?2:0});
+  const money=amountIn(model.currency,n=>n.toLocaleString('en-GB',
+    n<1?{maximumSignificantDigits:4}:{maximumFractionDigits:n<1000?2:0}));
+  // Less is better when the tree minimises, so the leader is the lowest.
+  const way=model.min?-1:1, first=values=>values.indexOf(model.min?Math.min(...values):Math.max(...values));
   const percent=x=>Number((x*100).toPrecision(6))+'%';
   const fmt=(field,x)=>field.prob?percent(x):money(x);
   const dialog=document.createElement('dialog');
@@ -143,7 +146,7 @@ export function compareScenarios(model,results,focus){
         const match=fields.find(f=>f.node.srcLine===line&&!!f.prob===prob);
         if(match)return ()=>{back.click();choose(match);amount.focus()};
       }
-      mountInformation(host,{scenario,currency:model.currency,trial:changes.size>0,testSettings,read,editRange});
+      mountInformation(host,{scenario,currency:model.currency,min:model.min,trial:changes.size>0,testSettings,read,editRange});
       dialog.append(host);
       grid.hidden=get('.reset').hidden=true;
       say('h2','Value of information');
@@ -168,9 +171,9 @@ export function compareScenarios(model,results,focus){
     sample.textContent='Compare with ranges';
   }
   function show(before,after,run){
-    const order=after.map((_,i)=>i).sort((i,j)=>after[j]-after[i]);
-    const [leader,next]=order, gap=after[leader]-after[next];
-    const prior=before.indexOf(Math.max(...before));
+    const order=after.map((_,i)=>i).sort((i,j)=>way*(after[j]-after[i]));
+    const [leader,next]=order, gap=way*(after[leader]-after[next]);
+    const prior=first(before);
     const tied=gap<=Number.EPSILON*8*Math.max(1,Math.abs(after[leader]));
     say('.eyebrow',run?'With ranges':actual.ranged?'At range midpoints':'Expected values');
     say('.win',tied?'A tie for first place':names[leader]+' leads by '+money(gap));
@@ -193,7 +196,7 @@ export function compareScenarios(model,results,focus){
       row.children[3].textContent='Trial '+money(after[i]);
     });
     const band=r=>r.ranged?money(r.p10)+' to '+money(r.p90):'fixed';
-    const fullLeader=actual.values.indexOf(Math.max(...actual.values));
+    const fullLeader=first(actual.values);
     say('.range',run?'P10–P90 for the leading options. Original '+band(actual)+'. Trial '+band(run)+'.':
       actual.ranged?'With full ranges the original tree picks '+names[fullLeader]+(fullLeader===prior?'.':' instead.'):'');
     say('.warning',[...new Set([...actual.warnings,...(run?.warnings||[])])].join(' '));
@@ -221,7 +224,7 @@ export function compareScenarios(model,results,focus){
   }
   function goal(values){
     const others=values.map((_,i)=>i).filter(i=>i!==field.i);
-    const rival=others.reduce((i,j)=>values[j]>values[i]?j:i);
+    const rival=others.reduce((i,j)=>way*(values[j]-values[i])>0?j:i);
     target.placeholder=money(values[rival]);
     say('.match','Set a target for '+names[field.i]+(actual.ranged?' at midpoints.':'.')+' Leave blank to match '+names[rival]+' at '+target.placeholder+'.');
     use.hidden=true;

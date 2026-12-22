@@ -1,4 +1,5 @@
 import {metadata,tools,format,readBrief,blocks,readSource} from './notation.js';
+import {calculated} from '../assets/figure-fence.js';
 import {decodeHash} from '../assets/series.js';
 
 // A lightweight revision marker for change detection. The DSL is always
@@ -76,6 +77,7 @@ export async function readDocument(raw,tool){
  if(brief)return cleanDraft({format,...brief.meta,figures:brief.figures});
  const figures=blocks(raw);
  if(!figures.length){
+  if(/^ {0,3}(?:`{3,}|~{3,})[ \t]*volvelle/m.test(raw)&&calculated(raw))throw Error('This is a linked decision. Open it in Decision tree.');
   const f=await readSource(raw,tool);
   if(!tools.includes(f.tool))throw Error('Supply a tool name for plain DSL.');
   figures.push(f);

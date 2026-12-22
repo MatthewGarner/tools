@@ -4,7 +4,7 @@ import {brandSettings} from '../../volvelle/brand.js';
 import {closeCall,unvalued} from '../../tree/comparison.js';
 import {rangeMean,probabilityActionState,refMid,sliderExtent} from '../../tree/engine.js';
 import {applyExplore,exploreProbOps} from '../../tree/edit-targets.js';
-import {formatRange,shiftRange} from '../../tree/format.js';
+import {amountIn,formatRange,shiftRange} from '../../tree/format.js';
 
 const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 const pct=x=>display.format(100*x)+'%';
@@ -37,7 +37,7 @@ export function decision(source){
    seen.set(f.node.label,f);
   }
  }
- const money=x=>(x<0?'−':'')+m.currency+display.format(Math.abs(x));
+ const money=amountIn(m.currency,x=>display.format(x));
  const winner=p.policy.get(m.root);
  const mean=n=>p.stats.get(n).mean;
  const missing=unvalued(m);
@@ -94,13 +94,13 @@ export function working({m,p,money,mean,ranged,missing}){
    for(const c of n.children)terms.push(pct(p.effectiveProbability.get(c))+' × '+money(mean(c))+' ('+c.label+')');
   }else if(n.kind==='decision'){
    const options=n.children.map(c=>c.label+' '+money(mean(c)));
-   terms.push(n.children.length===1?options[0]:'highest of ('+options.join(', ')+')');
+   terms.push(n.children.length===1?options[0]:(m.min?'lowest':'highest')+' of ('+options.join(', ')+')');
   }else if(varies(n.value))terms[0]='mean of '+formatRange(n.value);
   rows.push(n.label+' = '+terms.join(' + ').replaceAll(' + −',' − ')+' = '+money(mean(n)));
  }
  explain(m.root);
  if(!rows.length)rows.push(m.root.label+' = '+money(mean(m.root)));
- rows.push('Add each branch’s own payoff once. At a choice use the highest expected value. At a chance event weight each outcome by its effective probability. Displayed figures are rounded.');
+ rows.push('Add each branch’s own payoff once. At a choice use the '+(m.min?'lowest':'highest')+' expected value. At a chance event weight each outcome by its effective probability. Displayed figures are rounded.');
  if(ranged)rows.push('Ranges are central 90% intervals. Inputs with a positive lower bound use a log-normal distribution. The rest use a normal distribution. Independent draws use one fixed decision policy over '+p.worlds.toLocaleString('en-GB')+' runs. Probabilities are clipped to 0–100% and normalised. The remainder gets any unused probability.');
  return rows;
 }

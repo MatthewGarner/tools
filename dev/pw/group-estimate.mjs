@@ -1,3 +1,4 @@
+import {linked as decisionOn,atTree} from './_linked.mjs';
 import {pathToFileURL} from 'node:url';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
@@ -30,11 +31,12 @@ export async function workshopEstimate(browser,base,{width=390,theme='dark',shot
   const handoff=await page.evaluate(()=>copied);
   assert.match(handoff,/Offline estimates/);
   const [linked]=await Promise.all([ctx.waitForEvent('page'),
-   review.getByRole('button',{name:/Open Linked decisions/}).click()]);
+   review.getByRole('button',{name:/Open Decision tree/}).click()]);
   await linked.getByRole('button',{name:'Decision record'}).waitFor();
-  assert.equal(linked.url(),new URL('/decisions/linked/',base).href,'no room or finding in URL');
+  await atTree(linked,base);
+  const doc=decisionOn(linked);
   assert.equal(await linked.evaluate(()=>opener),null);
-  const note=linked.locator('#source'),original=await note.inputValue();
+  const note=doc.source,original=await note.inputValue();
   const dialog=linked.getByRole('dialog',{name:'Decision record'}),button=name=>dialog.getByRole('button',{name});
   await linked.getByRole('button',{name:'Decision record'}).click();
   await dialog.locator('[name=action]').selectOption('Book cover');
@@ -95,7 +97,7 @@ export async function workshopEstimate(browser,base,{width=390,theme='dark',shot
   assert.match(await dialog.innerText(),/Check demand in comparable holiday weeks/);
   assert.match(await dialog.innerText(),/Author’s scenarios.*20% → Rotate.*80% → Book cover/);
   await button('Cancel').click();
-  await linked.locator('#undo').click();
+  await doc.undo();
   assert.equal(await note.inputValue(),original);
   // Deliberately import the saved note into a second, optional workflow.
   // The archive carries the decision, never the workshop material behind it.

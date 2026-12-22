@@ -1,6 +1,6 @@
 # Which test is worth running?
 
-Start from the decision in [Linked decisions](https://tools.matthewgarner.me/decisions/linked/). You can also use **Compare assumptions → Compare experiments**. Compare one to eight tests with acting now. Each test produces one report before you choose. Prices use the current verified inputs.
+Start from the decision in [Decision tree](https://tools.matthewgarner.me/decisions/linked/). You can also use **Compare assumptions → Compare experiments**. Compare one to eight tests with acting now. Each test produces one report before you choose. Prices use the current verified inputs.
 
 - One uncertain option can have two or more named outcomes alongside certain alternatives.
 - Several uncertain options need the same two outcomes. Give each the **same live probability link on the same named outcome** and `p=rest` on its sibling. Matching percentages, pins or names alone cannot establish a common event. Only use this model if one true state determines all the payoffs and a report updates every option together.

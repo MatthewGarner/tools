@@ -1,3 +1,4 @@
+import {linked} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 // Use the same note through trial, target, report, edit and undo.
@@ -7,20 +8,20 @@ export async function onDecision(browser,base){
  p.setDefaultTimeout(6500);
  const el=s=>p.locator(s);
  const click=name=>p.getByRole('button',{name}).click();
- const source=el('#source');
+ const doc=linked(p),{source}=doc;
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  try{
   await p.goto(base);
   await el('a[href="/decisions/linked/#rollout"]').click();
-  const leader=el('.study .choice');
+  const leader=doc.choice;
   await leader.waitFor();
   const original=await source.inputValue();
   assert.equal(await leader.innerText(),'Full launch');
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource')
    .some(e=>/\/(?:diagrams\/model|future-panel|experiment-panel)\.js$/.test(e.name))),false,
    'The answer and first edit must not wait for charts, simulations or tests');
-  assert.ok((await leader.boundingBox()).y<500);
-  assert.ok(await el('#connections').isVisible());
+  assert.match((await el('#preview').innerText()).replace(/\s+/g,' '),/Choose Full launch: expected value £19\.2k/);
+  assert.ok(await el('[data-do=trace]').isVisible());
   await click('Try 35%');
   assert.equal(await leader.innerText(),'Small launch');
   assert.equal(await source.inputValue(),original);
@@ -34,7 +35,7 @@ export async function onDecision(browser,base){
   await click('Review changes');
   await click('Apply to note');
   assert.equal(await source.inputValue(),original.replace('Chance = 0.6','Chance = 0.35'));
-  await el('#up-undo').click();
+  await doc.undo();
   assert.equal(await source.inputValue(),original);
   await fits();
   await source.fill(original.replace('title: How far','// volvelle.display-font: Georgia\n// volvelle.number-font: Courier New\ntitle: How far'));

@@ -109,7 +109,7 @@ const inputModel = (selector, values) => ({
 /* names the File > Examples list must offer, from each page's own example data */
 const EXAMPLE_NAMES = {
   fermi: ['Piano tuners in Chicago', 'Weekly meeting, annual cost', 'New feature revenue', 'Availability chain', 'Cadence economics'],
-  why: ['Reading retention', 'Two outcomes'], tree: ['Bid or no bid', 'Build vs buy'],
+  why: ['Reading retention', 'Two outcomes'], tree: ['Bid or no bid', 'Build vs buy', 'Cycle or bus · linked estimates', 'Rollout size · linked estimates'],
   map: ['Assumption map', 'Futures matrix', 'RAG honesty', 'Risk grid', 'Skills coverage', 'Stakeholder grid'],
   wardley: ['Lantern platform', 'Online tea shop'], bets: ['Lantern portfolio', 'Quick gut check'], paths: ['Lantern'],
   proxy: ['Monitor a measure', 'Trade-off pending', 'Two theories'], rank: ['Classic product backlog', 'Lantern feature backlog', 'Ops & infra backlog'],
@@ -304,7 +304,7 @@ for(const dir of SHELLS){
 
     /* Examples */
     if(entry.examples){
-      const wanted = EXAMPLE_NAMES[dir], label = n => ['', 'one', 'two', 'three'][n];
+      const wanted = EXAMPLE_NAMES[dir], label = n => ['', 'one', 'two', 'three', 'four'][n];
       await fileItem(page, 'Examples');
       const names2 = await page.locator('[data-shell-examples-list] button').allTextContents();
       ok(JSON.stringify([...names2].sort()) === JSON.stringify([...wanted].sort()), `${dir}: Examples lists exactly [${wanted.join(' | ')}] (got [${names2.join(' | ')}])`);
@@ -827,7 +827,7 @@ for(const dir of SHELLS){
       const names2 = await page.locator('[data-shell-examples-list] button').allTextContents();
       ok(JSON.stringify([...names2].sort()) === JSON.stringify([...wanted].sort()), `${dir}: Examples lists exactly the tool's examples [${wanted.join(' | ')}] (got [${names2.join(' | ')}])`);
       await page.keyboard.press('Escape');
-      const label = n => ['', 'one', 'two', 'three'][n];
+      const label = n => ['', 'one', 'two', 'three', 'four'][n];
       for(const example of wanted){
         /* start from a model that is not this example (Roadmap's edit() is itself an example) */
         const from = [1, 2, 3].find(n => model.exampleFor?.[n] !== example) ?? 1;

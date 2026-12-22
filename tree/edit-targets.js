@@ -1,6 +1,6 @@
 /* Pure line rewrites for edit-in-place on the tree diagram. No DOM.
    Each apply() replaces exactly one component of one source line. */
-import {parse, parseMoney, parseProbability, splitValue} from './parse.js';
+import {parse, isConfigLine, parseMoney, parseProbability, splitValue} from './parse.js';
 import {shiftRange, formatRange} from './format.js';
 import {parentOf} from './engine.js';
 
@@ -39,11 +39,10 @@ function effectiveConfigLine(text, key){
   const lines = String(text).split(/\r?\n/);
   let treeStarted = false, found = -1;
   const config = new RegExp('^\\s*' + key + '\\s*:', 'i');
-  const anyConfig = /^\s*(title|currency|palette|accent|paper|ink|verdict)\s*:/i;
   for(let index = 0; index < lines.length; index++){
     const trimmed = lines[index].trim();
     if(!trimmed || trimmed.startsWith('//')) continue;
-    if(!treeStarted && anyConfig.test(lines[index])) {
+    if(!treeStarted && isConfigLine(trimmed)) {
       if(config.test(lines[index])) found = index;
       continue;
     }

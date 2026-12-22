@@ -85,8 +85,8 @@ function discoveredHandoffEgresses(){
       let source;
       try{ source = readFileSync(new URL('../' + file, import.meta.url), 'utf8'); }catch{ continue; }
       // Decisions uses a one-shot channel so the document never enters the link.
-      for(const match of source.matchAll(/\bopenDecision\(\s*['"](tree|map)['"]/g)){
-        assert.equal(entry,match[1]);
+      for(const match of source.matchAll(/\)\.openDecision\(/g)){
+        assert.equal(entry,'map',match[0]);
         found.push({source:entry,target:'decisions/linked',sourceFile:file});
       }
       for(const match of source.matchAll(/handoffHref\(\s*['"]\/([a-z0-9-]+)\//g))
@@ -312,9 +312,7 @@ test('Rank exports only one current model result, including tied ranks and incom
   assert.match(claimFor(priorityBrief(plan)).qualification,/central search stopped early.*early in 9 runs/);
 });
 
-test('Decisions keeps a tree calculation and a map judgement distinct',()=>{
-  const tree=readFigure({kind:'tree',source:'Pick\n  Go: 125\n  Wait: 20',input:0});
-  assert.match(tree.markdown,/Go: 125 live \[\[#estimate\]\]/);
+test('Decisions keeps a map judgement apart from any calculation',()=>{
   const map=readFigure({kind:'map',title:'Assumptions',items:['More people will try it']});
   assert.match(map.context,/More people will try it/);
   assert.doesNotMatch(map.context,/volvelle-|live|p=/);

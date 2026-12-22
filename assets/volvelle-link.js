@@ -51,7 +51,7 @@ export function wireVolvelle(back,caps,status,open){
  const launch=async updating=>{
   try{
    // Timeline's normal share action can include a trial. Use its authored source.
-   const href=await volvelleURL(tool,caps.getState({preview:false}),updating?id:null);
+   const href=await volvelleURL(tool,caps.getState({preview:false,article:true}),updating?id:null);
    if(updating)location.replace(href);
    else location.assign(href);
   }catch(e){status.textContent=e.message||'Unable to open Volvelle. Try importing the source.'}

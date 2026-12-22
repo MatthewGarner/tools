@@ -2,15 +2,15 @@ import {article} from './article-drawing.js';
 import {fmtBig} from '../assets/big-number.js';
 import {treeVerdictParts} from '../tree/render.js';
 import {closeCall,unvalued} from '../tree/comparison.js';
-import {flipCopy,seamCopy,sharedStep} from '../tree/format.js';
+import {amountIn,spanIn,flipCopy,seamCopy,sharedStep} from '../tree/format.js';
 import {evalDet} from '../tree/engine.js';
 
-const pounds=m=>n=>(n<0?'−':'')+(m.currency||'£')+fmtBig(Math.abs(n));
+const pounds=m=>amountIn(m.currency,fmtBig);
 export function flipPoints(m,results){
  const money=pounds(m);
  return {
   seam:seamCopy(evalDet(m).rec?.label,results.policy.get(m.root)?.label),
-  flips:results.flips.map(f=>f.kind==='prob'?flipCopy(f):f.label+' changes the recommendation within '+money(f.lo)+' to '+money(f.hi)).filter(Boolean)
+  flips:results.flips.map(f=>f.kind==='prob'?flipCopy(f):f.label+' changes the recommendation within '+spanIn(m.currency,fmtBig)(f.lo,f.hi,' to ')).filter(Boolean)
  };
 }
 export function outcomeRange(m,results){
@@ -27,7 +27,7 @@ export function articleTree(m,results,ctx){
  const {p,span,small,ink,accent,muted,paper,answer,number,draw,text,lines,block,header,ruleAt,finish}=article(m,ctx);
  const money=pounds(m);
  const amount=n=>n.noValue?'No value':!n.value?'':n.value.lo===n.value.hi?money(n.value.lo):
-  money(n.value.lo)+' to '+money(n.value.hi);
+  spanIn(m.currency,fmtBig)(n.value.lo,n.value.hi,' to ');
  const chance=(n,fixed)=>{
   if(!n.p)return '';
   const effective=results.effectiveProbability.get(n);

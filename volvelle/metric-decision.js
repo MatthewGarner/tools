@@ -1,7 +1,7 @@
 import {scanFences} from '../assets/figure-fence.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {parse} from '../tree/parse.js';
-import {evaluate,findByLine,parentOf,flipAlong} from '../tree/engine.js';
+import {evaluate,rangeMean,findByLine,parentOf,flipAlong} from '../tree/engine.js';
 import {calculate,decimal,metric,validReference,claimedID} from './metrics.js';
 
 import {analyseDecision,instructions} from './decision-options.js';
@@ -37,21 +37,6 @@ function plain(source,refs){
  return body.join('\n');
 }
 
-// Objectives are part of the decision block. Keep the empty line in
-// the tree projection so literal edits and references keep their offsets.
-function decisionTree(source){
- let goal;
- const tree=lines(source).map(line=>{
-  const m=/^(min|max):\s*(.*)$/.exec(line);
-  if(!m)return line;
-  const unit=m[2].trim();
-  if(goal||!/^([\p{L}]{1,24}|[£$€])$/u.test(unit))fail('Give a single objective such as min: hours or max: people.');
-  goal={min:m[1]==='min',currency:unit,objective:true};
-  return '';
- }).join('\n');
- if(goal&&/^\s*currency\s*:/im.test(tree))fail('Choose either an objective or a currency.');
- return Object.assign(parse(tree),goal);
-}
 function linkedTree(source){
  const settings=instructions(source);
  source=settings.tree;
@@ -72,19 +57,19 @@ function linkedTree(source){
   });
   if(rest.includes('[[')||rest.includes(']]'))bad('Use a number, live or pinned, then [[Note#figure]].');
  }
- const saved=plain(source,refs),model=decisionTree(saved),root=model.root;
+ const saved=plain(source,refs),model=parse(saved),root=model.root;
  if(model.warnings.length)fail(model.warnings[0]);
  if(root?.kind!=='decision'||root.children.length<2)fail('Start with a choice between at least two options.');
  if(new Set(root.children.map(c=>c.label)).size!==root.children.length)fail('Give the options different names.');
  const names=new Map();
  function walk(node,path){
   if(!node.implicit)names.set(node,[...path,node.label].join(' › '));
-  for(const range of [node.value,node.p])if(range&&range!=='rest'&&(range.hi!==range.lo||!Number.isFinite(range.lo)))
-   fail('Use fixed, finite amounts and probabilities. To use ranges, remove the goal, links, plan and test from this tree.');
+  for(const range of [node.value,node.p])if(range&&range!=='rest'&&!(Number.isFinite(range.lo)&&Number.isFinite(range.hi)))
+   fail('Use finite amounts and probabilities.');
   if(node.kind==='chance'){
-   let total=0,remainder=false;
-   for(const c of node.children)if(c.p==='rest')remainder=true;else total+=c.p.lo;
-   if(remainder?total>1:Math.abs(total-1)>1e-12)fail('Probabilities under “'+node.label+'” must add to 100%.');
+   let total=0,remainder=false,ranged=false;
+   for(const c of node.children)if(c.p==='rest')remainder=true;else{total+=c.p.lo;ranged||=c.p.lo!==c.p.hi}
+   if(!ranged&&(remainder?total>1:Math.abs(total-1)>1e-12))fail('Probabilities under “'+node.label+'” must add to 100%.');
   }
   for(const child of node.children)walk(child,node===root?[]:[...path,node.label]);
  }
@@ -124,10 +109,26 @@ export function followUpChoices(node,{policy,stats}){
  return node.children.filter(c=>leads(c,leader,stats));
 }
 
+// Every option is compared on its average. Put a range's own average in its
+// place once the engine has used the range, so all later sums read one number.
+function averages(model,odds){
+ (function walk(n){
+  const v=n.value,p=n.p;
+  if(v&&v.lo!==v.hi){const x=rangeMean(v);n.value={lo:x,hi:x};model.ranged=true}
+  if(odds&&p&&p!=='rest'&&p.lo!==p.hi){const x=odds.get(n);n.p={lo:x,hi:x};model.ranged=true}
+  n.children.forEach(walk);
+ })(model.root);
+}
+const uncertainOdds=n=>!!n.p&&n.p!=='rest'&&n.p.lo!==n.p.hi||n.children.some(uncertainOdds);
+
 export function outcome(source,scanFlips=true){
- const model=decisionTree(source),{root}=model;
+ const model=parse(source),{root}=model;
  if(model.warnings.length)fail(model.warnings[0]);
+ // Averages are exact unless a probability has a range, which needs the full runs.
+ const sampled=uncertainOdds(root);
+ if(!sampled)averages(model);
  const result=evaluate(model,{scanFlips});
+ if(sampled)averages(model,result.effectiveProbability);
  const mean=n=>result.stats.get(n).mean;
  // At a break-even probability such as 1/3, cancellation of positive
  // and negative terms can leave a tiny residue and activate a whole plan.
@@ -211,7 +212,7 @@ function decide(record,targets,known,keep){
  const before=outcome(saved),now=saved===resolved?before:outcome(resolved);
  // With multiple links the same source may drive more than one branch.
  // Never imply that varying a single branch captures the combined change.
- const thresholds=refs.length===1&&refs[0].prob?
+ const thresholds=refs.length===1&&refs[0].prob&&!now.model.ranged?
   flipAlong(now.model,{kind:'prob',line:refs[0].i},{lo:0,hi:1}).boundaries:[];
  return {...record,title,currency,...(now.model.min?{min:true}:{}),refs,unverified,before,now,thresholds,resolved,...analyseDecision(settings,now,unverified)};
 }
@@ -249,7 +250,7 @@ export function resolveCalculations(documents,session={}){
 
 export function standaloneDecision(entry){
  if(!entry.now||entry.unverified)fail('Resolve unverified inputs before copying this decision.');
- // The highest total in a currency is what a plain tree already shows.
+ // Published readers before 0.28.0 know only the currency form of this goal.
  return markdownBlock('volvelle tree',entry.resolved.trimEnd().replace(/^max:(?=\s*[£$€]\s*$)/m,'currency:'));
 }
 

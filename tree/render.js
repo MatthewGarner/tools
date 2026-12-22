@@ -4,6 +4,7 @@ import {fmtBig as fmt} from '../assets/big-number.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {renderDensity} from './render-density.js';
 import {closeCall, unvalued} from './comparison.js';
+import {amountIn} from './format.js';
 
 export const TOKENS = {slideScale: 1.35};
 
@@ -17,9 +18,7 @@ export function treeVerdictParts(model, results){
   const rec = results.policy.get(model.root);
   const st = results.stats.get(model.root);
   if(!rec || !st) return resolveVerdict(model.verdict, none);
-  const cur = model.currency || '£';
-  const money = value => (value < 0 ? '−' : '') + cur + fmt(Math.abs(value));
-  const fig = money(st.mean);
+  const fig = amountIn(model.currency, fmt)(st.mean);
   /* a head-to-head share of 45–55% between the top two is a coin toss: say so, naming both. The
      recommendation, the policy and every figure are unchanged (TR-7). */
   const tie = closeCall(model, results);

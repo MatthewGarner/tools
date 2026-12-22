@@ -34,7 +34,7 @@ function path(node){
   }
 }
 
-export function fixedChoice({root,warnings}){
+export function fixedChoice({root,warnings,min}){
   if(warnings?.length)throw Error('Resolve the source warnings first.');
   if(root?.kind!=='decision'||root.p||root.children.length!==2)throw Error(shape);
   const paths=root.children.map(path);
@@ -51,7 +51,7 @@ export function fixedChoice({root,warnings}){
   if(!(p>=0&&p<=1&&q>=0&&q<=1)||Math.abs(p+q-1)>1e-12||weights.every(x=>x===null))
     throw Error('Set two probabilities that add up to 100%, or mark one as p=rest.');
   return {option:act.label,alternative:other.label,first:a.label,second:b.label,
-    x:a.total(base),y:b.total(base),fallback:other.total(shared),p:p/(p+q)};
+    x:a.total(base),y:b.total(base),fallback:other.total(shared),p:p/(p+q),...(min&&{min:true})};
 }
 
 function compare(a,b){
@@ -66,7 +66,9 @@ export function valueOfInformation(choice,{accuracy,secondAccuracy=accuracy,cost
   if(![accuracy,secondAccuracy].every(r=>r>=0&&r<=1&&Number.isFinite(r)))
     throw Error('Use an accuracy from 0% to 100%.');
   if(!Number.isFinite(cost)||cost<0)throw Error('Enter a non-negative test cost.');
-  const {p,x,y,fallback,option,alternative}=choice;
+  // Less is better: weigh the amounts as losses, then give them back their sign.
+  const {p,option,alternative}=choice, way=choice.min?-1:1;
+  const [x,y,fallback]=[choice.x,choice.y,choice.fallback].map(n=>way*n);
   const q=1-p;
   function policy(left,right){
     const chance=left+right;
@@ -74,7 +76,7 @@ export function valueOfInformation(choice,{accuracy,secondAccuracy=accuracy,cost
     const gap=compare(left*(x-fallback),right*(fallback-y));
     const expected=finite(fallback+gap/chance);
     return {chance,posterior:left/chance,action:gap===0?null:gap>0?option:alternative,
-      gap,expected,best:Math.max(expected,fallback)};
+      gap,expected:way*expected,best:way*Math.max(expected,fallback)};
   }
   const now=policy(p,q);
   const signals=[policy(p*accuracy,q*(1-secondAccuracy)),policy(p*(1-accuracy),q*secondAccuracy)];
@@ -83,6 +85,6 @@ export function valueOfInformation(choice,{accuracy,secondAccuracy=accuracy,cost
   const evsi=Math.min(evpi,saved(signals[0].gap)+saved(signals[1].gap));
   const net=compare(evsi,cost);
   const cutoff=x===y?null:(fallback-y)/(x-y);
-  return {now,signals,evpi,evsi,net,afterFee:finite(now.best+net),
+  return {now,signals,evpi,evsi,net,afterFee:finite(now.best+way*net),
     cutoff:cutoff!==null&&cutoff>=0&&cutoff<=1?cutoff:null};
 }

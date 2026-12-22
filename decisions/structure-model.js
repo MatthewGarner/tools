@@ -171,7 +171,7 @@ export function structureModel({entry,entries,notes,path}){
     for(const c of child.children)remove(c);
    }
    remove(node);
-   check(entry.before.model.objective||entry.refs.some(r=>!selected.has(r.i)),'Link another option to an estimate before removing the last linked input.');
+   check(entry.before.model.goal||entry.refs.some(r=>!selected.has(r.i)),'Link another option to an estimate before removing the last linked input.');
    for(const i of selected){
     const {index:start,text,eol}=lines[line(i)];
     edits.push({start,end:start+text.length+eol.length,value:''});

@@ -1,0 +1,36 @@
+/* The estimates and comparisons under a linked decision tree. The dialogs were
+   drawn for the Decisions pages, whose bare elements carry the style. Give the
+   same elements that style here, at no specificity, and nowhere else. */
+@import url("./note-editor.css");
+@import url("./connections.css");
+@import url("./structure.css");
+@import url("./boundary-edit.css");
+:where(.tree-notes,.note-editor,.switches) :where(*){box-sizing:border-box}
+:where(.note-editor,.switches){font:400 16px/1.55 var(--ui);box-sizing:border-box;margin:auto}
+:where(.tree-notes,.note-editor,.switches) :where(a,button,summary){font:600 15px var(--ui);color:var(--accent);background:none;border:0;min-height:44px;cursor:pointer;padding:0;text-decoration:none;display:inline-flex;align-items:center}
+:where(.tree-notes,.note-editor,.switches) :where(a,button,summary):hover{text-decoration:underline;text-underline-offset:4px}
+:where(.tree-notes,.note-editor,.switches) :where(button)[disabled]{opacity:.53;cursor:default}
+:where(.tree-notes,.note-editor,.switches) :where(button)[hidden]{display:none}
+:where(.tree-notes,.note-editor,.switches) :where(p){margin:10px 0 0}
+:where(.tree-notes,.note-editor,.switches) :where(small){font:600 13px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+:where(.tree-notes,.note-editor,.switches) :where(h2){font:500 31px/1.03 var(--mg-serif);letter-spacing:-.045em;margin:12px 0}
+:where(.tree-notes,.note-editor,.switches) :where(input){width:100%;min-height:44px;accent-color:var(--accent)}
+:where(.tree-notes,.note-editor,.switches) :where(textarea){width:100%;padding:16px;resize:vertical}
+:where(.tree-notes,.note-editor,.switches) :where(details){margin-top:18px;border-top:1px solid var(--border)}
+:where(.tree-notes,.note-editor,.switches) :where(.bar){display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+:where(.tree-notes,.note-editor,.switches) :where(.main-action){background:var(--accent);color:var(--bg);border-radius:4px;padding:0 16px}
+
+.tree-notes{margin-top:22px;min-width:0;background:var(--bg);padding:clamp(12px,2vw,24px)}
+.tree-notes[hidden]{display:none}
+.tree-notes .note-tools{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;border-block:1px solid var(--border);padding-block:5px;margin-bottom:14px}
+.tree-notes .note-tools select{font:400 16px var(--ui);min-height:44px;max-width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--border);padding:4px 8px}
+.tree-notes [role=alert]:empty,.tree-notes [role=status]:empty{display:none}
+.tree-notes [role=alert]{font-weight:600;margin-bottom:12px}
+.tree-notes .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.tree-notes .figures>*{min-width:0}
+.tree-notes .figures>.primary-choice{grid-column:1/-1;order:-1}
+.tree-notes .figures.folded>:not(.primary-choice){display:none}
+.tree-notes .context label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.tree-notes .context input{width:20px;min-height:0;height:20px;flex:none}
+@media(max-width:720px){.tree-notes .figures{grid-template-columns:minmax(0,1fr)}.tree-notes .note-tools{gap:0 15px}}
+@media print{.tree-notes{display:none}}

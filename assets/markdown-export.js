@@ -26,7 +26,8 @@ export function previewMarkdown(tool, source, model, say, view){
   }
   const header = view?.view==='forecast' ? ' view=forecast target='+view.target+' level='+view.level
     : view==='map'||view==='quadrant'||view==='ripple' ? ' view='+view : '';
-  const text = markdownBlock('volvelle '+tool+header, source);
+  const note = tool==='tree' && /^ {0,3}[`~]{3,}[ \t]*volvelle/m.test(source);
+  const text = note ? source : markdownBlock('volvelle '+tool+header, source);
   const dialog = document.createElement('dialog');
   dialog.className = 'model-link-dialog';
   dialog.id = 'mdpreview';
@@ -55,7 +56,7 @@ export function previewMarkdown(tool, source, model, say, view){
 }
     </style>
     <h2 id="mdtitle" tabindex="-1" autofocus>Export Markdown</h2>
-    <p>${explanation}</p>
+    <p>${note ? 'The whole note, with its estimates and links.' : explanation}</p>
     <label>${name} source, including comments
       <textarea id="mdtext" readonly spellcheck="false" rows="10"></textarea>
     </label>

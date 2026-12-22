@@ -51,6 +51,9 @@ const REVIEWS=['assets/workshop-review.js','duel/brief.js','gauge/brief.js','pre
 const LAZY = new Set([...REVIEWS,'assets/markdown-export.js','assets/volvelle-link.js','paths/editor.js', 'proxy/editor.js', 'timeline/editor.js', 'roadmap/planning/app.js', 'assets/slide-delivery.js', 'assets/tool-work.js', 'roadmap/import.js', 'assets/assistant-copy.js', 'assets/assistant-paste.js', 'assets/assistant-unread.js', 'roadmap/needs-menu.js', 'roadmap/edit-links.js', 'assets/appearance-menu.js', 'roadmap/diff.js', 'rank/units-app.js', 'timeline/after-menu.js', 'timeline/before-menu.js', 'assets/keep-draft.js', 'assets/update-notice.js', 'timeline/forecast/dialogs.js', 'timeline/forecast/pages.js']);
 // Tree fetches this calculation and its controls on opening Value of information.
 const INFORMATION='tree/information-view.js';
+// A tree with its estimates is a document. Its reader and the panel under the picture load for one.
+const TREE_DOCUMENT=['decisions/tree-document.js','decisions/tree-panel.js','decisions/link-estimate.js','decisions/linked/examples.js'];
+for(const file of TREE_DOCUMENT)LAZY.add(file);
 const ROADMAP_TEXT='roadmap/markdown.js';
 LAZY.add(ROADMAP_TEXT);
 LAZY.add(INFORMATION);
@@ -118,7 +121,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 692_500, // +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
+  'tree/index.html': 699_500, // +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
@@ -134,7 +137,7 @@ const PAGES = {
 };
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
 // bets +3_200: the average and the worst 5% of runs, on every Bets view
-const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:203000,tree:171800};
+const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:203000,tree:173000};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -219,8 +222,9 @@ test('per-page load stays under budget', () => {
 });
 
 test('Paths and Proxy Hunt defer the editor and bound the complete authoring load',()=>{
+  // +200: work passed on by another page saves at once (assets/mobile.js).
   // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
-  for(const [tool,extra] of [['paths',18000],['proxy',37600]]){
+  for(const [tool,extra] of [['paths',18000],['proxy',37800]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));
@@ -278,6 +282,15 @@ test('decision tree information and test settings stay in a small optional modul
   assert.deepEqual(chunk.sort(),[INFORMATION,'tree/information.js']);
   const bytes=chunk.reduce((sum,f)=>sum+size(f),0);
   assert.ok(bytes<=18_000,'Tree value of information weighs '+bytes+' bytes');
+});
+
+test('an ordinary tree never pays for the estimates of a linked one',()=>{
+  const page='tree/index.html', cold=pageLoad(page);
+  assert.deepEqual([...cold].filter(f=>f.startsWith('decisions/')||f.startsWith('volvelle/metric')),[]);
+  const full=pageLoad(page,new Set([...LAZY].filter(path=>!TREE_DOCUMENT.slice(0,2).includes(path))));
+  const chunk=[...full].filter(f=>!cold.has(f)),bytes=chunk.reduce((sum,f)=>sum+size(f),0);
+  // Every dialog and analysis counts here, though each loads when it is opened.
+  assert.ok(bytes<=760_000,'A linked decision adds '+bytes+' bytes');
 });
 
 test('Volvelle can link to a decision without loading its Tools workspace',()=>{
