@@ -75,6 +75,17 @@ export async function treeNote(browser,base,{width=390,theme='light'}={}){
   assert.ok(await panel.locator('button:visible').evaluateAll(list=>list.every(b=>b.offsetHeight>=44)));
   await page.keyboard.press('Escape');
 
+  // A new width or theme repaints the picture and leaves a trial alone.
+  const trial=doc.card.locator('.study .rail input[type=number]').first();
+  await trial.fill('3');await trial.press('Enter');
+  await doc.choice.filter({hasText:'Rotate'}).waitFor();
+  await page.emulateMedia({colorScheme:theme==='dark'?'light':'dark'});
+  await page.setViewportSize({width:width<520?844:390,height:844});
+  await page.waitForTimeout(500);
+  assert.equal(await trial.inputValue(),'3');
+  assert.equal(await doc.choice.innerText(),'Rotate');
+  await page.setViewportSize({width,height:844});
+
   // A shared address carries the document. A reload keeps it.
   await page.waitForFunction(()=>location.hash.length>200);
   assert.equal((await decodeHash(new URL(page.url()).hash.slice(1))).t,note);
@@ -86,7 +97,7 @@ export async function treeNote(browser,base,{width=390,theme='light'}={}){
   await source.fill('Hire?\n  Book: 5 live [[#busy]]\n  Wait: 1');
   await page.locator('#warns').getByText(/line 2: .*volvelle tree.*block/).waitFor();
   assert.ok(await doc.notes.isHidden());
-  await source.fill(note);
+  await source.fill(note+'\n');
   await doc.ready();
 
   // An article draws one tree, so it takes today's numbers and no link.

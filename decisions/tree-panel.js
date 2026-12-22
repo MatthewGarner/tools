@@ -200,7 +200,10 @@ export function mountTreePanel({host,commit,select,choose}){
  $('[data-do=add]').onclick=addNotes;
  $('[data-do=trace]').onclick=()=>figures.trace();
  $('[data-do=save]').onclick=()=>download(slugify(doc.model.title,'decision')+'.md',new Blob([doc.text],{type:'text/markdown;charset=utf-8'}));
- return {draw,inspect,
+ return {inspect,
+  // A new width or theme repaints the picture. An open comparison or a trial
+  // here belongs to the same text, so it stays.
+  draw(next){if(!doc||next.text!==doc.text||next.choice!==doc.choice)draw(next)},
   /* open the tool a link asked for: map, target, simulation or experiments */
   async open(what){
    start=what;

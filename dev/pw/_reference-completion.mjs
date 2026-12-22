@@ -22,6 +22,7 @@ export async function exerciseCompletion(page,decisions){
  const doc=linked(page),decide=tree=>tree+'\n\n'+estimates+'\n';
  await page.goto(decisions+'linked/#commute');
  await atTree(page,decisions);
+ await doc.ready();
  await doc.source.fill(decide(decision));
  assert.equal(await doc.choice.textContent(),'Rotate');
  await doc.trace();

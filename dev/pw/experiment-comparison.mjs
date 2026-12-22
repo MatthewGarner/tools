@@ -22,6 +22,8 @@ try{
    const doc=linked(page);
    await doc.ready();
    const original=await doc.source.inputValue();
+   // Safari's arrows used to cover the last digit of a long amount.
+   assert.equal(await doc.card.locator('.study .rail input[type=number]').first().evaluate(el=>getComputedStyle(el).appearance),'textfield');
    const button=name=>page.getByRole('button',{name,exact:true});
    const panel=page.locator('.experiments');
    const loaded=()=>requests.some(url=>url.endsWith('/decisions/experiment-panel.js'));
@@ -54,7 +56,7 @@ try{
    await panel.locator('.design').last().tap();
    assert.match(await panel.locator('.answer h4').first().innerText(),/Longer check/);
    await panel.getByText('How this was calculated').click();
-   assert.match(await panel.locator('.method').innerText(),/£5 setup.*40 × £3.*4 days.*£10 per day = £165/);
+   assert.match(await panel.locator('.method').first().innerText(),/£5 setup.*40 × £3.*4 days.*£10 per day = £165/);
    const settings=JSON.parse(await copy('test settings'));
    assert.equal(settings.tests.length,2);assert.equal(settings.tests[1].secondAccuracy,.9);
    assert.equal(settings.dayCost,10);

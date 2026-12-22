@@ -54,6 +54,9 @@ article.study{border:0;border-top:1px solid var(--rule);padding:16px 0 0;height:
 .study .rail .variable{margin-top:8px;padding-block:4px}
 .study .variable+.variable{border-top:1px solid var(--rule)}
 .study .rail input,.study .focus form>div>label>input{box-sizing:border-box;color:var(--accent);background:transparent;border:0;min-height:44px;accent-color:var(--accent);min-width:0}
+/* Safari draws its arrows over the last digit. */
+.study input[type=number]{appearance:textfield;-moz-appearance:textfield}
+.study input[type=number]::-webkit-inner-spin-button{display:none}
 .study .rail input[type=number],.study .focus form>div>label>input[type=number]{width:6.5em;max-width:100%;border-bottom:1px dotted currentColor;font-size:20px;text-align:right}
 .study .rail input[type=range]{display:block;width:100%;margin:0}
 .study select{font:400 16px var(--calculation-body);max-width:100%;color:inherit;background:var(--paper);min-height:44px;border:1px solid var(--rule);border-radius:0;padding:4px}
