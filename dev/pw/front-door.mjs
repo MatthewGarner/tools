@@ -461,7 +461,7 @@ try {
     const hrefs = await page.locator('a[href]').evaluateAll(links => [...new Set(links.map(a => a.getAttribute('href')))]);
     const local = hrefs.filter(h => h.startsWith('/') || h.startsWith('#')), external = hrefs.filter(h => /^https:\/\//.test(h));
     ok(`links on ${label}: there are many to check`, local.length >= min, String(local.length));
-    ok(`links on ${label}: external links are Matthew\\'s own sites and the source only`, external.every(h => /^https:\/\/((?:www|energy|nature)\.matthewgarner\.me|github\.com\/MatthewGarner\/tools)(\/|$)/.test(h)), external.join(' '));
+    ok(`links on ${label}: external links are Matthew's own sites and the source only`, external.every(h => /^https:\/\/((?:www|energy|nature)\.matthewgarner\.me|github\.com\/MatthewGarner\/tools)(\/|$)/.test(h)), external.join(' '));
     for(const href of local){
       if(href.startsWith('#')){ ok(`link ${href}: the target exists on the page`, await page.locator('[id="' + href.slice(1) + '"]').count() === 1); continue; }
       const path = href.split('#')[0].split('?')[0];
