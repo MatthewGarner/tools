@@ -1,4 +1,4 @@
-import {acquireFonts,releaseFonts,readerType} from './fonts.js';
+import {acquireFonts,releaseFonts,embedNoteFonts,readerType} from './fonts.js';
 import {engine} from '../../volvelle/engine.js';
 import {names} from '../../volvelle/diagrams/fences.js';
 import {parse,readSource,markdown} from '../../volvelle/diagrams/model.js';
@@ -8,7 +8,7 @@ import recordCSS from '../../volvelle/diagrams/forecast.css';
 import {boundaryPanel,reviewBoundary} from '../../volvelle/diagrams/boundary-controls.js';
 import boundaryCSS from '../../volvelle/diagrams/boundary.css';
 import {render} from '../../volvelle/diagrams/render.js';
-import {slidePanel,css as slideCSS} from './slide-panel.js';
+import {slidePanel,onWhite,css as slideCSS} from '../../volvelle/slide-panel.js';
 import {draftPanel} from './editor.js';
 import {el} from './review.js';
 import draftCSS from './tree.css';
@@ -83,9 +83,9 @@ export function paintDiagram(host,figure,fail,review){
   const brand=model?.brand??{};
   slidePanel(slides,tool.slice('volvelle-'.length),!!(brand.paper||brand.palette||brand.accent),({background,title})=>{
    if(problem)throw problem;
-   const shown=background==='white'||background==='clear'?{...model,brand:{...brand,paper:'#ffffff'}}:model;
+   const shown=onWhite(background)?{...model,brand:{...brand,paper:'#ffffff'}}:model;
    return ({width})=>({svg:render(shown,width,background==='dark'?'dark':'light',measure,title)});
-  });
+  },embedNoteFonts);
  }
  if(slideToggle){
   slideToggle.type='button';slideToggle.className='to-slide';

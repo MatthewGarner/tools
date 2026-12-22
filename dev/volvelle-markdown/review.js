@@ -1,17 +1,7 @@
 import {fence} from '../../volvelle/notation.js';
 import {changeSpan} from './draft.js';
-
-export const el=(parent,name,text)=>{
-  const node=parent.ownerDocument.createElement(name);
-  if(text!==undefined)node.textContent=text;
-  parent.append(node);
-  return node;
- };
-export const action=(parent,text,fn)=>{
-  const b=el(parent,'button',text);
-  b.type='button';b.onclick=fn;
-  return b;
- };
+import {el,action} from '../../volvelle/form-parts.js';
+export {el,action};
 
 // A draft never writes through the clipboard. Only an exact host section
 // has a save action, and the reviewed version must still be current.

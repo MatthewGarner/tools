@@ -30,6 +30,8 @@ The figure is laid out again for the shape you pick. It is never stretched or cr
 
 The image shows the figure saved in the note, in the view on screen. Close an open draft first. It is a PNG because PowerPoint ignores the fonts inside an SVG. A calculation with an unchecked input has no slide, because the image could not say so.
 
+The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) has the same panel under **Copy slide**. Both use `volvelle/slide-panel.js`. A lesson keeps its example date until you change the source, then its figure shows today's.
+
 New figure types get this without extra work. `slide.test.mjs` and `plugin.test.mjs` go through every registered language and fail if one has no example, no button, no readable widescreen slide, or a title that stays when it is turned off.
 
 ## Try the standalone examples

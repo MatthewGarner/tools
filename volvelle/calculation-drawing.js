@@ -1,7 +1,7 @@
-import {article} from '../../volvelle/article-drawing.js';
-import {typography} from '../../volvelle/typography.js';
-import {display,glyph} from '../../volvelle/metric-view.js';
-import {followUps,moneyFor} from '../../volvelle/metric-decision-view.js';
+import {article} from './article-drawing.js';
+import {typography} from './typography.js';
+import {display,glyph} from './metric-view.js';
+import {followUps,moneyFor} from './metric-decision-view.js';
 
 const end={anchor:'end'},bold={weight:650};
 

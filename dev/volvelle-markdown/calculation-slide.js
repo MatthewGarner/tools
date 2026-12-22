@@ -1,7 +1,7 @@
 import {typography} from '../../volvelle/typography.js';
-import {canSlide,drawEntry} from './calculation-drawing.js';
-import {readerType} from './fonts.js';
-import {slidePanel,css as slideCSS} from './slide-panel.js';
+import {canSlide,drawEntry} from '../../volvelle/calculation-drawing.js';
+import {readerType,embedNoteFonts} from './fonts.js';
+import {slidePanel,onWhite,css as slideCSS} from '../../volvelle/slide-panel.js';
 import {el,action} from './review.js';
 import draftCSS from './tree.css';
 
@@ -23,7 +23,7 @@ export function offerSlide(host,entry){
    const root=slot.attachShadow({mode:'open'});
    el(root,'style',draftCSS+slideCSS);
    slidePanel(root,entry.tool,!!(model.paper||model.palette||model.accent),({background,title})=>
-    ({width})=>drawEntry(entry,{width,title,measure,dark:background==='dark',white:background==='white'||background==='clear'}));
+    ({width})=>drawEntry(entry,{width,title,measure,dark:background==='dark',white:onWhite(background)}),embedNoteFonts);
   }
   toggle.setAttribute('aria-expanded',String(!!slot));
   toggle.textContent=slot?'Close slide':'Copy for slide →';
