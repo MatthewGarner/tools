@@ -77,6 +77,16 @@ test('write race: the later call always wins', async () => {
   assert.deepEqual(await readHashState(), {n: 2});
 });
 
+test('an arriving link wins over a draft write, whether in flight or already made', async () => {
+  const page = await import('../assets/series.js?leaving');
+  const link = '#' + await page.encodeHash({n: 'link'});
+  loc.hash = '#' + await page.encodeHash({n: 'draft'});   // the write that got in first
+  const late = page.writeHashState({n: 'draft, edited'});
+  page.yieldToLink(link);
+  assert.equal(await late, false);
+  assert.equal(loc.hash, link);
+});
+
 test('a decompression bomb is refused, not parsed', async () => {
   const {deflateRawSync} = await import('node:zlib');
   const bomb = 'z:' + Buffer.from(deflateRawSync(Buffer.from(JSON.stringify('a'.repeat(8_000_000))))).toString('base64url');

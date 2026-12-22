@@ -62,11 +62,8 @@ export function fmt(v){
   return v.toExponential(1);
 }
 
-/* URL-hash state: any JSON-able object, unicode-safe. New hashes are
-   compressed — `z:` + base64url(deflate-raw(JSON)) via the native
-   CompressionStream — which halves real doc URLs. Legacy plain-btoa hashes
-   (no `:` can appear in btoa output, so the sniff is unambiguous) parse
-   forever; only newly WRITTEN urls use z:. Both directions are async. */
+/* URL-hash state: `z:` + base64url(deflate-raw(JSON)). Legacy btoa hashes
+   (which never contain `:`) parse forever. */
 const b64u = bytes => {
   let s = '';
   for(let i = 0; i < bytes.length; i += 0x8000)   // chunked: one spread blows call-arg limits
@@ -126,11 +123,16 @@ export async function readHashState(){
   if(!location.hash || location.hash.length < 2) return null;
   return decodeHash(location.hash.slice(1));
 }
-let writeToken = 0;
+let writeToken = 0, leaving = false;
+/* Before reloading for a link: undo a draft write that replaced its address, and stop writing. */
+export function yieldToLink(url){
+  leaving = true;
+  if(location.href !== url) history.replaceState(history.state, '', url);
+}
 export async function writeHashState(obj, maxLen = 6000){
   const token = ++writeToken;
   const enc = await encodeHash(obj);
-  if(token !== writeToken) return false;   // a later write is in flight — it wins
+  if(leaving || token !== writeToken) return false;   // a later write is in flight — it wins
   const fits = enc.length < maxLen;
   history.replaceState(null, '', fits ? '#' + enc : location.pathname);
   return fits;
