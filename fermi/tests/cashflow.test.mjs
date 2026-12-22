@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {simulateCashflow} from '../cashflow.js';
+import {simulateCashflow, linkReading} from '../cashflow.js';
 import {irrOf} from '../engine.js';
 
 const R = (lo, hi) => ({lo, hi});
@@ -149,4 +149,64 @@ test('monthly grain: levered eqNpv/levIrr use per-month discounting + annualisat
   assert.ok(Math.abs(s.debt.D - D) < 5, 'D ' + s.debt.D + ' vs ' + D);
   assert.ok(Math.abs(s.debt.eqNpv.p50 - npv) < 5, 'eqNpv monthly discounting');
   assert.ok(Math.abs(s.debt.levIrr.p50 - levAnnual) < 1e-3, 'levIrr monthly annualisation');
+});
+
+/* ---- linked periods ---- */
+const TEN = {periods: [fixed(-100), R(10, 30)], horizon: 10, grain: 'year', rate: fixed(8)};
+const phi = x => { let t = 0; for(let i = -80000; i < x * 1e4; i++) t += Math.exp(-(((i + .5) / 1e4) ** 2) / 2); return t / 1e4 / Math.sqrt(2 * Math.PI); };
+
+test('fully linked: the chance of a positive NPV is the closed form', () => {
+  /* one draw sets every year, so NPV > 0 when that year's cash is above 100 / annuity */
+  const annuity = (1 - 1.08 ** -10) / .08, mu = Math.log(10 * 30) / 2, sg = Math.log(3) / (2 * 1.6448536);
+  const want = phi((mu - Math.log(100 / annuity)) / sg);
+  assert.ok(Math.abs(want - .674) < .001, String(want));
+  const r = simulateCashflow({...TEN, link: 'full'}, {seed: 7, n: 40000});
+  assert.ok(Math.abs(r.npv.pPos - want) < .01, `${r.npv.pPos} against ${want}`);
+});
+
+test('linking widens the total as the correlation says, and leaves each period alone', () => {
+  /* normal ranges, no discounting: variance of the sum of k periods = k·s² + k(k − 1)·ρ·s² */
+  const spec = {periods: [fixed(-10), R(-10, 30)], horizon: 9, grain: 'year', rate: fixed(0)}, s = 40 / (2 * 1.6448536), k = 9;
+  for(const [link, rho] of [[undefined, 0], ['partly', .5], ['full', 1]]){
+    const r = simulateCashflow({...spec, link}, {seed: 3, n: 40000}), m = r.npvSorted.reduce((a, b) => a + b, 0) / r.n;
+    const sd = Math.sqrt(r.npvSorted.reduce((a, b) => a + (b - m) ** 2, 0) / r.n), want = s * Math.sqrt(k + k * (k - 1) * rho);
+    assert.ok(Math.abs(sd / want - 1) < .02, `${link}: ${sd} against ${want}`);
+    assert.ok(Math.abs(m - 80) < 1.5, `${link}: mean ${m}`);
+    const first = r.band[1];
+    assert.ok(Math.abs(first.p90 - first.p10 - 2 * 1.2815516 * s) < 1.2, `${link}: year 1 alone keeps its range`);
+  }
+});
+
+test('money in and money out are linked within themselves, not to each other', () => {
+  /* one outlay and one income: nothing to link, so the spread stays that of two separate draws */
+  const pair = {periods: [R(-40, -20 + 1e-9), R(20, 40)], horizon: 1, grain: 'year', rate: fixed(0)};
+  const sd = r => { const m = r.npvSorted.reduce((a, b) => a + b, 0) / r.n; return Math.sqrt(r.npvSorted.reduce((a, b) => a + (b - m) ** 2, 0) / r.n); };
+  const apart = sd(simulateCashflow(pair, {seed: 3, n: 40000})), linked = sd(simulateCashflow({...pair, link: 'full'}, {seed: 3, n: 40000}));
+  assert.ok(Math.abs(linked / apart - 1) < .02, `${linked} against ${apart}`);
+});
+
+test('independent is the default, and no other value changes a saved figure', () => {
+  const base = simulateCashflow(TEN), {link: a, ...rest} = base;
+  for(const link of [undefined, 'none', 'junk', 'constructor']) assert.deepEqual(simulateCashflow({...TEN, link}), base);
+  assert.equal(a, null);
+});
+
+test('the three-way reading gives the figure each choice would show', () => {
+  const reading = linkReading(TEN, simulateCashflow(TEN));
+  assert.deepEqual(reading.map(x => x.key), ['none', 'partly', 'full']);
+  for(const x of reading) assert.equal(x.pPos, simulateCashflow({...TEN, link: x.key}).npv.pPos, x.key);
+  const runway = {periods: [fixed(400e3), R(-45e3, -25e3)], horizon: 24, grain: 'month', rate: fixed(0)};
+  for(const x of linkReading(runway, simulateCashflow({...runway, link: 'full'}))) assert.deepEqual(x.period, simulateCashflow({...runway, link: x.key}).period, x.key);
+  assert.equal(linkReading({...TEN, periods: [R(-120, -80), R(10, 30)], horizon: 1}, base1()), null, 'one of each: nothing to link');
+  assert.equal(linkReading({...TEN, periods: [fixed(-100), fixed(20)]}, base1()), null, 'no ranges');
+});
+function base1(){ return simulateCashflow({...TEN, horizon: 1}, {n: 100}); }
+
+test('debt follows the linked runs: the same share of years under cover, a better worst year', () => {
+  const geared = {periods: [R(-7.2e6, -6.8e6), R(880e3, 1.35e6)], horizon: 15, grain: 'year', rate: R(9, 11), debt: {dscr: 1.45, costOfDebt: .065, tenor: 9, sizingCase: 'central'}};
+  const a = simulateCashflow(geared).debt, b = simulateCashflow({...geared, link: 'full'}).debt;
+  assert.equal(a.D, b.D, 'the debt is sized before the runs');
+  assert.ok(Math.abs(a.coverShortfall - b.coverShortfall) < .01);
+  assert.ok(b.minDscr.p50 > a.minDscr.p50 + .1);
+  assert.ok(b.levIrr.p90 - b.levIrr.p10 > 1.5 * (a.levIrr.p90 - a.levIrr.p10));
 });

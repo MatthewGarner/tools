@@ -24,6 +24,13 @@ An input interval chosen from a Gauge room aggregate after explicit restatement
 by the Fermi user. Its receipt retains pooling method, response count, round and
 unit; it never claims the room's judgement is a calibrated real-world interval.
 
+**Linked periods**:
+A cashflow setting for how far periods move together: independent, partly
+(correlation 0.5) or fully. Money-in periods link with each other, and so do
+money-out periods; the two groups do not. Each period keeps its own range.
+It applies to Cashflow only: a formula's inputs stay independent. _Avoid_: reading
+"partly" as a measured correlation.
+
 **Model variant**:
 Fermi's A/B comparison of two input configurations. It is sensitivity analysis,
 not mutually exclusive future states or a decision recommendation.
