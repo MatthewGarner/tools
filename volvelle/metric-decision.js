@@ -52,7 +52,7 @@ function decisionTree(source){
  if(goal&&/^\s*currency\s*:/im.test(tree))fail('Choose either an objective or a currency.');
  return Object.assign(parse(tree),goal);
 }
-function linkedTree(source,allowDraft=false){
+function linkedTree(source){
  const settings=instructions(source);
  source=settings.tree;
  const refs=[];
@@ -80,7 +80,7 @@ function linkedTree(source,allowDraft=false){
  function walk(node,path){
   if(!node.implicit)names.set(node,[...path,node.label].join(' › '));
   for(const range of [node.value,node.p])if(range&&range!=='rest'&&(range.hi!==range.lo||!Number.isFinite(range.lo)))
-   fail('Use fixed, finite amounts and probabilities in a linked decision. Use a regular tree for ranges.');
+   fail('Use fixed, finite amounts and probabilities. To use ranges, remove the goal, links, plan and test from this tree.');
   if(node.kind==='chance'){
    let total=0,remainder=false;
    for(const c of node.children)if(c.p==='rest')remainder=true;else total+=c.p.lo;
@@ -89,7 +89,6 @@ function linkedTree(source,allowDraft=false){
   for(const child of node.children)walk(child,node===root?[]:[...path,node.label]);
  }
  walk(root,[]);
- if(!refs.length&&!allowDraft&&!model.objective)fail('Link a fixed number, for example (p=30% live [[#demand]]), or use a regular tree.');
  for(const ref of refs){
   const node=findByLine(model,ref.i),parent=parentOf(root,node);
   if(!node||(ref.prob?node.pRaw:node.valueRaw)!==ref.literal)fail('Line '+(ref.i+1)+' · Attach a link to one fixed number.');
@@ -100,20 +99,6 @@ function linkedTree(source,allowDraft=false){
   ref.saved=(ref.prob?node.p:node.value).lo;
  }
  return {saved,refs,settings,title:model.title||root.label,currency:model.currency};
-}
-
-// A first link needs a comparison with the saved values. Only the link
-// preview accepts this intermediate state. The reader still requires a link.
-export function decisionDraft(entry){
- if(entry.tool!=='decision'||!entry.error)return;
- try{
-  const {saved,refs,title,currency,settings}=linkedTree(entry.source,true);
-  if(refs.length)return;
-  const now=outcome(saved,false);
-  return {title,currency,min:!!now.model.min,refs,before:now,now,...analyseDecision(settings,now,false)};
- }catch{
-  // Leave an invalid decision with the reader’s error.
- }
 }
 
 // A host can follow these exact paths. Invalid blocks never request a note.
@@ -264,7 +249,8 @@ export function resolveCalculations(documents,session={}){
 
 export function standaloneDecision(entry){
  if(!entry.now||entry.unverified)fail('Resolve unverified inputs before copying this decision.');
- return markdownBlock(entry.now.model.objective?'volvelle-decision':'volvelle tree',entry.resolved.trimEnd());
+ // The highest total in a currency is what a plain tree already shows.
+ return markdownBlock('volvelle tree',entry.resolved.trimEnd().replace(/^max:(?=\s*[£$€]\s*$)/m,'currency:'));
 }
 
 // Replace one explicit reference only, even if the same target supplies

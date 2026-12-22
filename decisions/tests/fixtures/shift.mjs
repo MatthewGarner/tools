@@ -3,7 +3,7 @@ import {markdownBlock} from '../../../assets/markdown-block.js';
 // A local rota needs a fallback when short. The agency quote was locked at
 // two hours. A third option has three possible waits and no follow-up choice.
 export const shift=[
- markdownBlock('volvelle-decision',`min: hours
+ markdownBlock('volvelle tree',`min: hours
 Choose
   Local
     Ready (p=25% live [[#ready]]): 1

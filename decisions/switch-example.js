@@ -1,5 +1,5 @@
 // The evening example after adding a second uncertain option in Tools.
-export const eveningNote=`\`\`\`volvelle-decision
+export const eveningNote=`\`\`\`volvelle tree
 title: Should we open in the evening?
 currency: £
 Choose

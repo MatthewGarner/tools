@@ -10,7 +10,7 @@ import {stoppingBrief} from '../stopping-handoff.js';
 import {festivalTests,festivalNote} from '../experiment-festival.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
-const note=(chance,body)=>markdownBlock('volvelle-metrics','id: event\nChance = '+chance)+'\n'+markdownBlock('volvelle-decision',body);
+const note=(chance,body)=>markdownBlock('volvelle-metrics','id: event\nChance = '+chance)+'\n'+markdownBlock('volvelle tree',body);
 const commute=note(.55,`min: minutes
 Choose
   Bus: 5
@@ -76,8 +76,8 @@ test('only a shared live source with matching outcome names supports a shared re
  for(const change of ['Strong (p=35%)','Strong (p=35% pinned [[#event]])','Strong (p=35% live [[#twin]])','Good (p=35% live [[#event]])'])
   assert.throws(()=>evaluate(duplicate+'\n'+launch.replace('Strong (p=60% live [[#event]])',change),pilot),/same live/);
  assert.throws(()=>evaluate(launch.replace('id: event','id: missing'),pilot),/Missing/);
- const linked=launch.replaceAll('#event','Inputs#event').split('```volvelle-decision');
- const model=compareExperiments({Inputs:linked[0],Plan:'```volvelle-decision'+linked[1]},{note:'Plan',dayCost:0,tests:[pilot]});
+ const linked=launch.replaceAll('#event','Inputs#event').split('```volvelle tree');
+ const model=compareExperiments({Inputs:linked[0],Plan:'```volvelle tree'+linked[1]},{note:'Plan',dayCost:0,tests:[pilot]});
  near(model.tests[0].net,6020);
  assert.doesNotMatch(experimentBrief(model,model.tests[0]),/Inputs|#event/);
 });
@@ -119,7 +119,7 @@ test('free and uninformative reports preserve ties and impossible responses stay
 test('a remainder on the first row cannot turn a break-even decision into a recommendation',()=>{
  // Eight ready shifts (one hour) and two delayed (six hours) average two hours.
  // Computing the remainder as a double before pricing would give .19999999999999996.
- const text=markdownBlock('volvelle-decision','min: hours\nChoose\n  Stay\n    Delay (p=rest): 6\n    Ready (p=80%): 1\n  Leave: 2');
+ const text=markdownBlock('volvelle tree','min: hours\nChoose\n  Stay\n    Delay (p=rest): 6\n    Ready (p=80%): 1\n  Leave: 2');
  assert.equal(calculateNotes({'':text}).figures[0].current.choice,'Tie · Stay / Leave');
  const model=evaluate(text,{...check,accuracy:.5,secondAccuracy:.5});
  assert.equal(model.now.action,null);

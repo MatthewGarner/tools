@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-// Exercise completion in the two existing editors, including the empty
-// decision state, an already linked line and one literal selected in situ.
+// Exercise completion in the two existing editors, including a decision
+// with no link yet, an already linked line and one literal selected in situ.
 export async function exerciseCompletion(page,decisions){
  const open=async(tool,files)=>{
   await page.goto(decisions+tool+'/?completion#open');
@@ -16,10 +16,12 @@ export async function exerciseCompletion(page,decisions){
  const apply=()=>impact.getByRole('button',{name:'Apply to copy'}).click();
  const button=name=>page.getByRole('button',{name,exact:true});
  const metric=body=>'~~~volvelle-metrics\n'+body+'\n~~~';
- const decision='~~~volvelle-decision\ntitle: Opening hours\nWeekend?\n  Book: -500\n    Demand\n      Busy (p=30%): 2000.00\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
+ const decision='~~~volvelle tree\ntitle: Opening hours\nmax: £\nWeekend?\n  Book: -500\n    Demand\n      Busy (p=30%): 2000.00\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
  await open('linked',[['Plan',decision],['Survey',metric('id: share\nBusy = .60')],
   ['Other',metric('id: high\nRate = 2')+'\n'+metric('id: sales\nSales = 800 £')]]);
- await button('Link a value').click();
+ assert.equal(await page.locator('.choice').textContent(),'Rotate');
+ await page.locator('#connections').click();
+ await box.getByRole('button',{name:'Link a value'}).click();
  await literal.selectOption('1');
  assert.deepEqual(await target.locator('option').evaluateAll(os=>os.map(o=>o.value)),['','Survey#share']);
  await target.selectOption('Survey#share');
@@ -47,6 +49,8 @@ export async function exerciseCompletion(page,decisions){
  assert.equal(await source.inputValue(),linked);
  await page.locator('#undo').click();
  assert.equal(await source.inputValue(),decision);
+ await source.fill(decision.replace('max: £\n',''));
+ await page.getByText('Add a goal such as “max: £”').waitFor();
 
  const base=metric('id: budget\nTotal = Days * Daily\nDays = 2 days\nDaily = 10.00 £/days');
  // A numeric note name sorts first as an object key, while the user

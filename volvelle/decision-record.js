@@ -16,7 +16,7 @@ const eol=text=>text.match(/\r\n?|\n/)?.[0]||'\n';
 const join=(before,paragraphs)=>before+('\n\n'+paragraphs.filter(Boolean).join('\n\n')+'\n').replaceAll('\n',eol(before));
 const scan=text=>scanFences(text,info=>{
  const lang=info.trim();
- if(lang===forecast||lang==='volvelle-decision'||lang==='volvelle tree'||lang==='volvelle-tree')return {tool:lang};
+ if(lang===forecast||lang==='volvelle tree'||lang==='volvelle-tree')return {tool:lang};
 });
 const number=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:12});
 export const amount=(n,unit)=>unit==='1'?number.format(n*100)+'%':

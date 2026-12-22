@@ -41,7 +41,8 @@ export function createReader(parseFence,prepare){
  function mount(host,info,source,review){
   const header=info.trim();
   if(fences.includes(header))return show(host,{tool:header,source},undefined,review);
-  const calc=calculationInfo(header);
+  let calc;
+  try{calc=calculationInfo(header,source)}catch(error){return show(host,{source},error)}
   if(calc)return show(host,{tool:'calculation',source,index:0,group:{records:[{...calc,source}]}});
   const family=/^volvelle\b/.test(header);
   let meta;
@@ -60,7 +61,8 @@ export function createReader(parseFence,prepare){
    const alias=[...code.classList].find(c=>/^language-volvelle-/.test(c));
    const info=(code.dataset.info??pre.dataset.info??alias?.slice('language-'.length)??'').trim();
    if(!/^(?:volvelle(?:-|\s)|dsl\s+tool=)/.test(info))continue;
-   const source=code.textContent,calc=calculationInfo(info);
+   const source=code.textContent;let calc=null;
+   try{calc=calculationInfo(info,source)}catch{/* mount shows the new name */}
    const index=calc?group.records.push({...calc,source})-1:-1;
    items.push({pre,info,source,index});
   }

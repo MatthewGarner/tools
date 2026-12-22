@@ -10,7 +10,7 @@ const chance={id:'renewal',row:'Chance',expected:.6,low:.2,high:.8};
 const setup={id:'setup',row:'Setup',low:36000,high:60000};
 const launch={kind:'simulation',notes:{'':example},ranges:[chance,setup],draws:1000};
 const metric=markdownBlock('volvelle-metrics','id: cost\nPrice = Left - Right\nLeft = 5 £\nRight = 5 £');
-const bill=markdownBlock('volvelle-decision','title: Choose a contract\ncurrency: £\nWhich?\n  Variable: 0 live [[Private/Costs#cost]]\n  Fixed: 0');
+const bill=markdownBlock('volvelle tree','title: Choose a contract\ncurrency: £\nWhich?\n  Variable: 0 live [[Private/Costs#cost]]\n  Fixed: 0');
 const signed={kind:'simulation',note:'Plan',notes:{Plan:bill,'Private/Costs':metric},draws:1000,
  ranges:['Left','Right'].map(row=>({note:'Private/Costs',id:'cost',row,low:0,high:10,loading:1}))};
 
@@ -70,7 +70,7 @@ test('never assume a monotone response or merge distinct passing regions',()=>{
 
 test('invalid joint inputs stop the analysis even if every endpoint alone is valid',()=>{
  const fraction=markdownBlock('volvelle-metrics','id: p\nRate = Count / All\nCount = 2 days\nAll = 20 days');
- const note=markdownBlock('volvelle-decision','Weekend?\n  Hire\n    Demand\n      Busy (p=10% live [[#p]]): 40\n      Quiet (p=rest): -10\n  Rotate: 0');
+ const note=markdownBlock('volvelle tree','Weekend?\n  Hire\n    Demand\n      Busy (p=10% live [[#p]]): 40\n      Quiet (p=rest): -10\n  Rotate: 0');
  const request={notes:{'':fraction+'\n'+note},ranges:[{id:'p',row:'Count',low:1,high:12},{id:'p',row:'All',low:5,high:20}]};
  assert.throws(()=>futures({...request,kind:'simulation'}),/Sample .*probability.*No samples were discarded/);
  assert.throws(()=>futures({...request,kind:'target'}),/Invalid combination.*probability/);

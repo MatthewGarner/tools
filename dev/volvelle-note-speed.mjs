@@ -62,7 +62,7 @@ async function measure({script,markdown,blocks,mixed}){
  const hosts=blocks.map(({source,tool,info,lineStart,lineEnd})=>{
   const el=document.createElement('section');
   document.body.append(el);
-  handlers[info?info.split(' ')[0]:'volvelle-'+tool](source,el,{
+  handlers[info?info.split(' ')[0]:'volvelle-'+(tool==='decision'?'tree':tool)](source,el,{
    sourcePath:file.path,addChild:c=>children.push(c),
    getSectionInfo:()=>info?{text:markdown,lineStart,lineEnd}:null
   });

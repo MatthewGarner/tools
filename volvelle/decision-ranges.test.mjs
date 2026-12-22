@@ -31,7 +31,7 @@ test('an input driving two branches changes both and the alternative can take th
 
 test('the closest rival can change, a tie stays visible and a local source in another note remains private',()=>{
  const pricing=markdownBlock('volvelle-metrics','id: price\nPrice = 12 £');
- const bill=markdownBlock('volvelle-decision','title: Buy?\ncurrency: £\nWhich?\n  Fixed: 10\n  Linked: 12 live [[Private sources/Costs#price]]\n  Third: 8');
+ const bill=markdownBlock('volvelle tree','title: Buy?\ncurrency: £\nWhich?\n  Fixed: 10\n  Linked: 12 live [[Private sources/Costs#price]]\n  Third: 8');
  const notes={'Private sources/Costs':pricing,Plan:bill};
  const range={id:'price',note:'Private sources/Costs',row:'Price',low:2,high:10};
  const out=sensitivityNotes(notes,{note:'Plan',ranges:[range]});
@@ -52,7 +52,7 @@ test('pinned values, ambiguous inputs and impossible trials cannot enter a sensi
  assert.throws(()=>sensitivityNotes(notes,{ranges:[{...conversion,low:.12}]}),/below/);
  assert.throws(()=>sensitivityNotes(notes,{ranges:[chance],option:'Try'}),/option/);
  assert.throws(()=>sensitivityNotes(notes,{ranges:Array(9).fill(chance)}),/eight/);
- const double=example+'\n'+markdownBlock('volvelle-decision','Second?\n  Fixed: 0\n  Launch: 100 live [[#strong]]');
+ const double=example+'\n'+markdownBlock('volvelle tree','Second?\n  Fixed: 0\n  Launch: 100 live [[#strong]]');
  assert.throws(()=>sensitivityNotes({'':double}),/title/);
  assert.equal(sensitivityNotes({'':double},{title:'Launch or wait?'}).title,'Launch or wait?');
 });
@@ -95,7 +95,7 @@ test('a switch is bracketed by actual trials, and regret is relative to the best
  assert.throws(()=>sensitivityNotes(notes,{explore:true}),/Supply ranges/);
 });
 
-const inNote=(metric,tree)=>({'':markdownBlock('volvelle-metrics',metric)+'\n'+markdownBlock('volvelle-decision',tree)});
+const inNote=(metric,tree)=>({'':markdownBlock('volvelle-metrics',metric)+'\n'+markdownBlock('volvelle tree',tree)});
 test('matching endpoints can conceal a middle winner when one input feeds several rows',()=>{
  const model=inNote('id: result\nResult = Gross * Rate\nGross = Price * Units\nRate = 1 £\nPrice = 1\nUnits = Cap - Price\nCap = 10','Choose?\n  Launch: 0 live [[#result]]\n  Wait: 18');
  const out=sensitivityNotes(model,{ranges:[{id:'result',row:'Price',low:0,high:10}],explore:true});
@@ -109,7 +109,7 @@ test('matching endpoints can conceal a middle winner when one input feeds severa
 test('a third winner encountered while refining a switch survives on both sides',()=>{
  const metric=markdownBlock('volvelle-metrics','id: price\nPrice = 2 £');
  const complement=markdownBlock('volvelle-metrics','id: left\nRemaining = Budget - Price\nBudget = 10 £\nPrice = 2 £ live [[#price]]');
- const decision=markdownBlock('volvelle-decision','Offer?\n  Buy: 8 live [[#left]]\n  Hold: 5.05\n  Sell: 2 live [[#price]]');
+ const decision=markdownBlock('volvelle tree','Offer?\n  Buy: 8 live [[#left]]\n  Hold: 5.05\n  Sell: 2 live [[#price]]');
  const ranges=[{id:'price',row:'Price',low:0,high:11}];
  const {exploration}=sensitivityNotes({'':[metric,complement,decision].join('\n')},{ranges,explore:true});
  const [{switches}]=exploration.singles;
@@ -118,7 +118,7 @@ test('a third winner encountered while refining a switch survives on both sides'
 
 test('the joint scan updates two inputs in one metric and respects pins across notes',()=>{
  const metric=markdownBlock('volvelle-metrics','id: costs\nCost = X + Y\nX = 3 £\nY = 5 £');
- const decision=markdownBlock('volvelle-decision','Cost?\n  Current: 8 live [[Costs#costs]]\n  Pinned: 11 pinned [[Costs#costs]]');
+ const decision=markdownBlock('volvelle tree','Cost?\n  Current: 8 live [[Costs#costs]]\n  Pinned: 11 pinned [[Costs#costs]]');
  const ranges=['X','Y'].map(row=>({note:'Costs',row,id:'costs',low:0,high:6}));
  const out=sensitivityNotes({Costs:metric,Decision:decision},{ranges,note:'Decision',option:'Pinned',explore:true});
  assert.ok(out.rows.every(row=>row.cases.every(c=>c.result.gap>=0)));

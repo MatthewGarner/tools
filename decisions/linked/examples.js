@@ -2,7 +2,7 @@
 // and read independently. No special case in the decision engine or reader.
 import {markdownBlock} from '../../assets/markdown-block.js';
 const metric=source=>markdownBlock('volvelle-metrics',source);
-const choice=source=>markdownBlock('volvelle-decision',source);
+const choice=source=>markdownBlock('volvelle tree',source);
 const journey=[
  choice(`title: Cycle or catch the bus?
 min: minutes

@@ -7,8 +7,7 @@ import {fmtBig as fmt} from '../assets/big-number.js';
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
 
 /* "£2M", "-150k", "2M-5M", "2M–5M", "-1M to -0.5M" → {lo, hi} | null.
-   The minus sign the tool prints (U+2212) and the en/em dash DSL.md promises for ranges
-   are read as the plain hyphen, so the tool's own output and the documented forms round-trip. */
+   A minus sign (U+2212) and an en or em dash read as a hyphen. */
 export function parseMoney(str){
   const clean = s => s.replace(/[£$€,\s]/g, '');
   str = str.replace(/[−–—]/g, '-');
@@ -54,11 +53,9 @@ function parseP(str, warn){
   return r;
 }
 
-/* The value colon of a line body: the LAST colon whose tail reads as money — unless it sits between
-   two digits with no space either side ("Meet at 10:30", a ratio "3:1"), which is part of the label.
-   Returns {index, tail, value, glued}; glued=true means the colon was NOT taken as the separator
-   although its tail would have read as a payoff (so the caller can say so). null = no value colon.
-   Every documented form has a space after the colon ("Label: value", "Label (p=…) : value"). */
+/* The value colon of a line body: the LAST colon whose tail reads as money, or null.
+   glued=true means it sits between two digits ("Meet at 10:30", a ratio "3:1"), so it is
+   part of the label and the caller says so. */
 export function splitValue(body){
   const index = body.lastIndexOf(':');
   if(index < 0) return null;
@@ -106,6 +103,14 @@ export function parse(text){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
         else model.warnings.push('line ' + (ln+1) + ': ' + key + ' needs a 6-digit hex value, for example ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key]);
       }
+      continue;
+    }
+
+    /* a goal belongs to a linked decision */
+    const goal = !tops.length && line.match(/^(?:min|max):\s*(?![£$€]?\s*-?[\d.])(.*)$/);
+    if(goal){
+      if(/^max:\s*[£$€]$/.test(line)) model.currency = goal[1];
+      else model.warnings.push('line ' + (ln+1) + ': this page picks the highest expected value. Use Linked decisions for “' + line + '”.');
       continue;
     }
 

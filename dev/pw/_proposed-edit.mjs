@@ -10,7 +10,7 @@ export async function exerciseProposal(page,decisions,snapshot){
  const input=box.getByLabel('Or paste the request');
  const baseline='id: rate\nChance = 0.6';
  const Survey='Latest count.\n\n~~~volvelle-metrics\n'+baseline+'\n~~~\n\nKeep the source.';
- const Plan='~~~volvelle-decision\ntitle: Opening hours\nWeekend?\n  Book: -500\n    Demand\n      Busy (p=30% live [[Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
+ const Plan='~~~volvelle tree\ntitle: Opening hours\nWeekend?\n  Book: -500\n    Demand\n      Busy (p=30% live [[Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
  await page.goto(decisions+'linked/?proposal#open');
  const notes={Plan,Survey};
  await page.locator('.note-editor input[type=file]').setInputFiles(Object.entries(notes).map(([name,text])=>

@@ -1,4 +1,4 @@
-import {scanFences} from '../../assets/figure-fence.js';
+import {scanFences,calculated} from '../../assets/figure-fence.js';
 import {parse as readTree} from '../../tree/parse.js';
 import {parse} from '../../volvelle/diagrams/model.js';
 import {records,amount} from '../../volvelle/decision-record.js';
@@ -8,7 +8,7 @@ import {snapshot,validDate,limit,openRegister} from './model.js';
 
 const literal=s=>s.replace(/\\(.)/g,'$1');
 const forecast='volvelle-forecast';
-const tree=tool=>tool==='volvelle-decision'||tool==='volvelle tree'||tool==='volvelle-tree';
+const tree=tool=>tool==='volvelle tree'||tool==='volvelle-tree';
 const expected=before=>before.options.map(o=>o.label+' '+amount(o.value,before.model.currency)).join(' · ');
 
 // Only inspect review prose outside examples, YAML, comments and code.
@@ -41,7 +41,7 @@ function choice(block,lead,text,lines){
  if(!lead.includes('**Decision** · '))return;
  // Isolate this saved tree. A broken live reference elsewhere cannot rewrite
  // or hide a past decision, and private input paths do not enter the register.
- const model=block.figure.tool==='volvelle-decision'?outcome(source,false).model:readTree(source);
+ const model=calculated(source)?outcome(source,false).model:readTree(source);
  const title=model.title||model.root?.label;
  const snippet=text.slice(lines[Math.max(0,block.start-9)].index,block.after);
  const [record]=records(snippet,{title,currency:model.currency,min:model.min,refs:[]});

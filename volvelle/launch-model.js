@@ -25,7 +25,7 @@ Setup = 48000 £ live [[#setup]]`)),
  metric(`id: renewal
 title: Chance of strong retention
 Chance = {chance}`),
- markdownBlock('volvelle-decision',`title: Launch or wait?
+ markdownBlock('volvelle tree',`title: Launch or wait?
 currency: £
 test: {accuracy}% | {specificity}% | {cost}
 plan: Launch | Open paid enrolment | Run reading circles | Review renewals
@@ -84,7 +84,7 @@ export const example=template.replace(field,(_,name)=>initial[name]);
 const matchTemplate=text=>new RegExp('^'+text.split(field).map((part,i)=>i%2?
  '(?<'+part+'>'+(part==='pin'?'live|pinned':part==='start'?'\\d{4}-\\d{2}':'\\d+(?:\\.\\d+)?')+')':
  part.replace(/[.*+?^{}()|[\]\\$]/g,'\\$&').replaceAll('\n','\\r?\\n')
-  .replace(/volvelle-(metrics|decision)\\r\?\\n/g,head=>head+
+  .replace(/volvelle(?:-metrics| tree)\\r\?\\n/g,head=>head+
    '(?:(?:(?:ink|paper|accent|palette)|// volvelle\\.(?:body|display)-font): [^\\r\\n]+\\r?\\n)*')
 ).join('')+'\\s*$','d');
 const pattern=matchTemplate(template),cohortPattern=matchTemplate(linked);

@@ -35,7 +35,7 @@ function treeNote({source,values,input,keepRanges}){
  }
  if(estimates.length>31)throw Error('Choose one live input and fix the remaining ranges.');
  estimates.sort((a,b)=>Number(b.id==='estimate')-Number(a.id==='estimate'));
- const text=[markdownBlock('volvelle-decision',lines.join('\n')),...estimates.map(e=>e.block)].join('\n\n')+'\n';
+ const text=[markdownBlock('volvelle tree',lines.join('\n')),...estimates.map(e=>e.block)].join('\n\n')+'\n';
  const [decision,...metrics]=resolveCalculations(new Map([['Decision',calculationsIn(text)]]));
  for(const {id,f,amount} of estimates){
   const ref=decision?.refs?.find(r=>r.id===id);

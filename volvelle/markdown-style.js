@@ -19,14 +19,14 @@ export function rejectNewWarnings(before,after){
  }
 }
 
-const read=info=>{
+const read=(info,body)=>{
   const head=info.trim();
   if(fences.includes(head))return {tool:head};
-  const calculation=calculationInfo(head);
+  const calculation=calculationInfo(head,body);
   if(calculation)return calculation;
   if(/^volvelle-[\w-]+/.test(head)&&!tools.includes(head.split(/\s/)[0].slice(9)))
    throw Error('Unsupported figure “'+head+'”.');
-  return parseFence(info);
+  return parseFence(info,body);
  };
 
 export function styleBlocks(text){

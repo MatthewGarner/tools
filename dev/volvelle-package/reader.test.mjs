@@ -165,12 +165,12 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  await page.evaluate(()=>{
   const article=document.createElement('article');article.id='connected';
   document.body.append(article);
-  article.innerHTML='<pre><code class="language-volvelle-decision"></code></pre><pre><code class="language-volvelle-metrics"></code></pre>';
+  article.innerHTML='<pre><code class="language-volvelle-tree"></code></pre><pre><code class="language-volvelle-metrics"></code></pre>';
   const source='Hire?\n  Book: -500\n    Busy (p=30% live [[#busy]]): 2000\n    Quiet (p=rest): 100\n  Rotate: 250';
   article.querySelector('code').textContent=source;
   article.querySelectorAll('code')[1].textContent='id: busy\nRate = 0.6';
   window.stopCalcs=reader.enhance(article);
-  window.stopIsolated=reader.mount(document.querySelector('#slot'),'volvelle-decision',source);
+  window.stopIsolated=reader.mount(document.querySelector('#slot'),'volvelle tree',source);
  });
  assert.equal(await page.locator('#connected .choice').textContent(),'Book');
  // Both figures have a copy status paragraph. Check the actual metric.
@@ -185,7 +185,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
    const article=document.querySelector('#connected');
    article.replaceChildren(...records.map(({tool,source})=>{
     const pre=document.createElement('pre'),code=document.createElement('code');
-    code.dataset.info='volvelle-'+tool;
+    code.dataset.info=tool==='decision'?'volvelle tree':'volvelle-'+tool;
     code.textContent=source;
     pre.append(code);
     return pre;

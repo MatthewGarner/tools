@@ -64,7 +64,7 @@ test('a single estimate supports live and pinned choices with a smaller target',
 test('minimise across a later choice and protect the dated comparison from live edits',async()=>{
  const {recordDecision,records}=await import('../../volvelle/decision-record.js');
  const {prepareRanges}=await import('../../volvelle/decision-ranges.js');
- const text=['~~~volvelle-decision','title: Weekend','min: hours','Choose',
+ const text=['~~~volvelle tree','title: Weekend','min: hours','Choose',
  '  Cover','    Shift','      Ready (p=70% live [[#rate]]): 2','      Short (p=rest)',
  '        Help: 6','        Wait: 9','  Regular: 4','~~~','','~~~volvelle-metrics','id: rate','Chance = 0.7','~~~'].join('\n');
  const [entry]=read(text);

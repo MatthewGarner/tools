@@ -83,7 +83,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
   assert.match(invoke(before,'svg','--figure','waitlist'),/^<svg/);
   assert.ok(JSON.parse(invoke('','describe','paths')).views.ripple);
   const Rota=['```volvelle-metrics','id: share','Busy = 0.6','```'].join('\n');
-  const Plan=['```volvelle-decision','currency: £','Hire?','  Cover: -500','    Demand',
+  const Plan=['```volvelle tree','currency: £','Hire?','  Cover: -500','    Demand',
    '      Busy (p=30% live [[Rota#share]]): 2000','      Quiet (p=rest): 100','  Rotate: 250','```'].join('\n');
   const check=notes=>JSON.parse(invoke(JSON.stringify(notes),'calculate','--notes'));
   const graph=JSON.parse(invoke(JSON.stringify({Rota,Plan}),'links'));

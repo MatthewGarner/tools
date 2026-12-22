@@ -158,6 +158,6 @@ test('a move leaves a visible last value until the exact reference is repaired',
  assert.equal(repairReference(metric,metric.model.rows.get('Capacity'),'Team/Rota#staffing'),plan.replace('#staffing','Team/Rota#staffing'));
 });
 test('recognise only outer calculation fences',()=>{
- const md=[demand,choice].map(e=>'```volvelle-'+e.tool+'\n'+e.source+'\n```').join('\n');
+ const md=[demand,choice].map(e=>'```volvelle'+(e.tool==='decision'?' tree':'-metrics')+'\n'+e.source+'\n```').join('\n');
  assert.deepEqual(calculationsIn('~~~~\n'+md+'\n~~~~\n'+md),[demand,choice]);
 });
