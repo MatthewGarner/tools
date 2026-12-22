@@ -1,8 +1,5 @@
-import {el,action} from './review.js';
-import {choice} from './selection.js';
-import {posterFonts} from './fonts.js';
+import {el,action,choice} from './form-parts.js';
 import {fitSlide,slideArea,slideSizes,inches,smallestType} from './slide.js';
-import {embedFontCSS} from '../../assets/chapter-fonts.js';
 
 export const css=`
 .slide .fields{display:flex;flex-wrap:wrap;align-items:end;gap:4px 24px}
@@ -21,9 +18,14 @@ const density=3;
 
 // PNG only. PowerPoint ignores fonts carried inside an SVG, so its labels
 // would be redrawn in another face at widths this layout never measured.
-async function raster(img,size){
+// Safari 26 draws an SVG at the shape of its element on the page, rounded to
+// whole pixels. A small preview then leaves clear strips at the sides, so
+// draw from a separate copy at the slide's own size.
+async function raster(preview,size){
+ const doc=preview.ownerDocument,img=doc.createElement('img');
+ img.width=size.width;img.height=size.height;img.src=preview.src;
  await img.decode();
- const canvas=img.ownerDocument.createElement('canvas');
+ const canvas=doc.createElement('canvas');
  canvas.width=size.width*density;canvas.height=size.height*density;
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('No image')),'image/png'));
@@ -34,9 +36,13 @@ const backgrounds={white:'White',own:'Figure’s own',clear:'None, for light sli
 // choices until the note app closes. They never enter the note.
 const last={size:'wide',title:true};
 
+// Dark type needs light paper under it, even when that paper is left out.
+export const onWhite=background=>background==='white'||background==='clear';
+
 // draw({background,title}) returns a renderer for the figure in the note.
 // An authored style keeps its paper until someone picks another background.
-export function slidePanel(host,name,styled,draw){
+// embed(svg) adds the fonts, because an image cannot reach the page's own.
+export function slidePanel(host,name,styled,draw,embed){
  const doc=host.ownerDocument,win=doc.defaultView;
  const box=el(host,'section');box.className='trial slide';
  box.setAttribute('aria-label','Copy for slide');
@@ -60,7 +66,7 @@ export function slidePanel(host,name,styled,draw){
    file.catch(()=>{});
    await win.navigator.clipboard.write([new win.ClipboardItem({'image/png':file})]);
    status.textContent='Copied. Paste it into your slide.';
-  }catch{status.textContent='This app blocked the copy. Choose Save PNG instead.'}
+  }catch{status.textContent='The copy was blocked. Choose Save PNG instead.'}
  });
  const save=action(footer,'Save PNG',async()=>{
   status.textContent=working;
@@ -81,7 +87,7 @@ export function slidePanel(host,name,styled,draw){
    img.alt=target.name+' preview';
    if(transparent)img.className='clear';
    img.width=target.width;img.height=target.height;
-   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(slide.svg,posterFonts(slide.svg)));
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embed(slide.svg));
    preview.replaceChildren(img);
    copy.disabled=save.disabled=!slide.legible;
    const points=Math.floor(slide.points*10)/10;
@@ -96,5 +102,5 @@ export function slidePanel(host,name,styled,draw){
  background.onchange=()=>{last.background=background.value;refresh()};
  title.onchange=()=>{last.title=title.checked;refresh()};
  refresh();
- return {refresh};
+ return {refresh,hold:()=>{copy.disabled=save.disabled=true;status.textContent=''}};
 }

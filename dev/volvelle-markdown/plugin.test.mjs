@@ -1462,7 +1462,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · copy a roadmap or 
   assert.equal(await preview.getAttribute('src'),light);
   await page.evaluate(()=>{window.blocked=true});
   await button('Copy image').click();
-  await part.getByText('This app blocked the copy. Choose Save PNG instead.').waitFor();
+  await part.getByText('The copy was blocked. Choose Save PNG instead.').waitFor();
   await page.evaluate(()=>{window.blocked=false});
   const saved=page.waitForEvent('download',{timeout:20000});
   await button('Save PNG').click();

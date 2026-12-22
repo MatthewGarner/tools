@@ -1,5 +1,5 @@
 import {noteQueues} from './paint-queue.js';
-import {FONT_FACES} from '../../assets/chapter-fonts.js';
+import {FONT_FACES,embedFontCSS} from '../../assets/chapter-fonts.js';
 import {faces} from '../../volvelle/typography.js';
 
 // A standalone diagram or a calculation may be the only block in a note.
@@ -17,6 +17,7 @@ export function posterFonts(text){
  // a font from a group or use a system stack without a literal family name.
  return faceRules.filter(f=>f.covers.test(text)).map(f=>f.rule).join('\n');
 }
+export const embedNoteFonts=svg=>embedFontCSS(svg,posterFonts(svg));
 export function acquireFonts(doc){
  let entry=fonts.get(doc);
  if(!entry){

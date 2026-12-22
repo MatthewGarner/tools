@@ -63,10 +63,14 @@
 <button id="showPreview" aria-controls="preview" aria-pressed="true">Figure</button>
 <button id="showEditor" aria-controls="editor" aria-pressed="false">Source</button>
 </div>
+<div class="take">
+<button id="slide" aria-expanded="false" aria-controls="slidePanel">Copy slide</button>
 <button id="copy" class="primary">Copy Markdown</button>
+</div>
 </div>
 <p id="notice" role="status"></p>
 <textarea hidden id="manualCopy" readonly aria-label="Select and copy this text"></textarea>
+<div id="slidePanel" hidden></div>
 <div id="diagnostics" aria-live="polite"></div>
 <div class="workspace" data-pane="preview">
 <section id="editor" aria-labelledby="sourceTitle">
