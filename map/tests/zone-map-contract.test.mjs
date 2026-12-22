@@ -4,6 +4,7 @@ import {parse} from '../parse.js';
 import {resolve} from '../zones.js';
 import {readout} from '../readout.js';
 import {render} from '../render.js';
+import {mapDiff, mapDiffView} from '../diff.js';
 
 const ctx = {
   colors: {card:'#fff', border:'#d6d4cf', ink:'#171717', muted:'#73716d', accent:'#2457d6', accentInk:'#1c45aa', bg:'#f8f7f4',
@@ -69,6 +70,16 @@ test('Zone map keeps an authored field reachable through the quiet item menu', (
   const svg = render(model, resolved, ro, {...ctx, edit:true});
   assert.match(svg, /data-edit="cardmenu"[^>]*data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/);
   assert.ok(!svg.includes('data-edit="field"'), 'the map does not add a second visual field just to preserve editability');
+});
+
+test('a comparison states every change inside the map', () => {
+  const before = parse('preset: assumptions\nA @ 20,80\nGone @ 70,20');
+  const after = parse('preset: assumptions\nA @ 40,70\nNew evidence about monthly renewals @ 70,20');
+  const rr = resolve(after), svg = render(after, rr, readout(after, rr), ctx, mapDiffView(mapDiff(before, after), 'the prior quarterly review'));
+  const since = [...svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="12"[^>]*>([^<]*)<\/text>/g)].filter(m => +m[1] === 920);
+  assert.match(since.map(m => m[2]).join(' '), /Since the prior quarterly review: 1 moved · 1 new \(New evidence about monthly renewals\) · 1 dropped\./);
+  for(const [, x, line] of since) assert.ok(+x + line.length * 7 <= 1234, line + ' stays on the page');
+  assert.match(svg, /stroke-dasharray/);
 });
 
 test('Zone map dark mode stays a quiet field with red reserved for the warning', () => {

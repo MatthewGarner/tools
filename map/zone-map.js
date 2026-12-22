@@ -156,7 +156,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
     cy+=8;
   }
   if(diff){
-    text(diff.sinceLine,12,C.muted,'600','1.25');cy+=17;
+    for(const line of lines(diff.sinceLine,'600 12px '+SANS,w,measure)){text(line,12,C.muted,'600');cy+=17;}
     if(diff.dropped.length){ text('DROPPED SINCE '+upper(diff.since),12,C.muted,'600','1.1');cy+=15; }
     for(const dropped of diff.dropped){
       out.push('<text x="'+n(x)+'" y="'+n(cy)+'" font-size="12" fill="'+C.muted+'" text-decoration="line-through">WAS · '+esc(dropped)+'</text>');
