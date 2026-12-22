@@ -6,7 +6,7 @@ import {railLabels} from './labels.js';
 import {paintCtx} from './paint.js';
 import {conditionReadings, measuredLines} from './layout.js'
 import {omittedMaterialExceptions, presentationSelection} from './presentation-selection.js';
-import {NSIM_TEXT, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
+import {NSIM_TEXT, pv, evv, amount, lossText, lossIsHigh, averageText, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
 
 const W = 1920, H = 1080;
 const MORE_LINE = 26;
@@ -164,13 +164,14 @@ function conditionReceipt(readings, x0, y0, width, c){
   const gap = 28, receiptW = (width - gap) / 2, parts = [];
   [readings.baseline, readings.stress].forEach((item, i) => {
     const x = x0 + i * (receiptW + gap), pf = item.result;
-    if(i) parts.push('<line x1="' + (x - gap / 2) + '" y1="' + y0 + '" x2="' + (x - gap / 2) + '" y2="' + (y0 + 68) + '" stroke="' + c.border + '"/>');
+    if(i) parts.push('<line x1="' + (x - gap / 2) + '" y1="' + y0 + '" x2="' + (x - gap / 2) + '" y2="' + (y0 + 80) + '" stroke="' + c.border + '"/>');
     parts.push('<g data-condition-receipt="" data-condition="' + item.key + '">');
     parts.push(txt(x, y0 + 13, item.label.toUpperCase(), 12, c.muted, {weight: 700, tracking: '0.07em'}));
     parts.push(txt(x, y0 + 40, !pf ? 'NOT AVAILABLE' : 'P(LOSES MONEY) ' + lossText(pf), 20,
       lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, mono: true}));
     parts.push(txt(x, y0 + 61, pf ? 'MEDIAN ' + p50Text(pf) + ' · P10 ' + pv(pf, pf.p10) + ' · P90 ' + pv(pf, pf.p90) : 'Correct invalid terms',
       12, c.ink, {weight: 600, mono: true}));
+    if(averageText(pf)) parts.push(txt(x, y0 + 78, averageText(pf), 12, c.ink, {mono: true}));
     parts.push('</g>');
   });
   return parts;
