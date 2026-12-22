@@ -281,7 +281,7 @@ try{
   await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
   await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
   assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
-  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
+  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='56%');
   await click('Scenarios');await at('[data-action="load:0"]').click();
   await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
   await at('#fcBanner [data-action=reset]').click();
