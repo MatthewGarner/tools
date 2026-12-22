@@ -54,7 +54,7 @@ export function trialTree(model, changes){
     const value=amounts.has(n)?point(amounts.get(n)):n.value;
     return {...n,p,value,children:n.children.map(copy)};
   }
-  return {root:copy(model.root)};
+  return {root:copy(model.root),...(model.min&&{min:true})};
 }
 
 export function midpoints(model){

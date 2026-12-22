@@ -8,7 +8,7 @@ import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
 import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
-import {flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
+import {amountIn, spanIn, flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
 
 export const NARROW = 520;
 const T = {pad:32, bottom:24};
@@ -25,13 +25,12 @@ function intent(ctx){
   return ctx.slide ? 'presentation' : (ctx.edit ? 'live-wide' : 'native');
 }
 function values(model){
-  const cur = model.currency || '£';
-  const money = v => (v < 0 ? '−' : '') + cur + fmt(Math.abs(v));
+  const money = amountIn(model.currency, fmt), span = spanIn(model.currency, fmt);
   return {
     money,
-    pair: (a, b) => sharedStep(a, b).map(money).join(' … '),
-    value: node => node.noValue ? 'no value' : (!node.value ? '' : node.value.lo === node.value.hi ? money(node.value.lo) : money(node.value.lo) + ' … ' + money(node.value.hi)),
-    range: v => !v ? '' : v.lo === v.hi ? money(v.lo) : money(v.lo) + ' … ' + money(v.hi),
+    pair: (a, b) => span(...sharedStep(a, b), ' … '),
+    value: node => node.noValue ? 'no value' : (!node.value ? '' : node.value.lo === node.value.hi ? money(node.value.lo) : span(node.value.lo, node.value.hi, ' … ')),
+    range: v => !v ? '' : v.lo === v.hi ? money(v.lo) : span(v.lo, v.hi, ' … '),
     prob: p => p == null ? '' : p === 'rest' ? 'rest' : p.lo === p.hi ? 'p=' + Number(p.lo.toPrecision(3)) : 'p=' + Number(p.lo.toPrecision(3)) + '–' + Number(p.hi.toPrecision(3)),
   };
 }
@@ -107,7 +106,7 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
     if(h){
       const recIsA = h.aNode ? h.aNode === rec : h.a === rec.label;
       const share = recIsA ? h.aShare : 1-h.aShare;
-      msg += ' · higher expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
+      msg += ' · ' + (model.min ? 'lower' : 'higher') + ' expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
     }
     if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head shows the recommended option only.';
     const size=presentation ? 18 : 12, lineHeight=presentation ? 24 : 16;

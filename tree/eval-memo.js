@@ -4,7 +4,7 @@
    Pure: evaluate is passed in so a test can count the runs. */
 import {evaluate as evaluateModel} from './engine.js';
 
-export const evaluationKey = model => JSON.stringify(model.root);   // kind, label, value, p, their raw text, line, children
+export const evaluationKey = model => (model.min ? 'min ' : '') + JSON.stringify(model.root);   // which end wins, then kind, label, value, p, their raw text, line, children
 
 export function createEvalMemo(evaluate = evaluateModel, keep = 4){
   const kept = new Map();   // key -> {root, results}, oldest first

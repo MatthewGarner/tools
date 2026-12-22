@@ -2,9 +2,9 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, saved trees, exports, boot. */
-import {parse} from './parse.js';
+import {parse, isConfigLine} from './parse.js';
 import {evalDet, findByLine, probabilityActionState, refMid, sliderExtent, loadBearing, hingesBeyondTrack} from './engine.js';
-import {pricedCopy, seamCopy} from './format.js';
+import {amountIn, pricedCopy, seamCopy} from './format.js';
 import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
 import {linkSource} from '../assets/source-link.js';
@@ -35,6 +35,7 @@ import {createSimSequencer} from '../assets/sim-sequencer.js';
 import {createSimPending, holdWhilePending, keepFocus, afterFieldCloses} from '../assets/sim-pending.js';
 import {createSliderCommit} from './slider-commit.js';
 
+const CONFIG_LINES = {test: isConfigLine};
 const evalMemo = createEvalMemo();   // the evaluation is kept, keyed on the tree: a theme change, zoom or re-layout never re-runs it
 
 const $ = id => document.getElementById(id);
@@ -147,7 +148,7 @@ function paintModel(){
   if(committingFocus && focus){ applyLiveWinner(evalDet(model).rec); setPending(true); }
   pending.begin();
   asked = model;
-  seqr.request(evalMemo.key(model), {root: model.root});
+  seqr.request(evalMemo.key(model), {root: model.root, min: model.min});
 }
 function doRefresh(){
   drawnDoc = editor.view.state.doc;
@@ -318,7 +319,7 @@ function reapplyActiveMark(){
 
 const formatValueText = (kind, x) => kind === 'prob'
   ? Math.round(x * 100) + '%'
-  : (model.currency || '£') + Math.round(x).toLocaleString();
+  : amountIn(model.currency, v => v.toLocaleString())(Math.round(x));
 
 function setNotch(el, x, pct){
   if(x === null || x === undefined || !isFinite(x)){ el.hidden = true; return; }
@@ -661,7 +662,7 @@ const treeEip = attachEditInPlace(preview, {
 function commitEdit(kind, lineNo, oldRaw, newValue, el){
     if(handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i,
+      configRe: CONFIG_LINES,
       getLine: () => (model && results) ? treeVerdictParts(model, results).line : '',
     })) return;
     if(kind === 'explore'){ engageSlider({kind: newValue, line: lineNo}); return; }
@@ -713,11 +714,10 @@ function metricCounts(){
   const n = model.root.kind === 'decision' ? model.root.children.length : null;
   const leaves = countLeaves(model.root);
   const st = results.stats.get(model.root);
-  const cur = model.currency || '£';
   return [
     ...(n !== null ? [n + (n === 1 ? ' option' : ' options')] : []),
     leaves + (leaves === 1 ? ' outcome' : ' outcomes'),
-    ...(st && !unvalued(model) ? ['EV ' + (st.mean < 0 ? '−' : '') + cur + fmt(Math.abs(st.mean))] : []),
+    ...(st && !unvalued(model) ? ['EV ' + amountIn(model.currency, fmt)(st.mean)] : []),
   ];
 }
 
@@ -829,4 +829,4 @@ mountAssistantItems({tool: 'tree', editor, unreadWarnings: source => parse(sourc
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
-syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|currency|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: CONFIG_LINES, getModel: () => model});

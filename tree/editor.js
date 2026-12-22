@@ -1,4 +1,5 @@
 /* Tree DSL language on the shared editor core. */
+import {isConfigLine} from './parse.js';
 import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
 
 const lang = StreamLanguage.define({
@@ -6,7 +7,7 @@ const lang = StreamLanguage.define({
     if(stream.sol()){
       const line = stream.string.trim();
       if(line.startsWith('//')){ stream.skipToEnd(); return 'comment'; }
-      if(/^(title|currency|palette|accent|paper|ink|verdict)\s*:/i.test(line)){
+      if(isConfigLine(line)){
         stream.match(/^\s*[a-z]+\s*:/i); return 'keyword';
       }
     }

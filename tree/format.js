@@ -60,7 +60,14 @@ const points = (a, b) => {
   const d = Math.round(Math.abs(a - b) * 1000) / 10;
   return (Number.isInteger(d) ? d.toFixed(0) : d.toFixed(1)) + (d === 1 ? ' point' : ' points');
 };
-const priceMoney = (v, currency) => (v < 0 ? '−' : '') + currency + formatMoney(Math.abs(v));
+/* An amount in the tree's own unit: £, $ and € go in front, any other unit after. `size` writes the number. */
+export const amountIn = (unit = '£', size) => v => (v < 0 ? '−' : '') + (/^[£$€]$/.test(unit) ? unit + size(Math.abs(v)) : size(Math.abs(v)) + ' ' + unit);
+/* two ends of a range; a unit that goes after is written once */
+export const spanIn = (unit = '£', size) => (a, b, join) => {
+  const low = amountIn(unit, size)(a);
+  return (/^[£$€]$/.test(unit) ? low : low.slice(0, -unit.length - 1)) + join + amountIn(unit, size)(b);
+};
+const priceMoney = (v, currency) => amountIn(currency, formatMoney)(v);
 
 /* {winnerLabel, kind, label, currency, x, boundary, hingesBeyond, trackLo, trackHi} →
    the two-sided priced-insistence line (I1/I4). `boundary` is the nearest flip inside the

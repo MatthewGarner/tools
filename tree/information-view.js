@@ -1,5 +1,6 @@
 import {fixedChoice, valueOfInformation, READING_CLUB} from './information.js';
 import {parse} from './parse.js';
+import {amountIn} from './format.js';
 
 const markup=`<style>
 #trial .test p{font-size:16px}
@@ -70,7 +71,7 @@ const markup=`<style>
 
 const percent=x=>x>0&&x<.0001?'<0.01%':x<1&&x>.9999?'>99.99%':Number((x*100).toFixed(2))+'%';
 
-export function mountInformation(host,{scenario,currency,trial,testSettings,read,editRange}){
+export function mountInformation(host,{scenario,currency,min,trial,testSettings,read,editRange}){
   host.className='test';
   host.innerHTML=markup;
   const get=s=>host.querySelector(s), say=(s,text)=>{get(s).textContent=text};
@@ -90,7 +91,7 @@ export function mountInformation(host,{scenario,currency,trial,testSettings,read
       }
     }
     get('.example').onclick=()=>{
-      currency='£';
+      currency='£';min=undefined;
       get('.problem').hidden=true;get('.grid').hidden=false;
       get('.source').hidden=false;say('pre',READING_CLUB);
       initialise(fixedChoice(parse(READING_CLUB)),'Reading club example',{});
@@ -106,8 +107,8 @@ export function mountInformation(host,{scenario,currency,trial,testSettings,read
   }
   function initialise(choice,origin,settings){
     const {first,second,option,alternative,p,x,y,fallback}=choice;
-    const money=n=>(n<0?'−':'')+currency+Math.abs(n).toLocaleString('en-GB',
-      Math.abs(n)<.01?{maximumSignificantDigits:3}:{maximumFractionDigits:2});
+    const money=amountIn(currency,n=>n.toLocaleString('en-GB',n<.01?{maximumSignificantDigits:3}:{maximumFractionDigits:2}));
+    const better=min?Math.min:Math.max;
     const quote=s=>'“'+s+'”';
     say('.grid .eyebrow',origin);
     say('.note','Pay once before deciding. The test predicts which outcome you would get with '+quote(option)+'. You can still choose '+quote(alternative)+'.');
@@ -171,7 +172,7 @@ export function mountInformation(host,{scenario,currency,trial,testSettings,read
       say('.win',net>0?'Test first':net<0?'Skip the test':'The test breaks even');
       const base=now.action?'Choosing '+quote(now.action)+' now is worth ':'Both options are worth ';
       say('.compare',base+money(now.best)+'. Testing first gives '+money(afterFee)+' after the '+money(cost)+' fee'+
-        (net?', '+money(Math.abs(net))+(net>0?' more.':' less.'):' as well.'));
+        (net?', '+money(Math.abs(net))+((min?net<0:net>0)?' more.':' less.'):' as well.'));
       say('.test-name',accuracy===secondAccuracy?'Test at '+percent(accuracy)+' accuracy':'Test at '+percent(accuracy)+' / '+percent(secondAccuracy));
       say('.noisy strong',money(evsi));say('.perfect b',money(evpi));
       get('.noisy i').style.width=(evpi?100*evsi/evpi:0)+'%';
@@ -187,11 +188,14 @@ export function mountInformation(host,{scenario,currency,trial,testSettings,read
         const node=document.createElement(tag);node.textContent=text;math.append(node);
       }
       const weighted=(a,b,c,d)=>percent(a)+' × '+money(b)+' + '+percent(c)+' × '+money(d);
+      // The gain is what the better informed choice adds, or saves when less is better.
+      const compared=min?'then take it from today’s best value':'then subtract today’s best value';
+      const gain=(informed,worth)=>line((min?money(now.best)+' − ('+informed+')':informed+' − '+money(now.best))+' = '+money(worth)+'.');
       line('Choose now','h4');
       line(quote(option)+' gives '+weighted(p,x,1-p,y)+' = '+money(now.expected)+'. Compare with '+money(fallback)+' for '+quote(alternative)+'. Shared costs are included.');
       line('Perfect information (EVPI)','h4');
-      line('Choose the better option in each state, then subtract today’s best value.');
-      line(weighted(p,Math.max(x,fallback),1-p,Math.max(y,fallback))+' − '+money(now.best)+' = '+money(evpi)+'.');
+      line('Choose the better option in each state, '+compared+'.');
+      gain(weighted(p,better(x,fallback),1-p,better(y,fallback)),evpi);
       signals.forEach(({chance,posterior,action,expected,best},i)=>{
         const row=reports[i], label='Report of '+quote(i?second:first);
         row.querySelector('span').textContent=label;
@@ -213,10 +217,10 @@ export function mountInformation(host,{scenario,currency,trial,testSettings,read
         line(quote(option)+' is now worth '+money(expected)+'. '+(action?quote(action)+' yields ':'Both yield ')+money(best)+' before the fee.');
       });
       line('Sample information (EVSI)','h4');
-      line('Weight the best choice after each possible report, then subtract today’s best value.');
-      line(signals.filter(s=>s.chance).map(s=>percent(s.chance)+' × '+money(s.best)).join(' + ')+' − '+money(now.best)+' = '+money(evsi)+'.');
+      line('Weight the best choice after each possible report, '+compared+'.');
+      gain(signals.filter(s=>s.chance).map(s=>percent(s.chance)+' × '+money(s.best)).join(' + '),evsi);
       line('Net gain = '+money(evsi)+' − '+money(cost)+' = '+money(net)+'.');
-      line('This assumes the test only changes what you know. Allow for delays in the fee. Values maximise expected money. Only displayed figures are rounded.');
+      line('This assumes the test only changes what you know. Allow for delays in the fee. '+(min?'The lowest':'The highest')+' expected value wins. Only displayed figures are rounded.');
     }
     load(settings);
   }

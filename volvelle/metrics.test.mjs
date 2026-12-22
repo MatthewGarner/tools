@@ -128,7 +128,7 @@ test('live decisions stop on missing, conflicting, stale and dimensionally wrong
  }
 });
 test('only a unique linked branch with a fixed chance and remainder is valid',()=>{
- for(const [before,after] of [['30%','p=30%'],['30%','30%) (p=30%'],['30%','25-35%'],['p=rest','p=70%'],[': 250',': 100-250'],['#busy','../secret#busy'],['#busy','https://site#busy'],['#busy','/root#busy']]){
+ for(const [before,after] of [['30%','p=30%'],['30%','30%) (p=30%'],['30%','25-35%'],['p=rest','p=70%'],['#busy','../secret#busy'],['#busy','https://site#busy'],['#busy','/root#busy']]){
   const item=replace(choice,before,after);
   assert.throws(()=>references(item),Error,after);
   assert.ok(review(item,demand)[0].error);

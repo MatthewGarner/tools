@@ -61,7 +61,7 @@ function working(add,parent,now,money){
   add(parent,'p',n.label+' = '+own+calculation+' = '+mean(n),'numeric');
  }
  walk(model.root);
- add(parent,'p','Each option includes its own costs and any common cost. Use the '+(model.min?'lowest':'highest')+' expected value at each choice. A tie means equal expected values. Displayed amounts and percentages are rounded.');
+ add(parent,'p','Each option includes its own costs and any common cost. Use the '+(model.min?'lowest':'highest')+' expected value at each choice. A tie means equal expected values. '+(model.ranged?'A range counts as its average. ':'')+'Displayed amounts and percentages are rounded.');
 }
 
 function nextSteps(add,box,entry,money){

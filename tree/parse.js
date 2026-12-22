@@ -4,6 +4,7 @@ import {figureType} from '../assets/typography.js';
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {straySetting} from '../assets/other-settings.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
+import {amountIn} from './format.js';
 
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
 
@@ -74,25 +75,32 @@ export const wideRangeSentence = (label, raw) =>
   '"' + label + '": the range (' + raw + ') is very wide. Rare extreme values drive its average, so its expected value can be above the top of the range.';
 export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
 
+/* `min: hours` / `max: £`: what the decision counts, and whether less or more is better. A number after the colon makes it an option. */
+const GOAL = /^(min|max):(?!\s*-?[£$€]?\s*-?[\d.])\s*(.*)$/;
+const CONFIG = /^(title|currency|palette|accent|paper|ink|verdict)\s*:\s*(.*)$/i;
+export const isConfigLine = line => CONFIG.test(line) || GOAL.test(line);
+
 export function parse(text){
   const model = {...figureType(text), title: '', currency: '£', palette: '', accent: null, paper: null, ink: null, verdict: null,
     root: null, warnings: []};
   const lines = text.split(/\r?\n/);
   const stack = [];   // {node, level}
   const tops = [];
+  let goalUnit = '';
 
   for(let ln = 0; ln < lines.length; ln++){
     const raw = lines[ln].replace(/\t/g, '  ');
     const line = raw.trim();
     if(!line || line.startsWith('//')) continue;
 
-    const config = line.match(/^(title|currency|palette|accent|paper|ink|verdict)\s*:\s*(.*)$/i);
+    const config = line.match(CONFIG);
     if(config && stack.length === 0 && tops.length === 0){
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
       else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'currency'){
-        if(/^[£$€]$/.test(val)) model.currency = val;
+        if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. The tool kept ' + goalUnit + '.');
+        else if(/^[£$€]$/.test(val)) model.currency = val;
         else model.warnings.push('line ' + (ln+1) + ': currency must be £, $ or €. The tool kept ' + model.currency + '.');
       }
       else if(key === 'palette'){
@@ -107,10 +115,16 @@ export function parse(text){
       continue;
     }
 
-    const goal = !tops.length && line.match(/^(?:min|max):\s*(?![£$€]?\s*-?[\d.])(.*)$/);
+    const goal = !tops.length && line.match(GOAL);
     if(goal){
-      if(/^max:\s*[£$€]$/.test(line)) model.currency = goal[1];
-      else model.warnings.push('line ' + (ln+1) + ': this page picks the highest value. Use Linked decisions for “' + line + '”.');
+      const unit = goal[2].replace(/(^|\s)\/\/.*$/, '').trim();
+      if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. The tool kept ' + goalUnit + '.');
+      else if(/^(?:\p{L}{1,24}|[£$€])$/u.test(unit)){
+        model.currency = goalUnit = unit;
+        model.goal = goal[1];
+        if(goal[1] === 'min') model.min = true;
+      }
+      else model.warnings.push('line ' + (ln+1) + ': give the goal one unit, such as min: hours or max: £. The tool ignores the line.');
       continue;
     }
 
@@ -151,8 +165,7 @@ export function parse(text){
   const HUGE = 1e15;
   const warnHuge = node => {
     const big = [node.value?.lo, node.value?.hi].filter(Number.isFinite).sort((x, y) => Math.abs(y) - Math.abs(x))[0];
-    if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + (big < 0 ? '−' : '') + model.currency +
-      fmt(Math.abs(big)) + ', past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
+    if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + amountIn(model.currency, fmt)(big) + ', past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
   };
   (function finalise(node){
     warnHuge(node);

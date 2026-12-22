@@ -61,7 +61,8 @@ export function closeCall(model, results){
   let rival = null;
   for(const option of model.root.children){
     if(option === rec || !results.stats.has(option)) continue;
-    if(!rival || results.stats.get(option).mean > results.stats.get(rival).mean) rival = option;
+    const lead = rival && results.stats.get(option).mean - results.stats.get(rival).mean;
+    if(!rival || (model.min ? lead < 0 : lead > 0)) rival = option;
   }
   if(!rival) return null;
   const share = pairedRate(results, rec, rival);   // the share of simulations where the recommended option is higher
