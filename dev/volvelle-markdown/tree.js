@@ -6,6 +6,7 @@ import {draftSource,lf,sourceKeys} from './draft.js';
 import trialCSS from './tree.css';
 import compareCSS from './tree-compare.css';
 export const css=trialCSS+compareCSS;
+export const slide=true;
 
 // The mounted figure is immutable. Each open gets a fresh local branch.
 // Paint the real reading layout with the edited source, including its warnings.

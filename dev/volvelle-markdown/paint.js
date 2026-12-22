@@ -4,6 +4,7 @@ import {typography} from '../../volvelle/typography.js';
 import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
 import {embedFontCSS} from '../../assets/chapter-fonts.js';
+import {slidePanel,css as slideCSS} from './slide-panel.js';
 
 const css=`
 :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
@@ -21,11 +22,11 @@ summary{cursor:pointer}
 .controls span{font:600 12px var(--vvl-body);letter-spacing:.08em;text-transform:uppercase;margin-right:auto}
 .controls .cue{font:14px var(--vvl-body);letter-spacing:0;text-transform:none}
 .scale{border:0;min-height:44px;background:none;color:inherit;font:550 14px var(--vvl-body);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.toggle{border:0;padding:0;background:none;color:var(--accent,currentColor);min-height:44px;font:650 15px var(--vvl-body);cursor:pointer}
-.toggle:hover{text-decoration:underline;text-underline-offset:4px}
+.toggle,.to-slide{border:0;padding:0;background:none;color:var(--accent,currentColor);min-height:44px;font:650 15px var(--vvl-body);cursor:pointer}
+:is(.toggle,.to-slide):hover{text-decoration:underline;text-underline-offset:4px}
 .controls button:focus-visible{outline:2px solid currentColor}
 .controls .scale{padding:0}
-.toggle:focus-visible{outline-offset:3px}
+:is(.toggle,.to-slide):focus-visible{outline-offset:3px}
 :has(>.paths-ui [data-path=close])+div details{display:none}
 @media print{.controls,.p-intro{display:none}.p-native{max-height:none;overflow:visible}}
 `;
@@ -72,7 +73,9 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  const inline=interaction?.inline;
  const trial=figure.tool==='tree'&&interaction?element('div'):null;
  const draft=interaction?.start?element('div'):null;
- const style=element('style',css+(interaction?.css||''));
+ // Only a note host passes a review. A published page has no slide to fill.
+ const slides=review&&interaction?.slide?element('div'):null,slideToggle=element('button','Copy for slide →');
+ const style=element('style',css+(interaction?.css||'')+(slides?slideCSS:''));
  const bar=element('div'),label=element('span'),edition=element('button'),scale=element('button');
  bar.className='controls';
  bar.hidden=true;
@@ -93,6 +96,11 @@ export function paint(host,figure,render,interaction,fail,review,engine){
   if(isPaths)toggle.dataset.path='open';
   bar.append(toggle);
  }
+ if(slides){
+  slideToggle.type='button';slideToggle.className='to-slide';
+  slideToggle.setAttribute('aria-expanded','false');
+  bar.append(slideToggle);root.append(slides);
+ }
  if(trial)root.append(trial);
  if(inline)root.append(draft);
  root.append(panel,notes);
@@ -102,14 +110,14 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  const measure=(t,font)=>{canvas.font=font;return canvas.measureText(t).width};
  function colours(paper,ink,accent){
   for(const [name,value] of Object.entries({paper,ink,accent})){
-   for(const el of [bar,trial,draft]){
+   for(const el of [bar,trial,draft,slides]){
     if(!el)continue;
     if(ink&&/^#[0-9a-f]{6}$/i.test(value))el.style.setProperty('--'+name,value);
     else el.style.removeProperty('--'+name);
    }
   }
  }
- let picker,preview;
+ let picker,preview,slide;
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={};
  function draw(force=false,w=frame.clientWidth){
   const night=face.night();
@@ -139,6 +147,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     picker=viewPicker(doc,figure.tool,view,value=>{
      preview=value;fit=false;
      draw(true);
+     slide?.refresh();
     });
     if(picker)bar.prepend(picker);
    }
@@ -191,9 +200,19 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  });
  edition.onclick=()=>{full=!full;fit=false;draw(true)};
  scale.onclick=()=>{fit=!fit;draw(true)};
+ // The slide always holds the note's saved figure in the view on screen.
+ // A draft is a separate decision, so the two panels never open together.
+ function showSlide(on){
+  slides.replaceChildren();
+  slide=on?slidePanel(slides,figure.tool,dark=>size=>render(previewFigure(figure,preview),{...size,dark,today:day,measure})):null;
+  slideToggle.setAttribute('aria-expanded',String(on));
+  slideToggle.textContent=on?'Close slide':'Copy for slide →';
+ }
+ slideToggle.onclick=()=>showSlide(!slide);
  toggle.onclick=()=>{
   open=!open;
   state={};
+  if(slides){showSlide(false);slideToggle.hidden=open}
   toggle.setAttribute('aria-expanded',String(open));
   if(draft){
    draft.replaceChildren();

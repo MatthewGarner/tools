@@ -20,6 +20,14 @@ Copy a single figure with **Copy Markdown**. In the matching Tools editor, choos
 
 Choose **Export → Editable Markdown**. In a decision brief, choose **Editable Markdown** beside **Copy as Markdown** below the figure. Inspect the comments before sharing. To bring a change back to the same note, paste the block into **Edit source**, update the draft and review the changed lines. The original header and ID stay in the note. No step requires granting Tools access to your vault.
 
+## Copy a figure for a slide
+
+In Obsidian, choose **Copy for slide** above a roadmap or a decision tree. Pick **Widescreen 16:9**, **Standard 4:3** or **Half of a 16:9 slide**, check the preview, then choose **Copy image** and paste it into PowerPoint. **Save PNG** gives you a file. A full widescreen slide is 3840 × 2160 pixels.
+
+The figure is laid out again for the shape you pick. It is never stretched or cropped. If its smallest text would fall below 8 pt the image is unavailable and the panel says why. For a roadmap too full for one slide, copy its Markdown into Tools and use **Export deck** to spread it over several.
+
+The image shows the figure saved in the note, in the view on screen. Close an open draft first. It is a PNG because PowerPoint ignores the fonts inside an SVG. Other figures don't have this yet.
+
 ## Try the standalone examples
 
 Open **Volvelle-bus-service.md** in a test vault, then choose **Edit Fermi estimate**. Change the number of residents to 10,000 and update the draft. The estimate becomes 450 to 1,000 rides per day. Review the edited line, apply it or use Undo. All [diagram grammars](../../volvelle/diagrams/README.md) share this workflow.
