@@ -87,3 +87,25 @@ test('a day runs fast enough to recompute on every slider tick', () => {
   const t0 = performance.now(); for(const s of SCENES) for(let i = 0; i < 4; i++) runDay({...s.p, fleet: 60, fleetH: 8});
   assert.ok((performance.now() - t0) / 24 < 8, 'under 8 ms a day at the largest fleet');
 });
+
+/* How much of each family runs in an hour: the stack filled from the front up to demand. */
+const running = (r, h, name) => { let left = r.net[h], on = 0; for(const o of r.stacks[h].offers){ const use = Math.min(o.cap, Math.max(0, left)); if(o.name === name) on += use; left -= use; } return on; };
+test('nuclear runs flat all day, and surplus wind is what switches off', () => {
+  let surplus = 0;
+  for(const s of SCENES){
+    const r = runDay(s.p);
+    for(let h = 0; h < 24; h++){
+      assert.ok(Math.abs(running(r, h, 'Nuclear') - Math.min(r.p.nuclear, r.net[h])) < 1e-6, `${s.key} ${h}:00`);
+      const wind = windAt(h, r.p), spare = wind + r.p.nuclear - r.net[h];
+      if(spare > 1e-6 && sunAt(h, r.p) < 1e-9){
+        surplus++;
+        assert.ok(Math.abs(running(r, h, 'Wind') - (wind - spare)) < 1e-6, `${s.key} ${h}:00 wind gives way`);
+        assert.equal(r.prices[h], r.p.windBid, `${s.key} ${h}:00 the wind sets the price`);
+      }
+    }
+  }
+  assert.ok(surplus > 5, `${surplus} hours of surplus`);
+});
+test('no offer is dearer than the one after it', () => {
+  for(const s of SCENES) for(const st of runDay(s.p).stacks) for(let i = 1; i < st.offers.length; i++) assert.ok(st.offers[i].cost >= st.offers[i - 1].cost, s.key);
+});

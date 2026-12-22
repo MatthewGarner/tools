@@ -145,7 +145,7 @@ test('Gauge to Fermi lands review-needed, with no invented formula', () => {
   ])));
   assert.equal(target.f, '');
   assert.equal(target.vars.get('weeks_to_migrate').base.status, 'needs-restatement');
-  assert.equal(target.vars.get('weeks_to_migrate').base.pooling, 'envelope');
+  assert.equal(target.vars.get('weeks_to_migrate').base.pooling, 'median-endpoints');
 });
 
 test('Timeline to Premortem is a separate, target-codec draft', async () => {

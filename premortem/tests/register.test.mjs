@@ -40,7 +40,7 @@ test('scoreability rejects partial and non-finite ranges before Monte Carlo', ()
   const bad = {...newEntry('partial'), p: [10, null], impact: [1, 2]};
   const exp = exposure([bad], {seed: 1, nsim: 20});
   assert.equal(exp.has(bad.id), false);
-  assert.deepEqual(exp.portfolio, {p50: 0, p10: 0, p90: 0});
+  assert.deepEqual(exp.portfolio, {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0}});
 });
 test('staleness thresholds', () => {
   const now = new Date('2026-07-10');
@@ -116,4 +116,17 @@ test('markdown retains incomplete risks without inventing zero exposure', () => 
   const md = markdown({title: 'Library', entries}, exposure(entries));
   assert.match(md, /Library receipt emails never arrive.*Unscored/);
   assert.match(md, /1 unscored risk/);
+});
+
+test('the actual loss range counts whether each risk happens, not its average', () => {
+  /* one risk, a certain 30% chance of a certain 100: exposure is 30 throughout, the loss is 0 or 100 */
+  const one = exposure([newEntry('a', {p: [30, 30], impact: [100, 100]})]).portfolio;
+  assert.deepEqual([one.p10, one.p50, one.p90], [30, 30, 30]);
+  assert.deepEqual([one.loss.p10, one.loss.p50, one.loss.p90], [0, 0, 100]);
+  /* three such risks: P(none) .343, P(at most 1) .784, P(at most 2) .973, so P10 0, P50 100, P90 200 */
+  const three = exposure([1, 2, 3].map(i => newEntry('r' + i, {p: [30, 30], impact: [100, 100]}))).portfolio.loss;
+  assert.deepEqual([three.p10, three.p50, three.p90], [0, 100, 200]);
+  const sure = exposure([newEntry('b', {p: [100, 100], impact: [40, 40]})]).portfolio.loss;
+  assert.deepEqual([sure.p10, sure.p90], [40, 40]);
+  assert.deepEqual(exposure([]).portfolio.loss, {p50: 0, p10: 0, p90: 0});
 });
