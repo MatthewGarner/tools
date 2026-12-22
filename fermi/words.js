@@ -60,7 +60,7 @@ export function moneyTrio(values, step = moneyStep(values)){
 }
 
 /* The cash-flow method line: timing convention, the shape each period actually uses, and
-   that periods are drawn independently. `periods` are the entered rows (numeric lo/hi). The chart
+   how the periods are linked. `periods` are the entered rows (numeric lo/hi). The chart
    comes from the first bandN of the n runs. */
 export function cashflowMethod(spec, horizon, n, bandN = n){
   const groups = {'normal': [], 'log-normal': [], 'fixed': []};
@@ -70,8 +70,25 @@ export function cashflowMethod(spec, horizon, n, bandN = n){
   });
   const shapes = Object.entries(groups).filter(([, ts]) => ts.length).map(([k, ts]) => k + ': ' + ts.join(', '));
   return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal above zero, normal otherwise): ' +
-    shapes.join('; ') + '. The tool samples the periods independently. ' + n.toLocaleString('en-GB') + ' runs with a fixed seed' +
+    shapes.join('; ') + '. ' + linkMethod(spec.link) + ' ' + n.toLocaleString('en-GB') + ' runs with a fixed seed' +
     (bandN < n ? '. The chart uses the first ' + bandN.toLocaleString('en-GB') + ' runs' : '') + '.';
+}
+
+/* ---------- linked periods ---------- */
+const LINK_WORDS = {none: 'independent', partly: 'partly linked', full: 'fully linked'};
+export const linkWords = link => LINK_WORDS[link] || LINK_WORDS.none;
+function linkMethod(link){
+  if(!link) return 'The tool samples the periods independently.';
+  return 'The periods are ' + linkWords(link) + ': money-in periods move together, and so do money-out periods (correlation ' +
+    (link === 'full' ? '1' : '0.5') + ').';
+}
+/* what each choice would show (cashflow.js linkReading), in one line; '' when there is nothing to link */
+export function linkLine(reading, {framing, grain, horizon}){
+  if(!reading) return '';
+  if(framing !== 'runway')
+    return 'Chance NPV is above zero: ' + reading.map(x => pctProb(x.pPos, 'whole') + ' ' + linkWords(x.key)).join(', ') + '.';
+  const when = ({p10, p90}) => p10 === null ? 'after ' + horizon : Math.round(p10) + ' to ' + (p90 === null ? 'after ' + horizon : Math.round(p90));
+  return 'Cash runs out, P10 to P90: ' + grain + ' ' + reading.map(x => when(x.period) + ' ' + linkWords(x.key)).join(', ') + '.';
 }
 
 /* ---------- the sensitivity bars: who is the top driver ---------- */

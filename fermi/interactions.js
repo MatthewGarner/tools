@@ -1,5 +1,6 @@
 /* Small, pure interaction rules shared by the cashflow DOM shell and its tests. */
 import {parseNum} from './engine.js';
+import {linkOf} from './cashflow.js';
 
 export function effectiveHorizon(value, periodCount){
   const minimum = Math.max(1, Math.min(60, Number(periodCount) - 1));
@@ -34,7 +35,7 @@ export function parseCashflowTenor(value){
 // This is the scalar/range boundary used by the web cashflow form. Native
 // Fermi projects the same source through it, rather than reinterpreting values
 // with the broader amount grammar.
-export function parseCashflowInputs({periods, horizon, grain, rateLower, rateUpper, debtEnabled = false, dscr, costOfDebt, tenor, sizingCase}){
+export function parseCashflowInputs({periods, horizon, grain, link, rateLower, rateUpper, debtEnabled = false, dscr, costOfDebt, tenor, sizingCase}){
   const rows = Array.isArray(periods) ? periods : [];
   const normalisedPeriods = rows.map(row => normaliseCashflowRange(row?.lo, row?.hi));
   const rate = normaliseCashflowRange(rateLower, rateUpper, parseCashflowScalar);
@@ -63,6 +64,7 @@ export function parseCashflowInputs({periods, horizon, grain, rateLower, rateUpp
   const debtError = debtErrors.join(' ');
   const spec = ready ? {periods: normalisedPeriods, horizon: effectiveHorizon(horizon, normalisedPeriods.length),
     grain: grain === 'month' ? 'month' : 'year', rate, debt: debtErrors.length ? undefined : debt} : null;
+  if(spec && linkOf(link)) spec.link = link;
   if(spec && debtError) spec.debtError = debtError;
   return {
     periods: normalisedPeriods,
@@ -79,6 +81,7 @@ export function parseCashflowInputs({periods, horizon, grain, rateLower, rateUpp
 export function cashflowHashState(cf, threshold = ''){
   const state = {m: 'cf', g: cf.grain, h: effectiveHorizon(cf.horizon, cf.periods.length),
     rl: cf.rlo, rh: cf.rhi, p: cf.periods.map(p => [p.lo, p.hi])};
+  if(linkOf(cf.link)) state.k = cf.link;
   if(String(threshold).trim()) state.ct = String(threshold);
   if(cf.debtOn){
     state.d1 = 1; state.dscr = cf.dscr; state.rd = cf.rd; state.dcase = cf.sizingCase;
