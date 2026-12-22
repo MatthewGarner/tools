@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {TOOL_DIRS,ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
-import {SUITE_PAGES} from './suite-pages.mjs';
+import {SUITE_PAGES,DECISION_PAGES,VOLVELLE_PAGES} from './suite-pages.mjs';
 
 test('every shipped page has the maintained static identity without a runtime dependency',()=>{
   execFileSync(process.execPath,['dev/sync-identity.mjs','--check'],{cwd:new URL('..',import.meta.url)});
@@ -58,4 +58,17 @@ test('the public name is Tools, never the retired two-word name',()=>{
   const tracked=execFileSync('git',['ls-files','-z'],{cwd:new URL('..',import.meta.url),encoding:'utf8'}).split('\0');
   const found=tracked.filter(f=>/\.(html|js|mjs|json|webmanifest|md|svg|css)$/.test(f)&&/\btools(?:\s|&nbsp;)+lab\b/i.test(readFileSync(new URL('../'+f,import.meta.url),'utf8')));
   assert.deepEqual(found,[]);
+});
+
+test('every page names Matthew at the top and closes with the same row of sites',()=>{
+  const names=['Matthew Garner','Tools','Energy','Volvelle','The Shifting Field'];
+  for(const file of [...SUITE_PAGES.map(({page,file})=>page+(file?'':'/index.html')),...DECISION_PAGES,...VOLVELLE_PAGES]){
+    const html=readFileSync(new URL('../'+file,import.meta.url),'utf8');
+    const row=html.match(/<nav class="mg-sites"[\s\S]*?<\/nav>/g)||[];
+    assert.equal(row.length,1,file);
+    assert.deepEqual([...row[0].matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map(m=>m[1]),names,file);
+    // The gallery's header is rendered in gallery.js.
+    const top=file==='volvelle/index.html'?readFileSync(new URL('../volvelle/gallery.js',import.meta.url),'utf8'):html.slice(0,html.indexOf('<main'));
+    assert.match(top,/href="https:\/\/www\.matthewgarner\.me\/">(by )?Matthew Garner<\/a>/,file);
+  }
 });

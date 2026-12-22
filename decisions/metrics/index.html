@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Metric trees · Tools</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon-tools.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <script src="/assets/pwa.js" defer></script>
 <script type="module" src="/assets/identity/appearance.js"></script>
@@ -21,7 +22,14 @@
 <script type="module" src="/decisions/visual-type.js"></script>
 </head>
 <body>
-<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
+<!-- identity:header:start -->
+<div class="mg-masthead" role="banner">
+  <a class="mg-identity" href="https://www.matthewgarner.me/">Matthew Garner</a>
+  <nav class="mg-nav" aria-label="Main navigation"><a href="https://www.matthewgarner.me/writing">Writing</a><a data-suite-link="explore" href="/">Tools</a><a href="https://www.matthewgarner.me/now">Now</a></nav>
+  <button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button>
+</div>
+<!-- identity:header:end -->
+<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a></header>
 <main>
 <section class="working" hidden>
 <small>Decisions · Local copy</small>
@@ -99,5 +107,8 @@ Demand = 42 hours
 <p>Numbers are deterministic estimates. Displays round to seven significant figures. The calculation uses the unrounded inputs. Use distinct units and consistent scales. There are no currency or time conversions.</p></details>
 </section>
 </main>
+<!-- identity:footer:start -->
+<div class="mg-footer" role="contentinfo"><nav class="mg-sites" aria-label="Sites"><a href="https://www.matthewgarner.me/">Matthew Garner</a><a href="/" aria-current="true">Tools</a><a href="https://energy.matthewgarner.me/">Energy</a><a href="/volvelle/">Volvelle</a><a href="https://nature.matthewgarner.me/">The Shifting Field</a></nav><button type="button" data-mg-theme-reset hidden>Use system appearance</button></div>
+<!-- identity:footer:end -->
 </body>
 </html>

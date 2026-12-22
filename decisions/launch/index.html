@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Should we launch a reading club? · Tools</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon-tools.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <script src="/assets/pwa.js" defer></script>
 <script type="module" src="/assets/identity/appearance.js"></script>
@@ -19,7 +20,14 @@
 <script type="module" src="/decisions/visual-type.js"></script>
 </head>
 <body>
-<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><a href="#take">Take a copy ↓</a><button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button></header>
+<!-- identity:header:start -->
+<div class="mg-masthead" role="banner">
+  <a class="mg-identity" href="https://www.matthewgarner.me/">Matthew Garner</a>
+  <nav class="mg-nav" aria-label="Main navigation"><a href="https://www.matthewgarner.me/writing">Writing</a><a data-suite-link="explore" href="/">Tools</a><a href="https://www.matthewgarner.me/now">Now</a></nav>
+  <button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button>
+</div>
+<!-- identity:header:end -->
+<header class="decision-header"><a href="/" class="wordmark">Tools</a><a class="section" href="/decisions/">Decisions</a><a href="#take">Take a copy ↓</a></header>
 <main>
 <section class="opening">
 <small>Worked decision</small>
@@ -168,6 +176,9 @@
 </section>
 <a href="/decisions/">← More worked decisions</a>
 </main>
+<!-- identity:footer:start -->
+<div class="mg-footer" role="contentinfo"><nav class="mg-sites" aria-label="Sites"><a href="https://www.matthewgarner.me/">Matthew Garner</a><a href="/" aria-current="true">Tools</a><a href="https://energy.matthewgarner.me/">Energy</a><a href="/volvelle/">Volvelle</a><a href="https://nature.matthewgarner.me/">The Shifting Field</a></nav><button type="button" data-mg-theme-reset hidden>Use system appearance</button></div>
+<!-- identity:footer:end -->
 <dialog aria-labelledby="edit-title">
 <form method="dialog" class="bar"><h2 id="edit-title">Working model</h2><button>Cancel</button></form>
 <p>Change the numbers or switch the probability between <b>live</b> and <b>pinned</b>. Use decimals for the join rate and retention chance. Copy the source into <a href="/decisions/linked/" target="_blank" rel="noopener">Decision tree ↗</a> for free editing.</p>

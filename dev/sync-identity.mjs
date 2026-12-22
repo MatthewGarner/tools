@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync,cpSync,existsSync,readdirSync} from 'node:fs'
 import {resolve,join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {SUITE_PAGES} from './suite-pages.mjs';
+import {SUITE_PAGES,DECISION_PAGES,VOLVELLE_PAGES} from './suite-pages.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2),check=args.includes('--check'),from=args.indexOf('--from');
 const bundle=join(root,'assets/identity');
@@ -23,26 +23,31 @@ save(join(bundle,'manifest.json'),JSON.stringify({version:1,source:'MatthewGarne
 // Phosphor circle-half-fill, MIT; copied from the website's installed icon library.
 const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg>';
 const personal='https://www.matthewgarner.me';
+const nature='https://nature.matthewgarner.me/';
+const masthead=({tools='/',current=''}={})=>`<div class="mg-masthead" role="banner">
+  <a class="mg-identity" href="${personal}/">Matthew Garner</a>
+  <nav class="mg-nav" aria-label="Main navigation"><a href="${personal}/writing">Writing</a><a data-suite-link="explore" href="${tools}"${current}>Tools</a><a href="${personal}/now">Now</a></nav>
+  <button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true">${icon}</span></button>
+</div>`;
+// The same row closes every site Matthew runs. The website and The Shifting Field carry their own copy.
+const sites=(here,origin='')=>`<nav class="mg-sites" aria-label="Sites"><a href="${personal}/">Matthew Garner</a>${[
+  ['tools',origin+'/','Tools'],['energy','https://energy.matthewgarner.me/','Energy'],['volvelle',origin+'/volvelle/','Volvelle'],['nature',nature,'The Shifting Field'],
+].map(([key,href,name])=>`<a href="${href}"${key===here?' aria-current="true"':''}>${name}</a>`).join('')}</nav>`;
 for(const {page,section,catalogue,file} of SUITE_PAGES){
   const path=join(root,page,file?'':'index.html');
   if(!existsSync(path)){if(check)throw Error('Missing suite page: '+page);continue;}
   let html=readFileSync(path,'utf8');
   const energy=section==='energy',lab=section==='lab';
-  // One name everywhere; the current item is the front door itself (a sub-page like /explore/ has none).
-  const toolsLink='Tools';
+  // The current item is the front door itself (a sub-page like /explore/ has none).
   const toolsCurrent=page==='home'?' aria-current="page"':'';
   const local=catalogue?'./':'../';
   const main=html.match(/<main\b[^>]*\bid="([^"]+)"/)?.[1]||'main';
   const header=`<!-- identity:header:start -->
 <a class="mg-skip" href="#${main}">Skip to content</a>
-<div class="mg-masthead" role="banner">
-  <a class="mg-identity" href="${personal}/">Matthew Garner</a>
-  <nav class="mg-nav" aria-label="Main navigation"><a href="${personal}/writing">Writing</a><a data-suite-link="explore" href="${energy?'https://tools.matthewgarner.me/':'/'}"${toolsCurrent}>${toolsLink}</a><a href="${personal}/now">Now</a></nav>
-  <button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true">${icon}</span></button>
-</div>
+${masthead({tools:energy?'https://tools.matthewgarner.me/':'/',current:toolsCurrent})}
 <!-- identity:header:end -->`;
   const footer=`<!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere">${!catalogue&&!lab?`<a href="${energy?'../':'/explore/'}#recent-work">Your work</a>`:''}<a data-suite-link="backup" href="/backup/">Backup and restore</a>${lab?`<a href="${local}about.html">Model limits</a>`:''}<a href="${personal}/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo">${sites(energy?'energy':'tools',energy?'https://tools.matthewgarner.me':'')}<button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere">${!catalogue&&!lab?`<a href="${energy?'../':'/explore/'}#recent-work">Your work</a>`:''}<a data-suite-link="backup" href="/backup/">Backup and restore</a>${lab?`<a href="${local}about.html">Model limits</a>`:''}<a href="${personal}/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
 <!-- identity:footer:end -->`;
   const head=`<!-- identity:head:start -->
 <script src="/assets/identity/theme-init.js"></script>
@@ -66,6 +71,22 @@ for(const {page,section,catalogue,file} of SUITE_PAGES){
     else html=html.replace('</body>',footer+'\n</body>');
   }
   html=html.replace(/(<meta name="theme-color"[^>]*content=")#FBFBFA/g,'$1#faf8f2').replace(/(<meta name="theme-color"[^>]*content=")#121212/g,'$1#24212c');
+  save(path,html);
+}
+// Decisions and Volvelle keep their own headers and page styles. Only the shared masthead (Decisions) and footer are stamped.
+for(const {page,decisions} of [...DECISION_PAGES.map(page=>({page,decisions:true})),...VOLVELLE_PAGES.map(page=>({page}))]){
+  const path=join(root,page);let html=readFileSync(path,'utf8');
+  const blocks=[['footer',`<!-- identity:footer:start -->
+<div class="mg-footer" role="contentinfo">${sites(decisions?'tools':'volvelle')}${decisions?'<button type="button" data-mg-theme-reset hidden>Use system appearance</button>':''}</div>
+<!-- identity:footer:end -->`]];
+  if(decisions)blocks.push(['header',`<!-- identity:header:start -->
+${masthead()}
+<!-- identity:header:end -->`]);
+  for(const [name,block] of blocks){
+    const pattern=new RegExp(`<!-- identity:${name}:start -->[\\s\\S]*?<!-- identity:${name}:end -->`);
+    if(!pattern.test(html))throw Error(`${page}: missing identity:${name} markers`);
+    html=html.replace(pattern,block);
+  }
   save(path,html);
 }
 console.log(check?'Identity snapshot and all static mastheads are current.':'Updated identity snapshot and static mastheads.');
