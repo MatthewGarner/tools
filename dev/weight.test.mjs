@@ -118,7 +118,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 691_300, // +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js)
+  'tree/index.html': 692_300, // +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
@@ -132,7 +132,7 @@ const PAGES = {
   'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
-const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:217000,bets:199800,tree:171500};
+const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:217000,bets:199800,tree:171800};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){

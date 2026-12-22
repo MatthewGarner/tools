@@ -164,3 +164,23 @@ test('v1 and the agent find the same live fence among comments and indented exam
  const tricky={tool:'why',source:'outcome: Quote\n  ```\n  It stays inside'};
  assert.deepEqual(blocks(fence(tricky)),[tricky]);
 });
+
+test('a block Volvelle cannot read is named by line and leaves the other figures checked',()=>{
+ const a='```volvelle tree id=a\nD\n  A: 10\n  B: 5\n```\n';
+ for(const [info,message] of [['volvelle gauge id=g','Unknown diagram type “gauge”.'],['volvelle tre id=g','Unknown diagram type “tre”.'],
+  ['volvelle tree view=nope','Unknown tree view “nope”.'],['volvelle tree colour=red','Invalid figure attribute “colour=red”.']]){
+  const note=a+'\n```'+info+'\nQ :: prob\n```\n',doc=checkMarkdown(note);
+  assert.deepEqual(doc.figures.map(f=>f.figure.id),['a'],info);
+  assert.deepEqual(doc.unread,[{line:7,message}],info);
+  assert.throws(()=>editMarkdown(note,'a',[['title','New']]),{message:'Line 7: '+message});
+  const all=run(note,'check'),one=run(note,'check','--figure','a');
+  assert.equal(all.status,1,info);assert.deepEqual(JSON.parse(all.stdout).unread,doc.unread);
+  assert.equal(one.status,0,one.stderr);assert.equal(JSON.parse(one.stdout).figure.id,'a');
+  assert.match(run(note,'svg','--figure','a').stdout,/^<svg/);
+  const missing=run(note,'check','--figure','g');
+  assert.equal(missing.status,2);assert.equal(JSON.parse(missing.stderr).error,'Unknown figure “g”. Line 7: '+message);
+ }
+ const only=run('```volvelle tre\nD\n```\n','check');
+ assert.equal(only.status,2);assert.equal(JSON.parse(only.stderr).error,'Line 1: Unknown diagram type “tre”.');
+ assert.ok(!('unread' in checkMarkdown(a)),'a clean note keeps its shape');
+});
