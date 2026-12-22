@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {simulateCashflow} from '../cashflow.js';
 import {verdictLines, financeVerdict, cashflowMarkdown} from '../render-cashflow.js';
-import {cashflowMethod} from '../words.js';
+import {cashflowMethod, linkLine} from '../words.js';
+import {linkReading} from '../cashflow.js';
+import {renderCashflow} from '../render-cashflow.js';
 
 const R = (lo, hi) => ({lo, hi});
 const investSpec = {periods: [R(-250e3, -180e3), R(-40e3, 20e3), R(30e3, 90e3), R(60e3, 140e3)],
@@ -129,4 +131,31 @@ test('a counted probability prints whole percent on the cash-flow page: tenths a
   assert.match(text, /undefined in 3% of runs/);
   assert.match(text, /never in 1%\)/);
   assert.doesNotMatch(text, /\d\.\d%\)| >99\.9%|3\.4%/);
+});
+
+test('linked periods are named on every surface, and an independent cashflow says what it always said', () => {
+  const colors = new Proxy({}, {get: () => '#000'}), spec = {...investSpec, link: 'partly'}, r = simulateCashflow(spec, {seed: 2, n: 500});
+  assert.match(renderCashflow(r, spec, {colors}), /CASHFLOW · PERIODS PARTLY LINKED/);
+  assert.match(cashflowMethod(spec, 5, 500), /partly linked: money-in periods move together, and so do money-out periods \(correlation 0\.5\)/);
+  assert.doesNotMatch(cashflowMethod(spec, 5, 500), /independently/);
+  const md = cashflowMarkdown(r, spec, 'https://example.test/', null, 'LINE');
+  assert.match(md, /\nLINE\n/); assert.match(md, /periods: partly linked/); assert.doesNotMatch(md, /independently/);
+  const plain = simulateCashflow(investSpec, {seed: 2, n: 500});
+  assert.doesNotMatch(renderCashflow(plain, investSpec, {colors}), /LINKED/);
+  assert.match(cashflowMethod(investSpec, 5, 500), /The tool samples the periods independently\./);
+});
+test('the three-way line: a chance for an investment, months for a runway', () => {
+  const at = (key, pPos, p10, p90) => ({key, pPos, period: {p10, p90}});
+  const reading = [at('none', .964, 11, 13), at('partly', .761, 10, 14), at('full', .672, 10, null)];
+  assert.equal(linkLine(reading, {framing: 'invest'}), 'Chance NPV is above zero: 96% independent, 76% partly linked, 67% fully linked.');
+  assert.equal(linkLine(reading, {framing: 'runway', grain: 'month', horizon: 24}), 'Cash runs out, P10 to P90: month 11 to 13 independent, 10 to 14 partly linked, 10 to after 24 fully linked.');
+  assert.equal(linkLine(null, {framing: 'invest'}), '');
+});
+test('the financing note does not call linked years independent', () => {
+  const geared = {periods: [R(-7.2e6, -6.8e6), R(880e3, 1.35e6)], horizon: 15, grain: 'year', rate: R(9, 11), debt: {dscr: 1.45, costOfDebt: .065, tenor: 9, sizingCase: 'central'}};
+  for(const link of [undefined, 'full']){
+    const r = simulateCashflow({...geared, link}, {seed: 2, n: 2000}), md = cashflowMarkdown(r, {...geared, link}, 'https://example.test/');
+    assert.equal(/independent/.test(md), !link);
+    assert.match(md, /The risk is in the cover/);
+  }
 });

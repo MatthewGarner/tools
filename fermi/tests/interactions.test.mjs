@@ -89,3 +89,12 @@ test('the web cashflow form delegates its scalar boundary to the shared source p
   assert.match(shell, /parseCashflowInputs/);
   assert.ok(shell.includes('function cfParse(){\n  return parseCashflowInputs('));
 });
+
+test('the link between periods is saved only when set, and only as a known choice', () => {
+  const base = {grain: 'year', horizon: 1, rlo: '8', rhi: '12', periods: [{lo: '-10', hi: '-8'}, {lo: '2', hi: '4'}], debtOn: false};
+  assert.equal(cashflowHashState({...base, link: 'partly'}).k, 'partly');
+  for(const link of [undefined, 'none', 'junk', 'constructor']) assert.equal('k' in cashflowHashState({...base, link}), false, String(link));
+  const parse = link => parseCashflowInputs({...base, rateLower: '8', rateUpper: '12', link}).spec;
+  assert.equal(parse('full').link, 'full');
+  assert.equal('link' in parse('none'), false);
+});
