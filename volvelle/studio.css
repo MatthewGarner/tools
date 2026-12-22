@@ -507,3 +507,8 @@ dialog.native-review{width:min(660px,94vw)}
  :is([data-mode=edit],[data-mode=read],[data-mode=present]) .top nav{justify-content:start}
  .top .tools .row{justify-self:end}
 }
+
+/* The gallery page runs edge to edge, so the shared footer takes the gallery's own margins. */
+body>.mg-footer{width:calc(100% - 2 * var(--pad));max-width:1470px;margin:0 auto}
+@media(max-width:1100px){#mast .top{height:auto;padding-block:6px}}
+@media print{body>.mg-footer{display:none}}

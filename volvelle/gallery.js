@@ -26,7 +26,7 @@ const appearance=$('.mg-appearance');
 const reset=$('[data-mg-theme-reset]');
 function header(mode,doc){
  return `<div class="top">
- <div class="suite-trail"><a href="/" class="suite-home">Tools</a><a class="logo" href="#gallery" aria-label="Volvelle gallery">${symbol}Volvelle</a></div>
+ <div class="suite-trail"><a href="/" class="suite-home">Tools</a><a class="logo" href="#gallery" aria-label="Volvelle gallery">${symbol}Volvelle</a><a class="suite-by" href="https://www.matthewgarner.me/">by Matthew Garner</a></div>
  <nav aria-label="Library"><a href="#gallery" class="${mode==='gallery'?'active':''}">Gallery</a>
  <a href="#drafts" class="${mode==='drafts'?'active':''}">Drafts${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
  <div class="tools">

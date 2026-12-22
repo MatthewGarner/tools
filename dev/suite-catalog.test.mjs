@@ -9,7 +9,8 @@ import { SUITE_CATALOG, filterCatalog, filtersToSearch, normaliseText, parseFilt
 test('Tools and Explore link to the Volvelle library without a second catalogue entry or studio download', () => {
   for (const page of ['home', 'explore']) {
     const html = fs.readFileSync(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
-    const links = [...html.matchAll(/<a\b[^>]*href="\/volvelle\/"[^>]*>([\s\S]*?)<\/a>/g)];
+    // The shared footer names every site. It is not a catalogue entry.
+    const links = [...html.replace(/<nav class="mg-sites"[\s\S]*?<\/nav>/, '').matchAll(/<a\b[^>]*href="\/volvelle\/"[^>]*>([\s\S]*?)<\/a>/g)];
     assert.equal(links.length, 1);
     assert.match(links[0][1].replace(/<[^>]+>/g, ''), /Volvelle\s+Visual library/i);
     assert.doesNotMatch(html, /(?:src|href)="\/volvelle\/.+?\.js"/);

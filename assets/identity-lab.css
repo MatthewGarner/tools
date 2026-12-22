@@ -7,6 +7,9 @@
 :root{--ui:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;--paper:var(--mg-paper);--ink:var(--mg-ink);--muted:var(--mg-muted);--line:var(--mg-line);--accent:var(--mg-accent);--surface:var(--mg-surface);--display:var(--mg-display);--serif:var(--mg-serif)}
 body.mg-site>.mg-masthead,body.mg-site>.mg-footer{width:min(1376px,calc(100% - 48px));margin-inline:auto}
 body.mg-site>.mg-footer{margin-top:48px}
+.mg-sites{flex-basis:100%}
+.mg-footer .mg-sites a{color:var(--mg-ink);min-width:44px}
+.mg-sites a[aria-current]{text-decoration:underline}
 /* A model page keeps its own vertical padding, but its app container takes the masthead's left and right edges. */
 body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){box-sizing:border-box;width:min(1376px,calc(100% - 48px));max-width:none;margin-inline:auto;padding-inline:0}
 
@@ -62,6 +65,8 @@ body[data-lab-tool="mixer"] .view-nav{margin-bottom:16px;padding-bottom:12px}
 
 @media(min-width:1101px){body[data-lab-kind="scaffold"] main>:is(.page-top,.work-top,.workbench-top,.intro){align-items:center}}
 @media(max-width:760px){
+  body.mg-site>.mg-footer{margin-top:36px;row-gap:0}
+  .mg-footer .mg-sites{row-gap:0}
   body.mg-site>.mg-masthead,body.mg-site>.mg-footer,.lab-tool-switch{width:calc(100% - 32px)}
   body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){width:calc(100% - 32px)}
   .lab-tool-switch{gap:8px}

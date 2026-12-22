@@ -1,7 +1,13 @@
-.decision-header .wordmark{font-family:var(--mg-display);min-width:44px;margin-right:0}
-.decision-header .section{margin-right:auto;gap:clamp(8px,1.5vw,18px)}
-.decision-header .section::before{content:"/" / "";color:var(--border);font:400 22px var(--ui)}
-@media(max-width:380px){.decision-header .section::before{font-size:16px}.decision-header .section{font-size:14px;gap:5px}}
+/* This page styles bare links. The shared frame keeps its own. */
+:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;padding:0}
+.mg-nav a:hover{text-decoration:none}
+/* Decisions is part of Tools: the shared masthead first, then a quiet trail, then a headline in the Tools display face. */
+.decision-header.decision-header{min-height:52px;border-bottom:1px solid var(--border);gap:0 clamp(8px,1.5vw,18px)}
+.decision-header .wordmark.wordmark{font:600 16px/1 var(--ui);letter-spacing:0;min-width:44px;margin-right:0;color:var(--ink)}
+.decision-header .section{margin-right:auto;gap:clamp(8px,1.5vw,18px);font:600 16px/1 var(--ui)}
+.decision-header .section::before{content:"/" / "";color:var(--border);font:400 18px var(--ui)}
+.decision-header + main h1{font-family:var(--mg-display);font-weight:600;letter-spacing:-.02em;line-height:1.14}
+.decision-header + main h1 em{font-style:normal}
 .pin{cursor:pointer;min-height:44px;gap:10px}
 .pin input{min-height:20px;height:20px;width:20px;flex-shrink:0;margin:0}
 #source{white-space:pre;overflow:auto}

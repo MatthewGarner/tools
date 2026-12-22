@@ -1,8 +1,8 @@
-/* The one brand for every tool page: DM Sans (--ui), the identity palette on the root tokens (so renderers read it too),
-   user-chosen palettes and fonts in a source stay independent. Pinned identity files are not edited. */
+/* One brand on every tool page. Renderers read these root tokens too. A source's own palette and fonts
+   stay independent. */
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-/* The one brand on the root: tokens.css and energy.css values lose to this in any order (html:root:root outranks :root[data-theme]). */
+/* html:root:root outranks :root[data-theme], so tokens.css and energy.css lose in any order. */
 html:root:root{
   --ui:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   --bg:var(--mg-paper);--card:var(--mg-surface);--ink:var(--mg-ink);--muted:var(--mg-muted);--border:var(--mg-line);
@@ -14,7 +14,6 @@ html:root:root[data-theme=dark]{--track:#2c2835;--thumb:#2c2835;--err:#f1948d;--
 body.mg-site{padding:0 0 32px;background:var(--mg-paper);color:var(--mg-ink)}
 body.mg-site > :is(.mg-masthead,.mg-footer){width:min(calc(var(--page-max,1424px) - var(--page-gutter,24px) * 2),calc(100% - 48px));margin-inline:auto}
 body.mg-site > .wrap{margin-top:28px}
-/* The collection link in the masthead replaces a repeated back-link. */
 body.mg-site [data-tool-header] h1{font-family:var(--mg-display);font-size:clamp(34px,4vw,52px);line-height:1.14;letter-spacing:-.02em;font-weight:600}
 body.mg-site [data-tool-header] .tagline{font-family:var(--mg-serif);font-size:22px;line-height:1.4;max-width:68ch;font-optical-sizing:auto;color:var(--mg-muted)}
 body.mg-site .series{gap:0 24px;border-color:var(--mg-line)}
@@ -22,6 +21,9 @@ body.mg-site .series a{font:400 15px/1.3 var(--ui);letter-spacing:0;text-transfo
 body.mg-site .series a[aria-current='page']{font-weight:600}
 body.mg-site .series .enum{font-size:11px;letter-spacing:0}
 body.mg-site .mg-footer{margin-top:36px}
+.mg-sites{flex-basis:100%}
+.mg-footer .mg-sites a{color:var(--mg-ink);min-width:44px}
+.mg-sites a[aria-current]{text-decoration:underline}
 @media(max-width:760px){
   body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - var(--page-gutter,16px) * 2)}
   body.mg-site > .wrap{margin-top:20px}

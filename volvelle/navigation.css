@@ -1,5 +1,15 @@
+/* This page styles bare links. The shared frame keeps its own. */
+:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;padding:0}
+.mg-nav a:hover{text-decoration:none}
 /* Volvelle keeps its own gallery and always offers a route back to Tools. */
 .suite-trail{display:flex;align-items:center;gap:clamp(6px,1.5vw,18px);margin-right:auto}
 header .suite-trail .suite-home{display:inline-flex;align-items:center;gap:inherit;min-width:44px;min-height:44px;color:var(--ink);font:600 clamp(22px,4vw,32px)/1 var(--mg-display);letter-spacing:-.05em}
 .suite-trail .suite-home::after{content:"/" / "";color:var(--border);font:400 22px var(--ui)}
 .suite-trail .suite-home:hover{color:var(--accent)}
+/* A quiet signature for readers who arrive from outside. On a phone it sits above the wordmark, so nothing beside it is squeezed. */
+.suite-trail .suite-by{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font:400 17px/1 var(--mg-serif);letter-spacing:0;white-space:nowrap}
+.suite-trail .suite-by:hover{color:var(--accent)}
+@media(max-width:1100px){
+  .suite-trail{position:relative;padding-top:30px}
+  .suite-trail .suite-by{position:absolute;left:0;top:-10px;font-size:16px}
+}

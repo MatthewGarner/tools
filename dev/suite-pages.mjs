@@ -14,3 +14,6 @@ export const SUITE_PAGES = [
   {page:'lab/dist/about.html',section:'lab',catalogue:true,file:true},
   {page:'backup',section:'backup',catalogue:true},
 ];
+/* Pages with their own header that still carry the shared footer. Decisions also carries the shared masthead. */
+export const DECISION_PAGES = ['','launch/','linked/','metrics/','register/','service/'].map(dir=>'decisions/'+dir+'index.html');
+export const VOLVELLE_PAGES = ['index','guide','notes','diagrams','wheel'].map(name=>'volvelle/'+name+'.html');
