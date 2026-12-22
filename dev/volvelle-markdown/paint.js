@@ -74,7 +74,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  const trial=figure.tool==='tree'&&interaction?element('div'):null;
  const draft=interaction?.start?element('div'):null;
  // Only a note host passes a review. A published page has no slide to fill.
- const slides=review&&interaction?.slide?element('div'):null,slideToggle=element('button','Copy for slide →');
+ const slides=review?element('div'):null,slideToggle=element('button','Copy for slide →');
  const style=element('style',css+(interaction?.css||'')+(slides?slideCSS:''));
  const bar=element('div'),label=element('span'),edition=element('button'),scale=element('button');
  bar.className='controls';
@@ -162,7 +162,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    const wide=nativeWidth>width+1;
    label.hidden=!!picker&&!wide;
    edition.hidden=!full&&!layout&&!(isMap&&width>=520);
-   bar.hidden=!picker&&!wide&&edition.hidden&&!draft&&!trial;
+   bar.hidden=!picker&&!wide&&edition.hidden&&!draft&&!trial&&!slides;
    edition.textContent=full?'Reading view':isMap?'Wide map':'Wide figure';
    scale.hidden=!wide;
    scale.textContent=fit?'Actual size':'Fit to width';

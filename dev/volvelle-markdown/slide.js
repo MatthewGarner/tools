@@ -11,6 +11,8 @@ export const slideArea=(key,title=true)=>title?slideSizes[key]:{...slideSizes[ke
 export const inches=({width,height})=>[width,height].map(n=>Number((n/96).toFixed(2))).join(' × ')+' in';
 // Below this a figure needs fewer items or more room, not a smaller scale.
 export const smallestType=8;
+// A small figure keeps some space around it. Its captions never outgrow this.
+export const largestCaption=18;
 const margin=16;
 
 const number=(svg,name)=>Number(svg.match(new RegExp('^<svg\\b[^>]*\\s'+name+'="([\\d.]+)"'))?.[1]);
@@ -31,7 +33,7 @@ export function fitSlide(draw,size,{transparent=false}={}){
  let best;
  for(const article of [true,false])for(let width=360;width<=1600;width+=40){
   const result=draw({width,article}),box=measureDrawing(result.svg);
-  const scale=Math.min(w/box.width,h/box.height),points=box.type*scale*.75;
+  const scale=Math.min(w/box.width,h/box.height,largestCaption/(box.type*.75)),points=box.type*scale*.75;
   const cover=box.width*box.height*scale*scale/(w*h);
   // Past 14 points larger captions stop helping. Use the space instead.
   const score=Math.min(points,14)*Math.sqrt(cover)*(article?familiar:1);

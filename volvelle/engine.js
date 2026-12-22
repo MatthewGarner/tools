@@ -41,6 +41,7 @@ function diagnostics({m,p,warnings}){
 // line the tool worked out appears only when the source asks for it with
 // “verdict: auto”. The findings themselves go to the writer through notes.
 const published=result=>result.m.verdict!=null||result.m.autoVerdict?result:{...result,m:{...result.m,verdict:'off'}};
+const blank='\u200b';
 const automatic=result=>result.m.verdict==null?result:{...result,m:{...result.m,verdict:null}};
 
 export function engine(tool,adapter){
@@ -127,7 +128,12 @@ export function engine(tool,adapter){
  function render(f,{width=960,dark=false,today:day=today(),measure=estimate,colors:theme=colors(dark),prefix=f.id,baseline,article=false,title=true}={}){
   if(!Number.isFinite(width)||width<=0||width>32768)throw Error('Choose a positive figure width up to 32768.');
   const ctx={width,dark,today:day,measure,colors:theme,theme:dark?'dark':'light',article:article&&!baseline,untitled:!title};
-  const result=snapshot(f,day,baseline);
+  let result=snapshot(f,day,baseline);
+  // The host shows the title, so no layout may draw one. An empty title would
+  // bring back a stand-in such as “Bets board”. An invisible one does not.
+  if(!title){
+   result={...result,m:{...result.m,title:blank,headline:result.m.headline&&blank}};
+  }
   let svg=f.tool==='paths'&&f.view==='ripple'?
    adapter.ripple(result,day,{...ctx,type:result.type}):renderFigure(f,ctx,result).svg;
   // A narrow composition is a layout choice, not a fictitious viewport.
@@ -135,6 +141,7 @@ export function engine(tool,adapter){
   if(article&&Number(svg.match(/\bviewBox="0 0 ([\d.]+)/)?.[1])>width&&width>=520){
    svg=renderFigure(f,{...ctx,compact:true},result).svg.replace('<svg ','<svg data-volvelle-layout="compact" ');
   }
+  if(!title)svg=svg.replaceAll(blank,'');
   return {svg:scopeSvg(svg,prefix),warnings:result.warnings,view:f.view||result.view,diagnostics:diagnostics(result),notes:notes(f,result)};
  }
  function reviseItem(f,index,field,value){

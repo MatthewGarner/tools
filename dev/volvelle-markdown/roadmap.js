@@ -5,7 +5,6 @@ import {selection,fields} from './selection.js';
 export {css} from './selection.js';
 
 export const inline='Edit work →';
-export const slide=true;
 export const start=selection({
  name:'Roadmap',noun:'Work item',parse,
  empty:'Add work in Edit source.',

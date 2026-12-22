@@ -1,3 +1,4 @@
+import {calculationExamples} from './slide-examples.mjs';
 import {examples as diagramExamples} from '../../volvelle/diagrams/examples.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -1487,4 +1488,58 @@ test('a styled figure starts on its own background',async t=>{
  await part.getByRole('button',{name:'Copy for slide →'}).click();
  assert.equal(await part.getByLabel('Background').inputValue(),'own');
  assert.match(decodeURIComponent(await part.locator('.slide img').getAttribute('src')),/<rect width="100%" height="100%" fill="#ddeeff"/i);
+});
+
+test('every registered figure offers a slide in a note',async t=>{
+ const browser=await chromium.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:840,height:900}});
+ page.setDefaultTimeout(8000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<body class="theme-light">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ const note=calculationExamples.map(e=>'```volvelle-'+e.tool+'\n'+e.source+'\n```').join('\n\n');
+ const languages=await page.evaluate(note=>{
+  window.plugin=new module.exports.default();
+  const file={path:'example.md',name:'example.md',extension:'md'};
+  plugin.app={vault:{getFileByPath:path=>path===file.path?file:null,cachedRead:async()=>note,on:()=>({}),offref(){}},
+   workspace:{on:()=>({}),offref(){},getLeavesOfType:()=>[]},metadataCache:{on:()=>({}),offref(){}}};
+  plugin.onload();
+  return Object.keys(handlers);
+ },note);
+ // Two languages name their tool in the fence. All the others are figures.
+ const figures=languages.filter(name=>!['volvelle','dsl'].includes(name));
+ assert.ok(figures.length>=40,figures.length+' languages');
+ for(const language of figures){
+  const name=language.replace('volvelle-','');
+  const source=diagramExamples[language]??calculationExamples.findLast(e=>e.tool===name)?.source??(tools.includes(name)?specimen(name).source:null);
+  assert.ok(source,language+' needs an example before it can be checked');
+  await page.evaluate(([language,source])=>{
+   for(const child of children.splice(0))child.dispose?.();
+   document.body.replaceChildren();
+   const host=document.createElement('section');document.body.append(host);
+   handlers[language](source,host,{sourcePath:'example.md',addChild:c=>children.push(c),getSectionInfo:()=>null});
+  },[language,source]);
+  const button=page.getByRole('button',{name:'Copy for slide →'});
+  await button.waitFor().catch(()=>assert.fail(language+' has no slide button'));
+  await button.click();
+  assert.equal(await page.locator('.slide img').count(),1,language+': '+await page.locator('.slide .sub').innerText());
+  assert.equal(await page.getByRole('button',{name:'Copy image'}).isEnabled(),true,language+' is not readable');
+  await page.setViewportSize({width:375,height:900});
+  const shape=await page.locator('.slide img').evaluate(img=>img.clientWidth/img.clientHeight);
+  assert.ok(Math.abs(shape-16/9)<.02,language+' shows its slide at '+shape.toFixed(2)+' on a phone');
+  await page.setViewportSize({width:840,height:900});
+  await page.getByRole('button',{name:'Close slide'}).click();
+  assert.equal(await page.locator('.slide').count(),0,language);
+ }
+ // Opening the editor hands the space to the draft.
+ await page.evaluate(source=>add('loop','volvelle-loop',source),diagramExamples['volvelle-loop']);
+ const loop=page.locator('#loop');
+ await loop.getByRole('button',{name:'Copy for slide →'}).click();
+ await loop.getByText('Edit causal loop').click();
+ await loop.locator('.slide').waitFor({state:'detached'});
+ assert.equal(await loop.getByRole('button',{name:'Copy for slide →'}).count(),0);
+ assert.deepEqual(errors,[]);
 });

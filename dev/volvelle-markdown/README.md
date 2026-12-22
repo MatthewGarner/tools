@@ -22,13 +22,15 @@ Choose **Export → Editable Markdown**. In a decision brief, choose **Editable 
 
 ## Copy a figure for a slide
 
-In Obsidian, choose **Copy for slide** above a roadmap or a decision tree. Pick **Widescreen 16:9**, **Standard 4:3** or **Half of a 16:9 slide**, check the preview, then choose **Copy image** and paste it into PowerPoint. **Save PNG** gives you a file. A full widescreen slide is 3840 × 2160 pixels.
+In Obsidian, choose **Copy for slide** on any figure. It is above the nine editable figures, below a standalone diagram, and at the foot of a metric or decision. Pick **Widescreen 16:9**, **Standard 4:3** or **Half of a 16:9 slide**, check the preview, then choose **Copy image** and paste it into PowerPoint. **Save PNG** gives you a file. A full widescreen slide is 3840 × 2160 pixels.
 
 The figure is laid out again for the shape you pick. It is never stretched or cropped. If its smallest text would fall below 8 pt the image is unavailable and the panel says why. For a roadmap too full for one slide, copy its Markdown into Tools and use **Export deck** to spread it over several.
 
 **Background** starts as white, or as the figure's own colours if you have styled it. **None** leaves it transparent, with dark text for a light slide. Clear **Include title** when your slide has its own title. The image is then 6 in tall to fit underneath. The date stays. The panel remembers your choices until you close Obsidian and never writes them into the note.
 
-The image shows the figure saved in the note, in the view on screen. Close an open draft first. It is a PNG because PowerPoint ignores the fonts inside an SVG. Other figures don't have this yet.
+The image shows the figure saved in the note, in the view on screen. Close an open draft first. It is a PNG because PowerPoint ignores the fonts inside an SVG. A calculation with an unchecked input has no slide, because the image could not say so.
+
+New figure types get this without extra work. `slide.test.mjs` and `plugin.test.mjs` go through every registered language and fail if one has no example, no button, no readable widescreen slide, or a title that stays when it is turned off.
 
 ## Try the standalone examples
 

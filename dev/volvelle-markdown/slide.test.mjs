@@ -1,6 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {render,specimen} from '../../volvelle/api.js';
+import {describe,estimate,render,specimen,tools} from '../../volvelle/api.js';
+import {examples} from '../../volvelle/diagrams/examples.js';
+import {fences} from '../../volvelle/diagrams/fences.js';
+import {parse} from '../../volvelle/diagrams/model.js';
+import {render as drawDiagram} from '../../volvelle/diagrams/render.js';
+import {calculationTypes} from '../../volvelle/metric-info.js';
+import {resolveCalculations} from '../../volvelle/metric-decision.js';
+import {canSlide,drawEntry} from './calculation-drawing.js';
+import {calculationExamples} from './slide-examples.mjs';
 import {fitSlide,slideArea,slideSizes,inches,smallestType} from './slide.js';
 
 const today='2027-01-05';
@@ -91,4 +99,58 @@ test('an authored conclusion reaches every slide size',()=>{
   const f=specimen(tool),source='verdict: Zebra\n'+f.source.replace(/^verdict:.*\n/m,'');
   assert.match(fitSlide(draw({...f,source}),size).svg,/Zebra/,tool+' '+size.name);
  }
+});
+
+// Every language the plugin can register, from its own registry. A new figure
+// type arrives here by itself and has to meet the same rules.
+const marker='Quokka ledger',titled=source=>/^title:/m.test(source)?source.replace(/^title:.*$/m,'title: '+marker):'title: '+marker+'\n'+source;
+const everyFigure=[
+ ...tools.flatMap(tool=>{
+  const f=specimen(tool),figure={...f,source:titled(f.source)};
+  const views=Object.keys(describe(tool).views??{});
+  return [[tool,figure,true],...views.map(view=>[tool+' '+view,{...figure,view},false])];
+ }).map(([name,figure,usual])=>[name,options=>render(figure,{...options,today}).svg,usual]),
+ ...fences.map(fence=>{
+  assert.ok(examples[fence],fence+' needs an example in volvelle/diagrams/examples.js');
+  const model=parse(fence,titled(examples[fence]));
+  return [fence,({width,title})=>drawDiagram(model,width,'light',undefined,title),true];
+ }),
+ ...calculationTypes.map(tool=>{
+  const records=calculationExamples.filter(e=>e.tool===tool);
+  assert.ok(records.length,tool+' needs an example in volvelle/REFERENCE.md');
+  // The last example of each type stands alone, with no linked input.
+  const [entry]=resolveCalculations(new Map([['',[{tool,source:titled(records.at(-1).source)}]]]));
+  assert.equal(entry.error,undefined,tool+': '+entry.error);
+  return [tool,options=>drawEntry(entry,{...options,measure:estimate}).svg,true];
+ })
+];
+const words=svg=>new Set(svg.replace(/<title>.*?<\/title>|<desc>.*?<\/desc>/gs,'').replace(/<[^>]+>/g,' ').match(/[\p{L}\d]+/gu));
+
+test('every figure type fits a widescreen slide at a readable size',()=>{
+ for(const [name,svg,usual] of everyFigure){
+  if(!usual)continue;
+  const slide=fitSlide(options=>({svg:svg({...options,title:true})}),slideSizes.wide);
+  assert.ok(slide.legible,name+' draws its smallest text at '+slide.points.toFixed(1)+'pt');
+  assert.ok(slide.points<=18+1e-6,name+' is blown up to '+slide.points.toFixed(1)+'pt');
+ }
+});
+
+test('every figure type leaves out its title without putting another in its place',()=>{
+ for(const [name,svg] of everyFigure)for(const article of [true,false])for(const width of [420,1200]){
+  const [on,off]=[true,false].map(title=>words(svg({width,article,title}))),what=[name,article?'reading':'wide',width].join(' ');
+  assert.ok(!off.has('Quokka')&&!off.has('ledger'),what+' still draws its title');
+  assert.deepEqual([...off].filter(word=>!on.has(word)),[],what+' adds words');
+  assert.ok(off.size>3,what+' is empty');
+ }
+});
+
+test('a calculation with an unchecked input has no slide',()=>{
+ const note=(tool,source)=>resolveCalculations(new Map([['',[{tool,source}]]]))[0];
+ assert.equal(canSlide(note('metrics','id: a\nShare = 0.6')),true);
+ assert.equal(canSlide(note('metrics','id: a\nShare = 0.6 live [[#gone]]')),false);
+ assert.equal(canSlide(note('metrics','id: a\nShare = Missing * 2')),false);
+ const linked=calculationExamples.find(e=>e.tool==='decision'&&/ live \[\[/.test(e.source)).source;
+ const alone=note('decision',linked);
+ assert.equal(alone.error,undefined);
+ assert.equal(canSlide(alone),false,'its linked metric is not in this note');
 });

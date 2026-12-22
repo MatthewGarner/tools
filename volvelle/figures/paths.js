@@ -50,8 +50,8 @@ export default {
   return {m,p,view,warnings:notes};
  },
  notes:({m,p,view})=>noteList([{code:view==='ripple'?'plan':'verdict',message:verdict({...p,verdict:m.verdict})?.line}]),
- // The projection repeats the setting it was made from. Follow the model.
- render:(f,c,{m,p,view})=>pathFigure(m,{...p,verdict:m.verdict},view,c),
+ // The projection repeats the settings it was made from. Follow the model.
+ render:(f,c,{m,p,view})=>pathFigure(m,{...p,verdict:m.verdict,title:m.title},view,c),
  ripple:({m,p},day,ctx)=>rippleSvg(ripple({m,p,day}),ctx),
  editDecision(f,name,field,value){
   const decision=paths(f.source).decisionByName[name];

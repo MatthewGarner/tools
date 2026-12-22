@@ -32,10 +32,10 @@ export function renderReview(input,ctx={},opts={}){
     parts.push(`<g role="button" tabindex="0" data-kind="${e(kind)}" data-id="${e(id)}" aria-label="Inspect ${e(label)}" aria-pressed="${opts.selected===kind+':'+id}"><rect x="${P}" y="${y}" width="${I}" height="${Math.max(44,h)}" fill="transparent" class="case-hit"/></g>`);
   };
   let y=24;
-  y=micro((m.title||'Decision brief')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
+  if(!ctx.untitled)y=micro((m.title||'Decision brief')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
   const headline=m.view==='compare'?(m.question||'Compare the options'):m.view==='review'?'How the decision changed':m.headline||m.title||'Decision';
-  y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
-  if(m.question&&m.view!=='compare'&&m.question!==headline)y=block(m.question,P,y,I,17,{color:c.muted})+24;
+  if(!ctx.untitled)y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
+  if(m.question&&(ctx.untitled||m.view!=='compare'&&m.question!==headline))y=block(m.question,P,y,I,17,{color:c.muted})+24;
   if(!m.headline&&m.verdict&&m.verdict!=='off')y=block(m.verdict,P,y,I,20)+24;
   if(m.decision||m.unresolved||m.date){
     const start=y;y+=16;

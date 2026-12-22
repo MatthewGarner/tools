@@ -9,7 +9,7 @@ export const css=`
 .slide .fields select{width:auto;max-width:100%}
 .slide .title{display:flex;align-items:center;gap:8px;min-height:44px}
 .slide .title input{flex:none;min-width:0;min-height:0;width:20px;height:20px}
-.slide img{width:auto;max-width:100%;max-height:360px;margin:12px 0 4px;outline:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.slide img{display:block;width:auto;height:auto;max-width:100%;max-height:360px;margin:12px 0 4px;outline:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 .slide .clear{background:repeating-conic-gradient(#e4e4e4 0 25%,#fff 0 50%) 0 0/20px 20px}
 .slide footer{border:0;margin:0}
 `;
@@ -86,7 +86,7 @@ export function slidePanel(host,name,styled,draw){
    copy.disabled=save.disabled=!slide.legible;
    const points=Math.floor(slide.points*10)/10;
    about.textContent=inches(target)+(title.checked?'':', with room for your slide title')+' · Smallest text '+points+' pt'+(slide.legible?'':
-    '. Below '+smallestType+' pt is too small to read on a slide. '+(size.value==='wide'?'Show less in the figure.':'Try Widescreen 16:9 or show less in the figure.'));
+    '. Below '+smallestType+' pt is too small to read on a slide. '+(!title.checked?'Include the title to use the whole slide, or show less in the figure.':size.value==='wide'?'Show less in the figure.':'Try Widescreen 16:9 or show less in the figure.'));
   }catch(error){
    preview.replaceChildren();copy.disabled=save.disabled=true;
    about.textContent=error.message;

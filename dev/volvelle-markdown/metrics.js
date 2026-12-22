@@ -1,6 +1,7 @@
 import {references,resolveCalculations} from '../../volvelle/metric-decision.js';
 import {readBlocks,noteTrace} from './trace.js';
 import {drawCalculation,clearRanges} from '../../volvelle/metric-decision-view.js';
+import {offerSlide} from './calculation-slide.js';
 import {acquireFonts,releaseFonts} from './fonts.js';
 
 // A mounted block's authored text is immutable. Its inputs, consumers and
@@ -90,6 +91,7 @@ export function metricReader(app){
    // direct links to each verified location, including distinct pins.
    const shown=entry.usedBy?.length?{...entry,usedBy:[]}:entry;
    drawCalculation(item.host,shown,{moved,review:item.review,trial,unresolved});
+   offerSlide(item.host,entry);
    trace(item,entry);
    if(interrupted){
     const alert=item.host.ownerDocument.createElement('p');
