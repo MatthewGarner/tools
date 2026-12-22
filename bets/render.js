@@ -7,8 +7,8 @@ import {railLabels} from './labels.js';
 import {paintCtx} from './paint.js';
 import {betKey, comparisonHeadline, sameUnit} from './diff.js';
 import {boardPlan, conditionReadings, measuredLines} from './layout.js';
-import {NSIM_TEXT, outcomeText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, oddsOf,
-  concentrationLine, togetherNote} from './format.js';
+import {NSIM_TEXT, outcomeText, averageText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, oddsOf,
+  concentrationLine, togetherNote, signNote} from './format.js';
 
 const WIDE = 1240;
 /* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
@@ -18,7 +18,7 @@ const recOf = (sim, b) => sim.bets.get(b.srcLine) || {ev: {p10: 0, p50: 0, p90: 
 const stakeMid = b => b.stake ? (b.stake[0] + b.stake[1]) / 2 : 0;
 /* concentration (a null when no bet reaches the ≥40%-of-total-stake line, so callers
    reserve no gap for it) and the shared-scenario note come from format.js */
-const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf);
+const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf) + (averageText(pf) ? ', ' + averageText(pf).toLowerCase() : '');
 /* the portfolio median notch: one tick, or two ticks joined by a hairline when the
    median is split across an empty stretch of outcomes */
 function medianNotches(pf, xOf, y1, y2, stroke, width){
@@ -33,6 +33,7 @@ const menuFacts = b => ' data-name-raw="' + esc(b.name) + '" data-stake-raw="' +
 
 /* The paired condition receipt is the board's thesis. It deliberately owns no
    surface of its own: the comparison is typography and a rule, not two tiles. */
+const sentence = s => s[0] + s.slice(1).toLowerCase().replace('worst', 'Worst');
 function conditionCards(readings, x0, y0, width, c, narrow){
   if(narrow){
     const parts = []; let y = y0;
@@ -43,6 +44,7 @@ function conditionCards(readings, x0, y0, width, c, narrow){
       parts.push(mc(txt(x0,y+40,!pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) '+lossText(pf),16,tone,{weight:700,mono:true})));
       parts.push(mc(txt(x0,y+60,pf ? 'Median outcome '+p50Text(pf) : 'Outcome not available',12,c.ink,{weight:600,mono:true})));
       if(pf) parts.push(mc(txt(x0,y+79,'P10 '+pv(pf, pf.p10)+' · P90 '+pv(pf, pf.p90),12,c.ink,{mono:true})));
+      if(averageText(pf)){ for(const line of measuredLines(sentence(averageText(pf)),'12px '+MONO_FONT,width,t=>String(t).length*7.3)){ parts.push(mc(txt(x0,y+98,line,12,c.ink,{mono:true}))); y+=19; } }
       y+=98;
       const lines=measuredLines(item.condition,'12px '+SANS,width,t=>String(t).length*6);
       for(const line of lines){parts.push(txt(x0,y,line,12,c.muted));y+=15;}
@@ -53,11 +55,12 @@ function conditionCards(readings, x0, y0, width, c, narrow){
   }
 
   const gap = narrow ? 10 : 18, receiptW = (width - gap) / 2;
+  const more = [readings.baseline, readings.stress].some(item => averageText(item.result)) ? 16 : 0;   // the average and the worst runs
   const out = [];
   /* the whole condition is printed: a sentence cut short can be finished the wrong way */
   const copyOf = item => measuredLines(item.condition, (narrow ? '12px ' : '12px ') + SANS, receiptW - (narrow ? 0 : 10) - 4,
     s => String(s).length * (narrow ? 4.3 : 5.6));
-  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4;
+  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4 + more;
   [readings.baseline, readings.stress].forEach((item, i) => {
     const x = x0 + i * (receiptW + gap), pf = item.result;
     const tone = lossIsHigh(pf) ? c.err : c.accentInk;
@@ -70,8 +73,9 @@ function conditionCards(readings, x0, y0, width, c, narrow){
     out.push(mc(txt(x + px, y0 + (narrow ? 35 : 37), !pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf),
       narrow ? 13 : 15, tone, {weight: 700, mono: true})));
     out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55), outcomeText(pf), 12, c.ink, {weight: 600, mono: true})));
+    if(averageText(pf)) out.push(mc(txt(x + px, y0 + 71, averageText(pf), 12, c.ink, {mono: true})));
     copyOf(item).forEach((line, li) => out.push(txt(x + px,
-      y0 + (narrow ? 71 : 70) + li * (narrow ? 11 : 14), line, 12, c.muted)));
+      y0 + (narrow ? 71 : 70) + more + li * (narrow ? 11 : 14), line, 12, c.muted)));
     out.push('</g>');
   });
   return {parts: out, height: h};
@@ -140,7 +144,7 @@ function renderWide(model, sim, ctx){
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure});
   const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
-  const togetherLine = model.verdict == null ? togetherNote(conditions.baseline.result, conditions.stress.result) : null;   // the tool's supporting line leaves with its own
+  const togetherLine = model.verdict == null ? [signNote(conditions.baseline.result), togetherNote(conditions.baseline.result, conditions.stress.result)].filter(Boolean).join(' ') : null;   // the tool's supporting line leaves with its own
   /* Name, quote, exposure and audit annotation each own a non-overlapping
      region. Long names wrap inside nameEnd; the shared range is the visual
      anchor, not a miniature chart inside every row. */
@@ -160,7 +164,7 @@ function renderWide(model, sim, ctx){
   parts.push(txt(40, strapY, 'TOTAL STAKE ' + amount(totalStake) + ' · ' + flagged + ' FLAGGED', 12, c.muted, {mono: true, tracking: '0.05em'}));
   const receipt = conditionCards(conditions, 560, 16, C.right - 560, c, false);
   parts.push(...receipt.parts);
-  let panelTop = strapY + 42;
+  let panelTop = Math.max(strapY + 42, 16 + receipt.height + 6);
   if(compare){
     const compareLines = measuredLines(comparisonHeadline(compare, model), '700 12px ' + SANS, 540, measure);
     compareLines.forEach((line, i) => parts.push(txt(40, strapY + 36 + i * 15, line, 12, c.accentInk, {weight: 700, tracking: '0.01em'})));
@@ -459,7 +463,7 @@ function renderNarrow(model, sim, ctx){
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure, nameWidth: inner - 24, killWidth: inner - 24});
   const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
-  const togetherLine = model.verdict == null ? togetherNote(conditions.baseline.result, conditions.stress.result) : null;   // the tool's supporting line leaves with its own
+  const togetherLine = model.verdict == null ? [signNote(conditions.baseline.result), togetherNote(conditions.baseline.result, conditions.stress.result)].filter(Boolean).join(' ') : null;   // the tool's supporting line leaves with its own
   const ex = (v, x0, w) => x0 + (v - elo) / (ehi - elo || 1) * w;
   const parts = [];
   let y = 30;

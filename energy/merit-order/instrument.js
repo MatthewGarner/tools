@@ -148,15 +148,22 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
   /* your battery: its buy and sell hours outlined, and the gap it keeps */
   const you = day.you;
   if(you.buy.length){
+    const marks = [];
     const mark = (hours, name) => {
       const groups = [];
       for(const h of hours){ const last = groups.at(-1); if(last && (h - last.at(-1) <= 4 || (h - last.at(-1)) * bw < 44)) last.push(h); else groups.push([h]); }
       for(const grp of groups){
         for(const h of grp){ const yy = y(view.bars[h]), t0 = Math.min(yy, z); items.push({k: 'rect', x: xh(h) + .8, y: t0 - .8, w: bw - 1.6, h: Math.max(2.5, Math.abs(z - yy) + 1.6), stroke: C.accent, sw: 1.6}); }
-        text(name, (xh(grp[0]) + xh(grp.at(-1) + 1)) / 2, base + 17, {align: 'center', fill: C.accentInk, weight: 600});
+        marks.push({name, x: (xh(grp[0]) + xh(grp.at(-1) + 1)) / 2, w: measure(name, fontOf(name, 13, 600))});
       }
     };
     mark(you.buy, 'Buy'); mark(you.sell, 'Sell');
+    /* a buy hour right after the evening's sales: the earlier name gives way to the left */
+    let end = width - 2;
+    for(const m of marks.sort((a, b) => b.x - a.x)){
+      const x = Math.min(m.x, end - m.w / 2);
+      text(m.name, x, base + 17, {align: 'center', fill: C.accentInk, weight: 600}); end = x - m.w / 2 - 6;
+    }
     const yb = y(you.buyAt), ys = y(you.sellAt), bx = dx0 + dw + 12;
     items.push({k: 'path', d: `M${bx - 4} ${yb.toFixed(2)}H${bx}V${ys.toFixed(2)}H${bx - 4}`, stroke: C.accent, w: 2});
     text(gbp(you.sellAt - you.buyAt), bx + 5, (yb + ys) / 2 + 4, {fill: C.accentInk, weight: 600});

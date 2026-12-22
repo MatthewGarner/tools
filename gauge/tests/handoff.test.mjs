@@ -30,11 +30,11 @@ test('fermiHandoff: range questions become a review-needed Fermi draft; prob que
   ];
   const h = fermiHandoff(model, sessionStats(model, responses));
   assert.deepEqual(Object.keys(h.v), ['weeks_to_migrate', 'active_teams']);
-  assert.deepEqual(h.v.weeks_to_migrate, ['4', '12', 'auto']);   // pooled envelope
+  assert.deepEqual(h.v.weeks_to_migrate, ['5', '10', 'auto']);   // the middles of 4, 6 and of 8, 12
   assert.equal(h.f, '');                              // never invent a causal formula
   assert.deepEqual(h.p.weeks_to_migrate, {
     kind: 'gauge', label: 'Weeks to migrate', question: 'Weeks to migrate', unit: 'weeks',
-    round: 1, responses: 2, pooling: 'envelope', status: 'needs-restatement',
+    round: 1, responses: 2, pooling: 'median-endpoints', status: 'needs-restatement',
   });
   /* round-trips through Fermi's own target-state contract */
   const state = unpackScen(h);
@@ -246,4 +246,13 @@ test('Map handoff overflow status is visible, not screen-reader-only', () => {
   const html = readFileSync(new URL('../../map/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="handoffstatus"[^>]*role="status"/);
   assert.doesNotMatch(html.match(/<span[^>]*id="handoffstatus"[^>]*>/)[0], /sr-only/);
+});
+
+test('fermiHandoff: the pooled range does not grow with the number of people', () => {
+  const model = gparse('Weeks to migrate :: range weeks');
+  const answers = [[4, 8], [5, 9], [3, 7], [1, 8], [4, 20]];
+  const range = n => fermiHandoff(model, sessionStats(model, answers.slice(0, n).map(a => ({values: [a]})))).v.weeks_to_migrate.slice(0, 2).map(Number);
+  /* middles by hand: lows 3 4 5 and highs 7 8 9; then lows 1 3 4 4 5 and highs 7 8 8 9 20 */
+  assert.deepEqual(range(3), [4, 8]);
+  assert.deepEqual(range(5), [4, 8]);
 });

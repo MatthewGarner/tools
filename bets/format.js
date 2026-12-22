@@ -79,6 +79,20 @@ export const p50Alt = pf => pf.split
   ? 'median outcome split: about even odds of ' + pv(pf, pf.split.lo) + ' or ' + pv(pf, pf.split.hi)
   : 'median outcome ' + pv(pf, pf.p50);
 
+/* the average of every run, and of the worst 5% of them: the two figures a median and P10 to P90 leave out */
+export const meanv = pf => atStep(pf.mean, pf.meanStep || pf.step);
+export const tailv = pf => atStep(pf.tail, pf.tailStep || pf.step);
+export const averageText = pf => pf && Number.isFinite(pf.mean) && Number.isFinite(pf.tail)
+  ? 'AVERAGE ' + meanv(pf) + ' · WORST 5% AVERAGE ' + tailv(pf) : '';
+/* a middle and an average on opposite sides of zero */
+export function signNote(pf){
+  if(!pf || !Number.isFinite(pf.mean)) return null;
+  const mean = meanv(pf), size = mean.slice(1), {lo, hi} = pf.split || {lo: pf.p50, hi: pf.p50};
+  if(mean[0] === '+' && hi < 0 && lossWhole(pf) > 50) return 'Loses money in most runs, but makes ' + size + ' on average.';
+  if(mean[0] === MINUS && lo > 0 && lossWhole(pf) < 50) return 'Makes money in most runs, but loses ' + size + ' on average.';
+  return null;
+}
+
 /* ---------- authored inputs, as written ---------- */
 const plain = r => !r ? '—' : r[0] === r[1] ? compactText(String(r[0])) : compactText(r[0] + '–' + r[1]);
 /* numeric fallback (values that carry no authored text, e.g. a snapshot's old values) */
