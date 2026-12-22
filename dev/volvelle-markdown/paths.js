@@ -79,7 +79,7 @@ export function start(host,panel,figure,review,redraw,day,close,engine){
   };
  }
 
- return {draw(ctx){
+ return {read:()=>editor.read().source,draw(ctx){
   const {source}=editor.read();
   if(current!==source){
    const prior=state.focus;

@@ -26,7 +26,7 @@ summary{cursor:pointer}
 .controls button:focus-visible{outline:2px solid currentColor}
 .controls .scale{padding:0}
 .toggle:focus-visible{outline-offset:3px}
-:has(>.paths-ui [data-path=close])+div details{display:none}
+:has(>.paths-ui [data-path=close])+div details:not(.author){display:none}
 @media print{.controls,.p-intro{display:none}.p-native{max-height:none;overflow:visible}}
 `;
 
@@ -111,6 +111,17 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  }
  let picker,preview;
  let width,dark,ready=false,disposed=false,open=false,fit=false,full=false,state={};
+ // The note itself is read by others. Findings appear only beside a draft,
+ // and stay unfolded while each edit redraws them.
+ function annotate(findings,unfolded){
+  if(!open||!findings.length)return;
+  const details=element('details');
+  details.className='author';
+  details.open=unfolded;
+  details.append(element('summary',findings.length===1?'1 note for you':findings.length+' notes for you'));
+  for(const {message,line} of findings)details.append(element('p',(line?'Line '+line+' · ':'')+message));
+  notes.append(details);
+ }
  function draw(force=false,w=frame.clientWidth){
   const night=face.night();
   // Obsidian also mounts hidden editor buffers. ResizeObserver draws them
@@ -122,6 +133,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    // Even on a phone, the explicit wide action should open the actual board.
    // Keep it separate from the interaction, which needs the viewport width.
    const ctx={width:full&&(!open||inline)&&width<520?960:width,dark,today:day,measure,article:!full};
+   const unfolded=!!notes.querySelector('.author')?.open;
    if(open&&draft&&!inline){
     bar.hidden=isPaths;
     notes.replaceChildren();
@@ -129,7 +141,8 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     label.className='';
     label.textContent=isMap?'Map':'Conditional plan';
     toggle.textContent='Return to figure';
-    return colours(...state.draw(ctx));
+    colours(...state.draw(ctx));
+    return annotate(engine?.check({...figure,source:state.read()},{today:day}).notes||[],unfolded);
    }
    const input=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
    const shown=previewFigure(input,preview);
@@ -179,13 +192,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     for(const message of warnings)details.append(element('p',message.message||message));
     notes.append(details);
    }
-   // The note itself is read by others. Findings appear beside a draft.
-   if(open&&findings.length){
-    const details=element('details');
-    details.append(element('summary',findings.length===1?'1 note for you':findings.length+' notes for you'));
-    for(const {message,line} of findings)details.append(element('p',(line?'Line '+line+' · ':'')+message));
-    notes.append(details);
-   }
+   annotate(findings,unfolded);
   }catch(error){fail(error)}
  }
  // WebKit doesn't consistently pass arrow keys to a shadow scroll area.
