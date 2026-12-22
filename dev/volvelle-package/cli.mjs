@@ -103,14 +103,15 @@ function run([command,...args]){
   return;
  }
  const doc=checkMarkdown(text,options);
- if(!doc.figures.length)throw Error('No Volvelle figures found.');
+ const unread=(doc.unread||[]).map(b=>' Line '+b.line+': '+b.message).join('');
+ if(!doc.figures.length)throw Error(unread.trim()||'No Volvelle figures found.');
  const match=id&&doc.figures.find(f=>f.figure.id===id);
- if(id&&!match)throw Error('Unknown figure “'+id+'”.');
+ if(id&&!match)throw Error('Unknown figure “'+id+'”.'+unread);
  if(command==='svg'){
   process.stdout.write(render(match.figure,options).svg);
   if(match.report.warnings.length)console.error(JSON.stringify(match.report));
  }else console.log(JSON.stringify(match||doc));
- if(match?match.report.warnings.length:doc.figures.some(f=>f.report.warnings.length)||pending(doc.connections))process.exitCode=1;
+ if(match?match.report.warnings.length:doc.unread||doc.figures.some(f=>f.report.warnings.length)||pending(doc.connections))process.exitCode=1;
 }
 try{run(process.argv.slice(2))}
 catch(error){console.error(JSON.stringify({error:error.message}));process.exitCode=2}

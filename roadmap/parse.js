@@ -99,7 +99,7 @@ export const MAX_UNDATED = 2;
 export function parseHorizonSpec(spec){
   const m = String(spec).match(/^(monthly|quarterly)\s+from\s+(.+?)\s*x\s*(\d+)(?:\s*(?:,|\+|\bthen\b)\s*(.*))?$/i);
   if(!m) return null;
-  const n = Math.min(8, Math.max(2, parseInt(m[3], 10)));
+  const asked = parseInt(m[3], 10), n = Math.min(8, Math.max(2, asked));
   const quarterly = m[1].toLowerCase() === 'quarterly';
   let dated = null;
   if(quarterly){
@@ -125,6 +125,7 @@ export function parseHorizonSpec(spec){
     }
   }
   const undated = [], notes = [];
+  if(asked !== n) notes.push('a generated axis has 2–8 columns. The tool draws ' + n + ', ' + dated[0] + ' to ' + dated.at(-1));
   const isPeriod = name => quarterly ? /^Q[1-4]\s*\d{4}$/i.test(name) : (() => { const x = name.match(/^([A-Za-z]{3,9})\.?\s+\d{4}$/); return !!x && monthNo(x[1]) > 0; })();
   for(const name of (m[4] || '').split(',').map(t => t.trim()).filter(Boolean)){
     if(isPeriod(name)) notes.push('"' + name + '" is a period of the generated axis, not an undated column. The tool drops it');
@@ -638,8 +639,12 @@ export function parse(text, opts = {}){
        flag it — but only where header intent is clear (before the first real
        header, or written with a trailing colon), never for ordinary items */
     const hNear = model.horizons.find(h => near(asHeader, h));
+    const period = TEMPORAL_WORD.test(asHeader);
+    const notColumn = what => model.warnings.push('line ' + (ln+1) + ': ' + snippet(asHeader) + ' is not one of this roadmap\'s columns (' +
+      model.horizons.join(' / ') + '). The tool ' + what + '.' + ((model.datedCount ?? model.horizons.length) < 8 ? ' To make it a column, add it to horizons:' : ''));
     if(hNear && (currentH < 0 || /:$/.test(line))){
-      model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + '. Write "' + hNear + '" instead. The tool skips the line');
+      if(period) notColumn('skips the line');   // Q1 2028 beside Q1 2027 is another period, not a typo
+      else model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + '. Write "' + hNear + '" instead. The tool skips the line');
       continue;
     }
 
@@ -651,10 +656,8 @@ export function parse(text, opts = {}){
       continue;
     }
     /* a bare period word that is no column: stays a card, but is likely a mistyped header */
-    if(!hNear && TEMPORAL_WORD.test(asHeader) && !/[[\]]|\s--\s|\s->\s|:\s/.test(line)){
-      model.warnings.push('line ' + (ln+1) + ': ' + snippet(asHeader) + ' is not one of this roadmap\'s columns (' +
-        model.horizons.join(' / ') + '). The tool reads it as an item. To make it a column, add it to horizons:');
-    }
+    if(period && !/[[\]]|\s--\s|\s->\s|:\s/.test(line))
+      notColumn('reads it as an item');
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
     /* a colon after ` -- ` or ` -> ` belongs to the note or link, never to a lane */
