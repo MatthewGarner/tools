@@ -122,7 +122,7 @@ const editor = createEditor({
   onChange: debounced(refresh, 120),
 });
 $('todecision').onclick=async()=>{
-  try{(await import('../assets/figure-entry-dialog.js')).openDecision('map',()=>editor.getText(),parse);}
+  try{(await import('../assets/figure-entry-dialog.js')).openDecision(()=>editor.getText(),parse);}
   catch{const line=$('exportstatus');line.hidden=false;line.textContent='Could not open Decisions. Try again.';}
 };
 mountTouchUndo(document.querySelector('.stage .actions'), editor);   // phones have no ⌘Z (Rule 2)

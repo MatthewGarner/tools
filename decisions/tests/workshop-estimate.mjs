@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {coverNote} from '../linked/examples.js';
 import {registerBrief} from '../../premortem/brief.js';
 import {rankingBrief} from '../../duel/brief.js';
 import {groupBrief} from '../../gauge/brief.js';
@@ -10,8 +10,7 @@ import {calculationsIn,resolveCalculations} from '../../volvelle/metric-decision
 import {recordDecision,records,reviewDecision} from '../../volvelle/decision-record.js';
 import {readFinding,checkPoints,probabilities} from '../workshop-estimate.js';
 
-const note=readFileSync(new URL('../linked/index.html',import.meta.url),'utf8')
- .match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1].replaceAll('\n','\r\n');
+const note=coverNote.trimEnd().replaceAll('\n','\r\n');
 const decision=text=>resolveCalculations(new Map([['Plan',calculationsIn(text)]]))[1];
 const entry=decision(note);
 const questions=[{type:'prob',text:'Will it be busy?'},{type:'prob',text:'Private question'}];

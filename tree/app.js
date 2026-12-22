@@ -760,7 +760,12 @@ function commitEdit(kind, lineNo, oldRaw, newValue, el){
 }
 
 /* ---------- chips ---------- */
-provide({blank: () => editor.setText(STARTER), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)}))});
+provide({blank: () => editor.setText(STARTER), examples: [...EXAMPLES.map(ex => ({name: ex.name, pick: () => editor.setText(ex.src)})),
+  ...[['Cycle or bus · linked estimates', '#commute'], ['Rollout size · linked estimates', '#rollout']].map(([name, id]) => ({name, pick: async () => {
+    const {note} = (await import('../decisions/linked/examples.js')).examples[id];
+    editor.setText(note);
+    adoptExample(() => editor.getText(), [note]);
+  }}))]});
 
 
 /* ---------- header anatomy (Swiss 6b) ---------- */
@@ -851,6 +856,8 @@ onThemeChange(rerender);
   const hash = await readHashState();
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
+  const url = new URL(location.href), open = url.searchParams.get('open');
+  if(open) url.searchParams.delete('open');
   if(hash && hash.e === 0) ws.setCollapsed(true);
   if(!text){
     try{ text = localStorage.getItem('tree-src') || ''; }catch(e){}
@@ -859,17 +866,14 @@ onThemeChange(rerender);
   /* the first tree is drawn in this task, from the source that is already known: one render, nothing after it moves */
   const first = () => { clearTimeout(changeTimer); inlineNow = isSmall(isDocument(editor.getText()) && reader ? reader.readDocument(editor.getText()).model : parse(editor.getText())); try{ doRefresh(); }finally{ inlineNow = false; } };
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
-  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); first(); }
+  if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked, open === 'own'); first(); }
   else if(autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))){ first(); }
   else refresh();
   // Discovery picks a control once, after the normal link/draft/example
   // selection. Don't carry a navigation preference into a shared model.
-  const url = new URL(location.href);
-  const open = url.searchParams.get('open');
   if(open){
-    url.searchParams.delete('open');
     try { history.replaceState(history.state, '', url); }catch {}
-    if(notes) return panel.open(open);
+    if(notes && open !== 'own') return panel.open(open);
   }
   const intent = url.searchParams.get('focus');
   if(intent !== 'source' && intent !== 'compare') return;

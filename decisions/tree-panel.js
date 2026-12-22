@@ -10,7 +10,7 @@ import {mountStructure} from './structure.js';
 import {analysisControls} from './analysis-controls.js';
 import {calculationFigures,overview} from './calculations.js';
 import {combineNotes} from './tree-document.js';
-import {examples} from './linked/examples.js';
+import {examples,coverNote,coverRanges} from './linked/examples.js';
 import {download,slugify} from '../assets/app-common.js';
 
 const engine={...model,...view};
@@ -66,9 +66,9 @@ export function mountTreePanel({host,commit,select,choose}){
   open:(_,index)=>{if(index!==undefined)jump(index)},
   select:(from,to)=>select(from,to),
   addNotes,redraw:()=>draw(doc),
-  trial(entries){
-   const initial=start==='map'?'':start;
-   return {...analysisControls(festival??false,initial)};
+  trial(){
+   const cover=doc.text.trim()===coverNote.trim();
+   return {...analysisControls(festival??cover,start==='map'?'':start),examples:cover?coverRanges:null};
   },
   decorate
  });

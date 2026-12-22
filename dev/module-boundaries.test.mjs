@@ -12,6 +12,9 @@ const contracts = new Map([
   // The copied slide is Volvelle's figure. Volvelle borrows the tool's language
   // and drawing in turn, so only this one lazy module may reach across.
   ...['why', 'map', 'wardley'].map(tool => [tool, new Set(['volvelle/slide-image.js', 'volvelle/figures/' + tool + '.js'])]),
+  // A linked decision is a Markdown document with its estimates. The Decision tree
+  // page edits it, and these four entries load only for one.
+  ['tree', new Set(['tree-document', 'tree-panel', 'link-estimate', 'linked/examples'].map(name => 'decisions/' + name + '.js'))],
 ]);
 
 test('current tools depend on shared code or explicit target contracts, never sibling internals', () => {

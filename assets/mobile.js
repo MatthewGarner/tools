@@ -41,11 +41,11 @@ export function autoloadExample(load, read, examples){
 }
 
 /* The load-from-URL twin of autoloadExample: an example is not the reader's work however it arrived, and neither is a document that
-   came from a link (`fromLink`) until the reader first changes it. It never suppresses URL writes. */
-export function adoptExample(read, examples, fromLink = false){
+   came from a link (`fromLink`) until the reader first changes it. `own` work is saved at once. It never suppresses URL writes. */
+export function adoptExample(read, examples, fromLink = false, own = false){
   _read = _read || read;
   _examples = examples;
-  try{ const now = read(); _adopted = fromLink || examples.includes(now) ? now : null; _link = fromLink ? now : null; }catch(e){ _adopted = null; }
+  try{ const now = read(); _adopted = !own && (fromLink || examples.includes(now)) ? now : null; _link = fromLink ? now : null; }catch(e){ _adopted = null; }
   if(fromLink && !_keep) import('./keep-draft.js').then(m => m.keepDraft, () => () => !note('Your earlier draft stays saved here. Edits to this linked document are kept only in its link.')).then(k => { _keep = k; if(_retry) rememberSource(..._retry.splice(0)); });
 }
 

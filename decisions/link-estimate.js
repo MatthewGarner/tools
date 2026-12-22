@@ -1,13 +1,36 @@
 // Turn one number of an ordinary tree into an estimate the tree follows. The
 // tree becomes a Markdown document, in place. Every other number stays as written.
-import {treeFields} from '../assets/decision-fields.js';
 import {markdownBlock} from '../assets/markdown-block.js';
 import {applies} from '../tree/edit-targets.js';
 import {parse} from '../tree/parse.js';
 import {decimal} from '../volvelle/metrics.js';
-import {dialog} from './local-note-panel.js';
 import {readDocument,wrapTree} from './tree-document.js';
-import {styles} from './tree-panel.js';
+
+// The numbers a tree holds. A chance can follow an estimate only where one other
+// outcome takes the rest.
+export function treeFields(model,source){
+ if(/^(?:plan|test):/m.test(source))throw Error('Rename branches beginning with “plan:” or “test:” before linking. These are instructions in a linked decision.');
+ const {root,currency,warnings}=model;
+ if(warnings.length)throw Error('Check the tree before you link a number. '+warnings[0]);
+ if(root?.kind!=='decision'||root.children.length<2)throw Error('Start with a decision between at least two options.');
+ const fields=[];
+ function visit(node,parent){
+  const line=node.srcLine;
+  for(const prob of [true,false]){
+   const r=prob?node.p:node.value;
+   if(!r||r==='rest'||node.implicit)continue;
+   const linkable=!prob||parent?.kind==='chance'&&parent.children.length===2&&parent.children.some(c=>c.p==='rest');
+   const scale=n=>prob?Number((n*100).toPrecision(15)):n;
+   const lo=scale(r.lo),hi=scale(r.hi);
+   const name=(prob?'Chance':'Amount')+' · '+node.label;
+   fields.push({line,prob,lo,hi,fixed:r.lo===r.hi?r.lo:null,name,linkable,unit:prob?'%':currency,raw:prob?node.pRaw:node.valueRaw});
+  }
+  node.children.forEach(child=>visit(child,node));
+ }
+ visit(root);
+ if(!fields.some(f=>f.linkable))throw Error('Give an option an amount or a chance with one remaining outcome.');
+ return fields;
+}
 
 export const linkable=source=>treeFields(parse(source),source).filter(f=>f.linkable);
 
@@ -34,6 +57,7 @@ export async function linkEstimate({source,current,commit,say}){
  if(/^(?:plan|test):|\[\[[^\]\n]*#/m.test(source))return commit(wrapTree(source));
  let fields;
  try{fields=linkable(source)}catch(error){return say(error.message)}
+ const [{dialog},{styles}]=await Promise.all([import('./local-note-panel.js'),import('./tree-panel.js')]);
  await styles();
  const {el,get,warn,cancel}=dialog('Link an estimate',`<form class="structure-editor" autocomplete="off">
   <p>Keep one number as an estimate of its own. Work it out from other numbers, follow it live or pin it.</p>

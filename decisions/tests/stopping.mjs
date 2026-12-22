@@ -1,7 +1,7 @@
 import {test} from 'node:test';
-import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {coverNote} from '../linked/examples.js';
 import {compareExperiments} from '../experiment-model.js';
 import {festivalNote,festivalTests} from '../experiment-festival.js';
 import {planFollowUp} from '../stopping-model.js';
@@ -9,8 +9,7 @@ import {stoppingBrief} from '../stopping-handoff.js';
 import {blocks} from '../../assets/figure-fence.js';
 import {outcome} from '../../volvelle/metric-decision.js';
 
-const source=readFileSync(new URL('../linked/index.html',import.meta.url),'utf8')
- .match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1];
+const source=coverNote.trimEnd();
 const quick={name:'Quick',n:10,accuracy:.8,secondAccuracy:.8,setup:10,perUnit:2,days:1};
 const slow={name:'Longer',n:40,accuracy:.9,secondAccuracy:.9,setup:5,perUnit:3,days:4};
 const model=(tests=[quick,slow],dayCost=10,text=source)=>compareExperiments({'':text},{tests,dayCost});

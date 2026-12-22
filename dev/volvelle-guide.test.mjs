@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {coverNote} from '../decisions/linked/examples.js';
 import {tools,blocks,fence} from '../volvelle/v1.js';
 import {initial,commands,experiment,lessons,guideMarkdown,referenceFor} from '../volvelle/guide-data.js';
 import {editMarkdown} from './volvelle-package/edit.js';
@@ -78,9 +79,10 @@ test('each linked calculation has a separate worked example in Tools',()=>{
 
 test('linked guide examples match the prefilled pages and recalculate in one note',async()=>{
  for(const tool of calculationTypes){
-  const html=readFileSync(new URL('..'+additions[tool][3]+'index.html',import.meta.url),'utf8');
+  const prefilled=tool==='decision'?coverNote.trimEnd():
+   readFileSync(new URL('..'+additions[tool][3]+'index.html',import.meta.url),'utf8').match(/<textarea id="source"[^>]*>([\s\S]+?)<\/textarea>/)[1];
   const sample=Object.freeze(initial(tool)),revised=experiment(sample);
-  assert.equal(guideMarkdown(sample),html.match(/<textarea id="source"[^>]*>([\s\S]+?)<\/textarea>/)[1]);
+  assert.equal(guideMarkdown(sample),prefilled);
   const api=await loadGuide(tool);
   const values=figure=>api.calculations(guideMarkdown(figure)).map(entry=>{
    assert.ok(!entry.error&&!entry.result?.issue&&!entry.unverified,tool);

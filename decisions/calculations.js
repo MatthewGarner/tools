@@ -34,7 +34,8 @@ const action=(row,label,fn)=>{
 };
 
 /* page: {chart, notes(), path(), local(), engine(), save(text,{review,focus}), apply(notes,path), open(name,index),
-   select(line,end,index), say(text), warn(text), addNotes(), decide(entry), decorate(context), trial(entries), reviewHost} */
+   select(line,end,index), say(text), warn(text), addNotes(), redraw(), openDecision(text), decorate(context), trial(),
+   reviewHost}. A page without an engine reads metrics and boundaries only. */
 export function calculationFigures(page){
  const {chart}=page;
  let boundaryModule,boundaryLoading,dispose=[],entries=[],all=[];
@@ -56,10 +57,12 @@ export function calculationFigures(page){
   const current=snapshot(),notes=page.notes(),path=page.path();
   try{
    const {buildEstimate}=await import('./estimate-form.js');
+   const engine=page.engine?.()??(choice===true?await import('../volvelle/metric-decision.js'):undefined);
    if(!current())return;
    const index=entries.length;
-   buildEstimate({assumption,choice,entry,entries:all,engine:page.engine?.(),notes,path,commit(next){
+   buildEstimate({assumption,choice,entry,entries:all,engine,notes,path,commit(next){
     if(!current())return false;
+    if(choice===true){page.openDecision(next);return true}
     page.save(next,{focus:choice==='snapshot'?chart.children.length:index});
     return true;
    }});
@@ -105,7 +108,7 @@ export function calculationFigures(page){
    const fits=all.some(e=>e.tool==='decision'&&!e.recorded&&e.now&&
     (kind==='chance'?e.refs.some(r=>r.prob)||e.now.model.root.children.some(n=>n.children.length):e.currency===entry.result.unit));
    if(fits)action(row,'Link to existing decision',()=>{if(current())trace(entry,null,true)});
-   else if(page.decide)action(row,'Use in a decision',()=>{if(current())page.decide(entry)});
+   else if(page.openDecision)next('Use in a decision',true);
   }
   if(/^\p{L}{1,24}$/u.test(entry.result.unit))next('Compare a copy in '+entry.result.unit,'snapshot');
   next('Calculate from this',false);
@@ -169,7 +172,7 @@ export function calculationFigures(page){
    const i=all.filter(x=>x.path===e.path).indexOf(e);
    if(current()&&i>=0)page.open(e.path,i);
   };
-  const trial={notes:Object.fromEntries(page.notes()),documents,...page.trial?.(entries),
+  const trial={notes:Object.fromEntries(page.notes()),documents,...page.trial?.(),
    linkInput(entry,row){if(current())trace(entries.find(e=>e.model===entry.model),row.name)},
    label:'Apply to Markdown',scope:'Only the open notes are included. One number will change in this copy.',
    trace(info,ref){

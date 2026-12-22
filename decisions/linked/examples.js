@@ -54,6 +54,20 @@ Setup = ${j?10000:48000} £ live [[#${size}setup]]`))
 title: ${i?'Weak':'Strong'} retention · per member
 Margin = ${i?30:120} £/people`))
 ];
+// Weekend cover opens by default. Its two readings are the ranges to try first.
+export const coverNote=[metric(`id: busy
+title: Ten recent Saturdays
+Busy share = Busy / Observed
+Busy = 6 days
+Observed = 10 days`),choice(`title: Weekend cover
+Hire?
+  Book cover: -500
+    Demand
+      Busy (p=30% live [[#busy]]): 2000
+      Quiet (p=rest): 100
+  Rotate: 250
+  Wait: 100`)].join('\n\n')+'\n';
+export const coverRanges=[{id:'busy',row:'Busy',low:2,high:8},{id:'busy',row:'Observed',low:10,high:20}];
 export const examples={
  '#commute':{name:'Morning commute',goal:26,question:'Check traffic first?',measure:'Journey time',
   price:1,test:'Traffic check',quick:['wait','Wait',2],secondary:['wait','Wait',0,20],note:journey.join('\n\n')+'\n'},

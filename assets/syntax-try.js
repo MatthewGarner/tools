@@ -42,7 +42,7 @@ function selectLine(editor, n){
   editor.view.dispatch({selection: {anchor: line.from, head: line.to}, scrollIntoView: true});
 }
 
-/* `place` takes a specimen the page puts somewhere other than the whole text (a setting inside one block of a note) */
+/* `place` may insert a specimen itself */
 export function wireSyntaxTry(container, editor, configKeys, place){
   if(!container) return;
   container.addEventListener('click', e => {

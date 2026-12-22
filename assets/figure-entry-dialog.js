@@ -1,5 +1,5 @@
 // Loaded on explicit request, so drawing a figure never needs the linked editor.
-import {treeFields,checkCopy} from './decision-fields.js';
+import {checkCopy} from './decision-fields.js';
 import {sendCopy} from './figure-entry-channel.js';
 
 function add(parent,tag,text=''){
@@ -25,51 +25,7 @@ function chooseMap(form,model){
   kind:'map',title,items:model.items.filter((_,i)=>checks[i].checked).map(item=>item.label)
  });
 }
-function chooseTree(form,model,source){
- const fields=treeFields(model,source);
- const label=add(form,'label','Which input do you want to vary?');
- const select=add(label,'select');
- fields.forEach((f,i)=>{
-  if(f.linkable)select.add(new Option(f.name+' · '+f.raw+' · line '+(f.line+1),i));
- });
- const first=fields.findIndex(f=>f.linkable&&f.prob);
- if(first!==-1)select.value=String(first);
- const explanation=add(form,'p');
- select.onchange=()=>{const field=fields[select.value];explanation.textContent='“'+field.name+'” on line '+(field.line+1)+' becomes a live estimate. Your tree and comments travel with it.'};
- select.onchange();
- const values={};
- const ranges=fields.filter(f=>f.fixed===null&&f.linkable);
- let keep;
- if(ranges.length&&ranges.length<=30){
-  const group=add(form,'label','Other ranges');
-  keep=add(group,'select');
-  keep.add(new Option('Keep as live estimates','live'));
-  keep.add(new Option('Fix at the values below','fixed'));
- }
- if(fields.some(f=>f.fixed===null)){
-  const group=add(form,'fieldset');
-  add(group,'legend','Choose one case');
-  add(group,'p','Choose starting values for this case. You can revisit live estimates in the decision. Any probability without a single remaining outcome stays fixed.');
-  const quick=add(group,'button','Use midpoints');
-  quick.type='button';
-  const cases=[];
-  fields.forEach(({name,lo,hi,unit,fixed},i)=>{
-   if(fixed!==null)return;
-   const label=add(group,'label');
-   const caption=add(label,'span',name+' ('+unit+')');
-   add(caption,'small',lo+' to '+hi);
-   const input=add(label,'input');
-   input.type='number';input.min=lo;input.max=hi;input.step='any';input.required=true;
-   cases.push(()=>{input.value=Number(((lo+hi)/2).toPrecision(15))});
-   values[i]=input;
-  });
-  quick.onclick=()=>cases.forEach(set=>set());
- }
- return ()=>({kind:'tree',source,input:Number(select.value),keepRanges:keep?.value==='live',
-  values:Object.fromEntries(Object.entries(values).map(([i,input])=>[i,input.valueAsNumber]))});
-}
-
-export function openDecision(kind,read,parse){
+export function openDecision(read,parse){
  if(document.getElementById('decision-copy'))return;
  const source=read();
  const dialog=add(document.body,'dialog');
@@ -99,9 +55,9 @@ export function openDecision(kind,read,parse){
  #decision-copy :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
  `);
  const form=add(dialog,'form');
- add(form,'h2',kind==='tree'?'Build on this tree':'Choose assumptions').id='copy-title';
+ add(form,'h2','Choose assumptions').id='copy-title';
  let prepare;
- try{prepare=(kind==='tree'?chooseTree:chooseMap)(form,parse(source),source)}
+ try{prepare=chooseMap(form,parse(source))}
  catch(e){add(form,'p',e.message)}
  if(prepare)add(form,'p','A separate copy opens in a new tab. This tab stays unchanged.');
  const status=add(form,'p');
