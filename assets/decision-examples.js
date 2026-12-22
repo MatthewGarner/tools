@@ -18,7 +18,7 @@ const examples = [
   ['#review', 'Review a funding decision', 'Compare the original forecasts with receipts.', 'review outcomes spending waterfall editions'],
   ['linked/#switch','What could change the choice?','Compare two futures for evening opening.', 'friday switch tradeoffs assumptions risk value evidence worth learning'],
   ['linked/#simulation', 'Simulate uncertain inputs', 'See how often a decision changes when estimates move together.', 'monte carlo correlated risk seed histogram simulation expected regret'],
-  ['linked/#target', 'Work backwards from a target', 'Find a tested level that holds up across scenarios.', 'goal seek limits feasibility robustness optimisation decision'],
+  ['linked/#target', 'What would it take to win?', 'Find a tested level that holds up across scenarios.', 'goal seek limits feasibility robustness optimisation decision'],
   ['linked/#experiments', 'Compare experiments', 'Choose which test is worth the time and cost.', 'value information sample size pilot cost delay reliability second follow-up test stop stopping'],
   ['linked/#festival', 'Choose a festival venue', 'See how a mixed survey result changes which venue to book.', 'festival tickets experiments attendance multi outcome report venue hall survey waitlist evidence'],
   ['linked/#open', 'Open linked notes', 'Check connections between your own Markdown notes.', 'local files inputs dependencies markdown calculations across'],

@@ -41,7 +41,7 @@ export async function exerciseChallenge(p,url){
  await tap('.be-review .main-action');
  assert.ok((await l('#source').inputValue()).includes('Automate = 8'));
  await tap('#up-undo');assert.equal(await l('#source').inputValue(),before);
- await p.getByRole('button',{name:/Explore two futures|Would a test help/}).click();
+ await p.getByRole('button',{name:/Would a test help/}).click();
  await l('.sw-test').waitFor();
  await fit();
  await tap('.sw-top button');
@@ -84,7 +84,7 @@ export async function exerciseChallenge(p,url){
  assert.ok(!(await l('#source').inputValue()).includes('Friday only'));
  await tap('#up-undo');
  assert.equal(await l('#source').inputValue(),original);
- await p.getByRole('button',{name:'Explore two futures'}).click();
+ await p.getByRole('button',{name:/What tips the balance/}).click();
  const selected=l('.sw-map [aria-pressed=true]');
  await selected.focus();
  await p.keyboard.press('ArrowUp');

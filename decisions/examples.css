@@ -106,3 +106,6 @@ footer{margin-bottom:40px}
  footer{display:grid;gap:0}
 }
 @media(max-width:360px){.mast{gap:0 10px}.mast .wordmark{font-size:24px}}
+
+.cases-quick{display:flex;flex-wrap:wrap;gap:0 28px;margin:0 0 12px}
+.cases-quick a{display:flex;align-items:center;min-height:44px;font:550 16px/1.4 var(--ui);color:var(--accent)}

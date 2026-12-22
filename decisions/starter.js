@@ -11,7 +11,7 @@ export function previewDecision(input){
  if(labels.some(s=>!s.trim()||/[\r\n]/.test(s)))throw Error('Enter a question and two option names.');
  if(option===alternative)throw Error('Give the options different names.');
  const money=['£','$','€'].includes(currency);
- if(!money&&!['hours','days','people','points'].includes(currency))throw Error('Choose an outcome unit.');
+ if(!money&&!['minutes','hours','days','people','points'].includes(currency))throw Error('Choose an outcome unit.');
  const numbers=[chance,win,loss,fixed];
  if(numbers.some(s=>!s.trim()||!Number.isFinite(+s)||Math.abs(+s)>Number.MAX_SAFE_INTEGER/100||Number((+s).toFixed(2))!==+s))
   throw Error('Use amounts and percentages with up to two decimal places.');

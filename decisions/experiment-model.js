@@ -1,9 +1,18 @@
-import {assessReports,difference,reportChoice} from './experiment-signals.js';
+import {assessReports,difference,testChoice} from './experiment-signals.js';
+import {binaryReport,applyResponses} from './experiment-policy.js';
 import {prepareRanges} from '../volvelle/decision-ranges.js';
 import {calculationsIn} from '../volvelle/metric-decision.js';
 import {valueOfInformation} from '../tree/information.js';
 
-export {assessReports};
+export {assessReports,testChoice};
+
+// Store only the design and any chosen responses. Recompute all advice.
+export function testSettings(model){
+ const {first,second}=model.choice;
+ return {dayCost:model.dayCost,...(first&&{states:[first,second]}),tests:model.tests.map(({name,n,accuracy,secondAccuracy,reports,conditionals,responses,setup,perUnit,days})=>
+  ({name,n,setup,perUnit,days,...(reports?{reports:[...reports],conditionals:conditionals.map(r=>({...r,probabilities:[...r.probabilities]}))}:{accuracy,secondAccuracy}),
+    ...(responses?{responses:[...responses]}:{})}))};
+}
 const fail=(message,index,field)=>{throw Object.assign(Error(message),{index,field})};
 const amount=x=>Number.isFinite(x)&&x>=0&&x<=Number.MAX_SAFE_INTEGER;
 export const maxTests=8;
@@ -27,12 +36,15 @@ function winningRates(test,rows){
 // Each row is a complete design, yielding one report. The caller
 // supplies conditional report accuracy for that exact sample size. Counts
 // affect cost only. No independence, learning curve or retesting model.
-export function priceDesigns(study,{tests,dayCost}={}){
- if(study.catalogue.min)throw Error('Test fees require a maximised benefit. Use hours saved instead of hours spent.');
- const {title,currency,test:binary}=study.catalogue;
- const choice=binary||reportChoice(study.trial([]).now);
- if(!choice)fail('Use one two-outcome or larger chance branch with distinctly named uncertain outcomes. Keep all alternatives certain.');
- let baseline=binary?valueOfInformation(choice,{accuracy:1,cost:0}):null;
+export function priceDesigns(study,{tests,dayCost,states}={}){
+ const {title,currency,test:classic,min=false}=study.catalogue;
+ const choice=testChoice(study);
+ if(!choice)fail('Use one chance branch with distinctly named uncertain outcomes. Several two-outcome branches must name the same outcomes and share the same live probability.');
+ const binary=!choice.outcomes;
+ if(states!==undefined&&(!binary||!Array.isArray(states)||states.length!==2||
+    states[0]!==choice.first||states[1]!==choice.second))
+  fail('The outcome names or order changed. Check the report rates before using this test again.');
+ let baseline=classic?valueOfInformation(choice,{accuracy:1,cost:0}):null;
  if(!amount(dayCost))fail('Enter a non-negative cost per day.',null,'dayCost');
  if(!Array.isArray(tests)||!tests.length||tests.length>maxTests)fail('Compare one to '+maxTests+' tests.');
  const names=new Set();
@@ -57,9 +69,24 @@ export function priceDesigns(study,{tests,dayCost}={}){
   let quote,quality,beforeDelay;
   if(binary){
    quality={accuracy,secondAccuracy};
-   quote=study.price({...quality,cost,delay});
-   beforeDelay=delay?study.price({...quality,cost}).net:quote.net;
+   quote=classic?study.price({...quality,cost,delay}):binaryReport(choice,quality,cost,delay);
+   baseline??=quote;
+   let policy;
+   try{policy=applyResponses(choice,quote,test.responses)}
+   catch(error){invalid('responses',error.message)}
+   quote.signals=policy.signals;
+   beforeDelay=difference(quote.evsi,cost);
+   if(test.responses?.some(name=>name!==null)){
+    quality.responses=[...test.responses];
+    quality.loss=policy.loss;
+    const value=difference(quote.evsi,policy.loss);
+    beforeDelay=difference(value,cost);
+    const ceiling=difference(value,delay);
+    const net=difference(value,quote.total);
+    quote={...quote,net,afterFee:quote.now.best+(min?-net:net),breakEvenFee:ceiling<0?null:ceiling};
+   }
   }else{
+   if(test.responses!==undefined)invalid('responses','Custom responses need a binary report.');
    if(accuracy!==undefined||secondAccuracy!==undefined)
     invalid('conditionals','Give every conditional report probability for these outcomes.');
    let values;
@@ -72,7 +99,7 @@ export function priceDesigns(study,{tests,dayCost}={}){
    const {now,evsi,evpi}=values;
    baseline??={now,evpi,cutoff:null};
    const total=cost+delay,net=difference(evsi,total);
-   const ceiling=difference(evsi,delay),afterFee=now.best+net;
+   const ceiling=difference(evsi,delay),afterFee=now.best+(min?-net:net);
    if(!Number.isFinite(afterFee))invalid('setup','Rescale the amounts in this decision.');
    quote={...values,total,net,afterFee,breakEvenFee:ceiling<0?null:ceiling};
    beforeDelay=difference(evsi,cost);
@@ -83,7 +110,7 @@ export function priceDesigns(study,{tests,dayCost}={}){
   // from intermediate results, which no design here supplies.
   const limit=dayCost>0?beforeDelay/dayCost:null;
   const breakEvenDays=net===0&&dayCost>0?days:Number.isFinite(limit)&&limit>=0?limit:null;
-  const signals=!binary?quote.signals:quote.signals.map(signal=>{
+  const signals=!classic?quote.signals:quote.signals.map(signal=>{
    if(!signal.chance)return {...signal,remaining:null,switches:null};
    const {posterior,action}=signal;
    const {evpi}=valueOfInformation({...choice,p:posterior},{accuracy:1,cost:0});
@@ -98,7 +125,7 @@ export function priceDesigns(study,{tests,dayCost}={}){
  // The single-test engine treats floating-point cancellation at break-even
  // as a tie. Compare net gains before formatting currency for display.
  const leaders=rows.filter(r=>best.net>0?r.net>0&&best.net-r.net<=32*Number.EPSILON*Math.max(best.evsi,r.evsi):r.net===0).map(r=>r.name);
- return {title,currency,choice,now,evpi,cutoff,dayCost,tests:rows,leaders,
+ return {title,currency,min,choice,now,evpi,cutoff,...(baseline.cutoffs&&{cutoffs:baseline.cutoffs}),dayCost,tests:rows,leaders,
   action:best.net>0?'test':leaders.length?'tie':'act'};
 }
 

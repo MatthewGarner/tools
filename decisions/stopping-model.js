@@ -1,4 +1,5 @@
 import {valueOfInformation} from '../tree/information.js';
+import {binaryReport} from './experiment-policy.js';
 import {assessReports,difference} from './experiment-signals.js';
 
 // A new report may depend on the same underlying state. Only use its
@@ -7,6 +8,7 @@ import {assessReports,difference} from './experiment-signals.js';
 function quote(choice,posterior,test){
  const {evsi,signals}=choice.outcomes?
   assessReports(choice,test,posterior):
+  choice.shared||choice.min?binaryReport({...choice,p:posterior},test):
   valueOfInformation({...choice,p:posterior},{...test,cost:0});
  const net=difference(evsi,test.total);
  return {name:test.name,evsi,net,cost:test.cost,delay:test.delay,days:test.days,signals};
@@ -17,7 +19,8 @@ function quote(choice,posterior,test){
 export function planFollowUp(model,{independentGivenOutcome}={}){
  if(independentGivenOutcome!==true)
   throw Error('Confirm that the report rates stay the same after the first test for each true outcome.');
- const {tests,choice}=model;
+ const {tests,choice,min}=model;
+ if(tests.some(t=>t.responses))throw Error('Use automatic responses before comparing a second test.');
  if(tests.length<2)throw Error('Add at least two distinct tests to plan a follow-up.');
  const pairs=tests.reduce((sum,a)=>sum+a.signals.length*tests.reduce((n,b)=>n+(a===b?0:b.signals.length),0),0);
  if(pairs*(choice.outcomes?.length??2)>50000)
@@ -44,7 +47,7 @@ export function planFollowUp(model,{independentGivenOutcome}={}){
    return {next,alternatives,leaders:leaders.map(t=>t.name),bestNet:best.net};
   });
   const net=difference(first.net,-extra);
-  const afterFee=model.now.best+net;
+  const afterFee=model.now.best+(min?-net:net);
   if(!Number.isFinite(afterFee))throw Error('Rescale the amounts in this decision.');
   return {name:first.name,net,afterFee,extra,branches,repeatChance,
    cost:first.cost+extraCost,delay:first.delay+extraDelay,days:first.days+extraDays,maxDays};
@@ -53,6 +56,6 @@ export function planFollowUp(model,{independentGivenOutcome}={}){
  const leaders=rows.filter(row=>difference(row.net,best.net)===0&&row.net>=0).map(row=>row.name);
  const gain=Math.max(0,best.net);
  const oneShot=Math.max(0,...tests.map(t=>t.net));
- return {action:best.net>0?'test':leaders.length?'tie':'act',leaders,rows,gain,oneShot,
+ return {min,action:best.net>0?'test':leaders.length?'tie':'act',leaders,rows,gain,oneShot,
   improvement:difference(gain,oneShot),independentGivenOutcome:true};
 }

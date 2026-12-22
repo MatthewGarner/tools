@@ -1,5 +1,5 @@
 import {workingCopy} from '../assets/browser-work.js';
-import {analysisControls,offerChallenge} from './analysis-controls.js';
+import {analysisControls} from './analysis-controls.js';
 import {withoutStyle} from '../volvelle/block-style.js';
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from '../volvelle/metric-info.js';
@@ -11,6 +11,7 @@ const $=selector=>document.querySelector(selector);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
 const pinned=$('#pinned');
 const defaults=source.defaultValue;
+const noteActions=$('.secondary-tools');
 const locationBar=document.createElement('div');
 locationBar.className='location-bar';
 $('.working small').replaceWith(locationBar);
@@ -18,7 +19,7 @@ const copy=workingCopy(pinned?'linked':'metrics',locationBar);
 function persist(scope){
  const text=active();
  const name=text.match(/^title:\s*(.+)$/m)?.[1]||path||'Calculations';
- copy.save(name,{path,notes:[...notes]},scope);
+ copy.save(name,{path,notes:[...notes],...(worked&&{example:worked.name})},scope);
 }
 function draftFields(form,map){
  const fields=Object.fromEntries(new FormData(form));
@@ -33,6 +34,7 @@ function restoreForm(form,fields){
  form.addEventListener('input',()=>draftFields(form,form._map));
 }
 let startAnalysis=pinned&&['#simulation','#target','#experiments'].includes(location.hash)?location.hash.slice(1):'';
+let worked;
 let path='',notes=new Map([['',source.value]]),originals=notes;
 let drag=false,typing=false,reader,loading,local,festival,currentEntries=[];
 const active=()=>notes.get(path);
@@ -107,7 +109,7 @@ async function addEstimate({start,assumption,entry,choice=false}={}){
   out.scrollIntoView({block:'center'});
  }
 }
-function sourceControl(host,index,entries,draft){
+function sourceControl(host,index,entries,draft,documents){
  const snapshot=notes,here=path,markdown=active();
  const current=()=>snapshot===notes&&here===path&&host.isConnected;
  const box=host.shadowRoot.querySelector('article');
@@ -166,7 +168,7 @@ function sourceControl(host,index,entries,draft){
  row.append(link);
  if(!entries[index].error){
   const style=document.createElement('button');
-  style.textContent='Style figure';
+  style.textContent='Style figure';style.dataset.style='';
   style.onclick=async()=>{
    try{
     const {styleCalculations}=await import('../volvelle/style-calculations.js');
@@ -186,7 +188,8 @@ function sourceControl(host,index,entries,draft){
   const target=document.createElement('div');
   target.className='structure';
   target.style.cssText='display:flex;flex-wrap:wrap;gap:0 16px';
-  box.querySelector('table').after(target);
+  const table=box.querySelector('table');
+  table.after(target);
   const commit=next=>{
    if(!current())return false;
    save(next);
@@ -196,15 +199,34 @@ function sourceControl(host,index,entries,draft){
   };
   import('./structure.js').then(({mountStructure})=>{
    if(!current())return;
-   mountStructure(target,{entry:entries[index],entries:currentEntries,notes,path,trace,
+   mountStructure(target,{table,entry:entries[index],entries:currentEntries,notes,path,trace,
     showSource:line=>{if(current())selectLine(index,line)},
     commit
    });
   }).catch(()=>{if(current())target.textContent='Option controls unavailable. You can still edit the Markdown.'});
-  const control=box.querySelector('.compare-inputs');
-  if(control){
-   offerChallenge(control,{entry,commit,entries:currentEntries,notes,current,example:startAnalysis==='switch'});
-   if(startAnalysis==='switch')startAnalysis='';
+  if(!entries[index].recorded){
+   host.classList.add('primary-choice');
+   const entry=entries[index],openMap=startAnalysis==='switch';
+   if(openMap)startAnalysis='';
+   try{
+    const end=reader.mountComparison({host,entry,entries:currentEntries,notes,documents,current,openMap,
+     sourceStyle:row.querySelector('[data-style]'),
+     example:worked?.name===path&&entry.title===worked.title?worked:null,
+     apply(copies){
+      if(!current())throw Error('The notes changed. Review the trial again.');
+      remember(false);
+      notes=copies;source.value=active();persist();draw();jump(index);
+     },
+     commit,go(input){
+      const chosen=currentEntries.filter(e=>e.path===input.note).findIndex(e=>e.model?.id===input.id);
+      if(current()&&chosen>=0)openNote(input.note,chosen);
+     }
+    });
+    if(end)dispose.push(end);
+    if(noteActions&&!noteActions.hidden&&host===chart.querySelector('.primary-choice')){
+     noteActions.slot='note-actions';host.append(noteActions);
+    }
+   }catch(error){row.append('The trial could not open. '+error.message)}
   }
   const history=document.createElement('button');
   history.textContent='Decision record';
@@ -260,6 +282,7 @@ function workspace(example){
  $('#copy').textContent=example?'Copy all':'Copy note';
  $('#warning').textContent='';
  $('#jump').hidden=true;
+ if(noteActions){$('.note-tools').after(noteActions);noteActions.hidden=!!example}
  document.querySelector('.working .context')?.remove();
  if(example)return;
  const select=$('#note');
@@ -320,17 +343,20 @@ function draw(reviewIndex){
  $('#undo').disabled=!history.length;
  const n=source.value.match(pinned?/^Busy = (\d+) days$/m:/^Volunteers = (\d+) person$/m)?.[1];
  const pin=source.value.includes('pinned [[#busy]]');
- const example=!path&&n&&withoutStyle(source.value)===sample(n,pin)&&+n>=+slider.min&&+n<=+slider.max;
+ const example=!path&&n&&withoutStyle(source.value)===sample(n,pin)&&(!slider||+n>=+slider.min&&+n<=+slider.max);
  workspace(example);
  if(example)$('.lead').append(locationBar);
  else if(!$('.working').contains(locationBar))$('.working').prepend(locationBar);
- if(example){slider.value=n;$('#count').value=n;if(pinned)pinned.checked=pin}
+ if(example&&slider){slider.value=n;$('#count').value=n}
+ if(example&&pinned)pinned.checked=pin;
  try{
   // A plain metric does not need a decision engine. Redraw from the latest
-  // text when both imports arrive, never from a draft the author replaced.
+  // text when the modules arrive. Publish the interactive decision once.
+  // Swapping a second answer into a painted figure loses focus on a fast first edit.
   if(!reader&&[...notes.values()].some(text=>text.includes('volvelle-decision'))){
-   loading??=Promise.all([import('../volvelle/metric-decision.js'),import('../volvelle/metric-decision-view.js')])
-    .then(([model,view])=>{reader={...model,...view};draw()})
+   loading??=Promise.all([import('../volvelle/metric-decision.js'),import('../volvelle/metric-decision-view.js'),
+    import('./linked/comparison.js').catch(()=>({mountComparison(){throw Error('Edit the Markdown or reopen this note.')}}))])
+    .then(([model,view,study])=>{reader={...model,...view,...study};draw()})
     .catch(()=>{loading=null;label.textContent='The decision reader could not load. Your Markdown is still available.'});
    return;
   }
@@ -381,13 +407,13 @@ function draw(reviewIndex){
    const hours=entries[1].result.value;
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
   }else{
-   const first=entries.find(e=>e.tool==='decision'&&e.title)??entries.find(e=>e.title||e.model?.title||drafts.has(e));
+   const first=entries.find(e=>e.tool==='decision'&&!e.recorded&&e.title)??entries.find(e=>e.title||e.model?.title||drafts.has(e));
    if(first)$('#current').textContent=extras.length&&path?path:first.title||first.model?.title||drafts.get(first).title;
    const titles=extras.map(b=>b.figure.source.match(/^title:\s*(.+)$/m)?.[1]||'Decision boundary');
    if(!first&&titles.length)$('#current').textContent=titles.length===1?'Compare outcomes':path||'Compare outcomes';
    const jumpTo=$('#jump');
-   jumpTo.hidden=entries.length+extras.length<3;
-   jumpTo.replaceChildren(new Option('Go to a calculation…',''));
+   jumpTo.hidden=entries.length+extras.length<(entries.some(e=>e.tool==='decision')?2:3);
+   jumpTo.replaceChildren(new Option('Calculations ('+(entries.length+extras.length)+')',''));
    entries.forEach((e,i)=>jumpTo.add(new Option((i+1)+' · '+(e.title||e.model?.title||e.model?.root||'Check source'),String(i))));
    titles.forEach((t,j)=>jumpTo.add(new Option((entries.length+j+1)+' · '+t,String(entries.length+j))));
    jumpTo.onchange=()=>{
@@ -399,7 +425,7 @@ function draw(reviewIndex){
    const issues=all.filter(e=>!drafts.has(e)&&(e.error||e.result?.issue||e.unverified));
    const count=entries.length+extras.length;
    $('#overview').textContent=count+' calculation'+(count===1?'':'s')+' · '+
-    notes.size+' note'+(notes.size===1?'':'s')+' open'+(refs.length>pins?' · '+(refs.length-pins)+' live':'')+(pins?' · '+pins+' pinned':'')+
+    notes.size+' note'+(notes.size===1?'':'s')+' open'+(refs.length>pins?' · '+(refs.length-pins)+' live link'+(refs.length-pins===1?'':'s'):'')+(pins?' · '+pins+' pinned':'')+
     (extras.length&&entries.length?' · '+extras.length+' independent':'');
    if(issues.length)$('#warning').textContent='Check links and calculations in '+[...new Set(issues.map(e=>e.path||'this note'))].join(', ')+'. Add missing source notes or edit their links.';
   }
@@ -452,7 +478,7 @@ function draw(reviewIndex){
    else drawMetric(host,shownEntry,null,trial);
    const footer=host.shadowRoot.querySelector('footer');
    if(users&&footer)local.showUsers(footer,users,path,go);
-   sourceControl(host,i,entries,draft);
+   sourceControl(host,i,entries,draft,documents);
    if(startAnalysis&&(example||demo)&&entry.tool==='decision'){
     startAnalysis='';
     host.shadowRoot.querySelector('.compare-inputs')?.click();
@@ -465,15 +491,12 @@ function draw(reviewIndex){
 }
 
 // A styled example still has the same controls. Replace only their model
-// literals so a slider edit cannot remove the author's palette or fonts.
-function updateExample(){
- return pinned?source.value.replace(/^Busy = \d+ days$/m,'Busy = '+slider.value+' days')
-  .replace(/(live|pinned) \[\[#busy\]\]/,(pinned.checked?'pinned':'live')+' [[#busy]]'):
-  source.value.replace(/^Volunteers = \d+ person$/m,'Volunteers = '+slider.value+' person');
+// literals so an edit cannot remove the author's palette or fonts.
+if(slider){
+ slider.oninput=()=>{save(source.value.replace(/^Volunteers = \d+ person$/m,'Volunteers = '+slider.value+' person'),drag);drag=true};
+ slider.onchange=()=>{drag=false};
 }
-slider.oninput=()=>{save(updateExample(),drag);drag=true};
-slider.onchange=()=>{drag=false};
-if(pinned)pinned.onchange=()=>save(updateExample());
+if(pinned)pinned.onchange=()=>save(source.value.replace(/(live|pinned) \[\[#busy\]\]/,(pinned.checked?'pinned':'live')+' [[#busy]]'));
 source.oninput=()=>{
  save(local?local.editText(active(),source.value):source.value,typing);
  typing=true;
@@ -501,7 +524,7 @@ $('#edit').onclick=()=>source.focus();
 $('#clear-notes').onclick=()=>{
  if(!confirm(copy.saved?'Close this decision and its undo history? Your browser copy stays in Your work.':'Clear the open copies and their undo history? Download any edits you want to keep first.'))return;
  copy.forget();
- history.length=0;path='';source.value=defaults;
+ history.length=0;worked=null;path='';source.value=defaults;
  notes=originals=new Map([['',defaults]]);
  draw();$('#open-notes').focus();
 };
@@ -610,6 +633,11 @@ async function firstDraw(){
    local=await import('./local-note-panel.js');
    const {notePath}=await import('../volvelle/local-notes.js');
    for(const name of restored.keys())if(name&&notePath(name)!==name)throw Error();
+   if(stored.example){
+    const {examples}=await import('./linked/examples.js');
+    const item=Object.values(examples).find(x=>x.name===stored.example);
+    if(item)worked={...item,title:item.note.match(/^title: (.+)$/m)[1]};
+   }
    originalFromCopy(restored,stored.path);
    startAnalysis='';
    return draw();
@@ -628,18 +656,19 @@ async function firstDraw(){
  }
  const figure=location.hash.startsWith('#figure-copy=');
  const shared=location.hash.startsWith('#reading-club-copy=');
+ const example=pinned&&['#commute','#rollout'].includes(location.hash);
  const venue=location.hash==='#festival',evening=location.hash==='#switch';
- if(!pinned||(!figure&&!shared&&!venue&&!evening&&location.hash!=='#reading-club'))return draw();
+ if(!pinned||(!figure&&!shared&&!example&&!venue&&!evening&&location.hash!=='#reading-club'))return draw();
  const fragment=location.hash,main=$('main'),message=document.createElement('p');
  message.className='transfer';
  message.setAttribute('role','status');
- const subject=figure?'selected':venue?'festival':evening?'evening':'reading club';
+ const subject=example?'worked':figure?'selected':venue?'festival':evening?'evening':'reading club';
  message.textContent='Opening the '+subject+' decision…';
  main.before(message);main.hidden=true;
  try{
   const [panel,model]=await Promise.all([
    import('./local-note-panel.js'),
-   figure?import('./figure-entry.js'):evening?import('./switch-example.js'):venue?import('./experiment-festival.js'):shared?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
+   example?import('./linked/examples.js'):figure?import('./figure-entry.js'):evening?import('./switch-example.js'):venue?import('./experiment-festival.js'):shared?import('./launch-transfer.js'):import('../volvelle/launch-model.js')
   ]);
   if(location.hash!==fragment)throw Error('The link changed. Reopen the '+subject+' decision.');
   const pending=figure?model.receiveFigure():null;
@@ -656,11 +685,15 @@ async function firstDraw(){
    status.textContent='This is a separate copy. Your original tree stays open.';
    $('#overview').after(status);
   }
-  const draft=figure?received.markdown:evening?model.eveningNote:venue?model.festivalNote:shared?await model.receiveReadingClub():model.readingClubSample();
+  if(example){
+   const item=model.examples[fragment];
+   worked={...item,title:item.note.match(/^title: (.+)$/m)[1]};
+  }
+  const draft=example?worked.note:figure?received.markdown:evening?model.eveningNote:venue?model.festivalNote:shared?await model.receiveReadingClub():model.readingClubSample();
   local=panel;
   if(venue){festival=model;startAnalysis='experiments'}
   if(evening)startAnalysis='switch';
-  path=evening?'Evening service':figure?'Decision':venue?'Festival':'Reading club';
+  path=example?worked.name:evening?'Evening service':figure?'Decision':venue?'Festival':'Reading club';
   notes=originals=new Map([[path,draft]]);
   source.value=draft;
   if(figure||shared)persist('tab');

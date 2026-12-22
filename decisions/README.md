@@ -14,6 +14,18 @@
 - In an assumption map, select the assumptions to keep. Only the map title and selected wording travel. Supply your own probabilities. The positions express judgements.
 - [Build an estimate](https://tools.matthewgarner.me/decisions/metrics/#new) with one number or two inputs. Multiply 16 people by 8 £/people to get £128. Add or subtract matching units. **Calculate from this** uses the current result as a live input. Choose **Use in a decision** to link an amount in a single unit or use a ratio from 0 to 1 as a chance. Choose **Live** or **Pinned**. An observed fraction may be a poor forecast.
 
+## Try a change on the decision
+
+Start with the [commute](https://tools.matthewgarner.me/decisions/linked/#commute) or [launch](https://tools.matthewgarner.me/decisions/linked/#rollout). A decision can stay simple. The highlighted options lead on average. A tie has no sole winner. **Copy standalone Markdown** takes one independent figure.
+
+Use **Try a change** for a temporary trial. Check the source of another input under **All inputs & sources**. **Review changes** shows the original lines and affected calculations before applying them across the open notes. One undo restores the set. Reload discards a trial.
+
+- **What tips the balance?** compares settings. Selecting a square does not weight that future. When testing a whole scenario, give it its own probability. This is different from revising a chance inside a single option.
+- **Can we reach a target?** checks an absolute outcome using the best option at every tested level. A direct probability uses whole percentages. Choose the endpoints and number of steps for quantities. A gap between passing bands stays a gap. An exact switch is only offered for a verified linear comparison. For a desired lead over rivals and simulations use [Compare assumptions](FUTURES.md) on the note.
+- **Is a test worth it?** uses the displayed inputs. Compare acting immediately with the responses to each possible report, including waiting and fees in the same unit. [See the assumptions](EXPERIMENTS.md). Matching percentages alone cannot establish a shared event.
+
+**Copy trial Markdown** keeps a trial as one figure with fixed values. Paste it beside your note to compare later. **Decision record** documents a choice someone actually made.
+
 ## Develop and keep your work
 
 **Add option** compares another fixed amount or pair of outcomes. **Edit options** lets you turn an amount or probability into a named assumption. Choose a single value, quantity times net amount, or successes divided by trials. Preview the result and Markdown change before applying it. Undo restores the earlier source.
