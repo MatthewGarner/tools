@@ -40,7 +40,7 @@ test('scoreability rejects partial and non-finite ranges before Monte Carlo', ()
   const bad = {...newEntry('partial'), p: [10, null], impact: [1, 2]};
   const exp = exposure([bad], {seed: 1, nsim: 20});
   assert.equal(exp.has(bad.id), false);
-  assert.deepEqual(exp.portfolio, {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0}});
+  assert.deepEqual(exp.portfolio, {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}});
 });
 test('staleness thresholds', () => {
   const now = new Date('2026-07-10');
@@ -128,5 +128,13 @@ test('the actual loss range counts whether each risk happens, not its average', 
   assert.deepEqual([three.p10, three.p50, three.p90], [0, 100, 200]);
   const sure = exposure([newEntry('b', {p: [100, 100], impact: [40, 40]})]).portfolio.loss;
   assert.deepEqual([sure.p10, sure.p90], [40, 40]);
-  assert.deepEqual(exposure([]).portfolio.loss, {p50: 0, p10: 0, p90: 0});
+  assert.deepEqual(exposure([]).portfolio.loss, {p50: 0, p10: 0, p90: 0, tail: 0});
+});
+
+test('the worst 5% of runs is averaged from actual losses', () => {
+  /* a 2% chance of 1,000: two fifths of the worst twentieth pay 1,000, so about 400, while P90 is 0 */
+  const rare = exposure([newEntry('a', {p: [2, 2], impact: [1000, 1000]})]).portfolio.loss;
+  assert.equal(rare.p90, 0);
+  assert.ok(Math.abs(rare.tail - 400) < 60, String(rare.tail));
+  assert.equal(exposure([newEntry('b', {p: [30, 30], impact: [100, 100]})]).portfolio.loss.tail, 100);
 });

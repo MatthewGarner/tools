@@ -71,9 +71,11 @@ export function exposure(entries, {seed = SEED, nsim = NSIM} = {}){
   }
   const q3 = arr => { const s = Float64Array.from(arr).sort();
     return {p50: quantile(s, .5), p10: quantile(s, .1), p90: quantile(s, .9)}; };
+  /* the average of the worst 5% of runs, which here are the dearest */
+  const worst = arr => { const s = Float64Array.from(arr).sort().subarray(-Math.max(1, Math.round(.05 * nsim))); return s.reduce((t, v) => t + v, 0) / s.length; };
   const map = new Map();
   scored.forEach((e, j) => map.set(e.id, q3(cols[j])));
-  map.portfolio = sm.length ? {...q3(port), loss: q3(loss)} : {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0}};
+  map.portfolio = sm.length ? {...q3(port), loss: {...q3(loss), tail: worst(loss)}} : {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}};
   return map;
 }
 

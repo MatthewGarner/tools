@@ -1,7 +1,7 @@
 /* Seeded independent baseline plus paired maximum-positive-co-movement stress. */
 import {quantile, Z90} from '../assets/series.js';
 import {betKey, comparisonHeadline} from './diff.js';
-import {NSIM, mdEscape, pv, evv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote} from './format.js';
+import {NSIM, mdEscape, pv, evv, meanv, tailv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote, signNote} from './format.js';
 
 const SEED = 0xBE75, BINS = 40;
 export {NSIM};
@@ -113,7 +113,7 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
   // At most 8 KiB. An even number of bets ends on a complete polar pair,
   // so only the final batch may discard an unused normal.
   const draws = new Float64Array(4 * Math.min(256, nsim * nb));
-  let state = seed | 0, k = draws.length;
+  let state = seed | 0, k = draws.length, evSum = 0;
   for(let i = 0; i < nsim; i++){
     let outcome = grid ? grid.start : 0, sharedOutcome = outcome, sharedDraw = -1;
     for(let j = 0; j < nb; j++){
@@ -125,7 +125,7 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
       const pay0 = pK[j] === POINT ? pA[j] : pK[j] === LOGN ? Math.exp(pA[j] + pB[j] * draws[k+1]) : pA[j] + pB[j] * draws[k+1];
       const stk0 = sK[j] === POINT ? sA[j] : sK[j] === LOGN ? Math.exp(sA[j] + sB[j] * draws[k+2]) : sA[j] + sB[j] * draws[k+2];
       const p = (odds < 0 ? 0 : odds > 100 ? 100 : odds) / 100, pay = pay0 > 0 ? pay0 : 0, stk = stk0 > 0 ? stk0 : 0;
-      evs[j][i] = p * pay - stk;
+      evSum += evs[j][i] = p * pay - stk;
       const independentDraw = draws[k+3];
       k += 4;
       if(sharedDraw < 0) sharedDraw = independentDraw;
@@ -153,13 +153,16 @@ export function simulate(model, {seed = SEED, nsim = NSIM, keepRuns = false} = {
      its odds are exactly 0 or 100: then an all-or-none count is the truth */
   const certain = live.every(({bet: b}) =>
     b.stake[0] === b.stake[1] && b.payoff[0] === b.payoff[1] && b.odds[0] === b.odds[1] && (b.odds[0] === 0 || b.odds[0] === 100));
-  const independent = scoreableCount ? portfolioSummary(portfolio, nsim, certain) : null;
-  const shared = scoreableCount ? portfolioSummary(sharedPortfolio, nsim, certain) : null;
+  const independent = scoreableCount ? portfolioSummary(portfolio, nsim, certain, evSum / nsim) : null;
+  const shared = scoreableCount ? portfolioSummary(sharedPortfolio, nsim, certain, evSum / nsim) : null;
   /* every printed portfolio outcome (both scenarios, the split values) shares ONE step. A and B lie
      between P10 and P90, so the step is known before the split is decided. */
   if(independent){
     const step = stepFor([independent.p10, independent.p90, shared.p10, shared.p90], 10);
     independent.step = shared.step = step;
+    /* an average is steadier than a percentile, so it keeps a finer step; a tail far out may need a coarser one */
+    const meanStep = Math.min(step, evStepFor([independent.p10, independent.p90, shared.p10, shared.p90]));
+    for(const pf of [independent, shared]){ pf.meanStep = meanStep; pf.tailStep = Math.max(step, stepFor([pf.tail], 10)); }
     splitFor(independent, step); splitFor(shared, step);
   }
   return {
@@ -243,14 +246,20 @@ function threeQuantiles(a){
 
 // splitFor needs the display step shared by both scenarios, so retain the
 // rank index locally without sending it through the worker.
-function portfolioSummary(outcomes, nsim, certain){
+// mean is the sum of every bet's average return. Linking the wins and losses
+// does not change it, so both scenarios carry the same one. tail is the average
+// of the worst 5% of runs.
+const TAIL = 0.05;
+function portfolioSummary(outcomes, nsim, certain, mean){
   let lossRuns = 0;
   for(let i = 0; i < nsim; i++) if(outcomes[i] < 0) lossRuns++;
   const pLoss = lossRuns / nsim;
   const picture = histogram(outcomes.slice(0, Math.min(nsim, HIST_RUNS)));   // a picture: the first runs are plenty
   const ix = rankIndex(outcomes);
   const [p10, p50, p90] = rankQuantiles(ix, [[0.1, 0, nsim], [0.5, 0, nsim], [0.9, 0, nsim]]);
-  const pf = {p10, p50, p90, pLoss, lossRuns, runs: nsim, certain, split: null, splitSpan: 0, histogram: picture};
+  const worst = sortedRange(ix, 0, Math.max(1, Math.round(TAIL * nsim)) - 1);
+  const tail = worst.reduce((t, v) => t + v, 0) / worst.length;
+  const pf = {p10, p50, p90, mean, tail, pLoss, lossRuns, runs: nsim, certain, split: null, splitSpan: 0, histogram: picture};
   Object.defineProperty(pf, 'ix', {value: ix, enumerable: false});
   return pf;
 }
@@ -361,10 +370,13 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = ''}
     const pf = reading.portfolio, range = ' [' + pv(pf, pf.p10) + ' to ' + pv(pf, pf.p90) + ']';
     return reading.label + ': ' + (pf.split
       ? 'Median outcome split: about even odds of **' + pv(pf, pf.split.lo) + ' or ' + pv(pf, pf.split.hi) + u + '**'
-      : 'Median outcome **' + pv(pf, pf.p50) + u + '**') + range + ' · P(loses money) **' + lossText(pf) + '**.';
+      : 'Median outcome **' + pv(pf, pf.p50) + u + '**') + range + ' · P(loses money) **' + lossText(pf) + '**.' +
+      ' Average **' + meanv(pf) + u + '** · Worst 5% of runs average **' + tailv(pf) + u + '**.';
   };
   out.push('', line(baseline), '', line(shared) +
     ' Only realised win and loss outcomes share one common draw. Stake, odds and payoff ranges are sampled independently. This is a stress test. It is not a forecast.');
+  const signs = signNote(baseline.portfolio);
+  if(signs) out.push('', signs);
   const together = togetherNote(baseline.portfolio, shared.portfolio);
   if(together) out.push('', together);
   if(sim.concentration){

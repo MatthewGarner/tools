@@ -6,7 +6,7 @@ import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
 import {paintCtx, schemeLanes} from './paint.js';
 import {conditionReadings, measuredLines, quadrantDensity, sourceBets} from './layout.js';
-import {NSIM_TEXT, outcomeText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
+import {NSIM_TEXT, outcomeText, averageText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
 
 const WIDE = 960;
 const r2 = n => Math.round(n * 100) / 100;
@@ -16,7 +16,7 @@ const stakeMid = b => b.stake ? (b.stake[0] + b.stake[1]) / 2 : 0;
 const oddsRange = b => b.odds || [0, 0];
 /* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
 const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
-const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf);
+const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf) + (averageText(pf) ? ', ' + averageText(pf).toLowerCase() : '');
 
 function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
   const gap = 18, stack = width < 480, receiptW = stack ? width : (width - gap) / 2;
@@ -36,6 +36,7 @@ function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
     line(item.label.toUpperCase(), c.muted, 700);
     line(!pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf), lossIsHigh(pf) ? c.err : c.accentInk, 700, true, true);
     line(pf ? outcomeText(pf) : 'ADD SCOREABLE BETS', c.ink, 600, true, true);
+    if(averageText(pf)) line(averageText(pf), c.ink, 400, true, true);
     if(narrow) line(item.condition, c.muted, 400);
     parts.push('</g>');
     height = Math.max(height, y - y0 + 10);
@@ -557,7 +558,7 @@ function renderWide(model, sim, ctx){
   const receipt = conditionReceipt(P.conditions, 460, 16, right - 460, c, false, measure);
   parts.push(...receipt.parts);
 
-  let panelTop = strapY + 28;
+  let panelTop = Math.max(strapY + 28, 16 + receipt.height);
   if(P.unscored.length){
     const copy = 'NOT SCORED · ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
     for(const line of measuredLines(copy, '700 12px ' + SANS, right - 60, measure)){
