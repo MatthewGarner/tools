@@ -194,8 +194,8 @@ const DRIVERS = {
     return readFileSync(join(ROOT, 'proxy', 'index.html'), 'utf8');
   },
   async wardley(doc){
-    const {parse} = await import('../wardley/parse.js');
-    const {layoutMap} = await import('../wardley/layout.js');
+    const {parse} = await import('../volvelle/wardley/parse.js');
+    const {layoutMap} = await import('../volvelle/wardley/layout.js');
     const {renderMap} = await import('../wardley/render.js');
     const m = parse(doc);
     return renderMap(m, layoutMap(m),

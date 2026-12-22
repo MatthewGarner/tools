@@ -1,6 +1,6 @@
 /* Pure Wardley layout. Authored evolution x is immutable: density changes
    card treatment and vertical allocation only. */
-import {wrapText} from '../assets/svg.js';
+import {wrapText} from '../../assets/svg.js';
 import {SANS, useFace} from './face.js';
 
 const ROW_GAP = 92;

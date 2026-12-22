@@ -1,4 +1,4 @@
-import {parse,STAGES,stageOf} from '../../wardley/parse.js';
+import {parse,STAGES,stageOf} from '../../volvelle/wardley/parse.js';
 
 export const stages=STAGES.map(s=>s.name);
 export const stageName=value=>stageOf(value).name;

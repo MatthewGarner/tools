@@ -3,10 +3,10 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, drag-to-evolve, edit-in-place, snapshots, exports, boot. */
-import {parse, STAGES} from './parse.js';
-import {layoutMap} from './layout.js';
+import {parse, STAGES} from '../volvelle/wardley/parse.js';
+import {layoutMap} from '../volvelle/wardley/layout.js';
 import {comparisonSafety, renderMap, toMarkdown, GEOM, NARROW} from './render.js';
-import {createEditor} from './editor.js';
+import {createEditor} from '../volvelle/wardley/editor.js';
 import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
   addComponent, addedComponentTarget, removeComponent, addEdge, removeEdge, CONFIG_LINE} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -17,8 +17,8 @@ import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/ap
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports, announceExport} from '../assets/exports.js';
 import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
-import './face-house.js';
-import {useHouseLive} from './face.js';
+import '../volvelle/wardley/face-house.js';
+import {useHouseLive} from '../volvelle/wardley/face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
@@ -102,19 +102,18 @@ function currentCompare(){
   const cur = snaps && snaps.current();
   if(!cur || !model) return null;
   if(!comparisonSafety(cur.model, model).safe) return null;
-  return {prev: cur.model, label: cur.label};
+  return {prev: cur.model, source: cur.source, label: cur.label};
 }
-/* width-aware: the preview re-lays-out below NARROW; exports stay pinned wide */
+/* width-aware: the preview re-lays-out below NARROW */
 let sizeBucket = 'wide';
-function activeRender(renderIntent){
-  const intent = renderIntent || (sizeBucket === 'narrow' ? 'live-narrow' : 'live-wide');
+function activeRender(){
+  const intent = sizeBucket === 'narrow' ? 'live-narrow' : 'live-wide';
   const compare = currentCompare();
   const c = ctx();
   c.intent = intent;
   if(intent === 'live-narrow') c.width = $('preview').clientWidth;
-  const opts = {intent};
+  const opts = {intent, edit: true};
   if(compare) opts.compare = compare;
-  if(intent.startsWith('live-')) opts.edit = true;
   const renderLayout = layoutMap(model, {measure, intent, geom: GEOM});
   return renderMap(model, renderLayout, c, opts);
 }
@@ -140,7 +139,7 @@ function doRefresh(){
   const svg = activeRender();
   paint(svg, REVEAL); lastSvg = svg;
   /* the verdict itself is drawn INSIDE the artefact — one verdict per page,
-     travelling with native SVG and every complete presentation plate. */
+     and an export prints only the line the source asks for. */
   renderWarnings();
   setActionsEnabled(!!lastSvg);
   rememberSource('wardley-src', text);
@@ -405,11 +404,14 @@ $('preview').addEventListener('click', e => {
 const startFrom = ex => editor.setText(ex.src);
 provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
-/* ---------- exports (always the wide artefact, whatever the screen) ---------- */
+/* ---------- exports (always Volvelle's figure, whatever the screen) ---------- */
 /* Everything that leaves the page is drawn in the house face and carries it embedded; until the face has loaded there is nothing
    to export (the live picture does not wait: it uses the page's own font). */
-function svgString(intent){
-  return model && houseFontReady() ? embedHouseFont(activeRender(intent)) : null;
+let figure = null;   // Volvelle's figure, fetched once the map is on screen
+function exported(kind){
+  if(!model || !figure || !houseFontReady()) return null;
+  const svg = figure[kind](editor.getText(), {dark: isDark(), measure, today: todayISO(), baseline: currentCompare() || undefined});
+  return svg && embedHouseFont(svg);
 }
 function slug(){
   return slugify(model.title, 'wardley');
@@ -417,11 +419,8 @@ function slug(){
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   editable: {button:$('exportmd'), tool:'wardley', read:() => editor.getText(), parse},
-  getSvg: () => svgString('native'),
-  getCopy: () => {
-    const svg = svgString('presentation');
-    return svg && svg.includes('data-wardley-presentation-refusal') ? null : svg;
-  },
+  getSvg: () => exported('image'),
+  getCopy: () => exported('slide'),
   slug,
 });
 const modelLinkState = () => ({t: editor.getText(), e: ws.collapsed() ? 0 : 1});
@@ -439,15 +438,17 @@ function flash(id, msg, ms){
 
 /* ---------- theme ---------- */
 onThemeChange(() => { lastSvg = ''; paint.reset(); refresh(); });
+function noExports(what){
+  const line = $('exportstatus');
+  if(line){ line.textContent = what + ' did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
+}
 const fontsLoaded = loadHouseFont();
 fontsLoaded.then(() => {
   useHouseLive();
   if(lastSvg){ lastSvg = ''; paint.reset(); refresh(); }
   setActionsEnabled(!!lastSvg);
-}, () => {
-  const line = $('exportstatus');
-  if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
-});
+}, () => noExports('The font'));
+import('./figure.js').then(m => { figure = m; }, () => noExports('The export code'));
 
 /* ---------- boot ---------- */
 (async function(){

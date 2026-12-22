@@ -392,10 +392,10 @@ test('case renderer escapes hostile titles/labels/notes/lanes', async () => {
 });
 
 test('wardley renderer escapes hostile component/anchor names, incl. in compare', async () => {
-  const {parse} = await import('../wardley/parse.js');
-  const {layoutMap} = await import('../wardley/layout.js');
+  const {parse} = await import('../volvelle/wardley/parse.js');
+  const {layoutMap} = await import('../volvelle/wardley/layout.js');
   const {renderMap} = await import('../wardley/render.js');
-  const {renderMap: renderStrategicField} = await import('../wardley/render-field.js');
+  const {renderMap: renderStrategicField} = await import('../volvelle/wardley/render.js');
   const arrowless = s => s.replace(/-/g, ';');          // '->' would split as an edge
   const doc = 'title: ' + EVIL[0] + '\nanchor: ' + arrowless(EVIL[1]) + '\n' +
     EVIL.map((e, i) => arrowless(label(i)) + ' @ 0.' + (i + 2)).join('\n') + '\n' +
@@ -525,8 +525,8 @@ test('every tool accepting verdict: escapes a hostile authored line', async () =
   const mr = mresolve(mm);
   assertClean(mrender(mm, mr, mreadout(mm, mr), ctx), 'map verdict:');
 
-  const {parse: wparse} = await import('../wardley/parse.js');
-  const {layoutMap} = await import('../wardley/layout.js');
+  const {parse: wparse} = await import('../volvelle/wardley/parse.js');
+  const {layoutMap} = await import('../volvelle/wardley/layout.js');
   const {renderMap} = await import('../wardley/render.js');
   const wm = wparse(v + 'anchor: Customer\nStorefront @ product\nCustomer -> Storefront');
   assertClean(renderMap(wm, layoutMap(wm), {...ctx, palette: ['#4C8DAE', '#5E9E6F', '#B5885A', '#8B7BB8']}), 'wardley verdict:');

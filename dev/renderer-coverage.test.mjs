@@ -8,6 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {TOOL_DIRS, parserFor} from './tool-dirs.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const EXCLUDE = new Set(['node_modules', 'vendor']);
@@ -38,6 +39,8 @@ function discoverRenderers(){
       }
     }
   }
+  // Drawings Volvelle owns on a tool's behalf.
+  for(const tool of TOOL_DIRS) if(parserFor(tool)?.startsWith('volvelle/')) out.push(...renderersIn('volvelle/' + tool));
   return out.sort();
 }
 

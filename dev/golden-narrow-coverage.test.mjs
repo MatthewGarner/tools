@@ -10,6 +10,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {TOOL_DIRS, parserFor} from './tool-dirs.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const GOLDEN = join(ROOT, 'dev/golden');
@@ -40,7 +41,7 @@ const COVERED = {
   'timeline/render-field.js': ['timeline-narrow'],
   'tree/render-density.js': ['tree-bid-narrow'],
   'tree/render.js': ['tree-bid-narrow'],
-  'wardley/render-field.js': ['wardley-narrow'],
+  'volvelle/wardley/render.js': ['wardley-narrow'],
   'wardley/render.js': ['wardley-narrow'],
   'why/render-causal-field.js': ['why-ost-narrow'],
   'why/render-delivery-lens.js': ['why-map-narrow'],
@@ -81,6 +82,8 @@ function discoverRenderers(){
       }
     }
   }
+  // Drawings Volvelle owns on a tool's behalf.
+  for(const tool of TOOL_DIRS) if(parserFor(tool)?.startsWith('volvelle/')) out.push(...renderersIn('volvelle/' + tool));
   return out.sort();
 }
 

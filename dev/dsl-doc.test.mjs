@@ -1,5 +1,5 @@
 /* Meta-test: DSL.md stays true to the real parsers.
-   (1) Coverage — every DSL tool (a dir with a parse.js, minus ALLOW) has at least
+   (1) Coverage — every DSL tool (a dir with a parser, minus ALLOW) has at least
        one worked example in DSL.md, so a new DSL tool can't ship undocumented.
    (2) Correctness — every fenced ```dsl tool=<name> block parses through that
        tool's REAL parse.js with ZERO warnings. Because each example is written to
@@ -11,6 +11,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {parserFor} from './tool-dirs.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -28,11 +29,11 @@ function discoverDslTools(){
   const out = [];
   for(const top of readdirSync(ROOT)){
     if(top.startsWith('.') || !isDir(top)) continue;
-    if(existsSync(join(ROOT, top, 'parse.js'))) out.push(top);
+    if(parserFor(top)) out.push(top);
     if(top === 'energy'){
       for(const sub of readdirSync(join(ROOT, top))){
         const rel = top + '/' + sub;
-        if(isDir(rel) && existsSync(join(ROOT, rel, 'parse.js'))) out.push(rel);
+        if(isDir(rel) && parserFor(rel)) out.push(rel);
       }
     }
   }
@@ -93,7 +94,7 @@ test('the paths worked example demonstrates the reading decision field', () => {
 
 for(const {tool, body} of blocks){
   test(`DSL.md example for ${tool} parses with zero warnings`, async () => {
-    const {parse} = await import(join(ROOT, tool, 'parse.js'));
+    const {parse} = await import(join(ROOT, parserFor(tool)));
     const model = parse(body);
     const warnings = model.warnings || [];
     assert.equal(warnings.length, 0,

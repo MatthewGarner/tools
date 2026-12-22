@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 /* Single source of truth for the tools-origin tool directories. gen-sw's
    precache walk, pwa-precache.test's coverage check, weight.test's orphan
    check and smoke.mjs's landing sweep all derive from this — before it
@@ -54,3 +55,9 @@ export const ENERGY_TOOL_DIRS = ['cycles', 'risk', 'frequency', 'merit-order'];
 export const ENERGY_INSTRUMENTS = {
   cycles: 'E1', risk: 'E2', frequency: 'E3', 'merit-order': 'E4',
 };
+
+/* A tool's language lives beside the tool, or under volvelle/ once Volvelle owns
+   it. Checks that discover tools by their parser ask here, so a move cannot
+   silently drop one from coverage. Returns a repo-relative path, or null. */
+export const parserFor = tool => ['volvelle/' + tool + '/parse.js', tool + '/parse.js']
+  .find(path => existsSync(new URL('../' + path, import.meta.url))) ?? null;

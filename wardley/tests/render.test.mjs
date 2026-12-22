@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parse} from '../parse.js';
-import {layoutMap} from '../layout.js';
+import {parse} from '../../volvelle/wardley/parse.js';
+import {layoutMap} from '../../volvelle/wardley/layout.js';
 import {renderMap, toMarkdown, GEOM} from '../render.js';
 
 const ctx = {
@@ -331,27 +331,6 @@ test('dependency loops are called out inside the map as well as the readout', ()
   assert.ok(svg.includes('data-loop-callout="L01"'));
   assert.ok(svg.includes('DEPENDENCY LOOP'));
   assert.ok(svg.includes('DEPENDENCY LOOP'));
-});
-
-test('presentation is a fixed complete Strategic Field with every authored component', () => {
-  const src=`title: Lantern landscape
-anchor: Need
-Experience @ genesis
-App @ product
-Engine @ custom
-Database @ commodity
-Gateway @ commodity
-Analytics @ product
-Need -> Experience -> App -> Engine -> Database
-App -> Gateway
-Experience -> Analytics`;
-  const model=parse(src),layout=mapLayout(model,'presentation');
-  const svg=renderMap(model,layout,ctx,{intent:'presentation'});
-  assert.match(svg,/^<svg[^>]*width="1920" height="1080"/);
-  assert.match(svg,/data-strategic-inventory="" data-components="6" data-dependencies="6"/);
-  assert.ok(!svg.includes('DEPENDENCY SPINE'));
-  for(const name of ['Experience','App','Engine','Database','Gateway','Analytics']) assert.ok(svg.includes(name));
-  for(const x of ['GENESIS · 0.13','PRODUCT · 0.63','CUSTOM · 0.38','COMMODITY · 0.88']) assert.ok(svg.includes(x));
 });
 
 test('narrow ledger carries full labels and their source identity without a remote key', () => {

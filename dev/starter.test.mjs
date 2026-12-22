@@ -6,7 +6,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {TOOL_DIRS, ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
+import {TOOL_DIRS, ENERGY_TOOL_DIRS, parserFor} from './tool-dirs.mjs';
 
 /* text DSLs: the starter is a string, gated by parsing it through the tool's parse.js */
 const DSL_STARTERS = ['bets', 'case', 'gauge', 'map', 'paths', 'proxy', 'roadmap',
@@ -26,7 +26,7 @@ const NO_STARTER = new Set(['fermi', 'premortem', 'duel', 'alarm', 'flow',
 for(const tool of DSL_STARTERS){
   test(`${tool}: the starter parses with no warnings`, async () => {
     const {STARTER} = await import(`../${tool}/starter.js`);
-    const {parse} = await import(`../${tool}/parse.js`);
+    const {parse} = await import('../' + parserFor(tool));
     assert.ok(STARTER.trim().length > 0, 'starter is not empty');
     const model = parse(STARTER);
     assert.deepEqual(model.warnings ?? [], [],

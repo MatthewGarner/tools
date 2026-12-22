@@ -1,3 +1,7 @@
-/* Public Wardley renderer entry point. The Strategic Field implementation is
-   deliberately isolated so the observable projection contract stays small. */
-export {comparisonSafety, renderMap, toMarkdown, mapReadout, GEOM, NARROW} from './render-field.js';
+/* The Tools board: Volvelle's drawing, plus the controls for editing it. */
+import {renderMap as draw} from '../volvelle/wardley/render.js';
+import {controls} from './controls.js';
+export {comparisonSafety, toMarkdown, mapReadout, GEOM, NARROW} from '../volvelle/wardley/render.js';
+
+export const renderMap = (model, layout, ctx, {edit, ...opts} = {}) =>
+  draw(model, layout, ctx, edit ? {...opts, controls} : opts);

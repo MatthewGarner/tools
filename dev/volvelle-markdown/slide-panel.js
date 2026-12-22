@@ -1,7 +1,7 @@
 import {el,action} from './review.js';
 import {choice} from './selection.js';
 import {posterFonts} from './fonts.js';
-import {fitSlide,slideArea,slideSizes,inches,smallestType} from './slide.js';
+import {fitSlide,slideArea,slideSizes,inches,smallestType} from '../../volvelle/slide.js';
 import {embedFontCSS} from '../../assets/chapter-fonts.js';
 
 export const css=`

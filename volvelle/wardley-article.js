@@ -1,6 +1,6 @@
 import {article} from './article-drawing.js';
-import {STAGES} from '../wardley/parse.js';
-import {mapReadout} from '../wardley/render.js';
+import {STAGES} from './wardley/parse.js';
+import {mapReadout} from './wardley/render.js';
 
 const overlaps=(a,b)=>a.l<b.r+8&&b.l<a.r+8&&a.t<b.b+7&&b.t<a.b+7;
 // Clip a straight dependency to the vertical extent of the label. Its

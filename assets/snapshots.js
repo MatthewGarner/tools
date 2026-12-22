@@ -45,7 +45,7 @@ export function wireSnapshots({store, parse, getSrc, makeLabel, els, onChange, c
     // Capped lists reuse indices; equal-length edits can share a date/title too.
     const key = workToken(sn);
     if(!cache.has(key)) cache.set(key, parse(sn.src));
-    return {label: sn.label, model: cache.get(key)};
+    return {label: sn.label, source: sn.src, model: cache.get(key)};
   }
   els.snap.addEventListener('click', () => {
     if(canSnap && !canSnap()) return;

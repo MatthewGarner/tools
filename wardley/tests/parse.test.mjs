@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parse, STAGES} from '../parse.js';
+import {parse, STAGES} from '../../volvelle/wardley/parse.js';
 
 const DOC = `title: Lantern platform
 anchor: Reading

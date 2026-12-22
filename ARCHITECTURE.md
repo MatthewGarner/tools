@@ -204,6 +204,12 @@ models and snapshot state; target-parser contract tests guard their meaning. His
 module URLs remain available for pages cached before a move, without making current
 pages depend on those compatibility paths.
 
+Wardley is the first figure whose language Volvelle owns outright. `volvelle/wardley/`
+holds the parser, editor language, layout and drawing. The tool imports them, passes in
+its editing targets as `controls`, and exports Volvelle's figure instead of a picture of
+its board. Nothing there may import the tool. Other tools still hold the drawing that
+Volvelle borrows.
+
 ## Collections and origins
 
 There are two public domains served from this one repository. The main tools serve

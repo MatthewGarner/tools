@@ -1,5 +1,5 @@
 /* Wardley DSL language on the shared editor core. */
-import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
+import {makeEditor, StreamLanguage, tags as t} from '../../assets/editor-common.js';
 import {STAGES} from './parse.js';
 
 const STAGE_WORDS = new RegExp('^(' + STAGES.map(s => s.name).join('|') + ')\\b', 'i');

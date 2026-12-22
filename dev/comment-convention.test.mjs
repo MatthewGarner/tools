@@ -11,7 +11,7 @@ const CASES = [
   ['tree', '../tree/parse.js', d => d],
   ['gauge', '../gauge/parse.js', d => d],
   ['map', '../map/parse.js', d => d],
-  ['wardley', '../wardley/parse.js', d => d],
+  ['wardley', '../volvelle/wardley/parse.js', d => d],
   ['energy/cycles', '../energy/cycles/parse.js', d => d],
   ['energy/risk', '../energy/risk/parse.js', d => d],
   /* Added 2026-08-16. The list had been hand-kept since 2026-08-02 and had
@@ -44,13 +44,13 @@ test('verdict: values drop trailing comments but keep URLs, in every parser', as
    mentions the word. A parser that cannot parse the line at all is not a verdict
    parser and is reported only if it also claims to be one. */
 test('every parser that accepts verdict: is covered by CASES', async () => {
-  const {TOOL_DIRS, ENERGY_TOOL_DIRS} = await import('./tool-dirs.mjs');
+  const {TOOL_DIRS, ENERGY_TOOL_DIRS, parserFor} = await import('./tool-dirs.mjs');
   const dirs = [...TOOL_DIRS, ...ENERGY_TOOL_DIRS.map(d => 'energy/' + d)];
   const listed = new Set(CASES.map(([name]) => name));
   const accepts = [];
   for(const dir of dirs){
     let model;
-    try { ({parse: model} = await import('../' + dir + '/parse.js')); }
+    try { ({parse: model} = await import('../' + parserFor(dir))); }
     catch { continue; }                      // no parser: calculators, teaching tools
     let out;
     try { out = model('verdict: Ship it'); } catch { continue; }

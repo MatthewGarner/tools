@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parse} from '../parse.js';
-import {layoutMap} from '../layout.js';
+import {parse} from '../../volvelle/wardley/parse.js';
+import {layoutMap} from '../../volvelle/wardley/layout.js';
 
 const lay = (src, geom) => layoutMap(parse(src), {measure: text => text.length * 7, intent: 'native', geom});
 const node = (l, name) => l.nodes.find(n => n.name === name);

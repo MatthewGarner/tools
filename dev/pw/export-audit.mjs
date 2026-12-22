@@ -38,6 +38,7 @@ import {readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSyn
 import {join, dirname, resolve, basename} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {startServer} from './session.mjs';
+import {parserFor} from '../tool-dirs.mjs';
 import {checkSlideSet, checkPngScale, measureSvgInPage, contrast, checkSelfContained, checkWidthParity, checkGeometry, checkAxisMonths, checkPicture, printProbe, checkPrintSheets} from './export-checks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1196,7 +1197,7 @@ async function main(){
   const browserRef = {browser: await launch()};
   try{
     for(const tool of tools){
-      const {parse} = await import(pathToFileURL(join(ROOT, tool, 'parse.js')).href);
+      const {parse} = await import(pathToFileURL(join(ROOT, parserFor(tool))).href);
       const docs = loadFixtures(tool).filter(d => !docFilter || docFilter.some(f => d.name === f || d.name.includes(f)));
       const views = TOOLS[tool].views.filter(v => !viewFilter || viewFilter.includes(v) || viewFilter.includes(v.split('+')[0]));
       for(const doc of docs){

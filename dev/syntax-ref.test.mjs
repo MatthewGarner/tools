@@ -14,6 +14,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
+import {parserFor} from './tool-dirs.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = p => readFileSync(join(ROOT, p), 'utf8');
@@ -97,7 +98,7 @@ function syntaxBlock(html, tool){
 
 test('every documented tool: sample doc with every config key parses warning-free', async () => {
   for(const [tool, {doc}] of Object.entries(TOOLS)){
-    const {parse} = await import(join(ROOT, tool, 'parse.js'));
+    const {parse} = await import(join(ROOT, parserFor(tool)));
     const m = parse(doc);
     assert.deepEqual(m.warnings, [], tool + ': the key-exercising doc warned');
   }
@@ -116,12 +117,12 @@ test('every accepted config key appears in the page syntax reference', () => {
 test('coverage: every page with a syntax block has a map entry here', () => {
   const dirs = [];
   for(const top of readdirSync(ROOT)){
-    if(existsSync(join(ROOT, top, 'index.html')) && existsSync(join(ROOT, top, 'parse.js'))) dirs.push(top);
+    if(existsSync(join(ROOT, top, 'index.html')) && parserFor(top)) dirs.push(top);
   }
   if(existsSync(join(ROOT, 'energy'))){
     for(const sub of readdirSync(join(ROOT, 'energy'))){
       const rel = join('energy', sub);
-      if(existsSync(join(ROOT, rel, 'index.html')) && existsSync(join(ROOT, rel, 'parse.js'))) dirs.push(rel);
+      if(existsSync(join(ROOT, rel, 'index.html')) && parserFor(rel)) dirs.push(rel);
     }
   }
   for(const d of dirs){

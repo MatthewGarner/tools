@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {parserFor} from './tool-dirs.mjs';
 import {mostlyUnread, UNREAD, UNREAD_NOTE, PROSE_WARNING, warnedLines, proseOnly, isProse} from '../assets/unread-source.js';
 
 const any = /not read/;
@@ -64,7 +65,7 @@ const text = w => typeof w === 'string' ? w : w.message || (w.line ? `line ${w.l
 const ROOT = new URL('..', import.meta.url).pathname;
 for(const tool of Object.keys(UNREAD)){
   test(`${tool}: a Markdown note reads as mostly unread, its own example does not`, async () => {
-    const {parse} = await import(ROOT + tool + '/parse.js');
+    const {parse} = await import(ROOT + parserFor(tool));
     const foreign = parse(note).warnings.map(text);
     assert.equal(mostlyUnread(note, foreign, UNREAD[tool]), true, tool + ' foreign: ' + JSON.stringify(foreign));
     const own = example(tool);
@@ -103,7 +104,7 @@ test('the prose test: sentences and Markdown markers count, short labels never d
 });
 for(const tool of ['why', 'wardley', 'tree', 'paths', 'bets', 'map']){
   test(`${tool}: the meeting note is mostly unread; a legitimate first draft is not`, async () => {
-    const {parse} = await import(ROOT + tool + '/parse.js');
+    const {parse} = await import(ROOT + parserFor(tool));
     const measure = tool === 'paths' || tool === 'bets' || tool === 'map'
       ? (await import(ROOT + tool + '/unread.js')).unreadLines : null;
     const lines = src => proseOnly(src, measure ? measure(parse(src)) : warnedLines(parse(src).warnings, PROSE_WARNING[tool]));
@@ -126,7 +127,7 @@ Sam
 `;
 for(const tool of ['bets', 'map', 'paths']){
   test(`${tool}: a status email reads as mostly unread; the shipped examples and the starter do not`, async () => {
-    const {parse} = await import(ROOT + tool + '/parse.js'), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => proseOnly(src, unreadLines(parse(src)));
+    const {parse} = await import(ROOT + parserFor(tool)), {unreadLines} = await import(ROOT + tool + '/unread.js'), measure = src => proseOnly(src, unreadLines(parse(src)));
     assert.equal(mostlyUnread(prose, [], measure), true, tool + ' prose');
     /* Paths reads "Key: value" lines as items with a lane, so a Markdown list of them is read; only prose and bare lines are not */
     if(tool !== 'paths') assert.equal(mostlyUnread(note, [], measure), true, tool + ' markdown note');

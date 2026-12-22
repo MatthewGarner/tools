@@ -1,10 +1,9 @@
 import {views} from '../notation.js';
-import {parse as parseMap} from '../../wardley/parse.js';
-import {layoutMap} from '../../wardley/layout.js';
-import {renderMap,GEOM,NARROW,comparisonSafety} from '../../wardley/render.js';
+import {parse as parseMap} from '../wardley/parse.js';
+import {layoutMap} from '../wardley/layout.js';
+import {renderMap,GEOM,NARROW,comparisonSafety,mapReadout} from '../wardley/render.js';
 import {appearance,intent,headerSettings,fallback,noteList} from './common.js';
 import {chartColors} from '../../assets/accent.js';
-import {mapReadout} from '../../wardley/render-field.js';
 import {estimate} from '../engine.js';
 import {articleWardley} from '../wardley-article.js';
 
@@ -26,7 +25,7 @@ const wardley={
    if(drawing)return drawing;
   }
   const colors=chartColors(m,ctx);
-  const svg=renderMap(m,layout,{...ctx,colors,intent:mode},{intent:mode,edit:false,compare:ctx.diff});
+  const svg=renderMap(m,layout,{...ctx,colors,intent:mode},{intent:mode,compare:ctx.diff});
   return ctx.article&&!ctx.diff?fallback(svg,'unresolved-dependency'):svg;
  }
 };

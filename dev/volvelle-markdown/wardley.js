@@ -1,4 +1,4 @@
-import {parse} from '../../wardley/parse.js';
+import {parse} from '../../volvelle/wardley/parse.js';
 import {components,positionComponent,stages,stageName} from './wardley-model.js';
 import {el} from './review.js';
 import {selection,choice} from './selection.js';

@@ -1,7 +1,7 @@
-import {readVerdict} from '../assets/verdict-core.js';
-import {figureType} from '../assets/typography.js';
+import {readVerdict} from '../../assets/verdict-core.js';
+import {figureType} from '../../assets/typography.js';
 /* /wardley DSL → map model. No DOM. Edges mean "A needs B" (B sits below A). */
-import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
+import {SCHEME_NAMES as PALETTE_NAMES} from '../../assets/palette-names.js';
 
 export const STAGES = [
   {name: 'genesis',   lo: 0,    hi: 0.25, mid: 0.125},

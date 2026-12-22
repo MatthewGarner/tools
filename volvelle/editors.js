@@ -19,7 +19,7 @@ const drawings={
  timeline:()=>[article(),import('/timeline/observatory.js'),import('/timeline/render.js'),
   import('/timeline/forecast/forecast.js'),import('/timeline/forecast/chart.js')],
  tree:()=>[article(),face(),import('/tree/layout.js'),import('/tree/render.js'),import('/tree/render-density.js')],
- wardley:()=>[article(),face(),import('/wardley/render-field.js')],
+ wardley:()=>[article(),face(),import('./wardley/render.js')],
  bets:()=>[article(),face(),import('/bets/format.js'),import('/bets/paint.js'),import('/bets/sim-memo.js'),import('/bets/render.js')],
  case:()=>[article(),import('/case/planning-context.js'),import('/case/render.js')]
 };
@@ -31,7 +31,7 @@ const languages={
  roadmap:()=>import('/roadmap/editor.js'),
  timeline:()=>import('/timeline/editor.js'),
  tree:()=>import('/tree/editor.js'),
- wardley:()=>import('/wardley/editor.js'),
+ wardley:()=>import('./wardley/editor.js'),
  bets:()=>import('/bets/editor.js'),
  case:()=>import('/case/editor.js')
 };
@@ -41,7 +41,7 @@ const features={
  paths:()=>[import('/paths/face-house.js'),import('./ripple.js'),import('./path-reader.js')],
  roadmap:()=>[import('/roadmap/parse.js')],
  tree:()=>[import('/tree/face-house.js')],
- wardley:()=>[import('/wardley/face-house.js')],
+ wardley:()=>[import('./wardley/face-house.js')],
  bets:()=>[import('/bets/face-house.js')]
 };
 const models=new Map(),authors=new Map(),engines=new Map();

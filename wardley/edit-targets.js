@@ -1,7 +1,7 @@
 /* Pure text rewrites for /wardley edit-in-place + drag. No DOM.
    Every function returns [{line, text}] replacements the app dispatches
    through CodeMirror (undoable, text stays the source of truth). */
-import {STAGES, parse} from './parse.js';
+import {STAGES, parse} from '../volvelle/wardley/parse.js';
 
 export const kinds = {
   name:   {validate: v => !!v.trim() && !v.includes('->') && !v.includes('@') && !v.trim().includes(':')},

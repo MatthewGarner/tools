@@ -19,13 +19,27 @@ test('current tools depend on shared code or explicit target contracts, never si
       const file = dir + '/' + entry;
       if(COMPATIBILITY_MODULES.includes(file)) continue;
       for(const ref of moduleReferences(file, readFileSync(new URL(file, root), 'utf8'))){
-        if(owner(ref) !== owner(file) && owner(ref) !== 'assets' && !contracts.get(owner(file))?.has(ref))
+        // Volvelle is the language. A tool may build on it; shared assets may not.
+        const language = owner(ref) === 'volvelle' && tools.includes(owner(file));
+        if(owner(ref) !== owner(file) && owner(ref) !== 'assets' && !language && !contracts.get(owner(file))?.has(ref))
           violations.push(file + ' -> ' + ref);
         if(COMPATIBILITY_MODULES.includes(ref)) violations.push(file + ' -> legacy URL ' + ref);
       }
     }
   }
   assert.deepEqual(violations, []);
+});
+
+// A language Volvelle owns has one direction: the tool builds on it. Reaching
+// back would put half the figure in each place again.
+test('Volvelle draws a language it owns without its tool', () => {
+  const owned = readdirSync(new URL('volvelle/', root), {withFileTypes:true})
+    .filter(entry => entry.isDirectory() && tools.includes(entry.name)).map(entry => entry.name);
+  assert.ok(owned.includes('wardley'));
+  for(const tool of owned){
+    const reached = [...moduleGraph(root, 'volvelle/figures/' + tool + '.js'), ...moduleGraph(root, 'volvelle/' + tool + '/editor.js')];
+    assert.deepEqual(reached.filter(path => owner(path) === tool), [], tool);
+  }
 });
 
 test('Paths and Proxy rendering can load without another tool model', () => {
