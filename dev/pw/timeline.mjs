@@ -99,7 +99,7 @@ try{
   assert.equal(await p.locator('#preview [data-ms="expected-start"]').count(),3,'an expected start for each derived milestone');
   await p.getByRole('button',{name:'Inspect milestone: Offline reading',exact:true}).click();
   const receipt=await p.locator('#inspector').innerText();
-  assert.match(receipt,/Starts after\s+Sync engine/);assert.match(receipt,/Takes\s+6 to 8 weeks/);assert.match(receipt,/27 Apr 2027/);assert.match(receipt,/the 90% date is 14 Jun 2027/);
+  assert.match(receipt,/Starts after\s+Sync engine/);assert.match(receipt,/Takes\s+6 to 8 weeks/);assert.match(receipt,/3 May 2027/);assert.match(receipt,/the 90% date is 17 Jun 2027/);
   await p.getByRole('button',{name:'Close milestone details'}).click();
   const qa=()=>p.evaluate(()=>(localStorage.getItem('timeline-src')||'').split('\n').find(l=>l.startsWith('Engineering: QA')));
   await p.getByRole('button',{name:'More options: QA'}).click();await p.getByText('Comes after…').click();
@@ -137,7 +137,7 @@ try{
  /* deadlines: at 1280 no deadline, After or Takes line breaks mid-phrase in Field or the Register, the Deadlines group is its own list, and the panels open under their row */
  {
   const REVIEW=`title: Offline launch\ntoday: 2027-02-01\nProduct: Spec signed off 2027-01-20 [done]\nEngineering: Sync engine 2027-03-15 .. 2027-04-30 [started: 2027-02-01]\nEngineering: Offline reading [after: Sync engine] [takes: 6w..8w]\nEngineering: QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w] // marketing need the build two weeks before\nApp: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]\nApp: Beta with 200 readers [after: QA] [takes: 2w] [before: Publisher conference by 2w]\nMarketing: Press kit [takes: 2w..3w] [before: Publisher conference by 1w]\nMarketing: Landing page 2027-05-01 .. 2027-06-20 [before: Publisher conf by 10d]\nPublisher conference 2027-07-10 [fixed] [lead: 2w]`;
-  const WHOLE=['≈ 85% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
+  const WHOLE=['≈ 83% to finish by 26 Jun 2027','2 weeks before Publisher conference','the day of Publisher conference','Start by 12 Jun 2027','to finish 1 week before Publisher conference','19 Jun gives even odds','After Offline reading','Takes 3 weeks'];
   for(const dark of [false,true])for(const style of ['field','register']){
    const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',colorScheme:dark?'dark':'light'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
    await p.goto(BASE+'/timeline/#'+enc(REVIEW+'\nstyle: '+style),{waitUntil:'networkidle'});await ready(p,9);
@@ -148,7 +148,7 @@ try{
    assert.ok(plotW>=W*0.42-1,`${style}: the plot keeps 42% of the width (${Math.round(plotW)} of ${Math.round(W)})`);
    await p.locator('summary',{hasText:'Forecast analysis'}).click();
    const list=await p.locator('#deadlinelist li').allTextContents();
-   assert.equal(list[0].startsWith('Beta with 200 readers: ≈ 75% to finish by 26 Jun 2027'),true,'worst first: '+list[0]);
+   assert.equal(list[0].startsWith('Beta with 200 readers: ≈ 72% to finish by 26 Jun 2027'),true,'worst first: '+list[0]);
    assert.ok(list.at(-1).startsWith('Press kit: start by'),'start-by last');
    assert.ok(!(await p.locator('#readout').innerText()).includes('to finish by'),'the run-on readout holds no deadline');
    if(!dark&&style==='field')await p.screenshot({path:join(out,'deadlines-1280.png'),fullPage:true});
@@ -222,7 +222,7 @@ try{
   const at=s=>p.locator(s);
   await p.goto(BASE+'/timeline/');
   await at('#impact .impact').first().waitFor();
-  assert.equal(await at('#prob').innerText(),'55%');
+  assert.equal(await at('#prob').innerText(),'56%');
   assert.ok(!requests.some(u=>u.includes('codemirror.js')),'initial forecast is independent of the source editor');
   const day=at('#scrub');
   await day.press('ArrowRight');assert.equal(await at('#by').innerText(),'13 Mar 2027');
@@ -236,7 +236,7 @@ try{
   await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor();
   await at('[data-action=constraints]').click();
   await p.getByRole('checkbox',{name:'Safety inspection'}).check();
-  await click('Recalculate path');await at('#fcHeading:text("A path to 80%")').waitFor();
+  await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor(); // 79.9%, short of the target; the 80% below is rounded
   await click('Try these changes');assert.equal(await at('#prob').innerText(),'80%');
   await click('Save scenario');await at('#fcDialog [name=name]').fill('Recovery');await click('Save');
   await click('Decisions');await at('#field [data-field-item]').first().waitFor();
@@ -281,7 +281,7 @@ try{
   await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
   await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
   assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
-  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
+  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='56%');
   await click('Scenarios');await at('[data-action="load:0"]').click();
   await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
   await at('#fcBanner [data-action=reset]').click();

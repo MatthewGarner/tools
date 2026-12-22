@@ -109,6 +109,8 @@ function econParams(){
 }
 
 function coreTransfer(result, p, knee){
+  if(!result.stable && p.demandPerWeek * p.itemDays < p.team * WEEK)
+    return 'Next experiment: raise the WIP limit to ' + knee + '. The team can keep up with demand, but a limit of ' + p.wipLimit + ' stops it.';
   if(!result.stable)
     return 'Next experiment: lower intake below about ' + result.throughputPerWeek.toFixed(1) +
       ' items/week. Do this before you change the WIP limit. The queue grows faster than the team finishes items.';

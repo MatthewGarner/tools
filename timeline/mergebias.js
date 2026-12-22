@@ -36,13 +36,26 @@ export function logSurvival(z){
    largest of theirs. And an open lane has NOT finished by today, so with a `today`
    the answer is P(done by D | not done by today) = 1 − S(D)/S(today), taken through
    log-survival so it stays finite however late the lane runs. A lane without `items`
-   is one normal. Without `today` there is no conditioning. */
+   is one item. Without `today` there is no conditioning.
+   A dated item is the normal curve through its written P50 and P90. A derived one carries the
+   finish its durations give (`curve`, from derive.js), which is skewed, so its chances come from
+   that and not from a normal through its P50 and P90. A curve counts whole days: day d ends at d + 1/2. */
 const laneItems = l => l.items || [l];
+function curveLogSurvival(c, x){
+  if(c.median){                                          // an actual start plus a lognormal duration
+    const d = x + 0.5 - c.start;
+    return d <= 0 ? 0 : logSurvival(Math.log(d / c.median) / c.sigma);
+  }
+  const at = i => i < 0 ? 0 : i >= c.cdf.length - 1 ? 1 : c.cdf[i], i = Math.floor(x - c.lo), f = x - c.lo - i;
+  return Math.log1p(-(at(i) * (1 - f) + at(i + 1) * f));
+}
+const itemLogSurvival = (it, x) => it.curve ? curveLogSurvival(it.curve, x) : logSurvival((x - it.p50) / it.sigma);
 export function lateProb(lane, D, today){
-  const logS = x => { let m = -Infinity; for(const it of laneItems(lane)) m = Math.max(m, logSurvival((x - it.p50) / it.sigma)); return m; };
+  const logS = x => { let m = -Infinity; for(const it of laneItems(lane)) m = Math.max(m, itemLogSurvival(it, x)); return m; };
   if(today === undefined || today === null) return Math.min(1, Math.max(0, -Math.expm1(logS(D))));
   if(D <= today) return 0;
-  return Math.min(1, Math.max(0, -Math.expm1(logS(D) - logS(today))));
+  const open = logS(today);
+  return open === -Infinity ? 1 : Math.min(1, Math.max(0, -Math.expm1(logS(D) - open)));
 }
 export function jointAt(lanes, D, today){
   let p = 1;
@@ -59,7 +72,7 @@ export function jointAt(lanes, D, today){
    or the lane silently drops out of the joint and the plan looks safer than it is.
    A lane is one lane however it is cased or spaced; the first spelling is shown. */
 const laneKey = name => String(name).toLowerCase().replace(/\s+/g, ' ').trim();
-const fitOf = it => ({p50: it.p50, p90: it.p90, sigma: (it.p90 - it.p50) / Z_P90});
+export const fitOf = it => ({p50: it.p50, p90: it.p90, sigma: (it.p90 - it.p50) / Z_P90, ...(it.curve ? {curve: it.curve} : {})});
 /* Dependencies break "independent lanes" in two ways, and both are read off the `[after:]`
    links. An open milestone that a DERIVED open milestone is built on (directly or down a chain of
    derived ones) is left out: the later one being done implies it. A dated milestone covers nothing. And two lanes that still count
@@ -185,8 +198,8 @@ export function mergeBias(model, today = 0){
   const {lanes, excludedSingle, stale, covered, sharedWork} = laneFits(model, today);
   if(lanes.length < 2) return null;
 
-  /* The plan's OWN nominal end. This lane sits at Φ(0)=0.5, so jointAt(nominal) ≤ 0.5
-     — the invariant the d80 bracket below depends on. d80 stays anchored HERE even
+  /* The plan's OWN nominal end. This lane sits at about 0.5 there (a derived one at the first
+     whole day to reach it), so jointAt(nominal) < 0.8 and the d80 bracket below holds. d80 stays anchored HERE even
      when byDate moves to an external deadline: d80 is a property of the plan, not
      of any date we measure it against. */
   const nominal = Math.max(...lanes.map(l => l.p50));
@@ -207,7 +220,7 @@ export function mergeBias(model, today = 0){
   const pAll = jointAt(lanes, byDate, today);
   const laneP = lanes.map(l => lateProb(l, byDate, today));
   // d80: the first whole day reaching 80% joint. Root is above `nominal`
-  // (jointAt(nominal) ≤ 0.5 < 0.8), unique (product strictly monotone, σ>0
+  // (jointAt(nominal) < 0.8), unique (product strictly monotone, σ>0
   // guaranteed). Expansion only bites at ~166+ lanes.
   let lo = nominal, hi = Math.max(...lanes.map(l => l.p50 + 3 * l.sigma));
   for(let g = 0; g < 40 && jointAt(lanes, hi, today) < 0.80; g++) hi = nominal + (hi - nominal) * 2;

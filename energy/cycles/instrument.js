@@ -193,7 +193,8 @@ export function summary(R, t){
   const i = Math.max(0, Math.min(R.Y.length - 1, Math.round(t))), r = R.Y[i];
   const set = r.warr ? 'the warranty' : 'wear';
   const days = Math.round(r.days) < Math.round(r.c) ? ` on ${count(r.days)} days` : '';
-  return `In year ${i + 1} a cycle's price is ${gbp(r.tau)}/MWh, set by ${set}. The battery cycles ${count(r.c)} times${days}, earns ${money(r.rev)} and keeps ${Math.round(r.soh * 100)}% of its capacity. Over ${R.p.years} years it is worth ${money(R.npv)} today.`;
+  const price = r.tau > 0 ? `a cycle's price is ${gbp(r.tau)}/MWh, set by ${set}` : 'a cycle costs only the energy it loses';
+  return `In year ${i + 1} ${price}. The battery cycles ${count(r.c)} times${days}, earns ${money(r.rev)} and keeps ${Math.round(r.soh * 100)}% of its capacity. Over ${R.p.years} years it is worth ${money(R.npv)} today.`;
 }
 
 /* The assumptions an export carries, one line each. */
@@ -208,6 +209,6 @@ export function receipt(R, sceneLabel){
 
 /* The life as a Markdown table, for pasting. */
 export function markdown(R, t, sceneLabel){
-  const rows = R.Y.map(r => `| ${r.year} | ${gbp(r.tau)} | ${r.warr ? 'warranty' : 'wear'} | ${count(r.c)} | ${count(r.days)} | ${money(r.rev)} | ${Math.round(r.soh * 100)}% | ${r.augCost ? money(r.augCost) : ''} |`);
+  const rows = R.Y.map(r => `| ${r.year} | ${gbp(r.tau)} | ${r.warr ? 'warranty' : r.tau > 0 ? 'wear' : 'nothing'} | ${count(r.c)} | ${count(r.days)} | ${money(r.rev)} | ${Math.round(r.soh * 100)}% | ${r.augCost ? money(r.augCost) : ''} |`);
   return `**Cycles**: ${summary(R, t)}\n\n| Year | A cycle's price | Set by | Cycles | Days | Earned | Capacity | Top-up |\n|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n${receipt(R, sceneLabel).join('\n')}`;
 }
