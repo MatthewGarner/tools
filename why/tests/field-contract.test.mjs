@@ -7,9 +7,7 @@ import {parse} from '../parse.js';
 import {project} from '../project.js';
 import {renderCausalField as renderOst} from '../render-causal-field.js';
 import {renderDeliveryLens as renderMap} from '../render-delivery-lens.js';
-import {renderCausalPresentation as renderWhyPresentation} from '../causal-presentation.js';
 import {layoutCausalTree} from '../causal-tree.js';
-import {causalDims} from '../causal-shared.js';
 
 const ctx = (extra = {}) => ({
   colors: {card:'#F4F4F1', border:'#D9D9D5', ink:'#111111', muted:'#6B6B68',
@@ -248,46 +246,12 @@ test('Causal Tree assumption rows expose their own contextual edit route', () =>
   assert.match(svg, /<rect data-edit="astatus"[^>]*data-line="4"[^>]*height="44"/);
 });
 
-test('Causal presentation is exhaustive when it fits and honestly refuses a dense tree rather than selecting one path', () => {
-  const model = parse(FIELD_DOC);
-  const plate = renderWhyPresentation(model, ctx());
-  assert.match(plate, /data-causal-presentation="plate"/);
-  for(const label of ['Readers lose their place between sessions', 'Reading reminders', 'Resume where you left off', 'Choosing the next book is work', 'Orphan fix'])
-    assert.ok(plate.includes(label), label + ' is not silently omitted from a fitting plate');
-  assert.doesNotMatch(plate, /DEEPEST SOLUTION CHAIN|SHOWING OUTCOME/, 'presentation does not disguise a partial tree as a summary');
-
-  const dense = ['title: Dense'];
-  for(let o = 0; o < 12; o++){
-    dense.push('outcome: Outcome ' + o + ' needs a long enough statement to exercise a real export boundary');
-    for(let n = 0; n < 7; n++) dense.push('  Opportunity ' + o + '.' + n + ' needs enough words to wrap and consume physical plate height');
-  }
-  const refusal = renderWhyPresentation(parse(dense.join('\n')), ctx());
-  assert.match(refusal, /data-causal-presentation="refusal"/);
-  assert.match(refusal, /THE TREE IS TOO LARGE FOR THE SLIDE/);
-  assert.ok(refusal.includes('Outcome 0'), 'the refusal names the authored content that requires the native/export route');
-});
-
-test('Causal Tree Copy PNG refuses before any rendered source text falls below its physical reading floor', () => {
-  const model = parse(FIELD_DOC), plate = renderWhyPresentation(model, ctx());
-  assert.match(plate, /data-causal-presentation="plate"/);
-  const chart = renderOst(model, project(model), ctx({bare:true}));
-  const dims = causalDims(chart);
-  const nested = plate.match(/<svg x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="[\d.]+" viewBox="0 0 [\d.]+ [\d.]+">/);
-  assert.ok(nested, 'the complete native tree is embedded at one measurable plate scale');
-  const scale = +nested[1] / dims.width;
-  const minSourceSize = Math.min(...[...chart.matchAll(/font-size="([\d.]+)"/g)].map(match => +match[1]));
-  assert.ok(minSourceSize * scale >= 9,
-    'the plate either keeps every rendered source label at 9px or explicitly refuses it');
-});
-
-test('authored titles wrap in the live Field and make a Copy PNG refusal explicit when they cannot fit whole', () => {
+test('authored titles wrap in the live Field', () => {
   const title = 'A discovery title with enough authored wording to exceed the two-line presentation heading while remaining important source context '.repeat(5).trim();
   const source = 'title: ' + title + '\noutcome: Retention\n  Losing your place\n    Resume [delivering]';
   const model = parse(source), projection = project(model);
   const live = renderOst(model, projection, ctx());
   assert.equal(live.includes('>' + title + '<'), false, 'the native Field wraps the authored title instead of running it into the date');
-  assert.match(renderWhyPresentation(model, ctx()), /data-causal-title-refusal/, 'the Causal Copy PNG does not quietly crop authored title context');
-  assert.match(renderMap(model, projection, ctx({intent:'presentation'})), /data-readiness-title-refusal/, 'the Delivery Lens applies the same complete-or-refuse title policy');
 });
 
 test('all Why projections inherit the document palette without turning semantic state into ornament', () => {
@@ -295,8 +259,7 @@ test('all Why projections inherit the document palette without turning semantic 
   const projection = project(model);
   const field = renderOst(model, projection, ctx());
   const lens = renderMap(model, projection, ctx());
-  const plate = renderMap(model, projection, ctx({intent:'presentation'}));
-  for(const svg of [field, lens, plate]) assert.match(svg, /fill="#FBF4EC"/, 'the document paper is the palette paper');
+  for(const svg of [field, lens]) assert.match(svg, /fill="#FBF4EC"/, 'the document paper is the palette paper');
   assert.doesNotMatch(lens, /#B04E1E/, 'the accent is not promoted into readiness decoration');
 });
 
@@ -327,7 +290,7 @@ test('Causal Tree preserves backward-stage nesting without drawing a false leftw
   assert.match(svg, /data-causal-link="2:3"/);
 });
 
-test('Causal Tree comparison copy wraps as part of the measured header and survives Copy PNG export', async () => {
+test('Causal Tree comparison copy wraps as part of the measured header', async () => {
   const first = 'A solution label with enough authored detail to make the comparison header physically wide in a serious discovery review';
   const second = 'A second solution label with enough authored detail to make the comparison header wrap rather than run through its rails';
   const oldSource = 'outcome: O\n  A\n    ' + first + ' [testing]\n  B\n    ' + second + ' [testing]';
@@ -336,9 +299,7 @@ test('Causal Tree comparison copy wraps as part of the measured header and survi
   const {whyDiff, whyDiffView} = await import('../diff.js');
   const diff = whyDiffView(whyDiff(oldModel, model), 'a deliberately long prior discovery review label');
   const live = renderOst(model, project(model), ctx(), diff);
-  const plate = renderWhyPresentation(model, ctx(), diff);
   assert.ok((live.match(/data-causal-narrative-line/g) || []).length > 1, 'comparison narrative is wrapped in the live Field header');
-  assert.match(plate, /data-causal-presentation-diff/, 'Copy PNG retains the active comparison context');
 });
 
 test('Delivery Lens keeps active comparison facts as a factual receipt rather than silently reverting to current state', async () => {
@@ -348,20 +309,7 @@ test('Delivery Lens keeps active comparison facts as a factual receipt rather th
   const {whyDiff, whyDiffView} = await import('../diff.js');
   const diff = whyDiffView(whyDiff(oldModel, model), 'Monday review');
   const live = renderMap(model, project(model), ctx(), diff);
-  const plate = renderMap(model, project(model), ctx({intent:'presentation'}), diff);
   assert.match(live, /data-readiness-comparison/, 'the live Lens states that a comparison is active');
   assert.match(live, /WAS TESTING/, 'a changed solution retains its prior state in its own factual row');
-  assert.match(plate, /data-readiness-presentation-diff/, 'Copy PNG retains the active comparison receipt');
 });
 
-test('Copy PNG refuses before Causal Tree type falls below its physical reading floor', () => {
-  const source = ['title: A complete causal export'];
-  for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++) source.push(
-    'outcome: Outcome ' + i,
-    '  Opportunity ' + i + '.' + j,
-    '    Solution ' + i + '.' + j + ' [testing]',
-    '      ? Assumption ' + i + '.' + j + ' [holds]',
-  );
-  const plate = renderWhyPresentation(parse(source.join('\n')), ctx());
-  assert.match(plate, /data-causal-presentation="refusal"/, 'the export refuses rather than scaling authored claims below the Field reading floor');
-});

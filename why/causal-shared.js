@@ -3,12 +3,6 @@ import {chartColors} from '../assets/accent.js';
 const STAGES = ['outcome', 'opportunity', 'solution', 'assumption'];
 const measureFallback = text => String(text || '').length * 7;
 
-export const causalDims = svg => ({
-  width:+((svg.match(/\bwidth="([\d.]+)"/) || [, 1])[1]),
-  height:+((svg.match(/\bheight="([\d.]+)"/) || [, 1])[1]),
-});
-export const svgInner = svg => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
-
 export function causalColours(model, ctx){
   const source = chartColors(model, ctx);
   return {bg:source.bg || '#FBFBFA', card:source.card || '#FFFFFF', ink:source.ink || '#111111', muted:source.muted || '#6B6B68',

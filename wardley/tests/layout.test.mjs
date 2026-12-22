@@ -67,7 +67,7 @@ test('geometry: px maps x through pad and width', () => {
 test('authored evolution x survives every density and export intent exactly', () => {
   const components = Array.from({length: 18}, (_, i) => `Component ${i + 1} @ ${(i + 1) / 20}`).join('\n');
   const model = parse('anchor: Need\n' + components);
-  for(const intent of ['live-wide', 'native', 'presentation']){
+  for(const intent of ['live-wide', 'native']){
     const layout = layoutMap(model, {measure: text => text.length * 7, intent});
     for(const component of model.components.values()){
       const placed = node(layout, component.name);

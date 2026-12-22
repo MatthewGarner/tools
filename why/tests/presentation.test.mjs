@@ -4,7 +4,6 @@ import {parse} from '../parse.js';
 import {project} from '../project.js';
 import {renderDeliveryLens as renderMap} from '../render-delivery-lens.js';
 import {renderCausalField as renderOst} from '../render-causal-field.js';
-import {renderCausalPresentation as renderWhyPresentation} from '../causal-presentation.js';
 
 const measure = text => String(text || '').length * 7;
 const colors = {card:'#fff',border:'#ddd',ink:'#222',muted:'#667',accent:'#08c',accentInk:'#067',bg:'#f7f8f6',
@@ -29,18 +28,6 @@ outcome: A fourth outcome with a deliberately long label that must remain inside
   Need four
     Fix four [testing]`;
 
-test('Causal Tree presentation is complete when it fits; it never selects a preferred path', () => {
-  const model = parse(DOC);
-  const svg = renderWhyPresentation(model, ctx);
-  assert.match(svg, /width="1920" height="1080"/);
-  const mode = (svg.match(/data-causal-presentation="(plate|refusal)"/) || [])[1];
-  assert.ok(mode === 'plate' || mode === 'refusal');
-  if(mode === 'plate') assert.ok(svg.includes('First outcome') && svg.includes('Second outcome') && svg.includes('Third outcome'));
-  else assert.match(svg, /THE TREE IS TOO LARGE FOR THE SLIDE/);
-  assert.doesNotMatch(svg, /DEEPEST SOLUTION CHAIN|SHOWING OUTCOME/);
-  assert.ok(!svg.includes('data-edit='));
-});
-
 test('dense native Causal Tree retains source identity and one canonical edit target per label', () => {
   const model = parse(DOC);
   const svg = renderOst(model, project(model), {...ctx, edit:true});
@@ -63,25 +50,3 @@ test('dense Delivery Lens grows vertically and retains every readiness source ro
   for(const item of included) assert.ok(denseSvg.includes('data-readiness-node="' + item.node.srcLine + '"'));
 });
 
-test('Delivery Lens presentation is a complete plate or an explicit refusal', () => {
-  const model = parse(DOC);
-  const svg = renderMap(model, project(model), {...ctx, intent:'presentation'});
-  assert.match(svg, /width="1920" height="1080"/);
-  assert.match(svg, /data-readiness-presentation="(plate|refusal)"/);
-  assert.equal((svg.match(/>Dense discovery review<\/text>/g) || []).length, 1, 'the export title owns one place on the plate');
-  assert.doesNotMatch(svg, /SHOWING \d+ OF/);
-});
-
-test('all presentation refusal paths use the same measured title policy', () => {
-  const title = Array.from({length:18}, () => 'abcdefgh').join(' ');
-  const model = parse('title: ' + title + '\noutcome: O\n  Need\n    Fix [testing]');
-  const fontAware = {
-    ...ctx,
-    measure: (text, font) => String(text).length * (+((String(font).match(/\d+/) || [38])[0])) * .4,
-  };
-  const causal = renderWhyPresentation(model, fontAware);
-  const lens = renderMap(model, project(model), {...fontAware, intent:'presentation'});
-  assert.match(causal, /data-causal-title-refusal/, 'the Field does not pass a 38px check then overflow at its 42px refusal heading');
-  assert.match(lens, /data-readiness-title-refusal/, 'the Lens uses the same whole-title policy');
-  assert.doesNotMatch(causal, new RegExp('>' + title + '<'), 'the long source title is never emitted as one overflowing refusal line');
-});

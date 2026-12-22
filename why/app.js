@@ -6,7 +6,6 @@ import {parse} from './parse.js';
 import {project, whyVerdict} from './project.js';
 import {paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {renderCausalField} from './render-causal-field.js';
-import {renderCausalPresentation} from './causal-presentation.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {whyComparisonSafety, whyDiff, whyDiffView} from './diff.js';
 import {renderDeliveryLens} from './render-delivery-lens.js';
@@ -106,12 +105,10 @@ function currentDiff(){
   return whyDiffView(whyDiff(cur.model, model), cur.label);
 }
 /* Both projections receive the same live width. Exports omit it so their
-   physical reading artefact remains wide, with its own presentation policy. */
+   physical reading artefact remains wide. */
 function activeRender(intent = 'native', edit = false){
-  const presentation = intent === 'presentation';
   const ctx = {colors: themeColors(), measure, slide: false, intent, dark: isDark(), edit,
     today: new Date().toISOString().slice(0, 10), width: edit ? renderWidth() : undefined};
-  if(presentation && view === 'ost') return renderCausalPresentation(model, ctx, currentDiff());
   return view === 'ost' ? renderCausalField(model, projection, ctx, currentDiff()) : renderDeliveryLens(model, projection, ctx, currentDiff());
 }
 function doRefresh(){
@@ -275,6 +272,12 @@ function svgString(intent){
   if(!model || !model.outcomes.length || !projection || !houseFontReady()) return null;
   return embedHouseFont(activeRender(intent));
 }
+function slideString(){
+  if(!model || !model.outcomes.length || !slide || !houseFontReady()) return null;
+  const svg = slide({source: editor.getText(), view, model, compare: currentDiff() && (() => activeRender('native'))},
+    {dark: isDark(), measure, today: new Date().toISOString().slice(0, 10)});
+  return svg && embedHouseFont(svg);
+}
 function slug(){
   return slugify((model.title || 'why') + '-' + view);
 }
@@ -282,7 +285,7 @@ wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   editable: {button:$('exportmd'), tool:'why', read:() => editor.getText(), parse, view:() => view},
   getSvg: () => svgString('native'),
-  getCopy: () => svgString('presentation'),
+  getCopy: slideString,
   slug,
 });
 
@@ -297,6 +300,9 @@ fontsLoaded.then(() => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
+/* The copied slide is Volvelle's figure, fetched once the page is drawn. */
+let slide = null;
+fontsLoaded.then(() => import('./slide.js')).then(m => { slide = m.slide; }, () => {});
 onThemeChange(rerender);
 
 /* ---------- narrow-bucket resize: re-render only when the bucket flips ---------- */

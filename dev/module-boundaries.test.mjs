@@ -9,6 +9,9 @@ const tools = [...TOOL_DIRS, ...ENERGY_TOOL_DIRS.map(dir => 'energy/' + dir)];
 const owner = path => tools.find(dir => path.startsWith(dir + '/')) || path.split('/')[0];
 const contracts = new Map([
   ['timeline', new Set(['premortem/links.js'])],
+  // The copied slide is Volvelle's figure. Volvelle borrows the tool's language
+  // and drawing in turn, so only this one lazy module may reach across.
+  ...['why', 'map', 'wardley'].map(tool => [tool, new Set(['volvelle/slide-image.js', 'volvelle/figures/' + tool + '.js'])]),
 ]);
 
 test('current tools depend on shared code or explicit target contracts, never sibling internals', () => {

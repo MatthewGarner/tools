@@ -140,7 +140,7 @@ function doRefresh(){
   const svg = activeRender();
   paint(svg, REVEAL); lastSvg = svg;
   /* the verdict itself is drawn INSIDE the artefact — one verdict per page,
-     travelling with native SVG and every complete presentation plate. */
+     travelling with native SVG. */
   renderWarnings();
   setActionsEnabled(!!lastSvg);
   rememberSource('wardley-src', text);
@@ -411,6 +411,14 @@ provide({blank: () => startFrom({src: STARTER}), examples: EXAMPLES.map(ex => ({
 function svgString(intent){
   return model && houseFontReady() ? embedHouseFont(activeRender(intent)) : null;
 }
+function slideString(){
+  if(!model || !slide || !houseFontReady()) return null;
+  const compare = currentCompare();
+  const svg = slide({source: editor.getText(), model,
+    compare: compare && (m => renderMap(m, layoutMap(m, {measure, intent: 'native', geom: GEOM}), {...ctx(), intent: 'native'}, {intent: 'native', compare}))},
+    {dark: isDark(), measure, today: todayISO()});
+  return svg && embedHouseFont(svg);
+}
 function slug(){
   return slugify(model.title, 'wardley');
 }
@@ -418,10 +426,7 @@ wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   editable: {button:$('exportmd'), tool:'wardley', read:() => editor.getText(), parse},
   getSvg: () => svgString('native'),
-  getCopy: () => {
-    const svg = svgString('presentation');
-    return svg && svg.includes('data-wardley-presentation-refusal') ? null : svg;
-  },
+  getCopy: slideString,
   slug,
 });
 const modelLinkState = () => ({t: editor.getText(), e: ws.collapsed() ? 0 : 1});
@@ -448,6 +453,9 @@ fontsLoaded.then(() => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
+/* The copied slide is Volvelle's figure, fetched once the page is drawn. */
+let slide = null;
+fontsLoaded.then(() => import('./slide.js')).then(m => { slide = m.slide; }, () => {});
 
 /* ---------- boot ---------- */
 (async function(){
