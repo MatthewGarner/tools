@@ -56,6 +56,8 @@ The grammars share conventions, with tool-specific details in each section:
   Display sets headings and conclusions, Body sets labels and prose, and Numbers sets values.
   Numbers follows Body until specified. Use a single local font name on each line. If a font
   is unavailable the reader uses a fallback. A display override takes precedence over `font:`.
+- **A setting from another tool** (`font:`, `style:`, `theme:`, `date:` or `today:` with a value that tool accepts) above the
+  content of a `tree`, `why`, `wardley` or `map` is ignored with a warning. A line with content indented under it is content.
 - **`title:`** is free text on every tool.
 - **`verdict:`** decides whose words lead the artefact, on the five tools whose verdict
   is part of the exported picture (`map`, `wardley`, `timeline`, `tree`, `gauge`). Leave it out and the tool writes the line, as it
@@ -336,7 +338,7 @@ include it. The source and undo history stay untouched.
   diff there is nothing for it to be about. The tool detects *what* moved; this is where you
   say *why*.
 - `horizons:` either a comma list of 2–8 names (default `Now, Next, Later`), or a generator:
-  `horizons: quarterly from Q3 2026 x4` or `horizons: monthly from Aug 2026 x6`. A generated
+  `horizons: quarterly from Q3 2026 x4` or `horizons: monthly from Aug 2026 x6`, for 2–8 columns. A generated
   (time) axis is what enables `xN` spans. Follow it with one or two undated columns for work that has no date:
   `horizons: quarterly from Q1 2027 x4, Later` (also `then Later`, `+ Later`, `…, Later, Not planned`). Dates,
   spans and the fixed-date check use only the dated columns; a span stops at the last dated one, and `xN` on
@@ -440,7 +442,8 @@ itself *conditioned* on a bet that's still unresolved, lost, or never ran — th
 conditional.
 
 **What it warns about:** unknown font / unknown palette / bad accent, paper or ink / bad `wip` / unknown `style`; a config
-line placed after the first header (read as a lane item); header typos; items before any
+line placed after the first header (read as a lane item); header typos; a period that is not one of the columns; a generated axis
+of fewer than 2 or more than 8 columns; items before any
 header (skipped); an unknown `[status]`; a span used without a time axis; a bet name that
 isn't letters/digits/hyphens; a reserved bet name (`won`/`lost`); a duplicate `[bet: x]`
 declaration; conflicting `won` + `lost` resolutions (reads unresolved); a second condition on

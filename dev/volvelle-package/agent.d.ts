@@ -13,6 +13,7 @@ export interface CheckedFigure {
 }
 export function checkMarkdown(text: string, options?: {today?: string}): {
   format: typeof format; figures: CheckedFigure[]; connections: Connection[];
+  unread?: {line: number; message: string}[];
 };
 export function editMarkdown(
   text: string, id: string, changes: ReadonlyArray<readonly [string, string]>,

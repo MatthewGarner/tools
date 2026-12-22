@@ -11,7 +11,7 @@ volvelle edit --figure waitlist --set 'display-font=Georgia' --set 'body-font=Ar
 volvelle svg --figure waitlist --article --width 375 < branded.md > phone.svg
 ```
 
-`describe` and `check` emit JSON. Omit the tool or figure to see all of them. Repeat `--set` for an atomic batch. Use `--today YYYY-MM-DD` for reproducibility and `--dark` for a dark SVG. Exit 0 means clean output, 1 means valid output with warnings or pending link review, and 2 means a rejected request with JSON on stderr and no output. `check` also returns [`notes`](https://github.com/MatthewGarner/tools/blob/main/volvelle/REFERENCE.md#notes-for-the-author), findings for the author that the figure leaves out. Notes never change the exit code. Use `--set verdict=auto` to print the main one.
+`describe` and `check` emit JSON. Omit the tool or figure to see all of them. Repeat `--set` for an atomic batch. Use `--today YYYY-MM-DD` for reproducibility and `--dark` for a dark SVG. Exit 0 means clean output, 1 means valid output with warnings, an unread block or pending link review, and 2 means a rejected request with JSON on stderr and no output. `check` also returns [`notes`](https://github.com/MatthewGarner/tools/blob/main/volvelle/REFERENCE.md#notes-for-the-author), findings for the author that the figure leaves out. Notes never change the exit code. Use `--set verdict=auto` to print the main one.
 
 Use `--article` for reading layouts. Wide and reading layouts share local font names. Values inherit the body font until you specify a number font. The CLI estimates text widths. A browser can supply exact metrics to the renderer. Volvelle writes the choices inside the figure block as comments.
 
@@ -39,7 +39,7 @@ const revised = editMarkdown(markdown, figure.id, [
 ], {expectedSource: figure.source});
 ```
 
-`checkMarkdown(text, {today})` returns `{format, figures, connections}`. Each entry has a `figure`, its opening fence `line` (one-based) and the native `report` with DSL diagnostics. `editMarkdown(text, id, changes, {expectedSource, today})` returns `{markdown, figure, report, connections}`. Options are optional. The source guard compares the unindented DSL with LF line endings. It ignores presentation attributes and surrounding prose. Positional `line.N.field` edits address the original DSL before header edits. Check the revised connections before accepting dependent figures.
+`checkMarkdown(text, {today})` returns `{format, figures, connections}`. Each entry has a `figure`, its opening fence `line` (one-based) and the native `report` with DSL diagnostics. A Volvelle block with an unknown type, view or attribute appears in `unread` as `{line, message}`, and the other figures are still checked. `unread` is absent when every block was read. Editing such a note is refused until the block is fixed. `editMarkdown(text, id, changes, {expectedSource, today})` returns `{markdown, figure, report, connections}`. Options are optional. The source guard compares the unindented DSL with LF line endings. It ignores presentation attributes and surrounding prose. Positional `line.N.field` edits address the original DSL before header edits. Check the revised connections before accepting dependent figures.
 
 Both functions recognise top-level backtick and tilde fences indented up to three spaces, with `volvelle TOOL` or `dsl tool=TOOL`. Block quotes and nested list containers are outside this grammar. Duplicate IDs, stale source, invalid native edits and newly introduced warnings reject the entire batch. Unrelated Markdown and fence delimiters stay intact.
 

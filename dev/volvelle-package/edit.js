@@ -1,21 +1,28 @@
 // The native API knows Volvelle and the DSLs. Keep the Markdown envelopes here
 // because regenerating a brief would discard unrelated host content.
 import {change,check,format,links} from '../../volvelle/api.js';
-import {scanFences} from '../../volvelle/notation.js';
+import {scanFences,parseFence} from '../../volvelle/notation.js';
 
 import {applyNoteStyle,rejectNewWarnings} from '../../volvelle/markdown-style.js';
 import {forTool} from '../../volvelle/library.js';
 
-function scan(text){
- const {blocks,lines}=scanFences(text);
+function scan(text,unread){
+ const {blocks,lines}=scanFences(text,(info,line)=>{
+  try{return parseFence(info)}
+  catch({message}){
+   if(!unread)throw Error('Line '+line+': '+message);
+   unread.push({line,message});
+   return null;
+  }
+ });
  const connections=links(blocks.map(b=>b.figure)); // Enforces unique IDs document-wide.
  return {blocks,lines,connections};
 }
 
 export function checkMarkdown(text,{today}={}){
- const {blocks,connections}=scan(text);
+ const unread=[],{blocks,connections}=scan(text,unread);
  const figures=blocks.map(({figure,start})=>({figure,line:start+1,report:check(figure,{today})}));
- return {format,figures,connections};
+ return {format,figures,connections,...unread.length&&{unread}};
 }
 
 // Preserve spacing, order and spellings of every untouched attribute, including

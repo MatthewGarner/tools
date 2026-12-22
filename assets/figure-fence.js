@@ -72,7 +72,7 @@ export function scanFences(text,readInfo=parseFence){
   if(!open)continue;
   const [,indent,marker,info]=open;
   if(marker[0]==='`'&&info.includes('`'))continue;
-  const meta=readInfo(info),start=i;
+  const meta=readInfo(info,i+1),start=i;
   const close=new RegExp('^ {0,3}'+marker[0]+'{'+marker.length+',}[ \\t]*$');
   while(++i<lines.length&&!close.test(lines[i].text)){}
   if(!meta)continue;
