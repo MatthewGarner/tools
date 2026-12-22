@@ -10,11 +10,11 @@ function select(key,label,value,options){
 }
 const disclosure=(summary,body)=>`<details class="advanced-settings"><summary>${esc(summary)}</summary>${body}</details>`;
 
-// An explicit empty verdict suppresses the line, while removing the setting
-// restores the tool's default. Show the equivalent, editable “off” spelling.
+// A figure publishes no conclusion of its own. The writer can add one or ask
+// for the computed line, which follows later edits.
 function verdict(m){
- return field('verdict','Verdict',m.verdict===''?'off':m.verdict,'Use the default')+
-  '<p>Enter “off” to hide the verdict. Clear the field to restore the default.</p>';
+ return field('verdict','Verdict',m.autoVerdict?'auto':m.verdict,'Nothing shown')+
+  '<p>Write your own conclusion, or enter “auto” to show the line Volvelle works out. Leave it blank to show neither.</p>';
 }
 function roadmap(m){
  const horizons=m.horizons.map(h=>[h,h]);
@@ -51,6 +51,8 @@ export function advancedSettings(f,{m}){
    field('date','Published date',m.dateStr,'YYYY-MM-DD or off')+
    '<p>This date labels the figure. The evaluation date still determines which decisions are due.</p>'+verdict(m));
   case 'timeline':
+  case 'why':
+  case 'bets':
   case 'tree':
   case 'wardley':return disclosure('Published verdict',verdict(m));
   default:return '';

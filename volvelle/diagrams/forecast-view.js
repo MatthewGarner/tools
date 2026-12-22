@@ -67,6 +67,7 @@ export function forecast(c,m,y){
   }
   ruleAt(y);
  }
+ if(m.note)return c.note(y,m.note);
  const legend='The dot is the original chance of yes. The line to the result shows the error.';
  y=block(p,y+12,legend,span,{...smallText,fill:ink});
  return block(p,y+5,scoreNote(m),span,smallText);

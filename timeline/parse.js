@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /timeline DSL → model. No DOM. Dates live as integer days since the epoch
    (UTC), so the renderer and the slip differ do plain arithmetic. Soft
@@ -90,7 +91,7 @@ export function parse(text, {today: clock, cache = true} = {}){
     if(config && !(DATE_RE.test(config[2]) && !DATE_EXEMPT.test(config[1]))){
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
-      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'font'){
         model.font = val.toLowerCase() === 'dm sans' ? 'DM Sans' : 'Chapter';
         if(!FONTS.some(name => name.toLowerCase() === val.toLowerCase()))

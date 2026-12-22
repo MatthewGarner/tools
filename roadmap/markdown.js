@@ -66,6 +66,7 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
   }
   if(model.linksBase) lines.push('`links: ' + model.linksBase + '`', '');
   if(model.dateStr) lines.push('`date: ' + model.dateStr + '`', '');
+  if(model.autoVerdict) lines.push('`verdict: auto`', '');
   if(model.verdict != null && String(model.verdict).trim()) lines.push('`verdict: ' + String(model.verdict).replace(/`/g, "'") + '`', '');
   const axis = horizonsLine(model);
   if(axis) lines.push('`horizons: ' + axis + '`', '');

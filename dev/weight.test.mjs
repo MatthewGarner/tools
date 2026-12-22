@@ -115,7 +115,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 691_000,
+  'tree/index.html': 691_300, // +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js)
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
@@ -129,7 +129,7 @@ const PAGES = {
   'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
-const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:216000,bets:198500,tree:171500};
+const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:217000,bets:199800,tree:171500};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -215,7 +215,7 @@ test('per-page load stays under budget', () => {
 
 test('Paths and Proxy Hunt defer the editor and bound the complete authoring load',()=>{
   // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
-  for(const [tool,extra] of [['paths',18000],['proxy',37000]]){
+  for(const [tool,extra] of [['paths',18000],['proxy',37600]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));

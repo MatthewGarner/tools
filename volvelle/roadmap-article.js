@@ -177,7 +177,8 @@ export function roadmapArticle(m,ctx){
   y+=6;
  }
  const {line:verdict,fig}=resolveVerdict(m.verdict,roadmapVerdict(m)||{line:''});
- const warnings=wipBreaches(m).filter(s=>s!==verdict);
+ // The limit warnings support the tool's own line. They leave with it.
+ const warnings=m.verdict==null?wipBreaches(m).filter(s=>s!==verdict):[];
  if(warnings.length||verdict){ruleAt(y);y+=14}
  for(const warning of warnings)y=block(p,y,warning,span,caption)+6;
  if(verdict)y=answer(y,verdict,fig);

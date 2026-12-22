@@ -79,6 +79,14 @@ textarea{width:100%;min-height:130px;display:block;resize:vertical;margin:9px 0;
 #diagnostics{border-block:1px solid var(--rule);padding:12px 0;color:var(--err);margin-top:16px;overflow-wrap:anywhere}
 #diagnostics button{color:inherit;display:flex;text-align:left}
 #diagnostics p{margin:6px 0}
+#authorNotes{margin-top:14px;border-top:1px solid var(--rule);padding-top:12px;font-size:15px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+#authorNotes h3{font:600 15px/1.45 var(--ui);color:var(--ink);display:inline;margin-right:8px}
+#authorNotes>p{display:inline}
+#authorNotes ul{list-style:none;padding:0;margin:6px 0 0}
+#authorNotes li{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;line-height:1.45}
+#authorNotes li+li{border-top:1px solid var(--rule)}
+#authorNotes li span{padding:6px 0;color:var(--ink);min-width:0}
+#authorNotes li button{flex-shrink:0}
 .reference{margin-top:36px}
 details{border-top:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}
 summary{display:flex;font-size:clamp(25px,2.2vw,34px);justify-content:space-between;list-style:none;padding:5px 0}

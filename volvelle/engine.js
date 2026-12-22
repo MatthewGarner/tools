@@ -37,6 +37,12 @@ function diagnostics({m,p,warnings}){
  });
 }
 
+// A figure is a presentation artefact. It carries the writer's words, and a
+// line the tool worked out appears only when the source asks for it with
+// “verdict: auto”. The findings themselves go to the writer through notes.
+const published=result=>result.m.verdict!=null||result.m.autoVerdict?result:{...result,m:{...result.m,verdict:'off'}};
+const automatic=result=>result.m.verdict==null?result:{...result,m:{...result.m,verdict:null}};
+
 export function engine(tool,adapter){
  const {settings,itemFields,decisionFields}=adapter;
  function describe(){
@@ -85,7 +91,7 @@ export function engine(tool,adapter){
  function renderFigure(f,ctx,result=inspect(f,ctx.today)){
   const {warnings,view}=result;
   const c={...ctx,diff:result.diff,edit:false,interactive:!!ctx.live,intent:'native',slide:false};
-  const svg=adapter.render(f,{...c,type:result.type},result);
+  const svg=adapter.render(f,{...c,type:result.type},published(result));
   if(!svg||/="(?:NaN|Infinity)"/.test(svg))throw Error('Check the source before rendering this figure.');
   return {svg,warnings,view};
  }
@@ -105,9 +111,18 @@ export function engine(tool,adapter){
   if(warning)return {...result,warnings:[...result.warnings,warning]};
   return {...result,diff:adapter.diff(previous,result,baseline.label||'Baseline')};
  }
+ // What the tool noticed, for the person making the figure. A note coded
+ // “verdict” is the line “verdict: auto” publishes. inFigure says whether it
+ // is showing, and is absent when the writer's own line has that place.
+ function notes(f,result){
+  const {verdict,autoVerdict}=result.m;
+  const authored=verdict!=null&&!['','off'].includes(String(verdict).trim().toLowerCase());
+  return (adapter.notes?.({...automatic(result),view:f.view||result.view})||[])
+   .map(note=>note.code==='verdict'&&!authored?{...note,inFigure:!!autoVerdict}:note);
+ }
  function check(f,{today:day=today(),baseline}={}){
   const result=snapshot(f,day,baseline);
-  return {tool:f.tool,view:f.view||result.view,warnings:result.warnings,diagnostics:diagnostics(result)};
+  return {tool:f.tool,view:f.view||result.view,warnings:result.warnings,diagnostics:diagnostics(result),notes:notes(f,result)};
  }
  function render(f,{width=960,dark=false,today:day=today(),measure=estimate,colors:theme=colors(dark),prefix=f.id,baseline,article=false,title=true}={}){
   if(!Number.isFinite(width)||width<=0||width>32768)throw Error('Choose a positive figure width up to 32768.');
@@ -120,7 +135,7 @@ export function engine(tool,adapter){
   if(article&&Number(svg.match(/\bviewBox="0 0 ([\d.]+)/)?.[1])>width&&width>=520){
    svg=renderFigure(f,{...ctx,compact:true},result).svg.replace('<svg ','<svg data-volvelle-layout="compact" ');
   }
-  return {svg:scopeSvg(svg,prefix),warnings:result.warnings,view:f.view||result.view,diagnostics:diagnostics(result)};
+  return {svg:scopeSvg(svg,prefix),warnings:result.warnings,view:f.view||result.view,diagnostics:diagnostics(result),notes:notes(f,result)};
  }
  function reviseItem(f,index,field,value){
   const {m}=inspect(f);

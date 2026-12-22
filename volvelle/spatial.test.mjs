@@ -67,7 +67,7 @@ test('the opportunity tree keeps every editable claim and direct parent, includi
 
 test('the pilot decision retains forks, likelihoods, currency and the native expected value in a narrow note',()=>{
  const f={...specimen('tree')};
- f.source=f.source.replace('currency: £','currency: €');
+ f.source=f.source.replace('currency: £','currency: €\nverdict: auto');
  const {m,p}=inspect(f);
  for(const width of [260,320,660]){
   const svg=article(f,width);
@@ -77,8 +77,8 @@ test('the pilot decision retains forks, likelihoods, currency and the native exp
   assert.match(svg,/€28k to €48k/);
   assert.ok(svg.includes(treeVerdictParts(m,p).line));
  }
- assert.doesNotMatch(article({...f,source:'verdict: off\n'+f.source}),/Choose Run circles|P90/);
- assert.match(article({tool:'tree',source:'Which?\n  First\n  Second'}),/No values yet/);
+ assert.doesNotMatch(article({...f,source:f.source.replace('verdict: auto','verdict: off')}),/Choose Run circles|P90/);
+ assert.match(article({tool:'tree',source:'verdict: auto\nWhich?\n  First\n  Second'}),/No values yet/);
 });
 
 test('Wardley keeps authored x across crowded levels, direct dependencies and verbatim custom verdicts',()=>{
@@ -135,13 +135,13 @@ test('a long opportunity keeps the full measure instead of a mostly empty second
 
 test('a phone keeps every fork, probability and price on a four-stage decision',()=>{
  const f={tool:'tree',source:[
-  'How do we grow?','  Trial: -8k','    Demand (p=60%)','      Shops: -12k',
+  'verdict: auto','How do we grow?','  Trial: -8k','    Demand (p=60%)','      Shops: -12k',
   '        Strong (p=40%): 80k','        Weak (p=rest): 10k','      Online: 18k',
   '    Decline (p=rest): 2k','  Stay: 0'
  ].join('\n')};
  for(const width of [260,342,960]){
   const svg=article(f,width);
-  assert.deepEqual([...svg.matchAll(/<g data-line="(\d+)"/g)].map(m=>+m[1]),[1,2,3,4,5,6,7,8]);
+  assert.deepEqual([...svg.matchAll(/<g data-line="(\d+)"/g)].map(m=>+m[1]),[2,3,4,5,6,7,8,9]);
   for(const part of ['60%','40%','Remainder','−£8k','−£12k','£80k','£10k','£18k','£2k','£0','expected value']){
    assert.ok(svg.includes(part),part);
   }
@@ -173,7 +173,7 @@ test('a fixed probability correction states both figures, and a zero-total chanc
  assert.match(over,/60% entered · 50% used/);
  const remainder=article({tool:'tree',source:'Result\n  A (p=60%): 10\n  B (p=rest): 20'});
  assert.match(remainder,/Remainder · 40%/);
- const f={tool:'tree',source:'Invest?\n  Risk\n    A (p=0): 100\n    B (p=0): 200\n  Safe: 10'};
+ const f={tool:'tree',source:'verdict: auto\nInvest?\n  Risk\n    A (p=0): 100\n    B (p=0): 200\n  Safe: 10'};
  const runs=inspect(f).p.worlds;
  for(const width of [260,660]){
   const svg=article(f,width);

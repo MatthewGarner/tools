@@ -25,10 +25,10 @@ function openForm(api,title,body,apply,extra=''){
  return form;
 }
 function verdict(api,source,{model,ro}){
- const mode=model.verdict==null?'automatic':ro.verdict?'custom':'hidden';
+ const mode=model.autoVerdict?'automatic':model.verdict!=null&&ro.verdict?'custom':'hidden';
  const form=openForm(api,'Map verdict',`<label>Show<select name="mode">
-  <option value="automatic">Automatic verdict</option><option value="custom">My own text</option>
-  <option value="hidden">No verdict</option></select></label>
+  <option value="hidden">No verdict</option><option value="custom">My own text</option>
+  <option value="automatic">Automatic verdict</option></select></label>
   ${input('Your verdict','verdict',ro.verdict)}
   <p>Automatic text updates as points move. Your own text stays fixed, including when readers try other positions.</p>`,
   f=>saveVerdict(source,f.elements.mode.value,f.elements.verdict.value));

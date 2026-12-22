@@ -223,7 +223,7 @@ test('an excluded portfolio never prints a zero stake or a pretend chance of los
  assert.match(alt(svg),/Excluded from the simulation/);
  assert.doesNotMatch(alt(svg),/chance of loss/);
  // One scored bet alone is deliberately not a concentration finding.
- const partial=inline({...f,source:f.source+'\n  Trial: stake 4, odds 75%, payoff 20\n  Backup: stake 1, odds 50%, payoff 2'});
+ const partial=inline({...f,source:'verdict: auto\n'+f.source+'\n  Trial: stake 4, odds 75%, payoff 20\n  Backup: stake 1, odds 50%, payoff 2'});
  assert.match(alt(partial),/80% of scored stake/);
 });
 
@@ -244,7 +244,8 @@ Core
 });
 
 test('a dominant bet cannot claim all the stake while another is funded',()=>{
- const svg=inline({tool:'bets',source:`Core
+ const svg=inline({tool:'bets',source:`verdict: auto
+Core
   Lending: stake 245000, odds 50%, payoff 999999
   Support: stake 0.02, odds 25%, payoff 0.21`});
  for(const surface of [labels(svg).join(' '),alt(svg)])assert.match(surface,/over 99% of total stake/);

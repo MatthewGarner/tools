@@ -39,7 +39,7 @@ function posterFor(face,figure,ctx,render,win){
  const key=JSON.stringify([tool,source,view,id,level,target,ctx.today,ctx.width,ctx.dark,ctx.article]);
  const cached=face.cache.get(key);
  if(cached)return cached;
- const {svg,warnings,view:resolved}=render(figure,ctx);
+ const {svg,warnings,notes:findings=[],view:resolved}=render(figure,ctx);
  const tree=new win.DOMParser().parseFromString(svg,'image/svg+xml');
  const el=tree.documentElement;
  if(el.localName!=='svg')throw Error('The diagram could not be rendered.');
@@ -47,7 +47,7 @@ function posterFor(face,figure,ctx,render,win){
  const result={
   alt:el.getAttribute('aria-label')||tree.querySelector('title')?.textContent||'Volvelle · '+tool,
   src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(embedFontCSS(svg,posterFonts(el.textContent))),
-  width,height,warnings,view:resolved,layout:el.getAttribute('data-volvelle-layout'),
+  width,height,warnings,findings,view:resolved,layout:el.getAttribute('data-volvelle-layout'),
   paper:el.querySelector('rect')?.getAttribute('fill'),
   ink:el.getAttribute('data-ink'),accent:el.getAttribute('data-accent')
  };
@@ -142,7 +142,7 @@ export function paint(host,figure,render,interaction,fail,review,engine){
    const input=(trial||inline)&&open?{...figure,source:state.source??source}:figure;
    const shown=previewFigure(input,preview);
    readerType(frame,typography(shown.source));
-   const {src,alt,width:nativeWidth,height,warnings,paper,ink,accent,layout,view}=posterFor(face,shown,ctx,render,win);
+   const {src,alt,width:nativeWidth,height,warnings,findings,paper,ink,accent,layout,view}=posterFor(face,shown,ctx,render,win);
    if(picker===undefined){
     picker=viewPicker(doc,figure.tool,view,value=>{
      preview=value;fit=false;
@@ -186,6 +186,13 @@ export function paint(host,figure,render,interaction,fail,review,engine){
     const details=element('details');
     details.append(element('summary',warnings.length===1?'1 source warning':warnings.length+' source warnings'));
     for(const message of warnings)details.append(element('p',message.message||message));
+    notes.append(details);
+   }
+   // The note itself is read by others. Findings appear beside a draft.
+   if(open&&findings.length){
+    const details=element('details');
+    details.append(element('summary',findings.length===1?'1 note for you':findings.length+' notes for you'));
+    for(const {message,line} of findings)details.append(element('p',(line?'Line '+line+' · ':'')+message));
     notes.append(details);
    }
   }catch(error){fail(error)}

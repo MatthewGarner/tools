@@ -122,14 +122,32 @@ const {svg, diagnostics} = render(after, {
 console.log(fence(after), diagnostics);
 ```
 
-- `tools` and `describe(tool)` list supported languages, views, writable headers and item fields. `inspect(figure, day)` returns the native model and projection. `check(figure, options)` reports the effective view and diagnostics with source lines where available.
+- `tools` and `describe(tool)` list supported languages, views, writable headers and item fields. `inspect(figure, day)` returns the native model and projection. `check(figure, options)` reports the effective view, diagnostics with source lines where available and [notes for the author](#notes-for-the-author).
 - `readSource(text, tool)` reads one model. `readDocument(text, tool)` returns `{figures, meta}` for a file, link or document. Both are asynchronous. `blocks(markdown)` extracts the figures synchronously. `markdown({...meta, figures})` writes the document. Keep the original Markdown if it contains formatting outside the Volvelle document structure.
 - `change(figure, key, value)` returns a new figure. Use `decision.<name>.<field>` for Paths and `line.<number>.<field>` for Why, Map and Roadmap. Line numbers start at one in the DSL body. Read again after any edit that changes line positions. `view` changes a native style or selects an external lens. Forecast's optional `target` is an integer UTC epoch day and `level` a confidence percentage.
-- `render(figure, options)` returns `{svg, view, warnings, diagnostics}`. Set `prefix` per instance when inserting repeated SVGs. Set `dark` and `today` to pin a theme and clock. Pass `measure(text, font)` for exact metrics with loaded fonts. Node defaults to estimated widths. A supplied `baseline: {source, label}` enables comparisons in Why, Timeline, Roadmap, Wardley and the Bets board.
+- `render(figure, options)` returns `{svg, view, warnings, diagnostics, notes}`. Set `prefix` per instance when inserting repeated SVGs. Set `dark` and `today` to pin a theme and clock. Pass `measure(text, font)` for exact metrics with loaded fonts. Node defaults to estimated widths. A supplied `baseline: {source, label}` enables comparisons in Why, Timeline, Roadmap, Wardley and the Bets board.
 - Pass `{article: true, width: 660}` to fit a column. Each gallery example has a reading layout. Explicit alternative views keep their tool's own rendering and oversized boards can use its narrow layout. Comparisons retain the original comparison drawing. Markdown readers enable reading layouts automatically. Omit `article` to use the native drawing.
 - `publish(figureOrDocument, options, load)` from `volvelle/portable.js` creates one HTML file with responsive figures, fonts, SVG fallbacks and local interactions. In Node pass `readFileSync` as `load`. In the browser it reads the site's own modules. `embed(html, title)` creates a sandboxed iframe for hosts that allow scripts in embedded HTML.
 
 When the studio shows a reading layout, **Save SVG** and **Save PNG** use the figure's current width. In **Export**, choose **Image layout** to draw it for a 375 px phone, a 660 px note or the original wide canvas. Changing the layout leaves the DSL and selected view intact.
+
+## Notes for the author
+
+A figure prints your words. What Volvelle works out from the model comes back beside it, as `notes`. The guide, the studio and an open draft in a Markdown reader show them. Reading, presenting and exporting leave them out.
+
+```js
+const {notes} = renderer.check(figure);
+// {code: 'condition', line: 9, message: 'If the circles bet does not pay off, Launch loses Expand circles, which it needs.'}
+```
+
+| Code | What it tells you |
+| --- | --- |
+| `verdict` | The line Volvelle would lead with. `inFigure` says whether it is showing. |
+| `condition` | What would change the plan or the choice: a bet that breaks a dependency or a fixed date, or a probability where the best option flips. |
+| `plan` | Something in the plan to check, such as a column over its limit or a missed date. |
+| `risk` | An item or range to look at again. |
+
+To print the `verdict` line, set `verdict: auto`. It follows later edits. Write your own text to replace it. Leave the setting out, or use `off`, to print neither. A note is never a warning, so it does not change the CLI's exit code. The standalone diagrams have no verdict. They end with a sentence on how to read them, which [`note:`](./diagrams/README.md#the-line-under-a-diagram) replaces or removes.
 
 ## Edit with an agent
 

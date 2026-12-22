@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /why DSL → model. No DOM. Spec §1. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -58,10 +59,11 @@ export function parse(text){
     if(!line || line.startsWith('//')) continue;
     const warn = msg => model.warnings.push('line ' + (ln+1) + ': ' + msg);
 
-    const config = line.match(/^(title|palette|accent|paper|ink)\s*:\s*(.*)$/i);
+    const config = line.match(/^(title|palette|accent|paper|ink|verdict)\s*:\s*(.*)$/i);
     if(config && stack.length === 0 && model.outcomes.length === 0){
       const key = config[1].toLowerCase(), val = config[2].trim();
       if(key === 'title') model.title = val;
+      else if(key === 'verdict') readVerdict(model, val.replace(/(^|\s)\/\/.*$/, '').trim());
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;

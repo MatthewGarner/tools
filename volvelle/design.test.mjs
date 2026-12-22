@@ -13,7 +13,7 @@ const values={
 };
 const property=(tool,key)=>key==='date'&&tool==='paths'?'dateStr':({'review-by':'reviewBy',links:'linksBase'})[key]||key;
 const keys={
- why:[],map:[],bets:[],
+ why:['verdict'],map:[],bets:['verdict'],
  timeline:['verdict'],tree:['verdict'],wardley:['verdict'],
  paths:['date','verdict'],roadmap:['focus','story','links','verdict'],
  case:['status','unresolved','constraints','date','review-by','reconsider','verdict','theme']

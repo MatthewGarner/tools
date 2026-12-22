@@ -10,6 +10,9 @@ import {timingFacts} from '../timeline/timing.js';
 import {dueLines} from '../timeline/deadline.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 
+export const leadLine=lead=>!lead?'':lead.state==='closed'?
+ 'Decision window closed on '+fmtDay(lead.day)+'. '+lead.it.label+' needs '+leadDuration(lead.leadDays)+' of lead time.':
+ (lead.state==='today'?'Decision due today, ':'Decide by ')+fmtDay(lead.day)+' to allow '+leadDuration(lead.leadDays)+' before '+lead.it.label+'.';
 export function timelineArticle(m,today,ctx,prediction){
  const {w,p,span,small,ink,muted,accent,paper,rule,answer,number,
   draw,text,block,header,measure,ruleAt,finish}=article(m,ctx);
@@ -181,10 +184,7 @@ export function timelineArticle(m,today,ctx,prediction){
     desc.push(name);
    }
   }
-  const automatic=!lead?'':lead.state==='closed'?
-   'Decision window closed on '+fmtDay(lead.day)+'. '+lead.it.label+' needs '+leadDuration(lead.leadDays)+' of lead time.':
-   (lead.state==='today'?'Decision due today, ':'Decide by ')+fmtDay(lead.day)+' to allow '+leadDuration(lead.leadDays)+' before '+lead.it.label+'.';
-  const {line:verdict,fig}=resolveVerdict(m.verdict,{line:automatic,fig:lead?fmtDay(lead.day):''});
+  const {line:verdict,fig}=resolveVerdict(m.verdict,{line:leadLine(lead),fig:lead?fmtDay(lead.day):''});
   if(verdict)y=answer(y+14,verdict,fig);
   return finish(y,[...desc,verdict].filter(Boolean).join('. '),'timeline');
  }

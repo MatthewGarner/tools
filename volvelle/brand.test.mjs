@@ -33,12 +33,16 @@ test('a brief style preserves reviewed, stale and missing references independent
 });
 for(const tool of tools)test('brand settings travel with '+tool+' and restore the original model',async()=>{
  const engine=await load(tool);
- const original=Object.freeze({...specimen(tool),id:'draft'});
+ // Why and Wardley set a number only in the tool's own line, so ask for it.
+ const source=specimen(tool);
+ const original=Object.freeze({...source,...(['why','wardley'].includes(tool)&&{source:'verdict: auto\n'+source.source}),id:'draft'});
  const figure=withBrand(original,brand);
  assert.deepEqual(figure,engine.withBrand(original,brand));
  assert.deepEqual(engine.readBrand(figure),brand);
  assert.deepEqual(withBrand(figure,brand),figure);
- assert.deepEqual(check(figure,opts),check(original,opts));
+ // The brand comments sit above the source, so a note's line moves with it.
+ const facts=f=>{const c=check(f,opts);return {...c,notes:c.notes.map(({line,...note})=>note)}};
+ assert.deepEqual(facts(figure),facts(original));
  assert.equal(blocks(fence(figure))[0].source,figure.source);
  const measured=new Set();
  const {svg}=engine.render(figure,{...opts,measure:(s,f)=>{measured.add(f);return estimate(s,f)}});

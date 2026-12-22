@@ -371,10 +371,16 @@ function form(f){
   <p class="quiet">Settings edit the DSL. ${f.tool==='why'?'The opportunity tree view travels with the Markdown block and Volvelle file. ':''}Use Source for the full syntax.</p>
  </div>`;
 }
+// Findings for the writer. Reading, presenting and exporting leave them out.
+function authorNotes(notes){
+ if(!notes.length)return '';
+ return `<section class="author-notes" aria-label="Notes for you"><strong>Notes for you</strong><span>${notes.some(n=>n.inFigure)?'Only the line you chose is in your figure.':'Your figure leaves these out.'}</span>
+ ${notes.map(n=>`<p>${n.line?'Line '+n.line+' · ':''}${esc(n.message)}${n.inFigure===undefined?'':b(n.inFigure?'Remove from figure':'Show in figure','verdict:'+(n.inFigure?'':'auto'),'link')}</p>`).join('')}</section>`;
+}
 function status(f){
- const w=check(f,{today:asOf,baseline:baseline(f)}).warnings;
- return w.length?`<details class="alerts"><summary>${w.length} source warning${w.length===1?'':'s'}</summary>${w.map(t=>'<p>'+esc(t)+'</p>').join('')}</details>`:
-  `<div class="ok">${ic('saved',15)} No source warnings</div>`;
+ const {warnings:w,notes}=check(f,{today:asOf,baseline:baseline(f)});
+ return (w.length?`<details class="alerts"><summary>${w.length} source warning${w.length===1?'':'s'}</summary>${w.map(t=>'<p>'+esc(t)+'</p>').join('')}</details>`:
+  `<div class="ok">${ic('saved',15)} No source warnings</div>`)+authorNotes(notes);
 }
 function margin(){
  const f=current(),t=catalog[f.tool];
@@ -1189,6 +1195,7 @@ export async function command(code){
  case 'clear':trials.delete(doc.figures[k]);return draw(k);
  case 'explore':explorations.add(doc.figures[k]);return draw(k);
  case 'figure':explorations.delete(doc.figures[k]);return draw(k);
+ case 'verdict':revise('verdict',arg||'');if(tab==='design')refreshForm();return $('.author-notes button')?.focus();
  case 'jump':return focusFigure();
  }
 }

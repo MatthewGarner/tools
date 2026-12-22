@@ -17,7 +17,9 @@ function check(svg,dark){
   assert.ok(sizes.length&&Math.min(...sizes)>=12,'minimum label size '+Math.min(...sizes));
 }
 
-for(const [name,f] of figureVariants())test('figure identity in both hosts · '+name,()=>{
+for(const [name,variant] of figureVariants())test('figure identity in both hosts · '+name,()=>{
+  // The only number on these figures is in the tool's own line, so ask for it.
+  const f=/^(why\.ost|map|wardley\.map)/.test(name)?{...variant,source:'verdict: auto\n'+variant.source}:variant;
   const custom=withBrand(f,profile);
   for(const [key,value] of Object.entries(profile))assert.equal(readBrand(custom)[key],value);
   for(const [width,dark] of [[260,false],[390,true],[720,false],[1240,true]])for(const article of [false,true]){

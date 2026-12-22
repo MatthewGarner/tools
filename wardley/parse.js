@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /wardley DSL → map model. No DOM. Edges mean "A needs B" (B sits below A). */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -51,7 +52,7 @@ export function parse(text){
       }
       if(sawContent){ warn('config keys must come before the map. The tool ignores this line.'); continue; }
       if(k === 'title') model.title = val;
-      else if(k === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(k === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(k === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;

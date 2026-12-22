@@ -111,7 +111,7 @@ function store(){
 // Offer the same explicit handoff under whichever pane the reader sees.
 function placeCopy(){
  const preview=mobile.matches&&workspace.dataset.pane==='preview';
- $(preview?'#pan':'#hint').after($('#editorCopy'));
+ $(preview?'#authorNotes':'#hint').after($('#editorCopy'));
 }
 mobile.addEventListener('change',placeCopy);
 placeCopy();
@@ -276,6 +276,22 @@ function diagnostics(list){
   jump.onclick=()=>reveal(line);
  }
 }
+// The tool's reading of the plan is for its writer. It stays beside the
+// drawing until they ask for the line in the figure itself.
+function authorNotes(list=[]){
+ const box=$('#authorNotes'),items=box.querySelector('ul');
+ // Showing a line redraws this list. Keep a keyboard user on its button.
+ const held=box.contains(document.activeElement);
+ box.hidden=!list.length;items.replaceChildren();
+ box.querySelector('p').textContent=list.some(note=>note.inFigure)?'Only the line you chose is in your figure.':'Your figure leaves these out.';
+ for(const {message,line,inFigure} of list){
+  const item=add(items,'li','');
+  add(item,'span',message);
+  if(line)add(item,'button','Line '+line).onclick=()=>reveal(line);
+  if(inFigure!==undefined)add(item,'button',inFigure?'Remove from figure':'Show in figure').onclick=()=>edit(api.change(current.figure,'verdict',inFigure?'':'auto'));
+ }
+ if(held)items.querySelector('button')?.focus();
+}
 function reference(info){
  const fields=$('#fields');
  fields.replaceChildren();view.replaceChildren();
@@ -333,7 +349,7 @@ function render(){
    return;
   }
   const out=api.render(figure,{width,article:true,today:day,measure,dark});
-  diagnostics(out.diagnostics||[]);
+  diagnostics(out.diagnostics||[]);authorNotes(out.notes);
   if(out.view)view.value=out.view;
   const svg=new DOMParser().parseFromString(out.svg,'image/svg+xml').documentElement;
   if(svg.localName!=='svg')throw Error('Check your source. The drawing could not be read.');
@@ -347,7 +363,7 @@ function render(){
   plot.replaceChildren(image);
   offerCopy(figure);
  }catch(error){
-  clearLink();
+  clearLink();authorNotes();
   plot.replaceChildren();add(plot,'p','Edit the source or reset the example to see this figure.');
   let issues=[];
   if(api.check)try{issues=api.check(figure,{today:day}).diagnostics}catch{}
@@ -390,7 +406,7 @@ async function open(tool){
  editor.rows=Math.max(9,Math.min(18,current.figure.source.split('\n').length+2));
  $('#viewLabel').hidden=true;$('#fields').replaceChildren();
  plot.replaceChildren();add(plot,'p','Drawing '+entry.name.toLowerCase()+'…');
- diagnostics([]);clearStatus();controls();
+ diagnostics([]);authorNotes();clearStatus();controls();
  try{
   const [loaded]=await Promise.all([loadGuide(tool),loadChapterFonts()]);
   if(ticket!==sequence)return;

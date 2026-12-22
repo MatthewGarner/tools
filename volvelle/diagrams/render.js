@@ -26,14 +26,19 @@ function estimate(s,font){
   /[.,:;!il' |]/.test(ch)?.37:/[MWmw@%]/.test(ch)?1:/[A-Z]/.test(ch)?.81:
   /[a-z0-9]/.test(ch)?.65:1.1),0);
 }
-function brush(c){
+// Every diagram ends with a line on how to read it. “note:” replaces that
+// line with the writer's own, and “note: off” leaves the drawing to speak.
+function brush(c,own){
  const {draw,lines,muted,accent,ink,paper}=c;
  const len=(s,width,opts={})=>lines(s,width,opts).length*(opts.lh??(opts.size??15)+5);
  const stroke=(d,color=ink,weight=1.5,dash='')=>draw(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${weight}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${dash||'none'}"/>`);
  const dot=(x,y,r,fill,color=fill)=>draw(`<circle cx="${x}" cy="${y}" r="${r}" stroke="${color}" stroke-width="1.5" fill="${fill}"/>`);
  const arrow=(x,y,down,color=accent)=>stroke(`M${x-4} ${y-down*6}l4 ${down*6} 4 ${-down*6}`,color,1.8);
  const small={size:13,fill:muted},tag={size:13,fill:accent,...bold};
- const note=(y,s)=>{c.ruleAt(y);return c.block(c.p,y+12,s,c.span,small)};
+ const note=(y,s)=>{
+  if(own?.toLowerCase()==='off')return y;
+  if(own)s=own;
+  c.ruleAt(y);return c.block(c.p,y+12,s,c.span,small)};
  return {...c,len,stroke,dot,arrow,smallText:small,tag,note,smallValue:{...small,face:c.number},valueTag:{...tag,face:c.number}};
 }
 
@@ -349,7 +354,7 @@ function evidence(c,m,y){
 
 export function render(model,width=680,mode='light',measure=estimate){
  if(!Number.isFinite(width))throw Error('Choose a finite width.');
- const c=brush(article(model.brand,{width,measure,type:model.type,dark:mode==='dark'}));
+ const c=brush(article(model.brand,{width,measure,type:model.type,dark:mode==='dark'}),model.note);
  const side=model.family==='loop'?model.balancing?'Balancing':'Reinforcing':
   model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':
   model.family==='forecast'?'As of '+day(model.asOf):'';
@@ -357,5 +362,6 @@ export function render(model,width=680,mode='light',measure=estimate){
  const draw={loop,fermi,network:graph,influence:graph,frontier,boundary,scenarios,waterfall,sensitivity,forecast,evidence,
   distribution,histogram,fan,regret,calibration,cascade,capability,allocation,matrix,causal,sequence,worlds,options,
   stock,behaviour,intervention,hypotheses,critical}[model.family];
- return c.finish(draw(c,model,y),caption(model),model.family);
+ const own=model.note&&model.note.toLowerCase()!=='off'?' '+model.note:'';
+ return c.finish(draw(c,model,y),caption(model)+own,model.family);
 }

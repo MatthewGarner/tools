@@ -64,7 +64,11 @@ The grammars share conventions, with tool-specific details in each section:
   marked as the key figure, and a line with no number carries no colour. The rule is that
   a claim on your artefact should be a claim you made — where a tool props its line up
   with a supporting sentence (`tree`'s evidence, `timeline`'s operational bits), that
-  goes too, because it was explaining a line you replaced.
+  goes too, because it was explaining a line you replaced. `verdict: auto` asks for the
+  tool's line by name.
+  **In Volvelle** a figure prints no computed line unless the source says `verdict: auto`. What
+  the tool worked out reaches the author as notes beside the figure instead (`why` and `bets`
+  read `verdict:` for this too). See the [library reference](volvelle/REFERENCE.md#notes-for-the-author).
   `paths`, `case` and `proxy` read `verdict:` too, each in its own way (see their sections):
   `paths` takes your line or `off`; `case` shows it under the question when there is no
   `headline:`, and `off` hides it; `proxy` shows it as a labelled note beside the tool's own
@@ -78,11 +82,11 @@ The grammars share conventions, with tool-specific details in each section:
 | [proxy](#proxy) | ✓ | ✓ | ✓ | `date` `outcome` `proxy` `action` `mode` | intended theory, protected outcomes and up to three failure theories |
 | [roadmap](#roadmap) | ✓ | ✓ | ✓ | `date` `headline` `story` `horizons` `wip` `fade` `style` `font` `focus` `verdict` `group` `basis` | `HORIZON` header, then `Lane: Item [status] [bet:/if/unless] xN -- note -> url` |
 | [wardley](#wardley) | ✓ | ✓ | ✓ | `anchor` `verdict` | `Name @ stage` and `A -> B -> C` edges |
-| [bets](#bets) | ✓ | ✓ | ✓ | `unit` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
+| [bets](#bets) | ✓ | ✓ | ✓ | `unit` `verdict` | indent 0 group / 2 `Bet: stake N, odds N-N%, payoff N-N` / 4 `kill:` |
 | [timeline](#timeline) | ✓ | ✓ | ✓ | `today` `style` `font` `verdict` | `Lane: Label DATE [.. DATE] [status] // note`, or `Label [after: Label] [takes: 6w..8w]` |
 | [map](#map) | ✓ | ✓ | ✓ | `preset` `x` `y` `zones` `verdict` | `Label @ x,y :: field: value`, plus `zone …:` directives |
 | [tree](#tree) | ✓ | ✓ | ✓ | `currency` `verdict` | indented tree; `Label (p=…) : value` |
-| [why](#why) | ✓ | ✓ | ✓ | — | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
+| [why](#why) | ✓ | ✓ | ✓ | `verdict` | indented tree; `outcome:` / `? assumption` / `Solution [status]` |
 | [gauge](#gauge) | ✓ | ✓ | ✓ | `names` `verdict` | `Question :: prob` / `:: range unit` / `:: chips A \| B` |
 | [case](#case) | ✓ | ✓ | ✓ | `question` `status` `decision` `unresolved` `view` `font` `review-by` | `option`, `claim` and `review` blocks with indented fields |
 
@@ -355,6 +359,7 @@ include it. The source and undo history stay untouched.
   first non-empty horizon when absent, blank, or naming no real horizon.
 - `verdict:` — `off` to suppress the verdict, or your own line. Authored verdicts travel
   with the artifact and exports; automatic diagnosis appears while editing the source.
+  `verdict: auto` puts the automatic line in the artifact too.
 - `links:` a base address for tracker keys: `links: https://tracker.example.com/browse/` adds the key on the end;
   with `{key}` in it, the key goes there instead. http(s) only. An item with a key and no `-> url` of its own links to
   the result; its own `-> url` always wins.
@@ -519,7 +524,8 @@ User need -> Storefront -> Payments
 **`/bets`** — a portfolio of bets grouped into board lanes; each bet carries stake, odds,
 payoff and an optional kill criterion, and drives a Monte-Carlo "P(loses money)" view.
 
-**Config keys** (before the first group): `title:`, `unit:` (the money-unit label, e.g. `£k`),
+**Config keys** (before the first group): `title:`, `verdict:` (your own line in place of the
+concentration note, or `off`), `unit:` (the money-unit label, e.g. `£k`),
 `palette:`, `accent:`, `paper:`, `ink:` (the shared palettes; the quadrant's groups take the palette's accent first).
 
 **Node syntax** (2-space indentation is the structure):
@@ -753,7 +759,8 @@ Bid decision
 **`/why`** — an opportunity-solution tree: outcomes → opportunities → solutions →
 assumptions, which also projects into a now/next/later roadmap view.
 
-**Config keys** (before any node): `title:`, `palette:`, `accent:`.
+**Config keys** (before any node): `title:`, `verdict:` (your own line in place of the
+tool's, or `off`), `palette:`, `accent:`.
 
 **Node syntax** (2-space indentation = one level deeper; kind is inferred from the prefix):
 - `outcome: Label` — a root outcome.

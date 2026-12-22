@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /paths DSL -> parsed model. Pure; no DOM and no clock. */
 
@@ -569,7 +570,7 @@ export function parse(text){
             `line ${lineNo}: style ${quote(value)} is not valid. Use "brief", "question", "conditions", "agenda", "tree" or "plans". The style is read as "brief".`);
         }
       }
-      else if(key === 'verdict') model.verdict = value;
+      else if(key === 'verdict') readVerdict(model, value);
       else if(key === 'palette') model.palette = value;
       else if(key === 'accent' || key === 'paper' || key === 'ink'){
         if(/^#[0-9a-f]{6}$/i.test(value)) model[key] = value;

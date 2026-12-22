@@ -1,5 +1,6 @@
 import {article} from './article-drawing.js';
 import {whyVerdict} from '../why/project.js';
+import {resolveVerdict} from '../assets/verdict-core.js';
 import {guard,schemeRoles} from '../assets/schemes.js';
 
 // Keep a fan of opportunities visible at phone width. Beyond that width's
@@ -117,7 +118,7 @@ export function articleWhy(m,projection,ctx){
    }
   }
  }
- const {line:verdict,fig}=whyVerdict(m,projection)??{};
+ const {line:verdict,fig}=resolveVerdict(m.verdict,whyVerdict(m,projection)??{});
  if(verdict){
   y+=17;ruleAt(y);
   y=answer(y+14,verdict,fig,small?22:26,ost.broken.size?alert:accent);
