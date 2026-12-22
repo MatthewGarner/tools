@@ -104,3 +104,35 @@ test('extreme slider corners stay finite and converge', () => {
     assert.equal(R.converged, true, JSON.stringify(c));
   }
 });
+
+/* An independent sum of the money, from the definitions: capacity lost in a year is missing from the next year on. */
+function npvOf(p, B, cycles){
+  const k = (100 / p.rte - 1) * p.charge, top = c => { let s = 0; for(let i = 0; i < Math.floor(c); i++) s += B.v[i]; return s + (B.v[Math.floor(c)] ?? 0) * (c % 1); };
+  let soh = 1, total = 0;
+  cycles.forEach((c, y) => {
+    let earned = p.mwh * soh * (Math.pow(1 + p.drift / 100, y) * top(c) - k * c);
+    if(p.augAt && y === p.augAt - 1){ earned = p.mwh * (Math.pow(1 + p.drift / 100, y) * top(c) - k * c) - p.aug * 1000 * p.mwh * (1 - soh); soh = 1; }
+    total += earned / Math.pow(1 + p.disc / 100, y + 1);
+    soh -= p.fade / 100 * c + p.cal / 100;
+  });
+  return total;
+}
+test('where wear sets the price, no year is better off with more cycles or fewer', () => {
+  for(const over of [{budget: 12000, fade: .0075}, {budget: 12000, fade: .007, drift: 0}, {budget: 12000, fade: .01, augAt: 8, aug: 100}]){
+    const p = normalise({...DEFAULTS, ...over}), B = chances(p), R = life(p, B), plan = R.Y.map(r => r.c);
+    assert.ok(R.Y.every(r => !r.warr) && R.endSoh > .1, 'neither the warranty nor the capacity floor binds here');
+    near(npvOf(p, B, plan), R.npv, 1, 'the money adds up');
+    for(let y = 0; y < plan.length; y++) for(const step of [-12, 12]){
+      const other = plan.map((c, i) => i === y ? Math.max(0, Math.min(B.n, c + step)) : c), better = npvOf(p, B, other) - R.npv;
+      assert.ok(better <= 20, `${JSON.stringify(over)} year ${y + 1}, ${step} cycles: £${better.toFixed(0)} better`);
+    }
+  }
+});
+test('in the last year wear costs nothing, because no later year is left to lose', () => {
+  const R = runLife({...DEFAULTS, budget: 12000, fade: .01});
+  assert.equal(R.Y.at(-1).tWear, 0);
+  assert.equal(R.Y.at(-1).tau, 0);
+  /* and the year before it, one MWh lost is one more year's earnings, a year away: fade × earnings / (1 + rate) / capacity */
+  const [b, z] = R.Y.slice(-2);
+  near(b.tWear, .0001 * z.perMwh / 1.08 / b.soh, 1e-3, 'the year before last');
+});

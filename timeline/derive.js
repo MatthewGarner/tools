@@ -8,8 +8,10 @@
    - a start S is the actual start when one is written, otherwise the latest of the
      predecessors' finishes and today; the finish is T = S + D, with S and D independent;
    - predecessors are independent of each other, except that one a later predecessor
-     already comes after is left out of the maximum. */
-import {normCdf, lateProb, Z_P90} from './mergebias.js';
+     already comes after is left out of the maximum;
+   - an open predecessor has not finished by today, so what follows it is worked out from its finish
+     GIVEN that. Its own written range stays as written. */
+import {normCdf, lateProb, fitOf, Z_P90} from './mergebias.js';
 
 const DAY_TOL = 1e-9;                                   // a quantile is the first day whose CDF reaches q, give or take float noise
 export const MAX_TAKES_DAYS = 3650;
@@ -141,6 +143,19 @@ function convolve(sLo, sPmf, D){
   return {lo: sLo + D.off + a, cdf: cdf.slice(a, z + 1)};
 }
 
+/* an open milestone's finish D, given it has not finished by today. One that lies wholly ahead is returned as it is;
+   a single date carries no spread to condition. */
+function stillOpen(D, item, today){
+  if(item.single || !(item.p90 > item.p50) || cdfAt(D, today) < 1e-12) return D;
+  const fit = fitOf(item), half = fit.curve ? 0 : 0.5, cdf = [];     // a curve already ends each day at its half
+  for(let t = today + 1; cdf.length <= 3 * MAX_TAKES_DAYS; t++){
+    const c = lateProb(fit, t + half, today + half);
+    cdf.push(c);
+    if(c >= 1 - 1e-8) break;
+  }
+  return {lo: today + 1, cdf: Float64Array.from(cdf)};
+}
+
 /* the start: the latest of several independent finishes, and not before today */
 function startMass(preds, today){
   let lo = today, hi = today;
@@ -262,6 +277,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   const ancestors = v => { const out = new Set(), st = [...nodes[v].preds]; while(st.length){ const u = st.pop(); if(!out.has(u)){ out.add(u); st.push(...nodes[u].preds); } } return out; };
   const placed = new Array(nodes.length).fill(false), dist = [], dropped = [];
 
+  const isOpen = w => nodes[w].item.status !== 'done' && nodes[w].item.status !== 'fixed';
   const nodeId = [];                                      // each placed node's cache id: its own inputs plus its predecessors' ids
   const intern = str => { let i = ids.get(str); if(i === undefined){ if(ids.size >= CACHE_MAX){ ids.clear(); dists.clear(); } i = nextId++; ids.set(str, i); } return i; };
   const deadlineOf = (node, day) => {
@@ -313,11 +329,11 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
       need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
     }
     const hasStart = n.started !== null && n.started !== undefined;
-    const id = intern('V|' + today + '|' + (hasStart ? n.started : '') + '|' + n.takes.p50 + '|' + n.takes.p90 + '|' + need.map(w => nodeId[w]).sort((a, b) => a - b).join(','));
+    const id = intern('V|' + today + '|' + (hasStart ? n.started : '') + '|' + n.takes.p50 + '|' + n.takes.p90 + '|' + need.map(w => nodeId[w] + (isOpen(w) ? 'o' : '')).sort().join(','));
     nodeId[v] = id;
     let hit = cache ? dists.get(id) : null;
     if(!hit){
-      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => dist[w]), today);
+      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => isOpen(w) ? stillOpen(dist[w], nodes[w].item, today) : dist[w]), today);
       const T = convolve(S.lo, S.pmf, durationPmf(n.takes.p50, n.takes.p90, cache));
       let acc = 0, startMedian = S.lo;
       for(let i = 0; i < S.pmf.length; i++){ acc += S.pmf[i]; if(acc >= 0.5 - DAY_TOL){ startMedian = S.lo + i; break; } }
@@ -328,6 +344,9 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     item.p50 = hit.p50; item.p90 = hit.p90;
     item.single = item.p90 === item.p50;
     item.startP50 = hit.startMedian; item.startExpected = !hasStart;
+    if(!item.single) item.curve = hasStart ? {start: n.started, median: n.takes.p50, sigma: Math.log(n.takes.p90 / n.takes.p50) / Z_P90} : hit.T;
+    /* an open predecessor whose written range reaches back before today, for the page to explain the later start */
+    if(!hasStart && need.some(w => isOpen(w) && !nodes[w].item.single && cdfAt(dist[w], today) > 0.005)) item.held = true;
     item.drivers = need.map(w => nodes[w].srcLine);       // the predecessors its arithmetic is actually built on
     placed[v] = true;
   }
@@ -337,7 +356,7 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     if(n.beforeTarget == null || !placed[v] || !n.item) return;
     const day = nodes[n.beforeTarget].item.p50 - n.before.gapDays, it = n.item;
     if(it.status !== 'done' && it.status !== 'fixed' && !it.single && it.p90 > it.p50){
-      const fit = {p50: it.p50, sigma: (it.p90 - it.p50) / Z_P90};
+      const fit = fitOf(it);
       it.deadline = {...deadlineOf(n, day), p: lateProb(fit, day, today), written: lateProb(fit, day), dueToday: day === today};
     }else it.deadline = {...deadlineOf(n, day), p: cdfAt(dist[v], day)};
   });

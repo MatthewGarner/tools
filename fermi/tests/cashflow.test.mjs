@@ -32,6 +32,23 @@ test('payback never happens when the investment is never recovered', () => {
   assert.ok(r.npv.pPos === 0);
 });
 
+test('payback is when the money is back for good, not before it has gone out', () => {
+  const run = (...flows) => simulateCashflow({periods: flows.map(fixed), horizon: flows.length - 1, grain: 'year', rate: fixed(0)}, {seed: 1, n: 50}).period;
+  /* running totals by hand, in order */
+  for(const [flows, year] of [
+    [[-100, 60, 60], 2],                   // −100 −40 +20
+    [[0, 0, -100, 60, 60, 60], 4],         // 0 0 −100 −40 +20 +80: the outlay is in year 2
+    [[10, 5, -100, 60, 60], 4],            // +10 +15 −85 −25 +35
+    [[-10, 20, -100, 60, 60], 4],          // −10 +10 −90 −30 +30: back in year 1, but out again in year 2
+    [[-100, 100], 1],                      // exactly level counts as paid back
+  ]){
+    const p = run(...flows);
+    assert.equal(p.kind, 'payback');
+    assert.deepEqual([p.p10, p.p50, p.p90, p.neverShare], [year, year, year, 0], flows.join(' '));
+  }
+  assert.equal(run(-100, 150, 20, -90).neverShare, 1, 'a closing cost that leaves it short: −100 +50 +70 −20');
+});
+
 test('runway framing: positive start + negative tail → cash-out distribution', () => {
   const r = simulateCashflow({periods: [fixed(100), R(-12, -8)], horizon: 24,
     grain: 'month', rate: fixed(0)}, {seed: 7, n: 2000});

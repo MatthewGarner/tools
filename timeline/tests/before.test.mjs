@@ -10,20 +10,22 @@ App: Store review [after: QA] [takes: 1w..3w] [before: Publisher conference]
 App: Beta [after: QA] [takes: 2w] [before: Publisher conference by 2w]
 Publisher conference 2027-07-10 [fixed]`;
 const pct = (m, label) => m.items.find(i => i.label === label).deadline.p * 100;
-const near = (a, b) => assert.ok(Math.abs(a - b) <= 1.5, a.toFixed(2) + ' vs ' + b);
+/* Reference figures come from a separate simulation of the definitions (1.5M runs, Python): Sync engine is open, so its
+   finish is drawn given it is after today, which rules out the 12% of its written range that lies before 1 February. */
+const near = (a, b) => assert.ok(Math.abs(a - b) <= 0.7, a.toFixed(2) + ' vs ' + b);
 
 test('reference figures: the chance each milestone finishes by its deadline', () => {
   const m = parse(CHAIN);
   assert.deepEqual(m.warnings, []);
-  near(pct(m, 'Store review'), 86.8);
-  near(pct(m, 'Beta'), 74.9);
+  near(pct(m, 'Store review'), 85.2);
+  near(pct(m, 'Beta'), 71.8);
   assert.equal(dayToISO(m.items.find(i => i.label === 'Beta').deadline.day), '2027-06-26');
 });
 test('reference figures: other references', () => {
-  near(pct(parse(CHAIN.replace('[after: QA] [takes: 2w] [before: Publisher conference by 2w]', '[after: QA] [takes: 2w] [before: Publisher conference]')), 'Beta'), 85.3);
-  near(pct(parse(CHAIN.replace('QA [after: Offline reading] [takes: 3w]', 'QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w]')), 'QA'), 85.3);
+  near(pct(parse(CHAIN.replace('[after: QA] [takes: 2w] [before: Publisher conference by 2w]', '[after: QA] [takes: 2w] [before: Publisher conference]')), 'Beta'), 83.5);
+  near(pct(parse(CHAIN.replace('QA [after: Offline reading] [takes: 3w]', 'QA [after: Offline reading] [takes: 3w] [before: Publisher conference by 2w]')), 'QA'), 83.5);
   const cut = parse(CHAIN.replace('Engineering: Offline reading [after: Sync engine] [takes: 6w..8w]', 'Engineering: Offline reading [after: Sync engine] [takes: 6w..8w] [before: Cut-off]') + '\nCut-off 2027-05-31 [fixed]');
-  near(pct(cut, 'Offline reading'), 82.0);
+  near(pct(cut, 'Offline reading'), 79.7);
 });
 test('case 2: placed backwards from the deadline', () => {
   const m = parse('today: 2027-02-01\nPress kit [takes: 2w..3w] [before: Publisher conference by 1w]\nPublisher conference 2027-07-10 [fixed]');
