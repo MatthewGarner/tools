@@ -29,7 +29,7 @@ for(const {page,section,catalogue,file} of SUITE_PAGES){
   let html=readFileSync(path,'utf8');
   const energy=section==='energy',lab=section==='lab';
   // One name everywhere; the current item is the front door itself (a sub-page like /explore/ has none).
-  const toolsLink='Tools Lab';
+  const toolsLink='Tools';
   const toolsCurrent=page==='home'?' aria-current="page"':'';
   const local=catalogue?'./':'../';
   const main=html.match(/<main\b[^>]*\bid="([^"]+)"/)?.[1]||'main';

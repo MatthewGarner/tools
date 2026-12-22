@@ -17,7 +17,7 @@ try {
     await page.goto(base+'/explore/');
     await page.locator('[data-explore-form]').waitFor({state:'visible'});
     const catalogueLink=page.locator('.mg-nav [data-suite-link="explore"]');
-    assert.equal(await catalogueLink.textContent(),'Tools Lab');
+    assert.equal(await catalogueLink.textContent(),'Tools');
     assert.equal(await catalogueLink.getAttribute('aria-current'),null,'the full catalogue is a sub-page of the front door, not the current item');
     assert.equal(new URL(await catalogueLink.getAttribute('href'),page.url()).pathname,'/');
     await page.evaluate(()=>document.fonts.ready);
@@ -147,7 +147,7 @@ try {
       assert.equal(await page.locator('#lab-experiment').inputValue(),route);
       assert.equal(await page.locator('.mg-masthead').count(),1);
       const homeLink=page.locator('.mg-nav [data-suite-link="explore"]');
-      assert.equal(await homeLink.textContent(),'Tools Lab',route+' home link label');
+      assert.equal(await homeLink.textContent(),'Tools',route+' home link label');
       assert.equal(await homeLink.getAttribute('aria-current'),null,route+' home link is not the current page');
       assert.equal(new URL(await homeLink.getAttribute('href'),page.url()).pathname,'/',route+' home link target');
       assert.equal(await page.locator('.lab-header').count(),0,'no duplicate shell');
@@ -174,18 +174,18 @@ try {
   assert.equal(await rp.locator('[data-result-count]').textContent(),currentCount+' tools');
   await rp.goBack();
   const labHomeLink=rp.locator('.mg-nav [data-suite-link="explore"]');
-  assert.equal(await labHomeLink.textContent(),'Tools Lab');
+  assert.equal(await labHomeLink.textContent(),'Tools');
   assert.equal(await labHomeLink.getAttribute('aria-current'),null);
   await labHomeLink.click();
   assert.equal(new URL(rp.url()).pathname,'/');
   await rp.locator('.tools-body').waitFor({state:'visible'});
-  assert.equal(await rp.locator('.mg-nav [data-suite-link="explore"]').textContent(),'Tools Lab');
+  assert.equal(await rp.locator('.mg-nav [data-suite-link="explore"]').textContent(),'Tools');
   assert.equal(await rp.locator('.mg-nav [data-suite-link="explore"]').getAttribute('aria-current'),'page','the front door is the current item');
   const response=await rp.request.get(base+'/lab/knowledge?entry=old',{maxRedirects:0});
   assert.equal(response.status(),308);assert.equal(response.headers().location,'/lab/knowledge/?entry=old');
   await rp.goto(base+'/lab/dist/knowledge/?entry=old#saved');
   assert.equal(new URL(rp.url()).pathname,'/lab/knowledge/');assert.equal(new URL(rp.url()).hash,'#saved');assert.equal(new URL(rp.url()).search,'?entry=old');
-  await rp.locator('.mg-nav').getByRole('link',{name:'Tools Lab',exact:true}).click();
+  await rp.locator('.mg-nav').getByRole('link',{name:'Tools',exact:true}).click();
   assert.equal(new URL(rp.url()).pathname,'/');
   await rp.goto(base+'/explore/');await rp.locator('[data-explore-form]').waitFor({state:'visible'});
   await rp.getByLabel('Domain',{exact:true}).selectOption('energy');
@@ -196,7 +196,7 @@ try {
   assert.equal(await rp.locator('[data-catalog-id="lab:flexibility"]').isVisible(),false);
   const missing=await rp.goto(base+'/a-tool-that-does-not-exist/');
   assert.equal(missing.status(),404);await rp.getByRole('heading',{name:'Page not found'}).waitFor();
-  await rp.locator('.mg-nav').getByRole('link',{name:'Tools Lab',exact:true}).click();
+  await rp.locator('.mg-nav').getByRole('link',{name:'Tools',exact:true}).click();
   assert.equal(new URL(rp.url()).pathname,'/');
   await routes.close();
   const context=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});const page=await context.newPage();

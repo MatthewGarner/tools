@@ -241,7 +241,7 @@ root paths and storage origin. Lab is network-only; it is deliberately outside t
 Tools/Energy precaches. Catalogue discovery does not download its model engines.
 
 Common navigation is generated into HTML and works without JavaScript. A small
-controller keeps previews local and routes established domains to Tools Lab.
+controller keeps previews local and routes established domains to Tools.
 The searchable catalogue is also static first; JavaScript progressively adds
 URL-backed filters. Subject domains, interaction type and maturity are distinct;
 source collection is provenance, not a navigation category.

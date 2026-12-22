@@ -28,7 +28,7 @@ test('mixed backups restore only where the model is available, with destinations
   assert.deepEqual(tools.archive.entries.map(x=>x.key),['roadmap-src','premortem:index','thinking-lab:reframe:v1']);
   assert.deepEqual(tools.elsewhere,[{label:'Energy',url:'https://energy.matthewgarner.me/backup/',count:3}]);
   const energy=partitionArchive(archive,'energy.matthewgarner.me');
-  assert.equal(energy.archive.entries.length,3);assert.equal(energy.elsewhere[0].label,'Tools Lab');assert.equal(energy.elsewhere[0].count,3);
+  assert.equal(energy.archive.entries.length,3);assert.equal(energy.elsewhere[0].label,'Tools');assert.equal(energy.elsewhere[0].count,3);
   const legacy=partitionArchive(archive,'thinking-lab-experiments.matthewg12.chatgpt.site');
   assert.deepEqual(legacy.archive.entries.map(x=>x.key),['thinking-lab:reframe:v1']);
   assert.deepEqual(legacy.elsewhere.map(x=>x.count),[3,2]);

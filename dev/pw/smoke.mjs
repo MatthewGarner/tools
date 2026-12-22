@@ -542,9 +542,9 @@ for(const theme of FLOW_THEMES){
       await page.goto(BASE + path, {waitUntil: 'domcontentloaded'});
       if(theme === 'light'){        // the crumb is markup, and markup does not have a theme
         const crumb = page.locator('a.crumb');
-        /* a stamped shell header drops the (hidden) crumb; the masthead's Tools Lab link is the way home */
+        /* a stamped shell header drops the (hidden) crumb; the masthead's Tools link is the way home */
         if(await page.locator('[data-shell-row]').count())
-          check(path + ': shell header has no crumb; the masthead Tools Lab link goes home',
+          check(path + ': shell header has no crumb; the masthead Tools link goes home',
             await crumb.count() === 0 && await page.locator('a[data-suite-link="explore"]').getAttribute('href') === (path.startsWith('/energy/') ? '/explore/' : home));
         else
           check(path + ': carries the home crumb',

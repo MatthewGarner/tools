@@ -4,6 +4,6 @@
   "version": "0.28.0",
   "minAppVersion": "1.6.0",
   "description": "Render Volvelle diagrams from fenced source in a note and try decisions locally.",
-  "author": "Tools Lab",
+  "author": "Tools",
   "isDesktopOnly": false
 }

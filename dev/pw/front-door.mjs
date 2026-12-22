@@ -103,7 +103,7 @@ try {
     const second = await page.locator('[data-class="models"] .door-card').nth(1).evaluate(li => li.querySelector('.door-name').textContent + '. ' + li.querySelector('.door-line').textContent + ' 2 of 19.');
     ok('laptop: the live region is silent on load and announces the next tool after a move', await page.locator('[aria-live=polite]').textContent() === second, await page.locator('[aria-live=polite]').textContent());
     ok('laptop: no filter bar on the front door', await page.locator('input[type=search], [data-explore-form], select').count() === 0);
-    ok('laptop: the masthead item is Tools Lab and links to the front door (a sub-page marks no current item)', await page.locator('.mg-nav [data-suite-link="explore"]').textContent() === 'Tools Lab' && await page.locator('.mg-nav [data-suite-link="explore"]').getAttribute('href') === '/' && await page.locator('.mg-nav [aria-current]').count() === 0);
+    ok('laptop: the masthead item is Tools and links to the front door (a sub-page marks no current item)', await page.locator('.mg-nav [data-suite-link="explore"]').textContent() === 'Tools' && await page.locator('.mg-nav [data-suite-link="explore"]').getAttribute('href') === '/' && await page.locator('.mg-nav [aria-current]').count() === 0);
     ok('laptop: Instruments for judgement is retired from the page', !(await page.locator('body').innerText()).toLowerCase().includes('instruments for judgement'));
     const paint = await critterPaint(visible(page));
     ok(`laptop: the stage critter's protagonist fills in the identity accent and its ground line in the identity ink (${JSON.stringify(paint)})`, paint.accent === paint.wantAccent && paint.ink === paint.wantInk, JSON.stringify(paint));
@@ -286,7 +286,7 @@ try {
     const paint = await critterPaint(page.locator('.tools-card').first());
     ok(`${label}: the card's critter protagonist and ground line use the identity accent and ink`, !!paint.accent && paint.accent === paint.wantAccent && paint.ink === paint.wantInk, JSON.stringify(paint));
     ok(`${label}: Instruments for judgement is retired from the page`, !(await page.locator('body').innerText()).toLowerCase().includes('instruments for judgement'));
-    ok(`${label}: the masthead item is Tools Lab and current`, await page.locator('.mg-nav [data-suite-link="explore"][aria-current="page"]').textContent() === 'Tools Lab' && await page.locator('.mg-nav [aria-current]').count() === 1);
+    ok(`${label}: the masthead item is Tools and current`, await page.locator('.mg-nav [data-suite-link="explore"][aria-current="page"]').textContent() === 'Tools' && await page.locator('.mg-nav [aria-current]').count() === 1);
     ok(`${label}: nothing logged an error`, errors.length === 0, errors.join(' | '));
     await c.close();
   }
