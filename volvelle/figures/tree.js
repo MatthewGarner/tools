@@ -30,7 +30,7 @@ const tree={
    const drawing=articleTree(m,p,ctx);
    if(drawing)return drawing;
   }
-  const svg=drawTree(m,p,{...ctx,edit:false,intent:intent(ctx)});
+  const svg=drawTree(ctx.untitled?{...m,title:''}:m,p,{...ctx,edit:false,intent:intent(ctx)});
   return ctx.article&&!ctx.diff?fallback(svg,'tree-depth'):svg;
  }
 };

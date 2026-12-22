@@ -1,3 +1,4 @@
+import {calculationExamples} from './slide-examples.mjs';
 import {examples as diagramExamples} from '../../volvelle/diagrams/examples.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -1357,5 +1358,213 @@ for(const engine of [chromium,webkit])test(engine.name()+' · local jumps follow
  await pin.getByText(/No matching/).waitFor();
  assert.equal(await plan.getByRole('button',{name:/Open source/}).count(),1,'the other input still leads to its source');
  await page.evaluate(()=>children.splice(0).forEach(child=>child.dispose()));
+ assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' · copy a roadmap or a tree at a slide size',async t=>{
+ const browser=await engine.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:840,height:900}});
+ page.setDefaultTimeout(8000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<body class="theme-light" style="margin:0">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{
+  window.plugin=new module.exports.default();plugin.onload();
+  // This blank page is not a secure context, so it has no clipboard. Obsidian
+  // does. Keep the pending image exactly as the panel hands it over.
+  window.blocked=false;
+  window.ClipboardItem=class{constructor(items){this.items=items}getType(type){return this.items[type]}};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async([item])=>{
+   if(blocked)throw new DOMException('Not focused','NotAllowedError');
+   window.copied=await item.getType('image/png');
+  }}});
+ });
+ for(const tool of ['roadmap','tree']){
+  const part=await editable(page,'slide-'+tool,'volvelle-'+tool,specimen(tool).source);
+  const button=name=>part.getByRole('button',{name});
+  const preview=part.locator('.slide img');
+  await button('Copy for slide →').click();
+  for(const [size,width,height] of [['wide',1280,720],['standard',960,720],['half',640,720]]){
+   await part.getByLabel('Slide size').selectOption(size);
+   await page.waitForFunction(([id,w])=>document.getElementById(id).firstElementChild.shadowRoot.querySelector('.slide img').width&&
+    document.getElementById(id).firstElementChild.shadowRoot.querySelector('.slide img').naturalWidth===w,['slide-'+tool,width]);
+   const claimed=Number((await part.locator('.slide .sub').innerText()).match(/Smallest text ([\d.]+) pt/)[1]);
+   // Measure the painted letters, not the numbers used to place them.
+   const drawn=await preview.evaluate(img=>{
+    const box=document.createElement('div');
+    box.innerHTML=decodeURIComponent(img.src.slice(img.src.indexOf(',')+1));
+    document.body.append(box);
+    const page=box.firstElementChild.getBoundingClientRect();
+    const texts=[...box.querySelectorAll('text')].filter(el=>el.textContent.trim());
+    const sizes=texts.map(el=>parseFloat(getComputedStyle(el).fontSize)*el.getScreenCTM().a*.75);
+    const outside=texts.filter(el=>{
+     const r=el.getBoundingClientRect();
+     return r.left<page.left||r.right>page.right||r.top<page.top||r.bottom>page.bottom;
+    }).map(el=>el.textContent);
+    box.remove();
+    return {smallest:Math.min(...sizes),outside,width:page.width,height:page.height};
+   });
+   assert.deepEqual([drawn.width,drawn.height],[width,height],tool+' '+size);
+   assert.deepEqual(drawn.outside,[],tool+' '+size+' clips text');
+   assert.ok(Math.abs(drawn.smallest-claimed)<.11,tool+' '+size+' claims '+claimed+' and draws '+drawn.smallest);
+   // One full slide and one half are enough. Each encoding can wait for idle.
+   if(size!==(tool==='tree'?'half':'wide'))continue;
+   await button('Copy image').click();
+   // Chromium may defer PNG encoding by up to ten seconds until it is idle.
+   await part.getByText('Copied. Paste it into your slide.').waitFor({timeout:20000});
+   const image=await page.evaluate(async()=>{
+    const bitmap=await createImageBitmap(copied),canvas=document.createElement('canvas');
+    canvas.width=bitmap.width/6;canvas.height=bitmap.height/6;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+    let marks=0;
+    for(let i=0;i<data.length;i+=4)if(data[i]+data[i+1]+data[i+2]<450)marks++;
+    window.copied=null;
+    return {width:bitmap.width,height:bitmap.height,paper:data[0]+data[1]+data[2],alpha:data[3],marks};
+   });
+   assert.deepEqual([image.width,image.height],[width*3,height*3]);
+   assert.ok(image.paper>690&&image.alpha===255&&image.marks>200,JSON.stringify(image));
+  }
+  const light=await preview.getAttribute('src');
+  const paper=async()=>decodeURIComponent(await preview.getAttribute('src')).match(/<rect width="100%" height="100%" fill="(#\w+)"/)?.[1];
+  assert.equal(await part.getByLabel('Background').inputValue(),'white');
+  assert.equal((await paper()).toLowerCase(),'#ffffff');
+  await part.getByLabel('Background').selectOption('dark');
+  assert.match(await paper(),/^#[0-3]/);
+  await part.getByLabel('Background').selectOption('own');
+  assert.match((await paper()).toLowerCase(),/^#f[^f]/);
+  await part.getByLabel('Include title').uncheck();
+  await part.getByText('6 in, with room for your slide title').waitFor();
+  assert.doesNotMatch(decodeURIComponent(await preview.getAttribute('src')).replace(/<(title|desc)>.*?<\/\1>| aria-label="[^"]*"/g,''),/The next six weeks|The value of a pilot/);
+  if(tool==='tree'){
+   await part.getByLabel('Background').selectOption('clear');
+   await button('Copy image').click();
+   await part.getByText('Copied. Paste it into your slide.').waitFor({timeout:20000});
+   const [size,corner]=await page.evaluate(async()=>{
+    const bitmap=await createImageBitmap(copied),canvas=document.createElement('canvas');
+    canvas.width=canvas.height=40;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);
+    return [[bitmap.width,bitmap.height],ctx.getImageData(0,0,1,1).data[3]];
+   });
+   assert.deepEqual(size,[1920,1728]);
+   assert.equal(corner,0,'no background');
+  }
+  // The next figure in a deck starts with the same choices.
+  await button('Close slide').click();
+  await button('Copy for slide →').click();
+  assert.equal(await part.getByLabel('Include title').isChecked(),false);
+  assert.equal(await part.getByLabel('Slide size').inputValue(),'half');
+  await part.getByLabel('Include title').check();
+  await part.getByLabel('Background').selectOption('white');
+  assert.equal(await preview.getAttribute('src'),light);
+  await page.evaluate(()=>{window.blocked=true});
+  await button('Copy image').click();
+  await part.getByText('This app blocked the copy. Choose Save PNG instead.').waitFor();
+  await page.evaluate(()=>{window.blocked=false});
+  const saved=page.waitForEvent('download',{timeout:20000});
+  await button('Save PNG').click();
+  assert.equal((await saved).suggestedFilename(),tool+'-slide.png');
+  if(tool==='roadmap'){
+   await part.getByLabel('Roadmap view').selectOption('register');
+   assert.notEqual(await preview.getAttribute('src'),light,'the slide follows the view on screen');
+  }
+  // A draft is never what gets copied.
+  await button(tool==='tree'?'Explore decision →':'Edit work →').click();
+  assert.equal(await part.locator('.slide').count(),0);
+  assert.equal(await button('Copy for slide →').count(),0);
+  await button('Close draft').click();
+  await button('Copy for slide →').waitFor();
+  assert.equal(await page.evaluate(()=>note===originalNote),true);
+ }
+ // A crowded plan explains itself instead of copying unreadable text.
+ const busy='title: Everything\n'+['NOW','NEXT','LATER'].map(h=>h+'\n'+Array.from({length:16},(_,i)=>'Lane '+(i%4+1)+': '+h+' piece of work number '+(i+1)).join('\n')).join('\n');
+ const crowded=await editable(page,'crowded','volvelle-roadmap',busy);
+ await crowded.getByRole('button',{name:'Copy for slide →'}).click();
+ await crowded.getByLabel('Slide size').selectOption('wide');
+ await crowded.getByText('is too small to read on a slide').waitFor();
+ assert.ok(await crowded.getByRole('button',{name:'Copy image'}).isDisabled());
+ assert.ok(await crowded.getByRole('button',{name:'Save PNG'}).isDisabled());
+ await page.setViewportSize({width:320,height:800});
+ assert.ok(await crowded.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ // Published pages use the same reader and keep their current controls.
+ await page.evaluate(async([code,source])=>{
+  const reader=await import(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  const host=document.createElement('section');host.id='published';document.body.append(host);
+  reader.mount(host,'volvelle roadmap',source);
+ },[adapter,specimen('roadmap').source]);
+ const published=page.locator('#published');
+ await published.getByRole('button',{name:'Edit work →'}).waitFor();
+ assert.equal(await published.getByRole('button',{name:'Copy for slide →'}).count(),0);
+ assert.deepEqual(errors,[]);
+});
+
+test('a styled figure starts on its own background',async t=>{
+ const browser=await chromium.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:840,height:900}});
+ await page.setContent('<body class="theme-light">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ const part=await editable(page,'styled','volvelle-tree','paper: #ddeeff\n'+specimen('tree').source);
+ await part.getByRole('button',{name:'Copy for slide →'}).click();
+ assert.equal(await part.getByLabel('Background').inputValue(),'own');
+ assert.match(decodeURIComponent(await part.locator('.slide img').getAttribute('src')),/<rect width="100%" height="100%" fill="#ddeeff"/i);
+});
+
+test('every registered figure offers a slide in a note',async t=>{
+ const browser=await chromium.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:840,height:900}});
+ page.setDefaultTimeout(8000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<body class="theme-light">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ const note=calculationExamples.map(e=>'```volvelle-'+e.tool+'\n'+e.source+'\n```').join('\n\n');
+ const languages=await page.evaluate(note=>{
+  window.plugin=new module.exports.default();
+  const file={path:'example.md',name:'example.md',extension:'md'};
+  plugin.app={vault:{getFileByPath:path=>path===file.path?file:null,cachedRead:async()=>note,on:()=>({}),offref(){}},
+   workspace:{on:()=>({}),offref(){},getLeavesOfType:()=>[]},metadataCache:{on:()=>({}),offref(){}}};
+  plugin.onload();
+  return Object.keys(handlers);
+ },note);
+ // Two languages name their tool in the fence. All the others are figures.
+ const figures=languages.filter(name=>!['volvelle','dsl'].includes(name));
+ assert.ok(figures.length>=40,figures.length+' languages');
+ for(const language of figures){
+  const name=language.replace('volvelle-','');
+  const source=diagramExamples[language]??calculationExamples.findLast(e=>e.tool===name)?.source??(tools.includes(name)?specimen(name).source:null);
+  assert.ok(source,language+' needs an example before it can be checked');
+  await page.evaluate(([language,source])=>{
+   for(const child of children.splice(0))child.dispose?.();
+   document.body.replaceChildren();
+   const host=document.createElement('section');document.body.append(host);
+   handlers[language](source,host,{sourcePath:'example.md',addChild:c=>children.push(c),getSectionInfo:()=>null});
+  },[language,source]);
+  const button=page.getByRole('button',{name:'Copy for slide →'});
+  await button.waitFor().catch(()=>assert.fail(language+' has no slide button'));
+  await button.click();
+  assert.equal(await page.locator('.slide img').count(),1,language+': '+await page.locator('.slide .sub').innerText());
+  assert.equal(await page.getByRole('button',{name:'Copy image'}).isEnabled(),true,language+' is not readable');
+  await page.setViewportSize({width:375,height:900});
+  const shape=await page.locator('.slide img').evaluate(img=>img.clientWidth/img.clientHeight);
+  assert.ok(Math.abs(shape-16/9)<.02,language+' shows its slide at '+shape.toFixed(2)+' on a phone');
+  await page.setViewportSize({width:840,height:900});
+  await page.getByRole('button',{name:'Close slide'}).click();
+  assert.equal(await page.locator('.slide').count(),0,language);
+ }
+ // Opening the editor hands the space to the draft.
+ await page.evaluate(source=>add('loop','volvelle-loop',source),diagramExamples['volvelle-loop']);
+ const loop=page.locator('#loop');
+ await loop.getByRole('button',{name:'Copy for slide →'}).click();
+ await loop.getByText('Edit causal loop').click();
+ await loop.locator('.slide').waitFor({state:'detached'});
+ assert.equal(await loop.getByRole('button',{name:'Copy for slide →'}).count(),0);
  assert.deepEqual(errors,[]);
 });

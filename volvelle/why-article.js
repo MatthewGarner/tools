@@ -99,7 +99,7 @@ export function articleWhy(m,projection,ctx){
  let y=p;
  for(const [i,root] of m.outcomes.entries()){
   if(i){y+=22;ruleAt(y);y+=20}
-  y=label(root,null,p,y,span,()=>i?block(p,y,root.label,span,{size:small?31:40,face:serif,weight:400})+16:header(m.title||'Outcome',root.label,m.title?'Outcome':''));
+  y=label(root,null,p,y,span,()=>i||ctx.untitled?block(p,y,root.label,span,{size:small?31:40,face:serif,weight:400})+16:header(m.title||'Outcome',root.label,m.title?'Outcome':''));
   const count=root.children.length;
   if(!count)continue;
   // Each generation needs its own stem, otherwise cousins look like siblings.

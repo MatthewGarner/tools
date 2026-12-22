@@ -352,9 +352,9 @@ function evidence(c,m,y){
  return c.note(y,'Each observation reflects the author’s judgement. The number of observations says nothing about their strength.');
 }
 
-export function render(model,width=680,mode='light',measure=estimate){
+export function render(model,width=680,mode='light',measure=estimate,title=true){
  if(!Number.isFinite(width))throw Error('Choose a finite width.');
- const c=brush(article(model.brand,{width,measure,type:model.type,dark:mode==='dark'}),model.note);
+ const c=brush(article(model.brand,{width,measure,type:model.type,dark:mode==='dark',untitled:!title}),model.note);
  const side=model.family==='loop'?model.balancing?'Balancing':'Reinforcing':
   model.family==='frontier'?model.rows.filter(r=>!r.dominated).length+' on the frontier':
   model.family==='forecast'?'As of '+day(model.asOf):'';

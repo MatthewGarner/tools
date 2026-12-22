@@ -5,6 +5,7 @@ import {followUpChoices,repairReference,resolveCalculations,standaloneDecision} 
 import {standalonePlan} from './decision-options.js';
 
 const amount=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
+export const moneyFor=({currency})=>n=>/^[£$€]$/.test(currency)?(n<0&&Math.abs(n)>=.005?'−':'')+currency+amount.format(Math.abs(n)):amount.format(n)+' '+currency;
 const pct=n=>amount.format(n*100)+'%';
 const css=`
 .summary{padding:5px 0 13px}
@@ -90,6 +91,20 @@ function nextSteps(add,box,entry,money){
  }
 }
 
+// Show the next action only on a leading path. Ties stay explicit.
+export function followUps(now){
+ const found=[];
+ function follow(node,path){
+  if(node.kind==='decision'&&node.children.length>1){
+   const winners=followUpChoices(node,now.result);
+   found.push(path+' → '+winners.map(c=>c.label).join(' / ')+(winners.length>1?' (tie)':''));
+   for(const c of winners)follow(c,path+' › '+c.label);
+  }else for(const c of node.children)follow(c,node.kind==='chance'?path+' › '+c.label:path);
+ }
+ for(const [i,c] of now.model.root.children.entries())if(now.options[i].best)follow(c,c.label);
+ return found;
+}
+
 function drawDecision(host,entry,repair,context){
  const {box,add}=metricCanvas(host,css);
  const {before,now,refs,unverified,thresholds}=entry;
@@ -99,7 +114,7 @@ function drawDecision(host,entry,repair,context){
   add(box,'pre',entry.source).style.whiteSpace='pre-wrap';
   return;
  }
- const money=n=>/^[£$€]$/.test(entry.currency)?(n<0&&Math.abs(n)>=.005?'−':'')+entry.currency+amount.format(Math.abs(n)):amount.format(n)+' '+entry.currency;
+ const money=moneyFor(entry);
  const pinned=refs.every(r=>r.mode==='pinned');
  dressCalculation(box,entry);
  add(box,'small',unverified?'Decision · Unverified':!refs.length?'Decision · Fixed':pinned?'Decision · Pinned':'Linked decision');
@@ -127,15 +142,7 @@ function drawDecision(host,entry,repair,context){
    if(option.best)add(td,'span',entry.min?'Lowest':'Highest');
   }
  }
- // Show the next action only on a leading path. Ties stay explicit.
- function follow(node,path){
-  if(node.kind==='decision'&&node.children.length>1){
-   const winners=followUpChoices(node,now.result);
-   add(box,'p',path+' → '+winners.map(c=>c.label).join(' / ')+(winners.length>1?' (tie)':''),'follow-up');
-   for(const c of winners)follow(c,path+' › '+c.label);
-  }else for(const c of node.children)follow(c,node.kind==='chance'?path+' › '+c.label:path);
- }
- if(!unverified)for(const [i,c] of now.model.root.children.entries())if(now.options[i].best)follow(c,c.label);
+ if(!unverified)for(const line of followUps(now))add(box,'p',line,'follow-up');
  if(refs.length===1&&refs[0].prob&&thresholds.length){
   const band=add(box,'div','','band');band.setAttribute('aria-hidden','true');
   for(const n of thresholds)add(band,'i').style.left=(n*100)+'%';

@@ -38,6 +38,8 @@ export interface CheckOptions {
 export interface RenderOptions extends CheckOptions {
   /** Use article typography and reflow fixed-width boards that exceed the column. */
   article?: boolean;
+  /** Set to false to leave the title out of a roadmap or tree that sits under your own. */
+  title?: boolean;
   width?: number;
   dark?: boolean;
   prefix?: string;

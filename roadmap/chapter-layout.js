@@ -154,7 +154,7 @@ function layoutOnce(model, ctx = {}){
   const openOf = new Map(model.items.map((it, i) => [it, textModel.items[i]]));
   const openFor = item => openOf.has(item) ? {model:textModel, item:openOf.get(item)} : undefined;
   const date = model.dateStr === 'off' ? '' : model.dateStr || ctx.today || new Date().toISOString().slice(0,10);
-  if(model.headline){
+  if(model.headline && !ctx.untitled){
     headerText(model.title || 'Roadmap', headerWidth, metaBase, {weight:600, role:'muted'}); y += phone ? 18 : compactSlide ? 16 : 22;
   }
   let mainSize = phone ? 38 : compactSlide ? 40 : headerRail && !dense ? 78 : dense || style === 'grid' ? 48 : 60;
@@ -171,9 +171,12 @@ function layoutOnce(model, ctx = {}){
       mainSize=Math.max(44,mainSize-8);
     }
   }
-  headerText(mainTitle, mainWidth, mainSize,
-    {family:type.display, weight:type.displayWeight, role:'ink', edit:model.headline ? 'headline' : null});
-  y += phone ? 12 : compactSlide ? 8 : 20;
+  // An untitled drawing goes under a title the host already shows. Its date and provenance stay.
+  if(!ctx.untitled){
+    headerText(mainTitle, mainWidth, mainSize,
+      {family:type.display, weight:type.displayWeight, role:'ink', edit:model.headline ? 'headline' : null});
+    y += phone ? 12 : compactSlide ? 8 : 20;
+  }
   headerText([date, ctx.diff?.since ? 'Compared with ' + ctx.diff.since : ''].filter(Boolean).join(' · '), headerWidth, metaBase, {role:'muted', family:type.number});
   if(ctx.diff?.any && model.story){ y += 14; headerText(model.story, headerWidth, noteBase, {role:'muted'}); }
   if(model.basis){
@@ -550,7 +553,7 @@ function layoutOnce(model, ctx = {}){
   // A picture is sized to its content: the house margin (the top margin) below the last paint, no band of empty paper.
   // Margins are measured on ink, not boxes: the bottom margin equals the top margin (the first text's ink top).
   const inkBottomOf=(blk,top)=>top+blk.size+(blk.lines.length-1)*blk.step+blk.size*.22;
-  const topInk=Math.min(...header.filter(b=>b.kind!=='verdict'&&b.kind!=='dropped').map(b=>b.y+b.size*.26));
+  const topInk=Math.min(bodyTop,...header.filter(b=>b.kind!=='verdict'&&b.kind!=='dropped').map(b=>b.y+b.size*.26));
   const lastInk=Math.max(0,
     ...lines.map(l=>Math.max(l.y,l.y2)),
     ...rows.map(r=>r.y+r.h),   // a card's bottom, or the rule that closes a ledger row

@@ -7,6 +7,8 @@ import {recordPanel,reviewRecord} from '../../volvelle/diagrams/forecast-control
 import recordCSS from '../../volvelle/diagrams/forecast.css';
 import {boundaryPanel,reviewBoundary} from '../../volvelle/diagrams/boundary-controls.js';
 import boundaryCSS from '../../volvelle/diagrams/boundary.css';
+import {render} from '../../volvelle/diagrams/render.js';
+import {slidePanel,css as slideCSS} from './slide-panel.js';
 import {draftPanel} from './editor.js';
 import {el} from './review.js';
 import draftCSS from './tree.css';
@@ -20,17 +22,21 @@ export function paintDiagram(host,figure,fail,review){
  const frame=doc.createElement('div'),root=frame.attachShadow({mode:'open'});
  host.replaceChildren(frame);
  const record=tool==='volvelle-forecast',boundary=tool==='volvelle-boundary';
- el(root,'style',draftCSS+(record?recordCSS:boundary?boundaryCSS:'')+`
+ el(root,'style',draftCSS+(record?recordCSS:boundary?boundaryCSS:'')+(review?slideCSS:'')+`
  :host{display:block;max-width:100%;min-width:0;background:var(--paper,Canvas);color:var(--ink,CanvasText)}
  svg[data-volvelle-layout]{width:100%;height:auto;min-width:260px}
  summary{cursor:pointer;line-height:44px;font-size:16px}
  details[open]>summary{font-weight:600}
  :host>details>summary{padding:0 clamp(16px,4.4%,40px);color:var(--accent,currentColor);font:600 15px/44px var(--vvl-body)}
+ .to-slide{float:right;border:0;padding:0;margin:0 clamp(16px,4.4%,40px);background:none;color:var(--accent,currentColor);min-height:44px;font:600 15px var(--vvl-body);cursor:pointer}
+ .to-slide[hidden]{display:none}
+ .to-slide:hover{text-decoration:underline;text-underline-offset:4px}
+ .slide{clear:both}
  .draft .source-key{display:inline-block;margin:0 16px 0 0}
  .draft:has(.forecast-actions fieldset:not([hidden]))>:not(.forecast-actions){display:none}
  .draft:has(.boundary-trial[data-preview])>details{display:none}
  :focus-visible{outline:2px solid currentColor}
- @media print{.draft,summary{display:none}}
+ @media print{.draft,.slide,.to-slide,summary{display:none}}
  `);
  const panel=el(root,'div'),issue=el(root,'div');
  issue.setAttribute('role','alert');
@@ -42,7 +48,9 @@ export function paintDiagram(host,figure,fail,review){
   frame.style.setProperty('--paper',chart.querySelector('rect').getAttribute('fill'));
   for(const role of ['ink','accent'])frame.style.setProperty('--'+role,chart.getAttribute('data-'+role));
  },(ruler,previous,draw)=>watch(frame,ruler,previous,draw));
- const edit=el(root,'details');
+ // Only a note host passes a review. A published page has no slide to fill.
+ const slideToggle=review?el(root,'button','Copy for slide →'):null;
+ const edit=el(root,'details'),slides=el(root,'div');
  el(edit,'summary','Edit '+(name.startsWith('Fermi')?name:name.toLowerCase()));
  const validate=text=>parse(tool,text);
  const style=engine(tool,{
@@ -62,12 +70,35 @@ export function paintDiagram(host,figure,fail,review){
   }
   catch(e){slot.set(null);issue.textContent=e.message;edit.open=true}
  };
+ // The slide holds the note's saved figure, never an open draft.
+ function showSlide(on){
+  slides.replaceChildren();
+  slideToggle.setAttribute('aria-expanded',String(on));
+  slideToggle.textContent=on?'Close slide':'Copy for slide →';
+  if(!on)return;
+  const ruler=doc.createElement('canvas').getContext('2d');
+  const measure=(value,font)=>{ruler.font=font;return ruler.measureText(value).width*1.015};
+  let model,problem;
+  try{model=validate(source)}catch(e){problem=e}
+  const brand=model?.brand??{};
+  slidePanel(slides,tool.slice('volvelle-'.length),!!(brand.paper||brand.palette||brand.accent),({background,title})=>{
+   if(problem)throw problem;
+   const shown=background==='white'||background==='clear'?{...model,brand:{...brand,paper:'#ffffff'}}:model;
+   return ({width})=>({svg:render(shown,width,background==='dark'?'dark':'light',measure,title)});
+  });
+ }
+ if(slideToggle){
+  slideToggle.type='button';slideToggle.className='to-slide';
+  slideToggle.setAttribute('aria-expanded','false');
+  slideToggle.onclick=()=>{flush();showSlide(!slides.firstChild)};
+ }
  // Printing or opening an editor must work even before its turn arrives.
  function flush(){
   if(first.pending(frame)){first.delete(frame);redraw()}
  }
  edit.ontoggle=()=>{
   flush();
+  if(slideToggle){showSlide(false);slideToggle.hidden=edit.open}
   if(!edit.open){trial?.cancel();return}
   if(draft)return;
   draft=draftPanel(edit,panel,figure,review?.(tool),{

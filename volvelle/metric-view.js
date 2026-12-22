@@ -2,8 +2,8 @@ import {dressCalculation} from './calculation-style.js';
 import {standalone,moneyPerPerson} from './metrics.js';
 
 const number=new Intl.NumberFormat('en-GB',{maximumSignificantDigits:7});
-const display=result=>moneyPerPerson(result.value,result.unit,number.format)??number.format(result.value)+(result.unit==='1'?'':' '+(result.unit==='person'&&result.value!==1?'people':result.unit));
-const glyph={'+':'+','-':'−','*':'×','/':'÷'};
+export const display=result=>moneyPerPerson(result.value,result.unit,number.format)??number.format(result.value)+(result.unit==='1'?'':' '+(result.unit==='person'&&result.value!==1?'people':result.unit));
+export const glyph={'+':'+','-':'−','*':'×','/':'÷'};
 const style=`
 :host{display:block;color:inherit;container-type:inline-size}
 article{height:100%;box-sizing:border-box;line-height:1.45;font-family:var(--calculation-body,'DM Sans',system-ui,sans-serif);font-size:15px;overflow-wrap:anywhere;--rule:color-mix(in srgb,currentColor 24%,transparent);--accent:var(--interactive-accent,var(--brand,#7653ad));--tint:color-mix(in srgb,var(--accent) 10%,transparent);padding:18px clamp(14px,4cqw,28px);border:1px solid var(--rule);border-top:3px solid var(--accent);background:var(--background-primary,var(--paper,transparent))}
