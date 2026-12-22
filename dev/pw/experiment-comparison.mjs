@@ -81,9 +81,9 @@ try{
    assert.ok(await button('Compare experiments').evaluate(el=>el.matches(':focus')));
    await button('Compare experiments').click();
    await panel.getByText('Quick check adds £18').waitFor();
-   await page.locator('#busy').press('ArrowRight');
-   await page.locator('#count').filter({hasText:'7'}).waitFor();
-   assert.equal(await panel.count(),0,'a new linked value removes the old comparison');
+   await page.locator('#pinned').check();
+   await page.locator('#balance').filter({hasText:'Pinned at 30%'}).waitFor();
+   assert.equal(await panel.count(),0,'a changed link removes the old comparison');
    // A pasted decision starts with no invented power or prices.
    await page.setViewportSize({width:320,height:760});
    const custom=original.replace('Busy (p=', 'A very high number of last minute bookings (p=');

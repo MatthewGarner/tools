@@ -1,3 +1,4 @@
+import {amount} from './amount.js';
 import {previewDecision} from './starter.js';
 
 // A partial entry must not borrow a number from the example or a previous answer.
@@ -24,7 +25,7 @@ export function preview(form){
   if(!Object.values(fields).every(Boolean))return;
   let choice;
   try{({choice}=previewDecision(fields))}catch{return}
-  const money=value=>(value<0?'−':'')+(moneyUnit?fields.currency:'')+Math.abs(value).toLocaleString('en-GB',{maximumFractionDigits:2})+(moneyUnit?'':' '+currency.value);
+  const money=value=>amount(value,fields.currency);
   box.querySelector('h2').textContent=choice.choice;
   rows.replaceChildren();
   const values=choice.options.map(o=>o.value);
@@ -43,7 +44,7 @@ export function preview(form){
  }
  sample.onclick=()=>{
   filled=!filled;
-  for(const [key,value] of Object.entries(currency.value==='hours'||currency.value==='days'?time:trial))form.elements[key].value=filled?value:'';
+  for(const [key,value] of Object.entries(['minutes','hours','days'].includes(currency.value)?time:trial))form.elements[key].value=filled?value:'';
   paint();form.dispatchEvent(new Event('input',{bubbles:true}));
  };
  form.oninput=e=>{if(e.target!==form)filled=false;paint()};

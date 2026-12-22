@@ -1,11 +1,11 @@
 // Share the policy wording between the browser and a portable note.
-import {action,chances,days,experimentTree,percent,quantity,signalName} from './experiment-handoff.js';
+import {action,chances,days,experimentTree,percent,experimentAmount,objective,signalName} from './experiment-handoff.js';
 
 export function finding(plan,money){
  const leaders=plan.leaders.join(' or ');
  if(plan.action==='act')return 'Act now. No sequence earns back its cost.';
  if(plan.action==='tie')return 'Acting now ties with starting with '+leaders+'.';
- return 'Start with '+leaders+' · '+money(plan.gain)+' above acting now';
+ return 'Start with '+leaders+' · '+money(plan.gain)+(plan.min?' saved over acting now':' above acting now');
 }
 export function terms(row,money){
  return percent(row.repeatChance)+' chance of a second test. Expect '+money(row.cost)+' in fees and '+money(row.delay)+' for waiting over '+days(row.days)+' on average. Allow up to '+days(row.maxDays)+'.';
@@ -39,11 +39,11 @@ export const assumption='Use fresh samples. For each true outcome the second tes
 export const rule='After each first report, update the chances and price each other test against stopping. Use a follow-up only for a positive net gain. For equal gains prefer fewer days, then a smaller fee, then the first listed. Add the probability-weighted gains to the first test’s standalone gain. Amounts are rounded for display.';
 
 export function stoppingBrief(model,plan,source=''){
- const money=n=>(n<0?'−':'')+model.currency+quantity(Math.abs(n));
+ const money=experimentAmount(model.currency);
  const safe=s=>s.replace(/[\\*_<>`\[\]#!|~]/g,'\\$&');
  const lines=['# '+safe(model.title)+' · When to stop','',safe(finding(plan,money)),'',
   safe('Acting now gives '+action(model,model.now)+' · '+money(model.now.best)+'. Keeping the option of a second test adds '+money(plan.improvement)+' over the best single step, including acting now.'),'',
-  assumption,'',rule,''];
+  objective(model),'',assumption,'',rule,''];
  try{lines.push(experimentTree(model,source,plan),'')}
  catch{lines.push('The fixed tree cannot represent these labels or preserve this comparison exactly. Use the plan below.','')}
  for(const row of plan.rows){

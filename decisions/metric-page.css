@@ -161,3 +161,45 @@ main:has(>.new-estimate)>:not(.new-estimate){display:none}
 .return-to-result button+button{flex-shrink:0}
 html:has(.return-to-result:not([hidden])){scroll-padding-top:52px}
 .starting .location-bar,.new-estimate .location-bar{min-height:44px}
+
+/* Preserve the order and source indexes in the document. Read the active
+   choice before its inputs, even when those inputs were written first. */
+#figures.has-choice{reading-flow:grid-rows}
+.linked #figures.has-choice>div.primary-choice{grid-column:1/-1;order:-2;min-width:0}
+main.linked:has(.working:not([hidden])){margin-top:16px;row-gap:18px}
+.linked:has(#figures.has-choice) .working .bar{border:0;margin-top:8px;padding:0}
+.linked .working .bar #jump{width:auto;max-width:min(100%,22rem);font-size:16px}
+.linked .working #current{margin-top:4px;font-size:clamp(36px,4.7vw,57px);text-wrap:balance}
+.linked .working #overview{display:inline;margin-right:14px;font-size:14px}
+.linked .working #edits{font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none}
+.linked .working #save{background:none;color:var(--accent);padding:0}
+@media(min-width:850px){
+ .linked .working:not([hidden])~#figures.has-choice:has(>:only-child){grid-column:1/-1;grid-row:auto}
+ .linked .working:not([hidden])~#figures.has-choice:has(>:only-child)~.source{grid-column:1}
+}
+@media(max-width:720px){
+ .linked .working .bar{gap:0 15px}
+ .linked .working .bar #jump{flex:1 1 175px;min-width:0}
+ .linked .working #overview{font-size:13px}
+}
+
+.linked .secondary-tools{grid-column:1/-1;margin:0 0 16px;gap:0 18px;border-block:1px solid var(--border);padding-block:5px}
+.linked .secondary-tools[hidden]{display:none}
+.linked .working #jump{width:11.5em}
+.linked .working .note-tools{justify-content:flex-start}
+.linked .working .note-tools #save{margin-left:auto}
+.linked .note-tools #combine[hidden]{display:none}
+.linked:has(.lead:not([hidden])){margin-top:22px;row-gap:18px}
+.linked .lead{grid-column:1/-1}
+.linked .lead h1{max-width:none;font-size:clamp(37px,4.6vw,58px)}
+.linked .lead .bar{margin:0}
+.linked .control{grid-column:1/-1}
+.linked .control p{max-width:58ch}
+.linked .control input[type=range]{max-width:520px;display:block}
+.linked .control label{max-width:520px}
+.linked .control h2{font-size:26px}
+@media(max-width:720px){
+ .linked .working .note-tools #jump{width:10em;flex:0 1 10em}
+ .linked .working .bar.note-tools{padding-block:0;gap:0 10px}
+ .linked .working #overview{font-size:13px}
+}

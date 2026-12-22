@@ -63,7 +63,7 @@ export async function exerciseStudy(page,decisions){
  await panel.locator('input').fill('100');
  assert.equal(await panel.locator('.headline').count(),0,'Changing the seed retires the result');
  await panel.getByRole('button',{name:'Back to ranges'}).first().click();
- await button('Work backwards from a target').click();
+ await button('What would it take to win?').click();
  await button('Find the lowest level').click();
  await panel.locator('.headline').filter({hasText:'7 days'}).waitFor();
  await panel.locator('input').first().fill('10000');

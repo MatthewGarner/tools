@@ -1,6 +1,10 @@
 # Which test is worth running?
 
-Open [Linked decisions](https://tools.matthewgarner.me/decisions/linked/), then **Compare assumptions → Compare experiments**. Compare one to eight designs against acting now, using the current verified chance and payoffs. Use one option with two or more distinctly named outcomes and at least one certain alternative. Independent chance branches give no information about how the outcomes move together. Keep the uncertain option to one chance branch with fixed payoffs. Every design produces one report before choosing. The reading club case uses these same controls. The quick single-test calculator stays available in the reader. For a flat quote, use Setup and leave the sample size blank (`null` in JSON) with zero per item. For a single total delay cost, use one day.
+Start from the decision in [Linked decisions](https://tools.matthewgarner.me/decisions/linked/). You can also use **Compare assumptions → Compare experiments**. Compare one to eight tests with acting now. Each test produces one report before you choose. Prices use the current verified inputs.
+
+- One uncertain option can have two or more named outcomes alongside certain alternatives.
+- Several uncertain options need the same two outcomes. Give each the **same live probability link on the same named outcome** and `p=rest` on its sibling. Matching percentages, pins or names alone cannot establish a common event. Only use this model if one true state determines all the payoffs and a report updates every option together.
+- Use the decision’s unit for every cost. For a flat quote, enter the amount in Setup, leave sample size blank (`null` in JSON) and set per item to zero. For a total waiting cost, use one day. The quick `test:` instruction in the Volvelle reader remains limited to one uncertain option and one certain alternative with a maximised benefit.
 
 For each design give the sample size, setup cost, cost per observation and days to wait. Estimate report probabilities for the **whole test at that sample size**. Changing the count changes the bill. It cannot tell us accuracy without an observation model and a decision rule. Check the rates again whenever the design changes.
 
@@ -11,7 +15,13 @@ For each design give the sample size, setup cost, cost per observation and days 
 
 For each report, multiply every outcome’s starting chance by its chance of producing this report. Add the products for the probability of the report. Divide each product by this sum to get the updated chance of the corresponding outcome. A report with zero probability has no posterior or action.
 
-Choose the better of the updated option and the best certain alternative. Weight the best responses by their report probabilities and subtract the expected value of acting now. This gives the value of sample information. Deduct setup, sample size × per-observation cost and days × cost per day **once**. A positive net gain favours the test over acting immediately. Compare gains before rounding. All values assume that testing changes only what you know and that delay has a fixed daily cost. Count a delay already included in a fee only once.
+Compare all options at the updated chances. Weight the best responses by the report probabilities. For a maximised benefit, subtract the value of acting now from this weighted result. For a minimised total such as minutes, subtract this weighted result from the total for acting now. The improvement is the value of sample information. From this improvement deduct setup, sample size × per-observation cost and days × cost per day **once**. A positive net gain favours the test over acting immediately. Compare gains before rounding. All values assume that testing changes only what you know and that delay has a fixed daily cost. Count a delay already included in a fee only once.
+
+With two outcomes you can choose a different response after either report. The comparison deducts the expected loss from those responses. The best response stays visible. **Use best responses** restores automatic choices. Follow-up pricing requires automatic choices for every test.
+
+[Morning commute](https://tools.matthewgarner.me/decisions/linked/#commute) minimises minutes. Cycling takes 27. The bus takes 15 on clear roads and 45 in traffic. At a 55% chance of clear roads, cycle if deciding now. A check correct in each state 80% of the time reports clear roads on 44 clear and 9 congested trips in every 100 on average. Catch the bus after a clear report and cycle otherwise. Spending one minute to check gives (44 × 15 + 9 × 45 + 47 × 27) ÷ 100 + 1 = 24.34 minutes. The saving is 2.66 minutes.
+
+[Reading circles](https://tools.matthewgarner.me/decisions/linked/#rollout) links both launch sizes to one retention estimate. Try 35% strong retention. A small launch leads at £2,300. The 80% pilot reports strong retention 41% of the time. Launch fully on a strong report and wait otherwise. The expected contribution is £10,320 before the £2,000 cost, a net improvement of £6,020. If you always launch fully, the expected contribution falls to −£800 after costs.
 
 The weekend example gives £740 for booking cover now. A quiet report from the quick check lowers the chance of a busy day to about 27.27%, below the switch near 34.21%. Rotate instead. The information adds £58 on average. A £30 fee and £10 for one day leave £18. The longer check adds £159 before costs, then loses £6 after paying £125 and waiting four days at £10 per day. At £2 per day the tests tie. At £28 per day the quick check ties with acting now.
 
@@ -52,7 +62,7 @@ In the festival case a mixed ticket survey makes the waitlist check worthwhile. 
 
 ## Keep the result
 
-Select a test to copy its Markdown brief or assumption map. Place the assumptions yourself in Map. Their probabilities do not establish strength of evidence or importance. The fixed decision tree compares all tests with acting now. Its report branches use the expected value of the chosen response before costs. These are independent copies. Changing inputs or leaving the comparison discards the trial.
+Select a test to copy its Markdown brief or assumption map. Place the assumptions yourself in Map. Their probabilities do not establish strength of evidence or importance. The fixed decision tree compares all tests with acting now. Its report branches use the expected value of the chosen response before costs. These copies stay fixed. Keep the test settings with the decision when you want to recalculate.
 
 ## Reproduce it locally
 
@@ -69,6 +79,8 @@ const report = compareExperiments({Plan: markdown}, {
   ]
 })
 ```
+
+The copied settings bind the report rates to the original outcome names. For two outcomes, `states` gives the order. A test can specify `responses: [null, "Wait"]` to choose automatically after the first report and always wait after the second. Omit this field for automatic choices. The JavaScript helper `testSettings(model)` returns just these design inputs.
 
 Read `action` for `act`, `test` or `tie` and `leaders` for tied or winning test names. Each test has `signals` with posterior, action and `remaining` perfect-information value, plus `winningRates` for daily costs. A null range means the design cannot win or tie, while a null upper endpoint means the range is unbounded. The function reads only the supplied text.
 
@@ -91,7 +103,7 @@ const venue = compareExperiments({Festival: festivalNote}, {
 })
 ```
 
-Each signal’s `posterior` follows `choice.outcomes` order. In the two-outcome case it remains the single probability of the first outcome. `expected` is the uncertain option’s value after the report, while `best` is the value of the best response before charges. `switches` is null for ties and impossible reports. The pure function `assessReports(choice, design, prior?)` evaluates a complete table of report rates before costs. An optional prior must follow the same outcome order. Use rates appropriate to that prior and history. The function makes no assumption about repeated testing.
+Each signal’s `posterior` follows `choice.outcomes` order. In the two-outcome case it remains the single probability of the first outcome. `best` is the value of the best response before charges. In a multi-outcome table `expected` gives the uncertain option’s updated value. In a binary comparison `choices` gives each option’s updated value and regret. A manual choice sets `selected` and `value` while `action` keeps the optimal response. Tests report `evsi` for the best policy, `loss` for a manual policy and `net` after any loss and costs. `afterFee` is the resulting total in the decision’s original unit. `switches` is null for ties and impossible reports. The pure function `assessReports(choice, design, prior?)` evaluates a complete table of report rates before costs. An optional prior must follow the same outcome order. Use rates appropriate to that prior and history. The function makes no assumption about repeated testing.
 
 To run the same analysis from the repository, choose **Copy test settings**. Add `"kind": "experiments"`, the `note` and `title` from your decision, and a `notes` object keyed by note name. The [study command](FUTURES.md#run-locally) reads the completed JSON. Run `node dev/decision-study.mjs < request.json`. It outputs one JSON result and reads only the text supplied.
 

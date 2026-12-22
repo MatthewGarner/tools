@@ -5,8 +5,10 @@ const {hash}=location;
 const experiments=hash==='#experiments'||hash==='#festival';
 const futures=hash==='#simulation'||hash==='#target';
 const jobs=[import('../../volvelle/metric-decision-view.js')];
+if(hash!=='#new')jobs.push(import('./comparison.js'),import('../structure.js'));
 if(hash==='#open'||hash==='#festival'||hash==='#reading-club'||hash.startsWith('#reading-club-copy='))
  jobs.push(import('../local-note-panel.js'));
+if(hash==='#rollout'||hash==='#commute')jobs.push(import('./examples.js'),import('../local-note-panel.js'));
 if(hash==='#switch')jobs.push(import('../switch-example.js'),import('../local-note-panel.js'),import('../challenge-panel.js'));
 if(experiments||futures)jobs.push(import('../../volvelle/range-panel.js'));
 if(experiments)jobs.push(import('../experiment-panel.js'));

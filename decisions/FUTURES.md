@@ -10,10 +10,10 @@ Each result uses the same decision tree, costs, equations and linked inputs as t
 | --- | --- | --- |
 | Which assumption matters most? | Compare | Change one input at a time while the others stay at their current values. Rank the span of the selected option’s lead. |
 | Could the choice switch inside a range? | Check switches and combinations | Inspect intermediate values and joint endpoints. Each case has equal standing. There is no probability model. |
-| What would it take to win? | Work backwards from a target | Try one adjustable input at equally spaced levels, including both ends. At every level, check all low and high combinations of the other inputs. |
+| How far must one input move to win? | What would it take to win? | Try one adjustable input at equally spaced levels, including both ends. At every level, check all low and high combinations of the other inputs. |
 | Which choice holds up across plausible futures? | Simulate uncertain inputs | Choose how to distribute each estimate across its range and how the estimates move together. Compare the same draws across options. |
 
-[Work backwards](https://tools.matthewgarner.me/decisions/linked/#target) reports the lowest tested level meeting the required lead over the best rival in every tested combination. With 20 intervals it checks 21 levels. A zero target allows ties. If no level passes, inspect the level with the best minimum lead, its limiting inputs and the remaining shortfall. There can be several separate passing regions. Nothing is inferred between levels or inside the remaining ranges. Choose spacing that makes operational sense. A day count of 2 to 8 uses six intervals to try each integer. The search allows 1–1,000 intervals and at most 8,192 combinations.
+[What would it take to win?](https://tools.matthewgarner.me/decisions/linked/#target) reports the lowest tested level meeting the required lead over the best rival in every tested combination. With 20 intervals it checks 21 levels. A zero target allows ties. If no level passes, inspect the level with the best minimum lead, its limiting inputs and the remaining shortfall. There can be several separate passing regions. Nothing is inferred between levels or inside the remaining ranges. Choose spacing that makes operational sense. A day count of 2 to 8 uses six intervals to try each integer. The search allows 1–1,000 intervals and at most 8,192 combinations.
 
 ## Reading a simulation
 
