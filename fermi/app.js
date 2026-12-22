@@ -16,8 +16,8 @@ import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
 import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, cautionLines, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
-  estimateMethod, rangeAria, nothingPlausible, cashflowMethod, pctProb} from './words.js';
-import {simulateCashflow} from './cashflow.js';
+  estimateMethod, rangeAria, nothingPlausible, cashflowMethod, linkLine, pctProb} from './words.js';
+import {simulateCashflow, linkReading, linkOf} from './cashflow.js';
 import {renderCashflow, cashflowMarkdown} from './render-cashflow.js';
 import {measure, download, onThemeChange} from '../assets/app-common.js';
 import {wireExports, flashButton} from '../assets/exports.js';
@@ -1466,7 +1466,7 @@ lint();
 document.querySelector('.analysis-stage').removeAttribute('data-boot');
 
 /* ---------- cashflow mode (#13, absorbs #57) ---------- */
-const cf = {grain: 'year', horizon: 5, rlo: '8', rhi: '12',
+const cf = {grain: 'year', horizon: 5, rlo: '8', rhi: '12', link: 'none',
   debtOn: false, dscr: '1.30', rd: '6.5', tenor: '', sizingCase: 'central',
   periods: [{lo: '-250k', hi: '-180k'}, {lo: '-40k', hi: '20k'}, {lo: '30k', hi: '90k'}, {lo: '60k', hi: '140k'}]};
 const CF_EXAMPLES = [
@@ -1478,7 +1478,7 @@ const CF_EXAMPLES = [
    debtOn: true, dscr: '1.45', rd: '6.5', tenor: '9', sizingCase: 'central',
    periods: [{lo: '-7.2M', hi: '-6.8M'}, ...Array(15).fill({lo: '880k', hi: '1.35M'})]},
 ];
-let cfScrollHold = null, cfResult = null, cfSpec = null, cfSig = '', cfSvg = '', cfTimer = null, cfHashTimer = null;
+let cfScrollHold = null, cfResult = null, cfSpec = null, cfLinks = null, cfLinkTimer = null, cfSig = '', cfSvg = '', cfTimer = null, cfHashTimer = null;
 
 function setMode(m){
   pageMode = m;
@@ -1542,6 +1542,7 @@ function renderCfRows(){
   });
   $('cftailnote').textContent = cashflowTailNote(cf.horizon, cf.periods.length);
   $('cfgrain').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === cf.grain));
+  $('cflink').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === cf.link)));
   $('cfrlo').value = cf.rlo; $('cfrhi').value = cf.rhi; $('cfhorizon').value = cf.horizon;
   $('cfdebton').checked = cf.debtOn;
   $('cfdebtfields').hidden = !cf.debtOn;
@@ -1558,6 +1559,13 @@ $('cfgrain').addEventListener('click', e => {
   const b = e.target.closest('button');
   if(!b) return;
   cf.grain = b.dataset.g;
+  renderCfRows();
+  cfSchedule();
+});
+$('cflink').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(!b) return;
+  cf.link = b.dataset.k;
   renderCfRows();
   cfSchedule();
 });
@@ -1598,7 +1606,7 @@ function ensureFreshCashflow(){
 
 function cfParse(){
   return parseCashflowInputs({
-    periods: cf.periods, horizon: cf.horizon, grain: cf.grain,
+    periods: cf.periods, horizon: cf.horizon, grain: cf.grain, link: cf.link,
     rateLower: cf.rlo, rateUpper: cf.rhi, debtEnabled: cf.debtOn,
     dscr: cf.dscr, costOfDebt: cf.rd, tenor: cf.tenor, sizingCase: cf.sizingCase,
   });
@@ -1612,6 +1620,7 @@ function cfPaint(){
     const detail = parsed.baseErrors.join(' ') || 'Every period needs two numbers (k and M suffixes are allowed). The discount rate needs two percentages.';
     $('cfwrap').innerHTML = '<p class="placeholder">Waiting for ranges: ' + detail + '</p>';
     cfResult = null; cfSig = ''; cfSvg = '';
+    clearTimeout(cfLinkTimer); $('cflinkline').hidden = true;
     $('cftout').textContent = '—';
     $('cfwarn').textContent = '';
     $('cfdebtbox').hidden = true;
@@ -1633,10 +1642,23 @@ function cfPaint(){
   // debt sizing only makes sense for an investment (money out then in)
   $('cfdebtbox').hidden = cfResult.framing !== 'invest';
   $('cfdebtfields').hidden = !cf.debtOn;
+  clearTimeout(cfLinkTimer); cfLinkTimer = setTimeout(cfPaintLinks);
   cfRenderThresh();
   clearTimeout(cfHashTimer);
   cfHashTimer = setTimeout(cfWriteHash, 400);
   if(cfScrollHold !== null){ const y = cfScrollHold; cfScrollHold = null; if(scrollY !== y) scrollTo(scrollX, y); }
+}
+/* What each link choice would show. It runs the cashflow twice more, so it follows the main result, and it is
+   kept while only the choice or the debt changes: neither moves it. */
+function cfLinkText(){
+  const key = JSON.stringify({...cfSpec, link: 0, debt: 0, debtError: 0});
+  if(cfLinks?.key !== key) cfLinks = {key, text: linkLine(linkReading(cfSpec, cfResult, {seed: CF_SEED, n: CF_N}), cfResult)};
+  return cfLinks.text;
+}
+function cfPaintLinks(){
+  if(pageMode !== 'cf' || !cfResult) return;
+  const text = cfLinkText();
+  $('cflinkline').textContent = text; $('cflinkline').hidden = !text;
 }
 function cfRenderThresh(){
   const el = $('cftout');
@@ -1658,6 +1680,7 @@ for(const ex of CF_EXAMPLES){
   b.setAttribute('aria-pressed', 'false');
   b.addEventListener('click', () => {
     syncExampleButtons(cashflowExampleButtons, ex.name);
+    cf.link = 'none';
     cf.grain = ex.grain; cf.horizon = ex.horizon; cf.rlo = ex.rlo; cf.rhi = ex.rhi;
     cf.periods = ex.periods.map(p => ({...p}));
     cf.debtOn = !!ex.debtOn;
@@ -1682,7 +1705,7 @@ $('cfcopydoc').addEventListener('click', async () => {
   if(!cfResult) return;
   clearTimeout(cfHashTimer);
   await cfWriteHash();
-  const md = cashflowMarkdown(cfResult, cfSpec, location.href, {periods: cf.periods, rate: {lo: cf.rlo, hi: cf.rhi}});
+  const md = cashflowMarkdown(cfResult, cfSpec, location.href, {periods: cf.periods, rate: {lo: cf.rlo, hi: cf.rhi}}, cfLinkText());
   try{
     await navigator.clipboard.writeText(md);
     $('cfcopydoc').textContent = 'Copied';
@@ -1699,6 +1722,7 @@ function cfWriteHashSafe(){ clearTimeout(cfHashTimer); cfHashTimer = setTimeout(
 if(boot && boot.m === 'cf'){
   if(['year', 'month'].includes(boot.g)) cf.grain = boot.g;
   if(isFinite(+boot.h)) cf.horizon = Math.max(1, Math.min(60, +boot.h));
+  cf.link = linkOf(boot.k) ?? 'none';
   if(typeof boot.rl === 'string') cf.rlo = boot.rl;
   if(typeof boot.rh === 'string') cf.rhi = boot.rh;
   const linked = periodsFromLink(boot.p);          // an entry that is not a pair is skipped, never a crash
