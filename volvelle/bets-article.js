@@ -3,7 +3,7 @@
 import {article} from './article-drawing.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {conditionReadings,sourceBets} from '../bets/layout.js';
-import {amount,lossText,pv,p50Text,evv,stakeOf,oddsOf,payoffOf,concentrationLine,togetherNote} from '../bets/format.js';
+import {amount,lossText,pv,p50Text,averageText,signNote,evv,stakeOf,oddsOf,payoffOf,concentrationLine,togetherNote} from '../bets/format.js';
 
 function domain(samples){
  const lo=Math.min(0,...samples.map(s=>s.p10)),hi=Math.max(0,...samples.map(s=>s.p90));
@@ -16,6 +16,8 @@ function readings(result,portfolio){
  const number=portfolio?pv:evv;
  return ['P10 '+number(result,p10),'P50 '+median,'P90 '+number(result,p90)];
 }
+
+const sentence=s=>s.split(' · ').map(t=>t.slice(0,1)+t.slice(1).toLowerCase()).join(' · ');
 
 export function concentrationReading(m,sim){
  let line=concentrationLine(sim.concentration);
@@ -59,15 +61,24 @@ export function betsArticle(m,sim,ctx){
   for(const n of split?[split.lo,split.hi]:[p50]){
    draw(`<circle cx="${X(n)}" cy="${mid}" r="5" stroke="${paper}" stroke-width="1.5" fill="${tone}"/>`);
   }
-  const [low,median,high]=readings(result,portfolio);
+  const [low,median,high]=readings(result,portfolio),average=portfolio?sentence(averageText(result)):'';
   const facts=[low,median,high].join(' · ');
-  desc.push(facts);
-  if(measure(facts,values)<=width-3)return block(x,top+26,facts,width,values);
+  desc.push(facts,average);
+  // Five figures share a line when they fit. Otherwise the averages follow.
+  const all=facts+' · '+average;
+  if(average&&measure(all,values)<=width-3)return block(x,top+26,all,width,values);
+  const under=y=>{
+   if(!average)return y;
+   if(measure(average,values)<=width-3)return block(x,y,average,width,values);
+   const [mean,worst]=average.split(' · ');
+   return block(x,block(x,y,mean,width,values),worst,width,values);
+  };
+  if(measure(facts,values)<=width-3)return under(block(x,top+26,facts,width,values));
   // Keep percentile and amount together. A split median is one fact.
   const end=block(x,top+26,median,width,{...values,weight:650,fill:ink});
   const tails=low+' · '+high;
-  if(measure(tails,values)<=width-3)return block(x,end,tails,width,values);
-  return block(x,block(x,end,low,width,values),high,width,values);
+  if(measure(tails,values)<=width-3)return under(block(x,end,tails,width,values));
+  return under(block(x,block(x,end,low,width,values),high,width,values));
  }
  const odds={size:small?36:44,face:number,weight:400,fill:accent};
  const left=Math.max(measure('Loss risk',note),...scenarios.map(s=>measure(lossText(s.result)||'—',odds)))+(small?14:38);
@@ -97,7 +108,7 @@ export function betsArticle(m,sim,ctx){
   'Check the stake, odds and payoff for each bet.';
  y=block(p,y,explanation,span,note);
  desc.push(explanation);
- const together=m.verdict==null&&togetherNote(baseline.result,stress.result);
+ const together=m.verdict==null&&[signNote(baseline.result),togetherNote(baseline.result,stress.result)].filter(Boolean).join(' ');
  if(together){y=block(p,y+4,together,span,note);desc.push(together)}
  y+=21;
  y=block(p,y,'Expected value by bet',span,{size:small?25:30,weight:400,face:serif})+7;

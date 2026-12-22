@@ -13,10 +13,21 @@ export function copeland(n, duels){
   return s;
 }
 
-/* sorted [{idx, score, rank}]; equal scores share a rank (competition ranking) */
+/* A tied group, winner first: by wins less losses among themselves, then the same again inside any group still
+   level. Items that nothing separates, such as a full circle, keep the order they were entered in. */
+function settleTie(group, duels){
+  if(group.length < 2) return group;
+  const inside = new Set(group), s = new Map(group.map(i => [i, 0]));
+  for(const x of duels){ const l = other(x); if(inside.has(x.w) && inside.has(l)){ s.set(x.w, s.get(x.w) + 1); s.set(l, s.get(l) - 1); } }
+  const levels = [...new Set(s.values())].sort((a, b) => b - a);
+  return levels.length === 1 ? group : levels.flatMap(v => settleTie(group.filter(i => s.get(i) === v), duels));
+}
+
+/* sorted [{idx, score, rank}]; equal scores share a rank (competition ranking) and are listed by who beat whom */
 export function impliedOrder(n, duels){
   const s = copeland(n, duels);
-  const idx = Array.from({length: n}, (_, i) => i).sort((p, q) => s[q] - s[p] || p - q);
+  const act = active(duels), all = Array.from({length: n}, (_, i) => i);
+  const idx = [...new Set(s)].sort((p, q) => q - p).flatMap(v => settleTie(all.filter(i => s[i] === v), act));
   const out = []; let rank = 1;
   idx.forEach((i, pos) => {
     if(pos > 0 && s[i] < s[idx[pos - 1]]) rank = pos + 1;

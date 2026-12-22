@@ -40,7 +40,7 @@ test('a Gauge room aggregate remains review-needed and malformed provenance tran
   const aggregate = [{values:[[4, 8]]}, {values:[[5, 9]]}];
   const state = unpackScen(fermiHandoff(gauge, sessionStats(gauge, aggregate)));
   assert.equal(state.vars.get('weeks_to_migrate').base.status, 'needs-restatement');
-  assert.equal(state.vars.get('weeks_to_migrate').base.pooling, 'envelope');
+  assert.equal(state.vars.get('weeks_to_migrate').base.pooling, 'median-endpoints');
 
   for(const scenario of GAUGE_FERMI_PROVENANCE_STRESS){
     const malformed = parseGauge(scenario.source);

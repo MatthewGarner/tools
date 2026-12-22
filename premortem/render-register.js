@@ -50,7 +50,9 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
     '<th></th><th>Risk</th><th>Exposure' + u + '</th><th>Likely</th><th>Status</th><th>Age</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table></div>' +
     '<p class="portfolio">Portfolio exposure <b>' + fmt(port.p50) + u + '</b> <span class="range">[' + fmt(port.p10) + '–' + fmt(port.p90) +
-      ']</span> — the sum if every risk landed independently; correlated risks stack higher than this.</p>' +
+      ']</span>. This averages each risk over how likely it is.' +
+      (port.loss ? ' What it could cost is wider: <b>' + fmt(port.loss.p10) + '–' + fmt(port.loss.p90) + u + '</b> in 8 runs out of 10, because each risk either happens or does not. In the worst 5% of runs it costs <b>' + fmt(port.loss.tail) + u + '</b> on average.' : '') +
+      ' Both treat the risks as independent. Risks that happen together widen the range.</p>' +
     (stale ? '<p class="stalenag">' + stale + ' risk' + (stale === 1 ? '' : 's') +
       ' not reviewed in 90 days — a stale register lies. Review them or close them.</p>' : '') +
     (interactive ? '<div class="actions">' +
