@@ -22,7 +22,7 @@ body.mg-site .series a[aria-current='page']{font-weight:600}
 body.mg-site .series .enum{font-size:11px;letter-spacing:0}
 body.mg-site .mg-footer{margin-top:36px}
 .mg-sites{flex-basis:100%}
-.mg-footer .mg-sites a{color:var(--mg-ink)}
+.mg-footer .mg-sites a{color:var(--mg-ink);min-width:44px}
 .mg-sites a[aria-current]{text-decoration:underline}
 @media(max-width:760px){
   body.mg-site > :is(.mg-masthead,.mg-footer){width:calc(100% - var(--page-gutter,16px) * 2)}

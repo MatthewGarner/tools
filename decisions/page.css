@@ -1,5 +1,5 @@
 /* This page styles bare links. The shared frame keeps its own. */
-:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;min-width:0;padding:0}
+:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;padding:0}
 .mg-nav a:hover{text-decoration:none}
 /* Decisions is part of Tools: the shared masthead first, then a quiet trail, then a headline in the Tools display face. */
 .decision-header.decision-header{min-height:52px;border-bottom:1px solid var(--border);gap:0 clamp(8px,1.5vw,18px)}

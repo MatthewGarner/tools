@@ -1,5 +1,5 @@
 /* This page styles bare links. The shared frame keeps its own. */
-:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;min-width:0;padding:0}
+:is(.mg-nav,.mg-footer) a{font:inherit;letter-spacing:normal;padding:0}
 .mg-nav a:hover{text-decoration:none}
 /* Volvelle keeps its own gallery and always offers a route back to Tools. */
 .suite-trail{display:flex;align-items:center;gap:clamp(6px,1.5vw,18px);margin-right:auto}
