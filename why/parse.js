@@ -2,6 +2,7 @@ import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /why DSL → model. No DOM. Spec §1. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
+import {straySetting} from '../assets/other-settings.js';
 
 /* Canonical status vocabularies — the single source. edit-targets.js re-exports
    these (ASSUMPTION_STATUSES as ASSUMPTION_CYCLE, the cycle order = the list). */
@@ -75,6 +76,9 @@ export function parse(text){
       }
       continue;
     }
+
+    const stray = !model.outcomes.length && straySetting(lines, ln);
+    if(stray){ warn(stray); continue; }
 
     const spaces = raw.match(/^ */)[0].length;
     if(spaces % 2 !== 0) warn('indent of ' + spaces + ' spaces. Use multiples of 2.');

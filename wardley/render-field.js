@@ -122,8 +122,8 @@ export function mapReadout(model, layout, opts = {}){
   /* Parser warnings are factual source diagnostics. Keep their line identity
      intact in native, phone and markdown;
      a generic ghost count is not an honest substitute for a bad declaration. */
-  /* an export leaves out the one warning that is an edit instruction ("has no position ... add @ custom or drag it"): the node carries its own UNPLACED label. Every other diagnostic stays, as above. */
-  for(const warning of model.warnings) if(!(opts.exported && /has no position\./.test(warning))) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
+  /* an export leaves out the two warnings that only help the author: "has no position ... add @ custom or drag it" (the node carries its own UNPLACED label) and a setting this tool does not take. Every other diagnostic stays, as above. */
+  for(const warning of model.warnings) if(!(opts.exported && /has no (?:position\.|"\w+:" setting)/.test(warning))) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
   for(const edge of layout.droppedEdges)
     flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' stays in the source. The vertical layout does not use it.');
   const authored = resolveVerdict(model.verdict, {line:derived, fig});

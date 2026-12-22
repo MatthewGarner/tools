@@ -2,6 +2,7 @@ import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /map DSL → model. No DOM. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
+import {straySetting} from '../assets/other-settings.js';
 import {PRESET_NAMES} from './zones.js';
 
 export const MAX_ITEMS = 40;
@@ -83,6 +84,9 @@ export function parse(text){
       }
       continue;
     }
+
+    const stray = !model.items.length && straySetting(lines, ln);
+    if(stray){ warn(stray); continue; }
 
     /* item line: Label [@ x,y] [:: field: value]* [// trailing comment] */
     const segs = line.replace(/\s\/\/.*$/, '').split('::');
