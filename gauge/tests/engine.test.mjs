@@ -244,3 +244,15 @@ test('delphiStats excludes chips from convergence', () => {
   cok(d[0].excluded);
   cok(d[0].headline.includes('cannot be pooled'));
 });
+
+/* ---- overlap is not agreement when one range is far wider ---- */
+test('a very wide range overlapping a narrow one is not agreement', () => {
+  const s = rangeStats([{low: 0, high: 1000}, {low: 10, high: 11}]);
+  assert.deepEqual(s.overlap, {lo: 10, hi: 11});
+  assert.equal(s.kind, 'moderate');
+  assert.equal(s.discuss, true);
+  assert.equal(s.headline, 'All ranges overlap, but some are much wider than others.');
+  assert.equal(rangeStats([{low: 4, high: 8}, {low: 5, high: 10}]).kind, 'agreement', 'widths 4 and 5');
+  assert.equal(rangeStats([{low: 7, high: 7}, {low: 7, high: 7}]).kind, 'agreement', 'the same single value');
+  assert.equal(rangeStats([{low: 7, high: 7}, {low: 6, high: 8}]).kind, 'moderate', 'one is certain, one is not');
+});

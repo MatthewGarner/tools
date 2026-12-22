@@ -78,7 +78,7 @@ function handoffIssue(model, stats, delphi){
       return 'Fermi review unavailable: a range question has no answers. A Fermi draft transfers every range or none.';
     if(count < 2)
       return 'Fermi review unavailable: each range needs at least 2 responses to protect privacy.';
-    const pair = dstat ? dstat.pooledRange : stat?.pooled ? [stat.pooled.lo, stat.pooled.hi] : null;
+    const pair = dstat ? dstat.pooledRange : stat?.middle ?? null;
     if(!Array.isArray(pair) || pair.length !== 2 || pair[0] > pair[1])
       return 'Fermi review unavailable: a revealed range has no valid bounds.';
     if(portableFermiNumber(pair[0]) === null || portableFermiNumber(pair[1]) === null)
@@ -104,7 +104,7 @@ export function fermiHandoff(model, stats, delphi = null){
     const s = stats[i];
     if(d && d.pooledRange){ [lo, hi] = d.pooledRange; }
     else {
-      if(s && s.pooled && s.n > 0){ lo = s.pooled.lo; hi = s.pooled.hi; }
+      if(s && s.middle && s.n > 0){ [lo, hi] = s.middle; }
     }
     const low = portableFermiNumber(lo), high = portableFermiNumber(hi);
     if(low === null || high === null) return;
@@ -113,7 +113,7 @@ export function fermiHandoff(model, stats, delphi = null){
     p[name] = {
       kind: 'gauge', label: receipt.label.value, question: receipt.label.value, unit: receipt.unit.value,
       round: d ? 2 : 1, responses: d ? d.n : s.n,
-      pooling: d ? 'median-endpoints' : 'envelope', status: 'needs-restatement',
+      pooling: 'median-endpoints', status: 'needs-restatement',
     };
     if(!p[name].unit) delete p[name].unit;
   });
