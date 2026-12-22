@@ -1062,7 +1062,7 @@ for(const theme of FLOW_THEMES){
     const shown = await page.locator('#cftout').textContent();
     const agrees = await line.textContent() === three && three.includes(', ' + shown + ' fully linked.');
     await page.waitForTimeout(900);                                 // the address follows the edit
-    const again = await page.context().newPage();
+    const again = await page.context().browser().newPage();
     await again.goto(page.url(), {waitUntil: 'networkidle'});
     await again.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const reopened = await again.locator('#cftout').textContent();
