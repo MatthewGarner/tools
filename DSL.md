@@ -621,8 +621,10 @@ or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [tak
 - A **derived milestone** has no date, a `[takes:]`, and `[after:]` or `[started: YYYY-MM-DD]`.
   The tool works out its P50 and P90 finish from when the work can start (the later of
   what it comes after, and today, or the actual start) and the duration, and draws it like
-  any other range, with an expected start mark. **Write the durations as given and never add
-  dates up yourself**: the sum of two P90s is not the P90 of the sum, and the tool knows that.
+  any other range, with an expected start mark. A predecessor that is still open has not
+  finished by today, so the days of its range already past are ruled out. **Write the
+  durations as given and never add dates up yourself**: the sum of two P90s is not the P90 of
+  the sum, and the tool knows that.
 - A **dated milestone** may also carry `[after: …]` and no `[takes:]`: its dates stay as
   written, the link is drawn, and the tool warns when its P50 falls before the P50 of
   something it comes after.
@@ -634,7 +636,7 @@ or, for a **derived** milestone with no date, `[Lane:] Label [after: Label] [tak
   - **With a forecast** (a written range, or derived from `[after:]` / `[started:]` plus
     `[takes:]`) the tool states the chance the milestone finishes on or before the deadline
     (for a derived one, off its day-grid finish distribution; for a written range, the Normal),
-    e.g. `Due 26 Jun 2027, 2 weeks before Publisher conference · ≈ 75%`.
+    e.g. `Due 26 Jun 2027, 2 weeks before Publisher conference · ≈ 72%`.
   - **With only `[takes:]` and `[before:]`** (nothing to start from) it is placed backwards:
     `Start by 12 Jun 2027 to finish 1 week before Publisher conference`, using the P90 duration,
     with the P50 start (19 Jun) as even odds. It has no finish forecast, takes no part in merge

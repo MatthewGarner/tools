@@ -35,6 +35,11 @@ export function readoutVerdict(result){
   return bits.join('  ');
 }
 
+/* What the marked limit is (engine.js kneeWip): shortest lead time, or throughput when no limit can keep up. */
+const kneeLine = (knee, sweep) => sweep[knee - 1].stable
+  ? 'WIP ' + knee + ' keeps P85 lead time within 5% of the shortest. A higher limit adds cycle time and saves little waiting.'
+  : 'WIP ' + knee + ' keeps at least 95% of maximum throughput. A higher WIP limit adds cycle time, not throughput.';
+
 export function renderReadout(result, sweep, knee, params, ctx){
   useFace(ctx);
   const W = Math.max(320, ctx.width || 860), narrow = W < 640, PAD = narrow ? 16 : 26;
@@ -72,7 +77,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
     prose('⚠ The backlog grows by about ' + f1(result.backlogSlopePerWeek) +
       '/week. Demand exceeds capacity. Reduce intake or add capacity.', C.err, 600);
   }
-  prose('WIP ' + knee + ' keeps at least 95% of maximum throughput. A higher WIP limit adds cycle time, not throughput.');
+  prose(kneeLine(knee, sweep));
   y += 10;
 
   /* ---- cycle-time histogram ---- */
@@ -397,7 +402,7 @@ export function markdownSummary(result, sweep, knee, params, extras, href){
     lines.push('**The backlog grows by about ' + f1(result.backlogSlopePerWeek) +
       '/week. Demand exceeds capacity. Reduce intake or add capacity.**');
   }
-  lines.push('WIP ' + knee + ' keeps at least 95% of maximum throughput. A higher WIP limit adds cycle time, not throughput.');
+  lines.push(kneeLine(knee, sweep));
   if(extras && extras.econ){
     const e = extras.econ;
     lines.push('');

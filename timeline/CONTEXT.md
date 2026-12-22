@@ -73,14 +73,19 @@ overrun more than it underruns. A **derived milestone** has no date: its finish
 is its start plus its duration, on a day grid, never by sampling. Its start is
 the actual start when one is written (predecessors then play no part), and
 otherwise the latest of its predecessors' finishes and today, because work that
-has not started cannot start before today. Its median start is an expected
+has not started cannot start before today. A predecessor that is still open has
+not finished by today, so its finish is taken given that; the predecessor's own
+written range is the author's and stays on the chart as written, past days
+included, because a range left behind today is the prompt to estimate again. Its median start is an expected
 start, drawn differently from an actual start. The sum of two late cases is not
 the late case of the sum, and the tool must not print it as one.
 
 **Deadline chance**:
 The chance an item with `[before:]` finishes by its deadline day. Open ranged work
 is asked exactly what the Forecast asks of it, through the same curve and function:
-the chance it is done by that day, given it is not done by today. So one milestone
+the chance it is done by that day, given it is not done by today. A written range is
+the normal curve through its P50 and P90; a derived finish is read off its own
+distribution, which is skewed, never off a normal refitted to it. So one milestone
 has one chance on every surface. Where some of the range lies behind today the
 unconditional figure reads higher; it is shown beside the current one as the
 figure **as written**, labelled as including days already past, never instead of it.
