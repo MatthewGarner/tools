@@ -38,7 +38,7 @@ import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadable
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {paintMetrics, paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
 import {STARTER} from './starter.js';
-import {NSIM_TEXT, lossText, outcomeText, warningText} from './format.js';
+import {NSIM_TEXT, lossText, outcomeText, averageText, warningText} from './format.js';
 for(const el of document.querySelectorAll('[data-runs]')) el.textContent = NSIM_TEXT;   // the count on the page is the engine's constant
 
 const $ = id => document.getElementById(id);
@@ -160,7 +160,7 @@ function neededModels(){
 }
 /* what a screen reader hears when the final figures arrive: the portfolio's own two lines, worded as the board words them */
 const announcement = () => (sim && sim.portfolio)
-  ? lossText(sim.portfolio) + ' chance of losing money; ' + outcomeText(sim.portfolio).toLowerCase() : '';
+  ? lossText(sim.portfolio) + ' chance of losing money; ' + (outcomeText(sim.portfolio) + ' · ' + averageText(sim.portfolio)).toLowerCase() : '';
 /* the engine could not solve this document: the structure is the document's, the figures are the last that worked, and nothing is
    exported from them */
 function modelError(message){
