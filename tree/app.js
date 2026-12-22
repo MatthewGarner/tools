@@ -199,7 +199,7 @@ function doRefresh(){
   }else{
     notes = null; model = parse(lastText);
     const at = lastText.split('\n').findIndex(l => LINKED_LINE.test(l));
-    if(at >= 0) model.warnings.unshift('line ' + (at + 1) + ': A link, plan or test works inside a “volvelle tree” block, beside its estimates.');
+    if(at >= 0) model.warnings.unshift('line ' + (at + 1) + ': Links, plans and tests need a “volvelle tree” block.');
   }
   $('todecision').hidden = !!notes;
   syncAppearance(model);
@@ -259,7 +259,7 @@ $('todecision').onclick=async()=>{
   }catch{say('Could not open the estimate. Try again.')}
 };
 mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: () => undoRefresh()});   // phones have no ⌘Z (Rule 2)
-/* An article holds one tree without its estimates, so it gets the numbers as they are now. */
+/* An article holds no estimates, so it gets today's numbers. */
 function modelLinkState({article} = {}){
   const state = {t: article && notes ? reader.fixedTree(notes) : editor.getText()};
   if(ws.collapsed()) state.e = 0;

@@ -5,8 +5,8 @@ import {stateOn,candidates,compare,forecastSource} from './model.js';
 const kinds={linked:'Decision',launch:'Launch decision',funding:'Funding review',forecast:'Forecast'};
 const sections={overdue:'Past due',today:'Due today',pending:'Awaiting receipts',upcoming:'Coming up',reviewed:'Reviewed or resolved',future:'Recorded later'};
 const paths={
- linked:['Linked decisions','/decisions/linked/#open'],
- launch:['Linked decisions','/decisions/linked/#open'],
+ linked:['Decision tree','/decisions/linked/#open'],
+ launch:['Decision tree','/decisions/linked/#open'],
  funding:['Funding review','/decisions/#reopen'],
  forecast:['Forecasts','/volvelle/diagrams.html#forecast']
 };

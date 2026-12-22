@@ -15,8 +15,8 @@ or [set up Volvelle in Obsidian](https://tools.matthewgarner.me/volvelle/notes.h
 compare uncertain outcomes, allocate limited team time or weigh personal
 priorities. You can also [start from a number](https://tools.matthewgarner.me/decisions/metrics/#new)
 and build a calculation around it. [How the decisions work](decisions/README.md).
-To use your own Markdown, [open linked notes](https://tools.matthewgarner.me/decisions/linked/#open).
-Edits stay in the tab until you copy or download them.
+To use your own Markdown, [open your notes](https://tools.matthewgarner.me/decisions/linked/#open).
+Decision tree saves the draft in this browser. Download the note to update your own files.
 
 ## Work locally
 

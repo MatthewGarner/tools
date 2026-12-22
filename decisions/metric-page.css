@@ -11,12 +11,7 @@
 .guide code{overflow-wrap:anywhere}
 .linked>*{min-width:0}
 #figures{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}
-.linked #figures{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:22px}
-.linked .lead h1{max-width:14ch}
-.linked .control label:not(.pin){flex-wrap:wrap}
-.linked .control label span{display:flex;align-items:baseline;gap:6px}
-@media(max-width:960px){.linked #figures>div:first-child{grid-column:auto}}
-@media(max-width:720px){.linked #figures{grid-template-columns:minmax(0,1fr)}.linked #figures>div[data-type=decision]{order:-1}.linked .lead h1{max-width:none}}
+
 @media(max-width:960px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}#figures>div:first-child{grid-column:1/-1}}
 @media(max-width:720px){#figures{grid-template-columns:minmax(0,1fr);gap:20px}.control{padding:14px 16px}}
 
@@ -42,8 +37,6 @@
  .working:not([hidden])~#figures:has(>:only-child)~section{grid-column:2}
  .working:not([hidden])~#figures:has(>:only-child)~.source textarea{min-height:290px}
 }
-
-
 
 .transfer{max-width:44em;margin:10vh auto;padding:24px;font:500 18px/1.5 var(--ui)}
 .linked[hidden]{display:none}
@@ -82,8 +75,8 @@ main:has(>.new-estimate)>:not(.new-estimate){display:none}
 .working .bar{align-items:center}
 .working #save{margin-left:auto}
 #edits:not(:empty){display:block;margin-top:8px;letter-spacing:.025em}
-#figures.has-choice{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-@media(max-width:720px){#figures.has-choice{grid-template-columns:minmax(0,1fr)}#figures.has-choice>[data-type=decision]{order:-1}.working #save{margin-left:0}}
+
+@media(max-width:720px){.working #save{margin-left:0}}
 .starter-actions{display:flex;gap:0 22px;align-items:center;flex-wrap:wrap}
 #starter .starter-actions button{margin-top:0}
 #starter .first-look{margin:18px 0;border-top:2px solid var(--accent);padding-top:16px;overflow-wrap:anywhere}
@@ -106,50 +99,4 @@ main:has(>.new-estimate)>:not(.new-estimate){display:none}
 
 .starting .location-bar{max-width:740px;margin:auto}
 
-.return-to-result:not([hidden]){display:flex;position:fixed;inset:0 0 auto;z-index:5;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);padding:env(safe-area-inset-top) max(14px,calc((100% - 1160px)/2)) 0;border-bottom:1px solid var(--border)}
-.return-to-result button{min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.return-to-result button+button{flex-shrink:0}
-html:has(.return-to-result:not([hidden])){scroll-padding-top:52px}
 .starting .location-bar,.new-estimate .location-bar{min-height:44px}
-
-/* Preserve the order and source indexes in the document. Read the active
-   choice before its inputs, even when those inputs were written first. */
-#figures.has-choice{reading-flow:grid-rows}
-.linked #figures.has-choice>div.primary-choice{grid-column:1/-1;order:-2;min-width:0}
-main.linked:has(.working:not([hidden])){margin-top:16px;row-gap:18px}
-.linked:has(#figures.has-choice) .working .bar{border:0;margin-top:8px;padding:0}
-.linked .working .bar #jump{width:auto;max-width:min(100%,22rem);font-size:16px}
-.linked .working #current{margin-top:4px;font-size:clamp(36px,4.7vw,57px);text-wrap:balance}
-.linked .working #overview{display:inline;margin-right:14px;font-size:14px}
-.linked .working #edits{font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none}
-.linked .working #save{background:none;color:var(--accent);padding:0}
-@media(min-width:850px){
- .linked .working:not([hidden])~#figures.has-choice:has(>:only-child){grid-column:1/-1;grid-row:auto}
- .linked .working:not([hidden])~#figures.has-choice:has(>:only-child)~.source{grid-column:1}
-}
-@media(max-width:720px){
- .linked .working .bar{gap:0 15px}
- .linked .working .bar #jump{flex:1 1 175px;min-width:0}
- .linked .working #overview{font-size:13px}
-}
-
-.linked .secondary-tools{grid-column:1/-1;margin:0 0 16px;gap:0 18px;border-block:1px solid var(--border);padding-block:5px}
-.linked .secondary-tools[hidden]{display:none}
-.linked .working #jump{width:11.5em}
-.linked .working .note-tools{justify-content:flex-start}
-.linked .working .note-tools #save{margin-left:auto}
-.linked .note-tools #combine[hidden]{display:none}
-.linked:has(.lead:not([hidden])){margin-top:22px;row-gap:18px}
-.linked .lead{grid-column:1/-1}
-.linked .lead h1{max-width:none;font-size:clamp(37px,4.6vw,58px)}
-.linked .lead .bar{margin:0}
-.linked .control{grid-column:1/-1}
-.linked .control p{max-width:58ch}
-.linked .control input[type=range]{max-width:520px;display:block}
-.linked .control label{max-width:520px}
-.linked .control h2{font-size:26px}
-@media(max-width:720px){
- .linked .working .note-tools #jump{width:10em;flex:0 1 10em}
- .linked .working .bar.note-tools{padding-block:0;gap:0 10px}
- .linked .working #overview{font-size:13px}
-}

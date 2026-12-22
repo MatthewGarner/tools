@@ -139,8 +139,8 @@ function card(item, model, results, ctx, C, layout, v, tops){
   if(node.value){ const text=v.value(node), h=ctx.edit&&!node.noValue&&hot.has('value:'+node.srcLine); out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',text,'Edit payoff: '+node.label,ctx.edit,h)+'</text>'); if(h) out.push('<line x1="'+(x+15)+'" y1="'+(ty+2)+'" x2="'+(x+105)+'" y2="'+(ty+2)+'" stroke="'+C.accent+'" stroke-dasharray="1.5,2"/>'); ty+=14; }
   const st=results.stats.get(node);
   if(st){
-    /* the expected value and its range are two lines: one line is wider than the card */
-    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+(active?'EXPECTED ':'ALTERNATIVE · EV ')+e(v.money(st.mean))+'</text>'); ty+=14;
+    const ev=v.money(st.mean);   // its range needs another line
+    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+(active?'EXPECTED ':ev.length>(item.w-145)/7?'EV ':'ALTERNATIVE · EV ')+e(ev)+'</text>'); ty+=14;
     out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+e(v.pair(st.p10,st.p90))+'</text>'); ty+=14;
     const side=evSide(st);
     if(side){

@@ -31,7 +31,7 @@ export async function workshopEstimate(browser,base,{width=390,theme='dark',shot
   const handoff=await page.evaluate(()=>copied);
   assert.match(handoff,/Offline estimates/);
   const [linked]=await Promise.all([ctx.waitForEvent('page'),
-   review.getByRole('button',{name:/Open Linked decisions/}).click()]);
+   review.getByRole('button',{name:/Open Decision tree/}).click()]);
   await linked.getByRole('button',{name:'Decision record'}).waitFor();
   await atTree(linked,base);
   const doc=decisionOn(linked);

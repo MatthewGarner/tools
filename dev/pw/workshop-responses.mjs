@@ -78,7 +78,7 @@ export async function workshopResponses(browser,base,{width,theme,shots}){
    await page.goto(new URL('/'+exercise.name+'/',base).href);
    const task=await exercise(page);
    const review=page.locator('#brief-review');
-   const open=review.getByRole('button',{name:/Open Linked decisions/});
+   const open=review.getByRole('button',{name:/Open Decision tree/});
    await review.locator('.copy').click();
    const handoff=await page.evaluate(()=>window.copied);
    assert.match(handoff,task.summary);

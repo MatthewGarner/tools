@@ -1,3 +1,4 @@
+import {treeNote} from './_tree-note.mjs';
 import {linked,atTree} from './_linked.mjs';
 import {branching} from './_branching.mjs';
 import {decisionRecovery} from './_decision-recovery.mjs';
@@ -366,6 +367,8 @@ try{
  await branching(metric,origin);
  await decisionRecovery(browser,origin);
  await estimateJourney(metric,origin);
+ await treeNote(browser,origin);
+ await treeNote(browser,origin,{width:1344,theme:'dark'});
  await startFromTools(metric,origin);
  await getStarted(metric,url);
  await metric.locator('#copy').click();
