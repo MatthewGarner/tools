@@ -21,6 +21,8 @@ export function derivedMechanism(item){
     if(item.p90 <= naive - 3)
       out.push('Adding the two late cases gives ' + date(naive) + '. Both running late together is less likely, so the 90% date is ' + date(item.p90) + '.');
   }
+  if(item.held && item.startP50 > item.after[0].p50)
+    out.push(item.after[0].label + ' is still open, so its dates up to today are ruled out. That puts its middle finish at ' + date(item.startP50) + ', not ' + date(item.after[0].p50) + '.');
   const gap = item.p50 - (item.startP50 + Math.round(item.takes.p50));
   if(gap >= 1) out.push('The middle date is ' + days(gap) + ' later than adding the middles, because work can overrun by more than it can finish early.');
   return out;

@@ -2,12 +2,10 @@
    A cycle has a price. The battery cycles on a day only when that day's spread, less the
    energy lost on the round trip, beats it. The price is the higher of two limits:
    - wear: each cycle destroys a little capacity, worth what that capacity would earn in the
-     years left (or, before a planned top-up, what the top-up will pay to replace it);
+     years after this one (or, before a planned top-up, what the top-up will pay to replace it);
    - the warranty: a fixed number of cycles over the years, spread evenly over what is left.
    Wear depends on what capacity earns, and what it earns depends on the price, so the two are
-   solved together (a damped fixed point). One point value per input: a teaching model.
-   On point inputs it agrees with the earlier Monte Carlo engine's policy (simPolicy) to within
-   0.3% on price, cycles, capacity and value (checked when this tool replaced it). */
+   solved together (a damped fixed point). One point value per input: a teaching model. */
 import {rangeQuantile} from '../../assets/quantile-grid.js';
 
 export const DAYS = 365, FLOOR = .1;
@@ -72,10 +70,12 @@ const daysTo = (B, c) => { const i = Math.floor(Math.max(0, Math.min(B.n, c))); 
 
 /* One life under one top-up plan (augAt: 1-based year, 0 never). Each year:
    k = round-trip loss per MWh sold, (100/rte − 1) × charge; spreads scale by g = (1 + drift)^y;
-   tWear = fade × V[y] / capacity; tWarr = the price that holds this year's cycles to the
+   tWear = fade × (what capacity lost this year costs later) / capacity; tWarr = the price that holds this year's cycles to the
    allowance left ÷ years left; price = the higher; cycles = the chances whose spread less k
    beats it, at most the allowance; perMwh = £ earned per MWh of capacity; rev = capacity × perMwh.
-   V[y]: what 1 MWh of capacity lost in year y is worth, discounted at disc. */
+   V[y]: what 1 MWh of capacity missing from the start of year y costs, discounted to that start. A cycle in
+   year y takes its capacity from year y + 1 on, so its wear is priced at V[y + 1]: at the top-up's cost in the
+   year before a top-up, and at nothing in the last year. */
 export function life(p, B, augAt = p.augAt){
   const H = p.years, E0 = p.mwh, f = p.fade / 100, cal = p.cal / 100, d = p.disc / 100, k = (100 / p.rte - 1) * p.charge;
   const a = augAt >= 1 && augAt <= H ? augAt - 1 : -1, topUp = p.aug * 1000;   // £ per MWh restored
@@ -88,7 +88,8 @@ export function life(p, B, augAt = p.augAt){
       let augCost = 0;
       if(y === a){ augCost = topUp * E0 * (1 - soh); soh = 1; }
       const cap = Math.max(soh, FLOOR), g = Math.pow(1 + p.drift / 100, y), Ey = E0 * cap;
-      const tWear = f * V[y] / cap;
+      const lost = y === a - 1 ? topUp / (1 + d) : y + 1 < H ? V[y + 1] : 0;
+      const tWear = f * lost / cap;
       const allow = Math.max(0, left) / (H - y);
       const paying = countAbove(B, k / g);
       const tWarr = allow >= paying ? 0 : Math.max(0, g * spreadAt(B, allow) - k);

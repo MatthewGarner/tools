@@ -316,6 +316,10 @@ export function flipAnalysis(state){
   return buildFlips({...state, criteria: state.criteria.map(c => ({...c, w: clampWeight(c.w || 0)}))}, readRows(state));
 }
 
+/* how big a reweighting is, as the wobble counts it: doubling and halving are the same size. The wobble is
+   multiplicative (÷f to ×f), so a 40% cut is ×0.6, beyond ÷1.5, while a 40% raise is inside ×1.5. */
+const factorOf = f => { const ratio = 1 + f.pct / 100; return ratio >= 1 ? ratio : 1 / ratio; };
+
 function buildFlips(state, items){
   if(items.length < 2) return null;
   const benefit = it => state.criteria.reduce((a, c, ci) => a + c.w * it.s[ci], 0);
@@ -338,13 +342,13 @@ function buildFlips(state, items){
         delta, newWeight, pct: delta / c.w * 100});
     });
   });
-  /* keep only the cheapest flip per criterion, then rank by relative size */
+  /* keep only the cheapest flip per criterion, then rank by size, on the wobble's own scale */
   const best = new Map();
   for(const f of flips){
     const cur = best.get(f.ci);
-    if(!cur || Math.abs(f.pct) < Math.abs(cur.pct)) best.set(f.ci, f);
+    if(!cur || factorOf(f) < factorOf(cur)) best.set(f.ci, f);
   }
-  const ranked = [...best.values()].sort((a, b) => Math.abs(a.pct) - Math.abs(b.pct));
+  const ranked = [...best.values()].sort((a, b) => factorOf(a) - factorOf(b));
   return {top: {i: A.at, name: A.name || 'Initiative'},
     flips: ranked, easiest: ranked[0] || null};
 }
@@ -380,9 +384,7 @@ export function flipCopy(flip, ww){
   const pctAbs = Math.round(Math.abs(e.pct));
   const move = dir + ' ' + e.criterion + '’s weight by ' + Math.abs(e.pct).toFixed(0) + '% (' +
     fmtW(e.newWeight - e.delta) + ' → ' + fmtW(e.newWeight) + ')';
-  /* the wobble is multiplicative (÷f to ×f), so the move is compared on that scale: a 40%
-     cut is ×0.6, beyond ÷1.5 */
-  const factor = 1 + ww / 100, ratio = 1 + e.pct / 100, size = ratio >= 1 ? ratio : 1 / ratio;
+  const factor = 1 + ww / 100, size = factorOf(e);
   const wobble = weightWobbleText(ww);
   if(size <= factor + 1e-9){
     return {tone: 'fragile',

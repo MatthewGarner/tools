@@ -132,7 +132,8 @@ const PAGES = {
   'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
-const ARTICLE_BUDGETS={roadmap:326000,timeline:276500,case:215000,paths:217000,bets:199800,tree:171800};
+// timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
+const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:199800,tree:171800};
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -235,7 +236,8 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   const full=pageLoad(page,new Set([...LAZY].filter(f=>f!=='timeline/editor.js')));
   const {bytes,limit}=measurePage(page,full,'timeline (with editor)');
   // Decision chart, scenario controls and background search add about 70k uncompressed.
-  assert.ok(bytes<=limit+76000,'Timeline with editor: '+bytes);
+  // +2_000: late work and skewed finishes (timeline/derive.js, mergebias.js).
+  assert.ok(bytes<=limit+78000,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

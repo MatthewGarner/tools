@@ -49,9 +49,9 @@ test('the worked example parses clean and matches the pinned reference', () => {
   assert.deepEqual(m.warnings, []);
   const off = by(m, 'Offline reading'), qa = by(m, 'QA'), store = by(m, 'Store review');
   assert.equal(off.derived, true);
-  near(off.p50, '2027-04-27'); near(off.p90, '2027-06-14');
-  near(qa.p50, '2027-05-18'); near(qa.p90, '2027-07-05');
-  near(store.p50, '2027-05-28'); near(store.p90, '2027-07-17');
+  near(off.p50, '2027-05-03'); near(off.p90, '2027-06-17');
+  near(qa.p50, '2027-05-24'); near(qa.p90, '2027-07-08');
+  near(store.p50, '2027-06-03'); near(store.p90, '2027-07-20');
   // the naive sum of late cases is 25 Jun and 16 Jul: the tool must not give it
   assert.ok(off.p90 < parseDate('2027-06-25') - 5);
   assert.ok(qa.p90 < parseDate('2027-07-16') - 5);
@@ -205,7 +205,7 @@ const text = html => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 test('inspector receipt: starts after, takes, the dates, then the mechanism, in that order', () => {
   const m = parse(WORKED);
   const t = text(inspectorHTML(by(m, 'Offline reading'), m.today));
-  const order = ['Starts after', 'Sync engine', 'Takes', '6 to 8 weeks', 'P50 finish', '27 Apr 2027', 'P90 finish', '14 Jun 2027', 'Adding the two late cases gives 25 Jun 2027', 'the 90% date is 14 Jun 2027'];
+  const order = ['Starts after', 'Sync engine', 'Takes', '6 to 8 weeks', 'P50 finish', '3 May 2027', 'P90 finish', '17 Jun 2027', 'Adding the two late cases gives 25 Jun 2027', 'the 90% date is 17 Jun 2027', 'Sync engine is still open, so its dates up to today are ruled out. That puts its middle finish at 21 Mar 2027, not 15 Mar 2027.'];
   let at = -1;
   for(const part of order){ const i = t.indexOf(part, at + 1); assert.ok(i > at, part + ' in ' + t); at = i; }
   assert.match(t, /Then\|QA/);
