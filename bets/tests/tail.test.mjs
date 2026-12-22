@@ -5,6 +5,7 @@ import {simulate, markdown} from '../engine.js';
 import {renderBoard} from '../render.js';
 import {renderQuadrant} from '../render-quadrant.js';
 import {renderBetsPresentation} from '../render-presentation.js';
+import bets from '../../volvelle/figures/bets.js';
 import {signNote} from '../format.js';
 
 const colors = {ink: '#141b21', muted: '#5b6670', accent: '#c05621', accentInk: '#8e4a1e',
@@ -82,6 +83,11 @@ test('every Bets surface prints both figures for both scenarios', () => {
   const md = markdown(m, sim, '');
   assert.equal(md.match(/Average \*\*\+120 £k\*\* · Worst 5% of runs average \*\*−300 £k\*\*/g)?.length, 2);
   assert.match(md, /Loses money in most runs, but makes 120 on average\./);
+});
+
+test('Volvelle tells the author, and keeps the sentence out of the figure', () => {
+  const figure = {tool: 'bets', source: 'Bets\n' + LONG.map(([n, s, o, p]) => `  ${n}: stake ${s}, odds ${o}%, payoff ${p}`).join('\n')}, seen = bets.inspect(figure);
+  assert.ok(bets.notes(seen).some(n => n.message === 'Loses money in most runs, but makes 120 on average.'));
 });
 
 test('the readings end above the picture they head', () => {
