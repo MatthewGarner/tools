@@ -43,7 +43,11 @@ test('a range counts as its average beside a goal and a link, the same as in the
 
 test('the retired name and a paste into Decision tree say what to do',async()=>{
  assert.throws(()=>calculationsIn(tree(options,'volvelle-decision')),/Change “volvelle-decision” to “volvelle tree”/);
- await assert.rejects(noteFigure(tree('min: hours\n'+options),'tree'),/Open it in Linked decisions/);
+ // A decision that needs its note arrives whole. Another tool says where it goes.
+ for(const note of [tree('min: hours\n'+options),'Before.\n\n'+tree(options)+'\n\n```volvelle-metrics\nid: a\nA = 1\n```\nAfter.']){
+  assert.equal((await noteFigure(note,'tree')).source,note);
+ }
+ await assert.rejects(noteFigure(tree('min: hours\n'+options),'why'),/Open it in Decision tree/);
  assert.equal((await noteFigure(tree(options),'tree')).source,options);
 });
 

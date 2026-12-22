@@ -41,7 +41,11 @@ export async function noteFigure(text, tool){
   const input = text.replace(/\r\n?/g, '\n');
   const {blocks} = scanFences(input);
   const item = blocks[0];
-  if(!item && calculated(input)) throw Error('This tree has a goal, links, a plan or a test. Open it in Linked decisions.');
+  // Decision tree edits a decision and its estimates as one document, so all of it stays.
+  if(calculated(input) || /^ {0,3}(?:`{3,}|~{3,})[ \t]*volvelle-(?:metrics|decision)\b/m.test(input)){
+    if(tool === 'tree') return {tool, source:input};
+    if(!item) throw Error('This is a linked decision. Open it in Decision tree.');
+  }
   if(!item || blocks.length !== 1 || input.slice(0,item.index).trim() || input.slice(item.after).trim())
     throw Error('Paste just one figure, including its opening and closing lines.');
   if(item.figure.tool !== tool) throw Error('This figure belongs to a different tool. The source is unchanged.');

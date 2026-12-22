@@ -94,6 +94,7 @@ let simError = '';        // the engine's message when it could not evaluate thi
 let lastText = '', drawnDoc;
 /* A tree with its estimates is a Markdown document (decisions/tree-document.js). The reader and the panel under the picture load
    for one, and only then: an ordinary tree never pays for them. `notes` is the document as read, null for an ordinary tree. */
+const LINKED_LINE = /^(?:plan|test):|^(?!\s*\/\/).*\b(?:live|pinned)\s+\[\[/;
 const isDocument = text => /^ {0,3}(`{3,}|~{3,})[ \t]*volvelle\b/m.test(text);
 let reader = null, loadingReader = null, notes = null, panel = null, chosen = 0;
 const notesHost = $('notes');
@@ -195,7 +196,11 @@ function doRefresh(){
     notes = reader.readDocument(lastText, chosen);
     notes.choice = chosen;
     model = notes.model;
-  }else{ notes = null; model = parse(lastText); }
+  }else{
+    notes = null; model = parse(lastText);
+    const at = lastText.split('\n').findIndex(l => LINKED_LINE.test(l));
+    if(at >= 0) model.warnings.unshift('line ' + (at + 1) + ': A link, plan or test works inside a “volvelle tree” block, beside its estimates.');
+  }
   $('todecision').hidden = !!notes;
   syncAppearance(model);
   simError = '';
@@ -254,8 +259,9 @@ $('todecision').onclick=async()=>{
   }catch{say('Could not open the estimate. Try again.')}
 };
 mountTouchUndo(document.querySelector('.stage .actions'), editor, {onUndo: () => undoRefresh()});   // phones have no ⌘Z (Rule 2)
-function modelLinkState(){
-  const state = {t: editor.getText()};
+/* An article holds one tree without its estimates, so it gets the numbers as they are now. */
+function modelLinkState({article} = {}){
+  const state = {t: article && notes ? reader.fixedTree(notes) : editor.getText()};
   if(ws.collapsed()) state.e = 0;
   return state;
 }
