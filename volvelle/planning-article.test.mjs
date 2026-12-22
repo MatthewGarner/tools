@@ -156,7 +156,8 @@ Safety: Report [after: Trial] [takes: 1d..2d]`};
    assert.match(surface,/&gt;99%/);
    assert.doesNotMatch(surface,/≥\s*&gt;/);
   }
-  assert.ok(labels(svg).some(s=>s.includes('4 Jan 2027')));
+  /* 95% by simulation: 0.90 by 1 January in each stream (0.82 for both), 0.98 by 2 January (0.96 for both) */
+  assert.ok(labels(svg).some(s=>s.includes('2 Jan 2027')));
  }
 });
 

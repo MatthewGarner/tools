@@ -172,6 +172,15 @@ test('verdict copy quotes P(loses money) as a percentage', () => {
   assert.match(v, /los/i);
 });
 
+test('a portfolio whose middle run lands on zero breaks even at P50; it is not called positive', () => {
+  const line = (p50, step) => verdictParts({p50, pLoss: .31, step}, {kill: 0}).line;
+  assert.equal(line(0, 1), 'The portfolio breaks even at P50 but loses money 31% of the time.');
+  assert.equal(line(0), line(0, 1), 'a result with no step reads the same');
+  assert.match(line(.3, 1), /breaks even at P50/, 'the words follow the printed figure, which is 0');
+  assert.match(line(5, 1), /has a positive P50/);
+  assert.match(line(-5, 1), /loses money at P50/);
+});
+
 test('verdictParts names P(loses money) as the key figure, verbatim in the line', () => {
   const s = simulate(model);
   const {line, fig} = verdictParts(s.portfolio, {kill: 4, certainty: 2, loses: 1});

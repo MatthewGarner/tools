@@ -107,17 +107,27 @@ export function simulate({demandPerWeek, itemDays, team, wipLimit, cov},
   };
 }
 
-/* Re-run the sim across WIP limits — the knee is where more WIP stops buying throughput. */
+/* Re-run the sim across WIP limits, for the charts and for the limit the page suggests (kneeWip). */
 export function wipSweep(params, {seed = SEED, maxWip = 20} = {}){
   const out = [];
   for(let w = 1; w <= maxWip; w++){
     const r = simulate({...params, wipLimit: w}, {seed});
-    out.push({wip: w, throughputPerWeek: r.throughputPerWeek, cycleP50: r.cycle.p50, cycleP85: r.cycle.p85});
+    out.push({wip: w, throughputPerWeek: r.throughputPerWeek, cycleP50: r.cycle.p50, cycleP85: r.cycle.p85,
+      leadP85: r.lead.p85, stable: r.stable});
   }
   return out;
 }
 
+/* The limit to suggest: the smallest whose P85 lead time is within 5% of the shortest, among limits
+   that leave capacity above demand. Throughput cannot pick it: a limit that only just matches demand
+   delivers all of it, late. When demand beats the team at every limit there is no lead time to
+   shorten, so it is the smallest limit that keeps 95% of the throughput. */
 export function kneeWip(sweep){
+  const steady = sweep.filter(s => s.stable);
+  if(steady.length){
+    const best = Math.min(...steady.map(s => s.leadP85));
+    return steady.find(s => s.leadP85 <= best * 1.05).wip;
+  }
   const max = Math.max(...sweep.map(s => s.throughputPerWeek));
   return (sweep.find(s => s.throughputPerWeek >= max * 0.95) || sweep[0]).wip;
 }
@@ -125,8 +135,8 @@ export function kneeWip(sweep){
 /* Queue triage: candidate moves ranked by what the situation needs — drain time
    when the base is unstable or sitting on a pile, steady lead P85 otherwise. */
 export function leverTriage(params, {initialBacklog = 0, seed = SEED, knee} = {}){
-  const run = p => {
-    const r = simulate(p, {seed, initialBacklog});
+  const run = (p, backlog = initialBacklog) => {
+    const r = simulate(p, {seed, initialBacklog: backlog});
     return {leadP85: r.lead.p85, drainDays: r.stable ? r.drainDays : null, stable: r.stable};
   };
   const base = run(params);
@@ -135,12 +145,14 @@ export function leverTriage(params, {initialBacklog = 0, seed = SEED, knee} = {}
     {id: 'person', label: 'Add a person (' + params.team + ' → ' + (params.team + 1) + ')',
       p: {...params, team: params.team + 1}},
     {id: 'demand', label: 'Cut intake 20%', p: {...params, demandPerWeek: params.demandPerWeek * 0.8}},
-    {id: 'size', label: 'Slice items 25% smaller', p: {...params, itemDays: params.itemDays * 0.75}},
+    /* the same work in more, smaller items: arrivals and the waiting pile grow as the items shrink */
+    {id: 'size', label: 'Slice items 25% smaller', backlog: Math.round(initialBacklog / 0.75),
+      p: {...params, itemDays: params.itemDays * 0.75, demandPerWeek: params.demandPerWeek / 0.75}},
     {id: 'wip', label: 'Set the WIP limit to ' + knee, p: {...params, wipLimit: knee}, appliedWip: knee},
   ];
   const mode = (!base.stable || initialBacklog > 0) ? 'drain' : 'lead';
   const levers = candidates.map(c => {
-    const r = run(c.p);
+    const r = run(c.p, c.backlog);
     return {id: c.id, label: c.label, ...(c.appliedWip ? {appliedWip: c.appliedWip} : {}),
       leadP85: r.leadP85, drainDays: r.drainDays, deltaP85: r.leadP85 - base.leadP85};
   });

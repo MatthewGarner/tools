@@ -86,20 +86,23 @@ export function classify(pop, {baseRate, dprime, t}){
   return {dots, counts};
 }
 
-/* Smallest honest small-integer fraction: first denominator whose nearest k/d lands
-   within 0.02 of frac (tighter than a first look suggests — 0.9 must reject 7/8's
-   0.025 miss and reach the exact 9/10; 0.87 still takes 7/8 at 0.005). */
+/* Smallest honest small-integer fraction: first denominator whose nearest k/d lands within 0.02 of
+   frac, and within a tenth of the smaller side (the share, or what is left over). The second limit is what
+   keeps 0.3% and 1% apart, and 97.5% apart from 99.5%. Rarer than the list can say, it is 1 in the
+   nearest whole number, or all but 1. */
 const DENOMS = [2, 3, 4, 5, 6, 8, 10, 12, 20, 25, 50, 100];
-const TOL = 0.02;
+const TOL = 0.02, REL = 0.1;
 export function inN(frac){
   if(!(frac > 0)) return {k: 0, d: 0, text: 'none'};
   if(frac >= 1) return {k: 1, d: 1, text: 'every one'};
+  const say = (k, d) => ({k, d, text: k.toLocaleString('en-GB') + ' in ' + d.toLocaleString('en-GB')});
+  const side = Math.min(frac, 1 - frac), tol = Math.min(TOL, REL * side) + 1e-12;
   for(const d of DENOMS){
     const k = Math.max(1, Math.min(d - 1, Math.round(frac * d)));
-    if(Math.abs(frac - k / d) <= TOL) return {k, d, text: k + ' in ' + d};
+    if(Math.abs(frac - k / d) <= tol) return say(k, d);
   }
-  const k = Math.max(1, Math.min(99, Math.round(frac * 100)));
-  return {k, d: 100, text: k + ' in 100'};
+  const d = Math.round(1 / side);
+  return say(frac < 0.5 ? 1 : d - 1, d);
 }
 
 /* The quotable lines. alarm = share of alarms that are false (the headline);

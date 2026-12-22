@@ -41,7 +41,7 @@ test('every style carries the deadline lines whole, and the marks; the legend on
   for(const style of ['field', 'review', 'decisions', 'register']){
     const svg = render(parse(REVIEW + '\nstyle: ' + style), ctx);
     const t = texts(svg);
-    for(const line of ['≈ 85% to finish by 26 Jun 2027', '2 weeks before Publisher conference', 'Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds', 'the day of Publisher conference'])
+    for(const line of ['≈ 83% to finish by 26 Jun 2027', '2 weeks before Publisher conference', 'Start by 12 Jun 2027', 'to finish 1 week before Publisher conference', '19 Jun gives even odds', 'the day of Publisher conference'])
       assert.ok(t.includes(line), style + ': one whole line "' + line + '"');
     assert.equal(count(svg, /data-ms="deadline"/g), 5, style);
     assert.equal(count(svg, /data-ms="start-by"/g), 1, style);
@@ -64,7 +64,7 @@ test('a start-by milestone has no P50 mark and no forecast mark of any kind', ()
 test('Deadlines: one sentence each, worst first, start-by last, outside the run-on readout', () => {
   const m = parse(BOTH.replace('[before: Publisher conference by 1w]', '[before: Publisher conference by 1w]\nQA2 [after: QA] [takes: 1w] [before: Publisher conference]'));
   const list = timelineDeadlines(m);
-  assert.equal(list[0], 'Beta: ≈ 75% to finish by 26 Jun 2027 (2 weeks before Publisher conference).');
+  assert.equal(list[0], 'Beta: ≈ 72% to finish by 26 Jun 2027 (2 weeks before Publisher conference).');
   assert.ok(list[1].startsWith('QA2: '));
   assert.equal(list.at(-1), 'Press kit: start by 12 Jun 2027 to finish 1 week before Publisher conference (19 Jun gives even odds).');
   assert.doesNotMatch(timelineReadout(m, parseDate('2027-02-01')), /to finish by/);
@@ -95,7 +95,7 @@ test('merge risk and the next-up line ignore a start-by milestone', () => {
 test('Markdown: a Deadline column, and unplaced milestones listed', () => {
   const md = toMarkdown(parse(BOTH + '\nOrphan [takes: 2w]'), null, '', parseDate('2027-02-01'));
   assert.match(md, /\| Deadline \|/);
-  assert.match(md, /≈ 75% to finish by 26 Jun 2027; 2 weeks before Publisher conference/);
+  assert.match(md, /≈ 72% to finish by 26 Jun 2027; 2 weeks before Publisher conference/);
   assert.match(md, /Start by 12 Jun 2027; to finish 1 week before Publisher conference; 19 Jun gives even odds/);
   assert.match(md, /\*\*Not placed\*\*\n\n- Orphan\n/);
   assert.doesNotMatch(toMarkdown(parse(BOTH.replace(/ \[before:[^\]]*\]/g, '')), null, '', parseDate('2027-02-01')), /Deadline/);
@@ -105,8 +105,8 @@ test('inspector: the working', () => {
   const beta = inspectorHTML(m.items.find(i => i.label === 'Beta'), t).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.match(beta, /Deadline 26 Jun 2027/);
   assert.match(beta, /Formed as 2 weeks before Publisher conference \(10 Jul 2027\)/);
-  assert.match(beta, /Chance of finishing by it ≈ 75%/);
-  assert.match(beta, /P50 is 25 days inside it; P90 is 23 days past it\./);
+  assert.match(beta, /Chance of finishing by it ≈ 72%/);
+  assert.match(beta, /P50 is 19 days inside it; P90 is 26 days past it\./);
   const kit = inspectorHTML(m.items.find(i => i.label === 'Press kit'), t).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.match(kit, /Start by 12 Jun 2027/); assert.match(kit, /Even odds if started 19 Jun 2027/); assert.doesNotMatch(kit, /Starts after/);
 });

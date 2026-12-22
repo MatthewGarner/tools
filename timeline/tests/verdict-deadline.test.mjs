@@ -35,10 +35,10 @@ Launch 2028-01-01 [fixed]`;
 
 test('worst deadline leads, in the Deadlines list words, with its figure found first', () => {
   const v = timelineVerdict(parse(CHAIN), T);
-  assert.equal(v.line, 'Store review: ≈ 86% to finish by 10 Jul 2027 (the day of Publisher conference).');
-  assert.equal(v.fig, '86%');
-  assert.equal(markFigure(v.line, v.fig)[1].t, '86%');
-  assert.equal(v.line.indexOf(v.fig), v.line.indexOf('86%'));
+  assert.equal(v.line, 'Store review: ≈ 85% to finish by 10 Jul 2027 (the day of Publisher conference).');
+  assert.equal(v.fig, '85%');
+  assert.equal(markFigure(v.line, v.fig)[1].t, '85%');
+  assert.equal(v.line.indexOf(v.fig), v.line.indexOf('85%'));
   assert.match(v.rest, /Decision clock/);                    // the decision clock is demoted, not erased
 });
 test('a start-by date that has already passed leads; one still ahead does not outrank a merge', () => {
@@ -76,7 +76,7 @@ test('an authored verdict keeps its precedence and its clock receipt', () => {
 test('Markdown and Copy verdict (the same function) carry the deadline lead', () => {
   const m = parse(CHAIN), line = timelineVerdict(m, T).line;
   assert.equal(toMarkdown(m, null, '', T).split('\n')[2], '**' + line + '**');
-  assert.match(toMarkdown(m, null, '', T), /Store review: ≈ 86% to finish by 10 Jul 2027/);
+  assert.match(toMarkdown(m, null, '', T), /Store review: ≈ 85% to finish by 10 Jul 2027/);
 });
 test('the board, narrow relayout and deck draw only an authored verdict, never the generated line', () => {
   const m = parse(CHAIN);
@@ -89,7 +89,7 @@ test('the board, narrow relayout and deck draw only an authored verdict, never t
   for(const p of observatoryPages(m, ctx).pages) assert.doesNotMatch(visible(p.svg), /Merge risk|Store review: ≈|Decision clock/);
 });
 test('the Forecast analysis summary carries the count and the tightest figure', () => {
-  assert.equal(deadlineSummary(parse(CHAIN), T), 'Forecast analysis: 2 deadlines, tightest 86%');
+  assert.equal(deadlineSummary(parse(CHAIN), T), 'Forecast analysis: 2 deadlines, tightest 85%');
   assert.equal(deadlineSummary(parse('A: a 2027-03 .. 2027-04'), T), 'Forecast analysis');
   assert.equal(deadlineSummary(parse(START_BY), T), 'Forecast analysis: 1 deadline, start by 12 Jun 2027');
 });

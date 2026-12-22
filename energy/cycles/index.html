@@ -125,13 +125,12 @@
     <h2>Method</h2>
     <div class="prose">
     <p>A battery earns from a day's <b>spread</b>: it charges when power is cheap and discharges when it is dear. Each cycle loses some energy on the round trip, paid for at the charge price, and wears the cells. The warranty allows a fixed number of cycles over a fixed number of years.</p>
-    <p>So a cycle has a <b>price</b>, and the battery cycles on a day only when that day's spread, less the round-trip loss, beats it. The price is the higher of two limits. <b>Wear</b>: each cycle destroys a little capacity, valued at what that capacity would have earned over the years left. <b>The warranty</b>: when there are more days worth a cycle than the warranty allows this year, the price rises until only the best of them clear. The allowance is the cycles left divided evenly over the years left.</p>
+    <p>So a cycle has a <b>price</b>, and the battery cycles on a day only when that day's spread, less the round-trip loss, beats it. The price is the higher of two limits. <b>Wear</b>: each cycle destroys a little capacity, valued at what that capacity would have earned in the years after this one. In the last year that is nothing. <b>The warranty</b>: when there are more days worth a cycle than the warranty allows this year, the price rises until only the best of them clear. The allowance is the cycles left divided evenly over the years left.</p>
     <p>Wear's price depends on what capacity earns, and what it earns depends on the price, so the tool solves the two together. Money is discounted at the rate you set.</p>
     <p>Across a year, a day's spread follows a lognormal curve: 90% of days fall between the two ends you set. A second cycle on the same day earns a share of that day's first spread. Spreads can grow or shrink each year.</p>
     <p>The cells lose a fixed share of their original capacity with each cycle, and some each year whether they cycle or not. A <b>top-up</b> restores the original capacity at the start of a year, at the cost per kWh you set, and keeps the warranty cycles that are left. With a top-up planned, wear before it costs what the top-up will pay to replace the lost capacity. The tool also tries every year to top up and names the best.</p>
     <h3>Limits</h3>
     <p>A teaching model, not a forecast or a dispatch optimiser. It uses <b>no live data</b>, and each input is one value, not a range. It does not model market depth, how well the battery is dispatched, or other markets such as frequency response. The spread you set must be the spread a battery of this duration captures. Degradation is linear in cycles and in time; it is not an electrochemical model.</p>
-    <p>On the same single values, the numbers agree with the earlier version of this tool, which priced ranges of beliefs by simulation.</p>
     </div>
   </section>
 </div>
