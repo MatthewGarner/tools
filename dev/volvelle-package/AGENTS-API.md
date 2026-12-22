@@ -95,7 +95,7 @@ Review the change before applying. A host should compare every supplied note wit
 
 Give the author the original JSON request for `volvelle trial` or `volvelle relink`, with only `notes` and one `change`. Include only files they chose to share. The request contains the **entire text** of those notes, including private prose. Keep it local. Omit generated results, patches and suggested Markdown.
 
-In Tools, open the original notes together in the linked decision or metric editor. Choose **Trace connections → Review a proposed edit**. Tools compares the exact names and text of every open copy, including whitespace and line endings, then recalculates the changed line and its effects locally. If any copy has changed, regenerate the proposal. The author can cancel or apply one change to a working copy and undo it. Saving the result back to a note is a separate, deliberate step.
+In Tools, a decision and its estimates are one document. Download it from Decision tree and make the request against that single note. Its name does not matter. For metrics on their own, open the original notes together in Metric trees. Choose **Trace connections → Review a proposed edit**. Tools compares the exact text of every open copy, including whitespace and line endings, then recalculates the changed line and its effects locally. If any copy has changed, regenerate the proposal. The author can cancel or apply one change to a working copy and undo it. Saving the result back to a note is a separate, deliberate step.
 
 ## Compare assumptions
 

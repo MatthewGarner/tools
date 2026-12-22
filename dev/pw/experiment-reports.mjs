@@ -1,3 +1,4 @@
+import {linked} from './_linked.mjs';
 import {pathToFileURL} from 'node:url';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ export async function experimentReports(browser,base,{width=390,theme='dark',sho
   await page.goto(new URL('/decisions/linked/#festival',base).href);
   const panel=page.locator('.experiments');
   const button=name=>page.getByRole('button',{name,exact:true});
-  const source=page.locator('#source');
+  const doc=linked(page),{source}=doc;
   const check=async state=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),state+' overflows at '+width);

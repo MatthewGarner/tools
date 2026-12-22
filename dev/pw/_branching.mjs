@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 // Grow a fixed alternative visually, then change what happens after the
@@ -8,10 +9,12 @@ export async function branching(page,base){
  const open=page.locator('dialog[open]');
  const text=['Discuss cover before Friday.','','~~~volvelle tree','title: Cover the weekend?',
   'Choose','  Contract: 30','  Wait: 10 live [[#pay]]','~~~','','~~~volvelle-metrics',
-  'id: pay','Rate = 20 £','~~~','','Leave this sentence alone.'].join('\n');
+  'id: pay','Rate = 20 £','~~~','','Leave this sentence alone.',''].join('\n');
  await open.locator('input[type=file]').setInputFiles({name:'Cover.md',mimeType:'text/markdown',buffer:Buffer.from(text)});
  await open.locator('.accept').click();
- const source=page.locator('#source');
+ await atTree(page,base);
+ const doc=linked(page),{source}=doc;
+ await doc.ready();
  const click=name=>page.getByRole('button',{name,exact:true}).click();
  const field=name=>open.locator('[name="'+name+'"]');
  const fill=async fields=>{for(const [key,value] of Object.entries(fields))await field(key).fill(value)};
@@ -40,7 +43,7 @@ export async function branching(page,base){
  await edit();
  assert.ok(await field('chance').evaluate(el=>el.readOnly));
  await click('Cancel');
- await page.locator('#up-undo').click();
+ await doc.undo();
  assert.equal(await source.inputValue(),pair);
  await edit();
  await click('Decide next · Busy');
@@ -58,13 +61,13 @@ export async function branching(page,base){
  assert.match(await open.locator('.structure-result').innerText(),/Wait · £20/);
  await click('Apply change');
  assert.equal(await source.inputValue(),continued.replace('Chance = 0.6','Chance = 0.45').replace('Call agency: 15','Call friend: 10'));
- await page.locator('#up-undo').click();
+ await doc.undo();
  assert.equal(await source.inputValue(),continued);
  await edit();
  await click('Show Call agency in source');
- assert.equal(await source.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd).trim()),'Call agency: 15');
- await page.locator('#up-undo').click();
+ assert.equal((await source.selected()).trim(),'Call agency: 15');
+ await doc.undo();
  assert.equal(await source.inputValue(),pair);
- await page.locator('#up-undo').click();
+ await doc.undo();
  assert.equal(await source.inputValue(),text);
 }

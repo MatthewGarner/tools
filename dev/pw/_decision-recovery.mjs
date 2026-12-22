@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 // Prove the whole contract from the author’s entry point. A storage write
@@ -6,7 +7,7 @@ export async function decisionRecovery(browser,origin){
  const context=await browser.newContext({viewport:{width:375,height:800},serviceWorkers:'block'});
  context.setDefaultTimeout(6500);
  const page=await context.newPage();
- const field=page.locator('#starter [name=question]'),source=page.locator('#source');
+ const field=page.locator('#starter [name=question]'),doc=linked(page),{source}=doc;
  const backup=()=>page.evaluate(async()=>{
   const {exportArchive}=await import('/assets/backup-store.js');
   return exportArchive(localStorage,{origin:location.origin}).entries.filter(e=>e.key.startsWith('mg:file:1:'));
@@ -32,17 +33,15 @@ export async function decisionRecovery(browser,origin){
   assert.equal(await page.locator('[name=goal]').inputValue(),'min');
   assert.equal((await backup()).length,0);
   await page.locator('#starter [type=submit]').click();
-  await page.locator('.choice').waitFor();
+  await atTree(page,origin);
+  await doc.ready();
   const initial=await source.inputValue();
   assert.match(initial,/min: hours/);
-  assert.equal(await page.locator('.choice').innerText(),'Keep hours');
-  await source.scrollIntoViewIfNeeded();
-  await page.locator('.return-to-result button').first().click();
-  assert.ok(await page.locator('.choice').evaluate(el=>el.getBoundingClientRect().top>=0));
+  assert.equal(await doc.choice.innerText(),'Keep hours');
   await page.reload();
-  await page.locator('.choice').waitFor();
+  await doc.ready();
   assert.equal(await source.inputValue(),initial);
-  assert.equal((await backup()).length,1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('tree-src')),initial);
   const canLeave=()=>page.evaluate(()=>dispatchEvent(new Event('beforeunload',{cancelable:true})));
   await page.getByRole('button',{name:'Add option',exact:true}).click();
   await page.locator('dialog[open] [name=option]').fill('New option');
@@ -50,38 +49,35 @@ export async function decisionRecovery(browser,origin){
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(await canLeave(),true);
   assert.equal(await source.inputValue(),initial);
+  // A copy saved by the old workspace keeps its address, and its notes arrive as one.
+  const token='0123456789abcdef0123456789abcdef';
+  const old={version:1,kind:'linked',name:'Opening hours',savedAt:1,body:{path:'Plan',notes:[
+   ['Plan','Private brief.\n\n```volvelle tree\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n```\n'],
+   ['Survey','```volvelle-metrics\nid: rate\nRate = 0.6\n```']]}};
+  await page.evaluate(([key,raw])=>localStorage.setItem(key,raw),['mg:file:1:linked:'+token,JSON.stringify(old)]);
   await page.goto(origin+'/explore/#recent-work');
-  const link=page.locator('a[href*="#work="]').filter({hasText:title});
+  const link=page.locator('a[href*="#work="]').filter({hasText:'Opening hours'});
   await link.waitFor();
-  const second=await context.newPage();
-  await second.goto(await link.evaluate(e=>e.href));
-  await second.locator('.choice').waitFor();
   await link.click();
-  await page.locator('.choice').waitFor();
-  assert.equal(await source.inputValue(),initial);
-  assert.ok(!page.url().includes('work='));
-  await source.fill(initial+'\nMorning handover');
-  await second.locator('#source').fill(initial+'\nFriday handover');
-  assert.match(await second.locator('.save-location summary').innerText(),/Saved separately/);
+  await atTree(page,origin);
+  await doc.ready();
+  assert.equal(await doc.choice.innerText(),'Hire');
+  const opened=await source.inputValue();
+  assert.match(opened,/^Private brief\.[^]*live \[\[#rate\]\][^]*id: rate/);
   const saved=await backup();
-  assert.equal(saved.length,2);
-  for(const label of ['Morning','Friday'])assert.equal(saved.filter(e=>e.value.includes(label)).length,1);
+  assert.equal(saved.length,1,'the old copy is read and never rewritten');
+  assert.equal(saved[0].value,JSON.stringify(old));
+  assert.ok(await page.evaluate(title=>Object.entries(localStorage).some(([k,v])=>k!=='tree-src'&&v.includes(title)),title),'the earlier draft is kept');
   await page.goto(origin+'/decisions/');
   await page.getByRole('link',{name:'Open your notes'}).click();
   const note=page.locator('dialog[open]');
   await note.locator('input[type=file]').setInputFiles({name:'Cover.md',mimeType:'text/markdown',buffer:Buffer.from(initial+'\nPrivate note')});
   await note.locator('.accept').click();
+  await atTree(page,origin);
+  await doc.ready();
   await page.reload();
-  await page.locator('.choice').waitFor();
+  await doc.ready();
   assert.match(await source.inputValue(),/Private note/);
-  assert.deepEqual(await backup(),saved);
-  await page.locator('.save-location summary').click();
-  page.once('dialog',d=>d.accept());
-  await page.locator('.save-location button').click();
-  assert.equal((await backup()).length,3);
-  await page.locator('.save-location summary').click();
-  page.once('dialog',d=>d.accept());
-  await page.locator('.save-location button').click();
   assert.deepEqual(await backup(),saved);
   await page.goto(origin+'/volvelle/#lantern');
   await page.locator('button[data-do=export]').click();
@@ -96,8 +92,8 @@ export async function decisionRecovery(browser,origin){
   await restricted.goto(origin+'/decisions/linked/#new');
   await restricted.locator('#try-case').click();
   await restricted.locator('#starter [type=submit]').click();
-  await restricted.locator('.choice').waitFor();
-  await restricted.locator('.save-problem').waitFor();
-  assert.equal(await restricted.evaluate(()=>dispatchEvent(new Event('beforeunload',{cancelable:true}))),false);
+  await atTree(restricted,origin);
+  await linked(restricted).ready();
+  await restricted.getByText(/cannot keep the draft|stays saved here/).first().waitFor();
  }finally{await context.close()}
 }

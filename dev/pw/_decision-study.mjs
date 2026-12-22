@@ -1,3 +1,4 @@
+import {linked} from './_linked.mjs';
 import assert from 'node:assert/strict';
 import {parse} from '../../volvelle/diagrams/model.js';
 
@@ -6,7 +7,9 @@ export async function exerciseStudy(page,decisions){
  const loaded=()=>page.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name)
   .filter(s=>/\/(future-panel|experiment-panel)\.js$/.test(s)).map(s=>s.split('/').pop()));
  await page.goto(decisions+'linked/');
- const original=await page.locator('#source').inputValue();
+ const doc=linked(page);
+ await doc.ready();
+ const original=await doc.source.inputValue();
  await button('Compare assumptions').click();
  assert.deepEqual(await loaded(),[]);
  assert.equal(await button('Price an experiment').count(),0,'The full editor must offer one pricing workflow');
@@ -69,7 +72,7 @@ export async function exerciseStudy(page,decisions){
  await panel.locator('input').first().fill('10000');
  await button('Find the lowest level').click();
  await panel.locator('.headline').filter({hasText:'falls short'}).waitFor();
- assert.equal(await page.locator('#source').inputValue(),original);
+ assert.equal(await doc.source.inputValue(),original);
  // A direct entry starts the same comparison. It cannot require the prior page.
  await page.goto(decisions+'linked/?demo#simulation');
  await button('Run simulation').waitFor();

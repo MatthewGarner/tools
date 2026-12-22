@@ -23,7 +23,7 @@ export function recentRoute(scope, tool, pathname = '/'){
   return (scope === 'energy' && /^\/energy(?:\/|$)/.test(pathname) ? '/energy/' : '/') + tool + '/';
 }
 export function snapshotName(state, fallback){
-  const title = state?.title || state?.q || state?.question || (typeof state?.t === 'string' && state.t.match(/^title:\s*(.+)$/im)?.[1]);
+  const title = state?.title || state?.q || state?.question || (typeof state?.t === 'string' && (state.t.split(/volvelle tree\b/)[1] ?? state.t).match(/^title:\s*(.+)$/im)?.[1]);
   return (typeof title === 'string' && title.trim() || fallback).slice(0,120);
 }
 export function recentStore(storage, scope, where = 'from the catalogue'){

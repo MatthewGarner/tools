@@ -1,15 +1,17 @@
+import {linked} from './_linked.mjs';
 import assert from 'node:assert/strict';
 import {startDecision} from '../../decisions/starter.js';
 
 export async function exerciseStructure(page,base){
  await page.goto(base+'/decisions/linked/');
- const source=page.locator('#source');
+ const doc=linked(page),{source}=doc;
+ await doc.ready();
  const original='Personal note.\n\n'+startDecision({question:'Should we open late?',currency:'£',option:'Open late',
   alternative:'Keep hours',chance:'60',win:'900',loss:'-100',fixed:'300'});
  await source.fill(original);
- const choice=page.locator('#figures .choice');
+ const choice=doc.card.locator('.study .choice');
  await choice.filter({hasText:/^Open late$/}).waitFor();
- const actions=page.locator('#figures .structure');
+ const actions=doc.card.locator('.structure');
  await actions.first().waitFor();
  const button=(root,name)=>root.getByRole('button',{name,exact:true});
  const panel=page.locator('dialog[open]');
@@ -30,7 +32,7 @@ export async function exerciseStructure(page,base){
  await commit();
  assert.equal(await choice.textContent(),'Fridays');
  assert.match(await source.inputValue(),/live \[\[#friday-demand\]\]/);
- await page.locator('#undo').click();
+ await doc.undo();
  assert.equal(await source.inputValue(),original);
  await button(actions,'Edit options').click();
  await field('chance').fill('20');
@@ -50,5 +52,5 @@ export async function exerciseStructure(page,base){
  await button(actions,'Edit options').click();
  await field('index').selectOption('1');
  await button(panel,'Show in source').click();
- assert.equal(await source.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd).trim()),'Keep hours: 300');
+ assert.equal((await source.selected()).trim(),'Keep hours: 300');
 }

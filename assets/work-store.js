@@ -6,7 +6,7 @@ import {workId,itemId} from './work-metadata.js';
 export const WORK_KINDS = {workspace:'Editable workspace', draft:'Current draft', copy:'Saved copy', baseline:'Comparison baseline'};
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const label = (value, fallback) => typeof value === 'string' && value.trim() ? value.trim().slice(0, 160) : fallback;
-const sourceTitle = value => typeof value === 'string' ? value.match(/^title:\s*(.+)$/im)?.[1] : '';
+const sourceTitle = value => typeof value === 'string' ? (value.split(/volvelle tree\b/)[1] ?? value).match(/^title:\s*(.+)$/im)?.[1] : '';
 const multiWorkspace = new Set(['reframe','mixer','constraints','analogy','interventions','answers','objections','territory','scenes','family','questions','disagreement']);
 const date = value => {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;

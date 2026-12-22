@@ -68,7 +68,8 @@ export function mountTreePanel({host,commit,select,choose}){
   addNotes,redraw:()=>draw(doc),
   trial(){
    const cover=doc.text.trim()===coverNote.trim();
-   return {...analysisControls(festival??cover,start==='map'?'':start),examples:cover?coverRanges:null};
+   const venue=doc.text.trim()===festival?.festivalNote.trim()&&festival.festivalTests;
+   return {...analysisControls(venue||cover,start==='map'?'':start),examples:cover?coverRanges:null};
   },
   decorate
  });
@@ -161,6 +162,11 @@ export function mountTreePanel({host,commit,select,choose}){
   if(!ref)return;
   const target=doc.entries.findIndex(e=>e.model?.id===ref.id&&!ref.note);
   const show=n=>ref.prob?Number((n*100).toPrecision(7))+'%':view.moneyFor(doc.entry)(n);
+  const plain=()=>{
+   const was=doc.entry.source.split('\n')[ref.i].slice(ref.start,ref.end).split(/\s+(?:live|pinned)\b/)[0];
+   if(ref.current===ref.saved)return was;
+   return was.includes('%')?Number((ref.current*100).toPrecision(15))+'%':decimal(ref.current);
+  };
   const {el,get,warn:refuse,cancel}=local.dialog('Linked number','<p class="selected"></p><p class="reading"></p><div class="bar choices"></div>');
   get('.selected').textContent=ref.name+' · '+show(ref.current);
   get('.reading').textContent=(ref.mode==='live'?'Live. It follows ':'Pinned. It keeps '+show(ref.saved)+' from ')+
@@ -177,7 +183,7 @@ export function mountTreePanel({host,commit,select,choose}){
   add('Change source',()=>{cancel();figures.trace(doc.entry)});
   add('Unlink and keep '+show(ref.current),()=>{
    const rows=text.split('\n'),at=doc.first+ref.i,shift=rows[at].length-rows[at].trimStart().length-(lineIndent(ref.i));
-   rows[at]=rows[at].slice(0,ref.start+shift)+decimal(ref.current)+rows[at].slice(ref.end+shift);
+   rows[at]=rows[at].slice(0,ref.start+shift)+plain()+rows[at].slice(ref.end+shift);
    cancel();save(rows.join('\n'));
   });
   add('Show in source',()=>{cancel();select(line,line)});
@@ -192,15 +198,14 @@ export function mountTreePanel({host,commit,select,choose}){
  picker.onchange=()=>choose(Number(picker.value));
  $('[data-do=estimate]').onclick=()=>figures.addEstimate();
  $('[data-do=add]').onclick=addNotes;
- $('[data-do=trace]').onclick=()=>figures.trace(doc.entry??undefined);
+ $('[data-do=trace]').onclick=()=>figures.trace();
  $('[data-do=save]').onclick=()=>download(slugify(doc.model.title,'decision')+'.md',new Blob([doc.text],{type:'text/markdown;charset=utf-8'}));
  return {draw,inspect,
   /* open the tool a link asked for: map, target, simulation or experiments */
   async open(what){
    start=what;
    if(what==='experiments'){
-    const sample=await import('./experiment-festival.js');
-    festival=doc.text.trim()===sample.festivalNote.trim()?sample.festivalTests:undefined;
+    festival=await import('./experiment-festival.js');
    }
    draw(doc);
   },

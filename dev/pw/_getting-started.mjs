@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 export async function startFromTools(page,base){
@@ -23,20 +24,20 @@ export async function startFromTools(page,base){
   await form.locator('[name='+key+']').fill(value);
  }
  await form.getByRole('button',{name:/Create decision/}).click();
- await page.locator('#figures .compare-inputs').waitFor({timeout:5000});
- assert.equal(await page.locator('#current').textContent(),question);
- const source=await page.locator('#source').inputValue();
+ const doc=linked(page);
+ await atTree(page,base);
+ await doc.ready();
+ assert.match((await page.locator('#preview').innerText()).replace(/\s+/g,' '),new RegExp(question.replace('?','\\?')));
+ const source=await doc.source.inputValue();
  assert.ok(source.includes(question)&&source.includes('live [[#'));
  assert.ok(!source.includes('Busy Saturdays')&&!page.url().includes('evening'));
  assert.equal(await page.locator('#figures>div').count(),2);
- assert.equal(await page.locator('#warning').textContent(),'');
- assert.ok(await page.locator('#save').isVisible());
- await page.locator('#copy').click();
- assert.equal(await page.evaluate(()=>window.block),source);
- await page.locator('#source').fill(source+'\n\nKeep my draft');
- await page.evaluate(()=>{location.hash='other';location.hash='new'});
- assert.ok((await page.locator('#source').inputValue()).endsWith('Keep my draft'));
- assert.equal(await form.isVisible(),false);
+ assert.equal(await page.locator('#warns').innerText(),'');
+ assert.ok(await page.locator('[data-do=save]').isVisible());
+ await doc.source.fill(source+'\n\nKeep my draft');
+ await page.goto(base+'/tree/');
+ await doc.ready();
+ assert.ok((await doc.source.inputValue()).endsWith('Keep my draft'));
 }
 
 export async function getStarted(page,url){

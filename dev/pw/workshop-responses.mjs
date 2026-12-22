@@ -1,3 +1,4 @@
+import {linked as decisionOn,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 async function premortem(page){
@@ -95,11 +96,11 @@ export async function workshopResponses(browser,base,{width,theme,shots}){
    }
    const [linked]=await Promise.all([ctx.waitForEvent('page'),open.click()]);
    await linked.getByRole('button',{name:'Decision record'}).click();
-   assert.equal(linked.url(),new URL('/decisions/linked/',base).href);
+   await atTree(linked,base);
    assert.equal(await linked.evaluate(()=>document.referrer),'');
    assert.equal(await linked.evaluate(()=>opener),null);
    const dialog=linked.getByRole('dialog',{name:'Decision record'});
-   const note=linked.locator('#source'),original=await note.inputValue();
+   const note=decisionOn(linked).source,original=await note.inputValue();
    await dialog.getByText('Include a workshop finding').click();
    const paste=dialog.getByLabel('Paste the workshop Markdown');
    await paste.waitFor();

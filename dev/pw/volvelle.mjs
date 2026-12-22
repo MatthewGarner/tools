@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import {branching} from './_branching.mjs';
 import {decisionRecovery} from './_decision-recovery.mjs';
 import {reopenTable} from './_reopen-table.mjs';
@@ -46,6 +47,12 @@ try{
  }
  for(const [old,path] of Object.entries(redirects)){
   await legacy.goto(url+old+'.html?example#entry',{waitUntil:'commit'});
+  if(path==='linked/'){
+   // Decisions are edited in one place. The old address hands over.
+   await atTree(legacy,url);
+   await linked(legacy).ready();
+   continue;
+  }
   await legacy.waitForURL(decisions+path+'?example#entry');
   assert.match(await legacy.title(),/ · Tools$/);
   assert.equal(await legacy.locator('header .wordmark').getAttribute('href'),'/');
@@ -62,9 +69,9 @@ try{
  await legacy.locator('#plot article').first().waitFor();
  assert.equal(legacy.url(),url+'guide.html#decision');
  const [calculation]=await Promise.all([legacy.waitForEvent('popup'),legacy.locator('#worked').click()]);
- await calculation.locator('#pinned').check();
- assert.equal(calculation.url(),decisions+'linked/');
- assert.equal(await calculation.locator('.choice').textContent(),'Rotate');
+ await atTree(calculation,url);
+ await linked(calculation).ready();
+ assert.equal(await linked(calculation).choice.textContent(),'Book cover');
  await calculation.close();
  assert.deepEqual(errors,[]);
  await legacy.close();
@@ -94,19 +101,22 @@ try{
  await metric.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.block=t}}));
  // A separate example leaves the current draft alone.
  const [popup]=await Promise.all([metric.waitForEvent('popup'),metric.locator('a[href="/decisions/linked/"]').click()]);
- await popup.locator('.choice').waitFor();
- assert.equal(popup.url(),decisions+'linked/');
+ await atTree(popup,url);
+ await linked(popup).ready();
  assert.equal(await popup.evaluate(()=>window.opener),null);
  await popup.close();
  assert.equal(await metric.locator('#staff').inputValue(),'12');
  await metric.goto(decisions+'linked/');
- const choice=()=>metric.locator('.choice').textContent();
+ const doc=linked(metric);
+ await doc.ready();
+ const choice=()=>doc.choice.textContent();
+ const weekend=await doc.source.inputValue();
  assert.equal(await choice(),'Book cover');
- await metric.locator('#pinned').check();
+ await doc.source.fill(weekend.replace('live [[#busy]]','pinned [[#busy]]'));
  assert.equal(await choice(),'Rotate');
- await metric.locator('#undo').click();
+ await doc.undo();
  assert.equal(await choice(),'Book cover');
- await metric.locator('[data-type=decision]').getByRole('button',{name:'Copy standalone Markdown'}).click();
+ await doc.card.getByRole('button',{name:'Copy standalone Markdown'}).click();
  const [standalone]=blocks(await metric.evaluate(()=>window.block));
  assert.equal(standalone.tool,'tree');
  assert.ok(standalone.source.includes('Busy (p=0.6)')&&!standalone.source.includes('[['));
@@ -121,10 +131,9 @@ try{
  await field('made').fill('2027-01-01');
  await field('review').fill('2027-01-08');
  await metric.locator('.journal button[type=submit]').click();
- const linked=metric.locator('#source');
- const frozen=await linked.inputValue();
+ const frozen=await doc.source.inputValue();
  assert.match(frozen,/Choice\*\* · Rotate/);
- await linked.fill(frozen.replace('6 days','2 days'));
+ await doc.source.fill(frozen.replace('6 days','2 days'));
  await journal.click();
  assert.match(await metric.locator('.record-summary').textContent(),/Model then · Book cover.*Model now · Rotate/);
  await field('when').fill('2027-01-10');
@@ -132,9 +141,9 @@ try{
  await field('judgement').selectOption('Unsure');
  await field('reflection').fill('Check seasonality.');
  await metric.locator('.journal button[type=submit]').click();
- assert.match(await linked.inputValue(),/Check seasonality/);
- await metric.locator('#undo').click();
- assert.equal(await linked.inputValue(),frozen.replace('6 days','2 days'));
+ assert.match(await doc.source.inputValue(),/Check seasonality/);
+ await doc.undo();
+ assert.equal(await doc.source.inputValue(),frozen.replace('6 days','2 days'));
  // A dated decision remains independent as the linked work and pilot change.
  await exerciseCompletion(metric,decisions);
  await exerciseProposal(metric,decisions);
@@ -172,26 +181,27 @@ try{
  assert.match(await metric.locator('#now').textContent(),/Wait leads/);
  assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await metric.goto(decisions+'linked/');
- await metric.locator('#source').fill(review);
+ await doc.ready();
+ await doc.source.fill(review);
  await metric.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
  assert.match(await metric.locator('.test').textContent(),/£1,840 more/);
+ await doc.card.getByText('Recorded and current values').click();
  await metric.getByText('Go to Chance of strong retention →').click();
  await metric.locator('#figures > div').nth(4).getByText('Find in source ↓').click();
- assert.match(await metric.locator('#source').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),/^id: renewal\n.*\nChance = 0.2$/);
- await metric.getByText('Back to figure ↑').click();
+ assert.match(await doc.source.selected(),/^id: renewal\n.*\nChance = 0.2$/);
  await metric.getByRole('button',{name:'Copy roadmap Markdown'}).click();
  assert.equal(blocks(await metric.evaluate(()=>window.block))[0].tool,'roadmap');
- await metric.locator('#source').fill(review.replace('id: renewal','id: old'));
+ await doc.source.fill(review.replace('id: renewal','id: old'));
  assert.equal(await metric.locator('.plan, .test').count(),0);
- // Markdown imports stay in this tab. Review the effect from either end
- // of the link, preserve exact source bytes and export only selected figures.
+ // Opened notes become one document. Review the effect from either end of a
+ // link. Metrics on their own keep their separate notes and exact bytes.
  {
   const upload=(name,text)=>({name,mimeType:'text/markdown',buffer:Buffer.from(text)});
   const busy='\uFEFF# Survey\r\n~~~volvelle-metrics\r\nid: rate\r\ntitle: Demand\r\nRate = Busy / Total\r\nBusy = 6 days\r\nTotal = 10 days\r\n~~~\r\nPrivate paragraph.';
   const choiceNote='Private brief.\n~~~volvelle tree\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Area/Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
   const open=async(page,notes)=>{
    // Reset to the example before opening the dialog via same-page navigation.
-   await metric.goto(decisions+page+'/?example');
+   await metric.goto(page==='metrics'?decisions+page+'/?example':'about:blank');
    await metric.goto(decisions+page+'/?example#open');
    await metric.locator('.note-editor input[type=file]').setInputFiles(notes);
   };
@@ -204,32 +214,41 @@ try{
    await metric.locator('.note-editor .close').click();
    return text;
   };
-  // A broken input can be redirected to a supplied note. Opening the
-  // preview must not edit the old link. Following a pin retains its value.
+  // A source that was not supplied keeps its link and its saved value, and the
+  // page says which. A later note can take its place.
   const fixed='~~~volvelle-metrics\nid: old\nRecord = .3 pinned [[Survey#rate]]\n~~~';
   await open('linked',[upload('Brief.md',choiceNote),upload('Survey.md',busy),upload('History.md',fixed)]);
   await accept();
+  await atTree(metric,url);
+  await metric.locator('#notes .figures>div').first().waitFor();
+  assert.equal(await doc.source.inputValue(),choiceNote+'\n');
+  assert.match(await metric.locator('#warns').innerText(),/line 7: Missing or ambiguous source.*saved value/);
+  await metric.locator('[data-do=add]').click();
+  await metric.locator('.note-editor input[type=file]').setInputFiles([upload('Survey.md',busy)]);
+  await accept();
+  const both=await doc.source.inputValue();
+  assert.ok(both.startsWith(choiceNote)&&both.includes('Busy = 6 days'));
+  assert.doesNotMatch(both,/Private paragraph/);
   const trace=metric.locator('.connections');
-  await press('Trace connections');
+  await doc.trace();
   await press('Repair link');
   assert.equal(await trace.locator('.locator').isVisible(),false);
-  await trace.locator('.replacement select').selectOption('Survey#rate');
-  assert.equal(await metric.locator('#source').inputValue(),choiceNote);
+  await trace.locator('.replacement select').selectOption('#rate');
+  assert.equal(await doc.source.inputValue(),both);
   assert.match(await trace.locator('.impact').textContent(),/Unverified.*Hire/);
   assert.equal(await trace.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   await press('Apply to copy');
   assert.equal(await choice(),'Hire');
-  assert.equal(await metric.locator('#source').inputValue(),choiceNote.replace('Area/Survey','Survey'));
-  await press('Trace connections');
+  assert.equal(await doc.source.inputValue(),both.replace('Area/Survey',''));
+  await doc.trace();
   await trace.locator('.live .follow').click();
   assert.equal(await trace.locator('h3').textContent(),'Demand');
   assert.match(await trace.locator('.live .reading').textContent(),/60%.*30%/);
-  assert.match(await trace.locator('.pinned .reading').textContent(),/0.3 pinned.*0.6/);
   await press('← Back');
   await press('Show line');
-  assert.equal(await metric.locator('#source').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd).trim()),'Busy (p=30% live [[Survey#rate]]): 2000');
-  await metric.locator('#undo').click();
-  assert.equal(await metric.locator('#source').inputValue(),choiceNote);
+  assert.equal((await doc.source.selected()).trim(),'Busy (p=30% live [[#rate]]): 2000');
+  await doc.undo();
+  assert.equal(await doc.source.inputValue(),both);
   await open('linked',[upload('Brief.md',choiceNote),upload('Survey.md',busy)]);
   const path=metric.locator('.note-editor input[type=text]').nth(1);
   await path.fill('Brief');
@@ -237,28 +256,27 @@ try{
   assert.match(await metric.locator('.note-editor [role=alert]').textContent(),/already exists/);
   await path.fill('Area/Survey');
   await accept();
+  await atTree(metric,url);
+  await doc.ready();
+  await doc.card.getByText('Recorded and current values').click();
   await press('Pin saved value');
   assert.match(await metric.locator('.impact').textContent(),/Hire.*Rotate/);
   assert.equal(await choice(),'Hire');
   await press('Apply to Markdown');
   assert.equal(await choice(),'Rotate');
-  await metric.locator('#undo').click();
+  await doc.undo();
   await press('Go to Demand →');
-  assert.equal(await metric.locator('#note').inputValue(),'Area/Survey');
   await metric.getByRole('button',{name:/Try Busy/}).click();
   await count.fill('2');
   await count.press('Enter');
   assert.match(await draft.textContent(),/Hire.*Rotate/);
   await press('Apply to Markdown');
-  const download=metric.waitForEvent('download');
-  await metric.locator('#save').click();
-  assert.equal(await readFile(await (await download).path(),'utf8'),busy.replace('6 days','2 days'));
-  await metric.getByRole('button',{name:/Opening hours.*live/}).click();
   assert.equal(await choice(),'Rotate');
-  const merged=await combine();
-  assert.doesNotMatch(merged,/Private|Area\/Survey/);
-  assert.match(merged,/live \[\[#rate\]\]/);
-  assert.match(merged,/Busy = 2 days/);
+  const download=metric.waitForEvent('download');
+  await metric.locator('[data-do=save]').click();
+  const merged=await readFile(await (await download).path(),'utf8');
+  assert.equal(merged,await doc.source.inputValue());
+  assert.match(merged,/^Private brief\.[^]*live \[\[#rate\]\][^]*Busy = 2 days/);
   assert.ok(await metric.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 
   // The lightweight metrics page starts without the decision reader.

@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 // Keep both tabs open while editing. A copied judgement is a dated record,
@@ -28,10 +29,10 @@ export async function exerciseCohort(page,decisions){
  await page.locator('#send-club').click();
  const copy=await receiving;
  try{
+  await atTree(copy,decisions);
   await copy.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
-  assert.equal(copy.url(),decisions+'linked/');
   assert.ok(await copy.evaluate(()=>!window.opener&&document.documentElement.scrollWidth<=innerWidth));
-  const source=copy.locator('#source');
+  const doc=linked(copy),{source}=doc;
   assert.equal(await source.inputValue(),draft);
   await source.fill(draft.replace('Net per payment = 15','Net per payment = 24'));
   await copy.locator('.plan').filter({hasText:'Open paid enrolment'}).waitFor();
@@ -40,17 +41,17 @@ export async function exerciseCohort(page,decisions){
   assert.equal(await page.locator('#preview').textContent(),original);
   // A malformed invitation must never open an unrelated demo instead.
   await copy.goto(decisions+'linked/?expired#reading-club-copy=invalid');
-  await copy.locator('.transfer').filter({hasText:'could not open'}).waitFor();
-  assert.ok(await copy.locator('main').isHidden());
+  await copy.locator('.transfer').filter({hasText:'The copy is unavailable'}).waitFor();
+  assert.ok(await copy.locator('#starter').isHidden());
   assert.equal(new URL(copy.url()).hash,'');
-  await copy.goto(decisions+'linked/#reading-club');
+  await copy.goto(decisions+'linked/?again#reading-club');
   await copy.locator('.plan').filter({hasText:'Keep the waiting list'}).waitFor();
-  await copy.locator('#connections').click();
+  await doc.trace();
   const trace=copy.locator('.connections');
   assert.equal(await trace.locator('.answer').textContent(),'£75 per person');
   assert.ok(await trace.locator('.pick').evaluate(x=>x.offsetHeight>=44));
   await trace.locator('.close').click();
-  const example=await copy.locator('#source').inputValue();
+  const example=await source.inputValue();
   assert.match(example,/2027-01-15 · Launch · Pinned/);
   assert.match(example,/800 payments/);
   assert.doesNotMatch(example,/Review after the full year/);

@@ -1,3 +1,4 @@
+import {linked,atTree} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 // From a blank estimate to a comparison with a live source, using only
@@ -22,14 +23,14 @@ export async function estimateJourney(page,base){
  await page.getByRole('button',{name:'Use in a decision'}).click();
  await fill({question:'Open later?',option:'Open',alternative:'Close',fixed:'110'});
  await apply();
- await page.locator('.choice').filter({hasText:/^Open$/}).waitFor();
- const note=await source.inputValue();
+ // The decision opens where decisions are edited. Back returns to the estimate.
+ await atTree(page,base);
+ const doc=linked(page);
+ await doc.choice.filter({hasText:/^Open$/}).waitFor();
+ const note=await doc.source.inputValue();
  assert.ok(note.startsWith(text)&&note.includes('128 live [[#net-per-evening]]'));
- await page.locator('#combine').click();
- const combined=await page.locator('.note-editor textarea').inputValue();
- assert.ok(combined.includes('volvelle-metrics')&&combined.includes('128 live [[#net-per-evening]]'));
- await page.locator('.note-editor .close').click();
- await page.locator('#up-undo').click();
+ await page.goBack();
+ await page.locator('.root').first().waitFor();
  assert.equal(await source.inputValue(),text);
  await page.getByRole('button',{name:'Calculate from this'}).click();
  await fill({title:'Net after fee',second:'Fee',other:'30',measure:'£'});
@@ -48,6 +49,10 @@ export async function estimateJourney(page,base){
  assert.equal(await choice.textContent(),'Keep hours');
  assert.ok(await page.locator('#try-case').isHidden());
  await page.locator('#starter [type=submit]').click();
- await page.locator('.choice').filter({hasText:'Keep hours'}).waitFor();
- await page.waitForFunction(()=>document.activeElement.id==='current'&&document.querySelector('#current').getBoundingClientRect().top>=0);
+ await atTree(page,base);
+ await doc.choice.filter({hasText:'Keep hours'}).waitFor();
+ assert.equal(await page.evaluate(()=>scrollY),0);
+ // Work made here is saved at once, and the earlier decision stays in Your work.
+ assert.match(await page.evaluate(()=>localStorage.getItem('tree-src')),/Extend hours/);
+ assert.ok(await page.evaluate(()=>Object.values(localStorage).some(v=>v.includes('Open later?'))));
 }

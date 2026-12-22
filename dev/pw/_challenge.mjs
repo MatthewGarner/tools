@@ -1,3 +1,4 @@
+import {linked} from './_linked.mjs';
 import assert from 'node:assert/strict';
 
 export async function exerciseChallenge(p,url){
@@ -45,7 +46,7 @@ export async function exerciseChallenge(p,url){
  await l('.sw-test').waitFor();
  await fit();
  await tap('.sw-top button');
- await p.goto(url+'/decisions/linked/');
+ await p.goto(url+'/decisions/metrics/');
  await l('#source').fill('Notes\n\n'+before);
  await l('.be-chart svg').first().waitFor();
  await l('.boundary-edit footer button').click();
@@ -69,21 +70,22 @@ export async function exerciseChallenge(p,url){
  await box.locator('input[name=fee]').fill('100');
  assert.match(await txt('.sw-test h3'),/Acting now/);
  await box.getByRole('button',{name:/Back to map/}).click();
- const original=await l('#source').inputValue();
+ const doc=linked(p);
+ const original=await doc.source.inputValue();
  await box.getByText('Review changes to this note').click();
  await box.getByRole('button',{name:'Apply to note'}).click();
  await box.waitFor({state:'detached'});
- const edited=await l('#source').inputValue();
+ const edited=await doc.source.inputValue();
  assert.equal(edited,original.replace('Chance = 0.6','Chance = 0.75').replace('Chance = 0.8','Chance = 0.25'));
- await tap('#up-undo');
- assert.equal(await l('#source').inputValue(),original);
+ await doc.undo();
+ assert.equal(await doc.source.inputValue(),original);
  await p.getByRole('button',{name:'Edit option Friday only',exact:true}).click();
  assert.equal(await l('.structure-editor [name=option]').inputValue(),'Friday only');
  await p.getByRole('button',{name:'Remove option'}).click();
  await p.getByRole('button',{name:'Apply change',exact:true}).click();
- assert.ok(!(await l('#source').inputValue()).includes('Friday only'));
- await tap('#up-undo');
- assert.equal(await l('#source').inputValue(),original);
+ assert.ok(!(await doc.source.inputValue()).includes('Friday only'));
+ await doc.undo();
+ assert.equal(await doc.source.inputValue(),original);
  await p.getByRole('button',{name:/What tips the balance/}).click();
  const selected=l('.sw-map [aria-pressed=true]');
  await selected.focus();
