@@ -3,14 +3,36 @@
    (log-normal per 90% range unless it crosses zero); seeded and deterministic.
    The cumulative band and payback/cash-out are UNDISCOUNTED — only NPV and IRR
    touch the discount rate. */
-import {quantile} from '../assets/series.js';
+import {quantile, gaussian, mulberry32} from '../assets/series.js';
 import {effDist, Z90, irrOf, selectTrio} from './engine.js';
 import {sizeDebt, leverTrials} from './debt.js';
 import {CF_SEED, CF_N, CF_BAND_N} from './seeds.js';
 
 const mid = p => (p.lo + p.hi) / 2;
 
-export function simulateCashflow({periods, horizon, grain = 'year', rate, debt}, {seed = CF_SEED, n = CF_N} = {}){
+/* How far the periods move together: the correlation between any two linked periods' draws. Money-in periods
+   link with each other, and so do money-out periods; the two groups do not. Independent is the default, and
+   nothing is saved for it, so every older link keeps its figures. */
+export const LINKS = new Map([['none', 0], ['partly', .5], ['full', 1]]);
+export const linkOf = value => value !== 'none' && LINKS.has(value) ? value : null;
+const isOut = p => mid(p) < 0;
+
+/* The headline chance under each choice, each exactly the figure that choice shows. Null when no two periods
+   could be linked. `shown` is the result already on the page, so its own choice is not run again. */
+export function linkReading(spec, shown, options){
+  const uncertain = [0, 0];
+  for(let t = 0; t <= shown.horizon; t++){
+    const p = spec.periods[Math.min(t, spec.periods.length - 1)];
+    if(p.lo !== p.hi) uncertain[isOut(p) ? 1 : 0]++;
+  }
+  if(Math.max(...uncertain) < 2) return null;
+  return [...LINKS.keys()].map(key => {
+    const r = linkOf(key) === shown.link ? shown : simulateCashflow({...spec, debt: undefined, link: key}, {...options, brief: true});
+    return {key, pPos: r.npv.pPos, period: r.period};
+  });
+}
+
+export function simulateCashflow({periods, horizon, grain = 'year', rate, debt, link}, {seed = CF_SEED, n = CF_N, brief = false} = {}){
   horizon = Math.min(60, Math.max(horizon || periods.length - 1, periods.length - 1));
   /* The stream is mulberry32(seed) feeding a Marsaglia polar gaussian, exactly assets/series.js's
      gaussian(mulberry32(seed)), written out as ONE closure: this loop makes ~2.5 million draws at a
@@ -51,6 +73,13 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
       isLog[t] = 1; pMu[t] = (Math.log(lo) + Math.log(hi)) / 2; pSg[t] = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
     } else { pMu[t] = (lo + hi) / 2; pSg[t] = (hi - lo) / (2 * Z90); }
   }
+  /* a linked period's draw mixes its group's shared draw with its own. The shared draws have a stream to
+     themselves, so the periods' own draws are the same under every choice. */
+  const linked = linkOf(link), rho = LINKS.get(linked ?? 'none'), wShared = Math.sqrt(rho), wOwn = Math.sqrt(1 - rho);
+  const shared = linked ? gaussian(mulberry32(seed ^ 0x51AB)) : null;
+  const out = new Uint8Array(W);
+  for(let t = 0; t <= horizon; t++) out[t] = isOut(periods[Math.min(t, periods.length - 1)]) ? 1 : 0;
+
   const rateMid = mid(rate) / 100, rateSg = (rate.hi - rate.lo) / 100 / (2 * Z90);
   const sampleRate = () => Math.max(-0.99, rateMid + rateSg * gauss());
 
@@ -84,9 +113,10 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
   for(let i = 0; i < n; i++){
     const r = sampleRate();
     const dd = 1 / (monthly ? Math.pow(1 + r, 1 / 12) : 1 + r);     // one period of discounting
+    const sIn = linked ? shared() : 0, sOut = linked ? shared() : 0;
     let npv = 0, cum = 0, event = -1, lastShort = -1, df = 1;
     for(let t = 0; t <= horizon; t++){
-      const z = gauss();
+      const own = gauss(), z = linked ? wShared * (out[t] ? sOut : sIn) + wOwn * own : own;
       const cf = isLog[t] ? Math.exp(pMu[t] + pSg[t] * z) : pMu[t] + pSg[t] * z;   // a point has sigma 0: its draw is discarded
       flows[t] = cf;
       npv += cf * df;
@@ -105,6 +135,7 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
     npvs[i] = npv;
     if(npv > 0) posCount++;
     if(event >= 0){ eventCount[event]++; eventTotal++; } else never++;
+    if(brief) continue;                                             // the three-way reading needs no IRR
     const irr = irrOf(flows, horizon, irrHint);                     // the last root is where the next one starts
     if(irr === null) irrUndefined++;
     else { irrHint = irr; irrs[irrCount++] = monthly ? Math.pow(1 + irr, 12) - 1 : irr; }
@@ -145,7 +176,7 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
   }
 
   return {
-    n, bandN, horizon, grain, framing, outlay, npvSorted: npvs,
+    n, bandN, horizon, grain, link: linked, framing, outlay, npvSorted: npvs,
     npv: {p10: q(npvs, .1), p50: q(npvs, .5), p90: q(npvs, .9), pPos: posCount / n},
     irr,
     period: {kind, p10: qEvent(.1), p50: qEvent(.5), p90: qEvent(.9), neverShare: never / n},

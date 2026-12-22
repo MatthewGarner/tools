@@ -343,12 +343,19 @@
           <input id="cfrlo" aria-label="Discount rate low"> – <input id="cfrhi" aria-label="Discount rate high"></label>
         <label>Run to period <input id="cfhorizon" type="number" min="1" max="60" aria-label="Horizon, periods"></label>
       </div>
+      <div class="cfmeta">
+        <span class="note" id="cflinklabel">Do the periods move together?</span>
+        <div class="cfseg segmented" id="cflink" role="group" aria-labelledby="cflinklabel">
+          <button type="button" data-k="none" aria-pressed="true">Independent</button><button type="button" data-k="partly" aria-pressed="false">Partly</button><button type="button" data-k="full" aria-pressed="false">Fully</button>
+        </div>
+      </div>
       <div id="cfrows"></div>
       <div class="toolbar" style="margin-top:10px">
         <button class="btn" id="cfadd">＋ Add period</button>
         <span class="note" id="cftailnote"></span>
       </div>
-      <p class="cftail">Each range is a 90% interval for the net cashflow of that period. t0 is the investment (negative) or the starting cash (positive). Periods after the last row repeat its range, sampled again in each run. Flows arrive at the end of each period, so t0 is not discounted and t1 is discounted by one period. The tool samples the periods independently.</p>
+      <p class="cftail">Each range is a 90% interval for the net cashflow of that period. t0 is the investment (negative) or the starting cash (positive). Periods after the last row repeat its range. Flows arrive at the end of each period, so t0 is not discounted and t1 is discounted by one period.</p>
+      <p class="cftail">Good and bad years often share a cause, such as price or demand. Money-in periods can move together, and so can money-out periods. A cost overrun does not affect income.</p>
       <div id="cfdebtbox" hidden>
         <label class="cfdebttoggle"><input type="checkbox" id="cfdebton"> Size debt against this cashflow<span class="note">: levered and unlevered IRR</span></label>
         <div class="cfmeta" id="cfdebtfields" hidden>
@@ -370,6 +377,7 @@
         <input id="cftin" placeholder="e.g. 0" aria-label="NPV threshold" spellcheck="false" autocomplete="off">
         <span>=</span><b id="cftout">—</b>
       </div>
+      <p class="cftail" id="cflinkline" hidden></p>
       <p class="warn" id="cfwarn"></p>
       <div class="actions">
         <button id="cfcopypng" class="btn primary" data-capability="presentationExports.cashflow-png">Copy PNG</button>
@@ -446,7 +454,8 @@
     <p>The tool runs the formula 20,000 times and draws the histogram. When the formula has only products, quotients and powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles of the runs are the answer. The tool samples the inputs independently.</p>
     <p>Inputs to research uses the value-of-information idea from Douglas Hubbard. Each input has a share of the variance of the answer. For products and quotients, the tool calculates the share. For other formulas, the tool pins the input at its median and runs the formula again.</p>
     <p>The input with the largest share is the best one to research. It is often not the input that people argue about. The driver tree shows the same shares: the inputs are leaves and each edge shows the share.</p>
-    <p>Cashflow mode uses the same samplers on a range for each period. It runs 40,000 times, and the chart uses the first 10,000 runs. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band are not discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero. The tool samples the periods independently.</p>
+    <p>Cashflow mode uses the same samplers on a range for each period. It runs 40,000 times, and the chart uses the first 10,000 runs. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band are not discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
+    <p>The periods are independent unless you link them. Then good years cancel fewer of the bad ones, so the total range widens while each period keeps its own. <strong>Partly</strong> gives any two linked periods a correlation of 0.5. It is a round number, not an estimate from data. <strong>Fully</strong> uses one draw for each group. The line under the result shows all three answers.</p>
     <h3>References</h3>
     <ul>
       <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a>: calibrated 90% intervals and the value of information</li>

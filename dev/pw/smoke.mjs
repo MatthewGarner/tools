@@ -1053,6 +1053,24 @@ for(const theme of FLOW_THEMES){
     const svg = await page.locator('#cfwrap svg').innerHTML();
     return /FINANCING/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
+  check('fermi(' + theme + '): linking the periods moves the result, the line keeps all three answers, and the link reopens it', await (async () => {
+    const line = page.locator('#cflinkline'), svg = () => page.locator('#cfwrap svg').innerHTML();
+    await line.waitFor({state: 'visible', timeout: 8000}).catch(() => {});
+    const before = await svg(), three = await line.textContent();
+    await page.locator('#cflink [data-k="full"]').click();
+    await page.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    const shown = await page.locator('#cftout').textContent();
+    const agrees = await line.textContent() === three && three.includes(', ' + shown + ' fully linked.');
+    await page.waitForTimeout(900);                                 // the address follows the edit
+    const again = await page.context().browser().newPage();
+    await again.goto(page.url(), {waitUntil: 'networkidle'});
+    await again.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    const reopened = await again.locator('#cftout').textContent();
+    await again.close();
+    await page.locator('#cflink [data-k="none"]').click();
+    await page.waitForFunction(() => !/LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || 'LINKED'), null, {timeout: 8000}).catch(() => {});
+    return agrees && reopened === shown && await svg() === before;
+  })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
   check('fermi(' + theme + '): estimate mode restores untouched', await (async () => {
     await page.locator('#modeest').click();
