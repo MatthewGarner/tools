@@ -147,7 +147,7 @@ const {notes} = renderer.check(figure);
 | `plan` | Something in the plan to check, such as a column over its limit or a missed date. |
 | `risk` | An item or range to look at again. |
 
-To print the `verdict` line, set `verdict: auto`. It follows later edits. Write your own text to replace it. Leave the setting out, or use `off`, to print neither. A note is never a warning, so it does not change the CLI's exit code. The standalone diagrams have no verdict. They end with a sentence on how to read them, which [`note:`](./diagrams/README.md#the-line-under-a-diagram) replaces or removes.
+From 0.26.0, a figure with no `verdict:` setting prints no computed line. Earlier versions printed it. To bring it back, set `verdict: auto`. It follows later edits. Write your own text to replace it. Leave the setting out, or use `off`, to print neither. A note is never a warning, so it does not change the CLI's exit code. The standalone diagrams have no verdict. They end with a sentence on how to read them, which [`note:`](./diagrams/README.md#the-line-under-a-diagram) replaces or removes.
 
 ## Edit with an agent
 

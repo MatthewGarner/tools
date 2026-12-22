@@ -39,7 +39,7 @@ export function start(host,panel,figure,review,redraw,day,close,engine){
    return false;
   }
  }
- return {draw(ctx){
+ return {read:()=>editor.read().source,draw(ctx){
   const {source,base,moves}=editor.read();
   state.source=base??source;
   state.moves=moves??new Map();

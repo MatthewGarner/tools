@@ -529,6 +529,31 @@ for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved dec
  assert.deepEqual(errors,[]);
 });
 
+for(const engine of [chromium,webkit])test(engine.name()+' · notes for the author appear only beside an open draft, for every figure',async t=>{
+ const browser=await engine.launch();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:760,height:900}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<!doctype html><body>');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload?.()});
+ for(const tool of tools.filter(t=>t!=='case')){
+  const figure=specimen(tool),id='notes-'+tool;
+  const section=await editable(page,id,'volvelle '+tool,figure.source);
+  const list=section.locator('.author'),toggle=section.locator('.toggle').first();
+  await toggle.waitFor();
+  assert.equal(await list.count(),0,tool+' stays clean for a reader');
+  await toggle.click();
+  await list.waitFor();
+  await list.locator('summary').click();
+  assert.ok((await list.locator('p').first().innerText()).length>10,tool);
+  await section.locator('.toggle:visible,[data-path=close]:visible').first().click();
+  await list.waitFor({state:'detached'});
+  await page.evaluate(id=>document.getElementById(id).remove(),id);
+ }
+ assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test(engine.name()+' · switch embedded views without editing the note',async t=>{
  const browser=await engine.launch();
  t.after(()=>browser.close());
