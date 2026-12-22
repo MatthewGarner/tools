@@ -4,6 +4,7 @@ import {linkExample} from './worked-example.js';
 import {allFigures,figureMatches,additions} from './gallery-index.js';
 import {commands,experiment,initial,lessons,guideMarkdown,isCore,isNote,referenceFor} from './guide-data.js';
 import {loadGuide} from './guide-preview.js';
+import {today} from './notation.js';
 import {symbol,icon} from './art.js';
 import {loadChapterFonts,embedChapterFonts} from '../assets/chapter-font-loader.js';
 
@@ -158,7 +159,38 @@ async function offerCopy(figure){
   if(token===revision)description.textContent='Could not make a link. Copy the source into the full editor instead.';
  }
 }
+// The lesson keeps its reporting date, so its dates and answer hold. Once the
+// source is the reader's own, a figure they take away shows the real day.
+const day=({source})=>source===current.sample.source||source===current.trial?.source?'2027-01-05':today();
+let slide,slideTicket=0;
+function closeSlide(){
+ slideTicket++;
+ slide?.close();slide=null;
+ $('#slidePanel').replaceChildren();
+ $('#slidePanel').hidden=true;
+ $('#slide').setAttribute('aria-expanded','false');
+ $('#slide').textContent='Copy slide';
+}
+$('#slide').onclick=async()=>{
+ if(!$('#slidePanel').hidden||!api){closeSlide();return}
+ const ticket=++slideTicket,host=add($('#slidePanel'),'div','');
+ clearStatus();
+ $('#slidePanel').hidden=false;
+ $('#slide').setAttribute('aria-expanded','true');
+ $('#slide').textContent='Close slide';
+ try{
+  const {guideSlide}=await import('./guide-slide.js');
+  if(ticket!==slideTicket)return;
+  const opened=await guideSlide(host,{api,measure,embed:embedChapterFonts,read:()=>({figure:current.figure,day:day(current.figure)})});
+  if(ticket===slideTicket)slide=opened;
+ }catch{
+  if(ticket!==slideTicket)return;
+  closeSlide();
+  $('#notice').textContent='The slide could not load. Try again.';
+ }
+};
 function controls(){
+ slide?.changed();
  // A rapid Undo can restore the last drawn object before the typing
  // timer fires. Invalidate its preview and link together.
  rendered=null;clearLink();
@@ -329,9 +361,9 @@ function render(){
  const dark=document.documentElement.dataset.theme==='dark';
  if(!width||rendered?.width===width&&rendered.dark===dark&&rendered.figure===figure)return;
  rendered={width,dark,figure};
- const day='2027-01-05';
  plot.removeAttribute('tabindex');
  $('#pan').hidden=true;
+ slide?.drawn();
  try{
   if(!figure.source.trim())throw Error('Write a line of source or reset the example to begin.');
   if(api.calculations){
@@ -348,7 +380,7 @@ function render(){
    plot.replaceChildren(...hosts);
    return;
   }
-  const out=api.render(figure,{width,article:true,today:day,measure,dark});
+  const out=api.render(figure,{width,article:true,today:day(figure),measure,dark});
   diagnostics(out.diagnostics||[]);authorNotes(out.notes);
   if(out.view)view.value=out.view;
   const svg=new DOMParser().parseFromString(out.svg,'image/svg+xml').documentElement;
@@ -366,7 +398,7 @@ function render(){
   clearLink();authorNotes();
   plot.replaceChildren();add(plot,'p','Edit the source or reset the example to see this figure.');
   let issues=[];
-  if(api.check)try{issues=api.check(figure,{today:day}).diagnostics}catch{}
+  if(api.check)try{issues=api.check(figure,{today:day(figure)}).diagnostics}catch{}
   const line=/^Line (\d+) · /.exec(error.message)?.[1];
   diagnostics(issues.length?issues:[{message:error.message,line:Number(line)}]);
  }
@@ -376,6 +408,7 @@ new MutationObserver(()=>schedule()).observe(document.documentElement,{attribute
 
 async function open(tool){
  const ticket=++sequence;
+ closeSlide();
  api=null;rendered=null;current=state(tool);
  current.typed=0;
  $('#family').value=tool;

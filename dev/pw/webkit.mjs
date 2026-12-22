@@ -10,6 +10,7 @@
    `npx playwright install webkit` once. SHOTS=1 dumps screenshots for eyeballing. */
 import {webkit, devices} from 'playwright';
 import {pathToFileURL} from 'node:url';
+import {readFile} from 'node:fs/promises';
 import {evidenceDirectory} from './session.mjs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from '../tool-dirs.mjs';
 import {END_STATES, measureEndState, assertEndState} from './end-states.mjs';
@@ -128,6 +129,34 @@ if(scope.wants("paths")){
     ok(false, 'paths (webkit): bare direct URL loads — ' + String(e).split('\n')[0]);
   }
   await page.close();
+  await ctx.close();
+}
+
+/* A slide has to leave Safari whole. WebKit 26.5 drew it at the rounded shape of the small
+   preview and left clear strips down both sides at every phone width. WebKit 27.2 does not, so
+   this check alone cannot show that fault: run it against 26.5 before changing raster(). */
+if(!scope.focused){
+  scope.unscoped();
+  const ctx = await browser.newContext({...devices['iPhone 13'], reducedMotion: 'reduce'});
+  const page = await ctx.newPage();
+  try{
+    await page.goto(T + '/volvelle/guide.html#roadmap', {timeout: 20000});
+    await page.locator('#plot img').waitFor();
+    await page.locator('#slide').click();
+    const save = page.getByRole('button', {name: 'Save PNG'});
+    await save.and(page.locator(':enabled')).waitFor();
+    const [file] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    const data = (await readFile(await file.path())).toString('base64');
+    const seen = await page.evaluate(async data => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+      const c = canvas.getContext('2d'); c.drawImage(img, 0, 0);
+      const row = c.getImageData(0, img.height / 2, img.width, 1).data;
+      let clear = 0; for(let i = 3; i < row.length; i += 4) if(row[i] !== 255) clear++;
+      return {size: img.width + 'x' + img.height, clear};
+    }, data);
+    ok(seen.size === '3840x2160' && seen.clear === 0, 'volvelle (webkit): a saved slide fills its whole width — ' + JSON.stringify(seen));
+  }catch(e){ ok(false, 'volvelle (webkit): saves a slide — ' + String(e).split('\n')[0]); }
   await ctx.close();
 }
 

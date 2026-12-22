@@ -1,10 +1,10 @@
 import {figureNames} from '../../assets/figure-views.js';
-import {acquireFonts,releaseFonts,posterFonts,readerType} from './fonts.js';
+import {acquireFonts,releaseFonts,posterFonts,embedNoteFonts,readerType} from './fonts.js';
 import {typography} from '../../volvelle/typography.js';
 import {previewFigure,viewPicker} from '../../volvelle/view-picker.js';
 import {today} from '../../volvelle/notation.js';
 import {embedFontCSS} from '../../assets/chapter-fonts.js';
-import {slidePanel,css as slideCSS} from './slide-panel.js';
+import {slidePanel,onWhite,css as slideCSS} from '../../volvelle/slide-panel.js';
 
 const css=`
 :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
@@ -220,10 +220,10 @@ export function paint(host,figure,render,interaction,fail,review,engine){
   slides.replaceChildren();
   const brand=on&&engine.readBrand(figure);
   slide=on?slidePanel(slides,figure.tool,!!(brand.paper||brand.palette||brand.accent),({background,title})=>{
-   const shown=previewFigure(figure,preview),plain=background==='white'||background==='clear';
-   const drawn=plain?engine.withBrand(shown,{...engine.readBrand(shown),paper:'#ffffff'}):shown;
+   const shown=previewFigure(figure,preview);
+   const drawn=onWhite(background)?engine.withBrand(shown,{...engine.readBrand(shown),paper:'#ffffff'}):shown;
    return size=>render(drawn,{...size,title,dark:background==='dark',today:day,measure});
-  }):null;
+  },embedNoteFonts):null;
   slideToggle.setAttribute('aria-expanded',String(on));
   slideToggle.textContent=on?'Close slide':'Copy for slide →';
  }

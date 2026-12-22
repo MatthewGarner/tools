@@ -51,6 +51,8 @@ main:focus{outline:none}
 .trial p{font-size:15px;color:var(--muted);text-wrap:pretty}
 .trial p button{padding-left:5px;text-decoration:underline;text-underline-offset:3px}
 #try{max-width:240px;text-align:left;flex-shrink:0}
+.take{display:flex;flex-shrink:0;align-items:center;gap:22px}
+.take button{white-space:nowrap}
 .primary{padding:8px 16px;justify-content:center;background:var(--ink);color:var(--bg);border-radius:5px;white-space:nowrap}
 .primary:enabled:hover{background:var(--accent);text-decoration:none}
 .workspace{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:var(--gap);align-items:start}
@@ -133,6 +135,8 @@ footer{border-top:1px solid var(--rule);flex-wrap:wrap;padding:12px 0 22px;gap:2
  #try{max-width:100%}
  .primary{padding:8px 10px;font-size:14px}
  .primary svg{display:none}
+ .take{gap:14px;margin-left:auto}
+ .take button{font-size:14px}
  .mode{display:flex;gap:12px}
  .mode button{min-width:46px;font-weight:500;color:var(--muted)}
  .mode button[aria-pressed=true]{border-bottom:2px solid var(--accent);color:var(--accent);font-weight:700}

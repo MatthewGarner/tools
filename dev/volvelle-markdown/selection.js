@@ -1,6 +1,7 @@
 import {draftPanel} from './editor.js';
-import {el,action} from './review.js';
+import {el,action,choice} from '../../volvelle/form-parts.js';
 import draftCSS from './tree.css';
+export {choice};
 
 export const css=draftCSS+`
 .trial .selection{padding:6px 0 0}
@@ -36,15 +37,6 @@ export function validateWarnings(next,prior){
   if(i<0)throw Error(warning);
   warnings.splice(i,1);
  }
-}
-
-export function choice(parent,title,values,value){
- const select=el(el(parent,'label',title),'select');
- for(const [key,text] of values){
-  const option=el(select,'option',text);option.value=key;
- }
- select.value=value;
- return select;
 }
 
 // A planning edit is a single undo step even when several fields and

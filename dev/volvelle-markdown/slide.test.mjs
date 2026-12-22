@@ -7,9 +7,9 @@ import {parse} from '../../volvelle/diagrams/model.js';
 import {render as drawDiagram} from '../../volvelle/diagrams/render.js';
 import {calculationTypes} from '../../volvelle/metric-info.js';
 import {resolveCalculations} from '../../volvelle/metric-decision.js';
-import {canSlide,drawEntry} from './calculation-drawing.js';
+import {canSlide,drawEntry} from '../../volvelle/calculation-drawing.js';
 import {calculationExamples} from './slide-examples.mjs';
-import {fitSlide,slideArea,slideSizes,inches,smallestType} from './slide.js';
+import {fitSlide,slideArea,slideSizes,inches,smallestType} from '../../volvelle/slide.js';
 
 const today='2027-01-05';
 const draw=figure=>size=>render(figure,{...size,today});
