@@ -1,5 +1,6 @@
 /* Pure model + sim → Allocation Field. Wide is a shared exposure ledger;
    narrow is a menu-first register. Compare data is precomputed in app.js. */
+import {resolveVerdict} from '../assets/verdict-core.js';
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
@@ -138,8 +139,8 @@ function renderWide(model, sim, ctx){
   const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure});
-  const concLine = concentrationLine(conc);
-  const togetherLine = togetherNote(conditions.baseline.result, conditions.stress.result);
+  const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
+  const togetherLine = model.verdict == null ? togetherNote(conditions.baseline.result, conditions.stress.result) : null;   // the tool's supporting line leaves with its own
   /* Name, quote, exposure and audit annotation each own a non-overlapping
      region. Long names wrap inside nameEnd; the shared range is the visual
      anchor, not a miniature chart inside every row. */
@@ -457,8 +458,8 @@ function renderNarrow(model, sim, ctx){
   const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure, nameWidth: inner - 24, killWidth: inner - 24});
-  const concLine = concentrationLine(conc);
-  const togetherLine = togetherNote(conditions.baseline.result, conditions.stress.result);
+  const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
+  const togetherLine = model.verdict == null ? togetherNote(conditions.baseline.result, conditions.stress.result) : null;   // the tool's supporting line leaves with its own
   const ex = (v, x0, w) => x0 + (v - elo) / (ehi - elo || 1) * w;
   const parts = [];
   let y = 30;

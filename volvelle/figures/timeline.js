@@ -2,11 +2,12 @@ import {views} from '../notation.js';
 import {parse as parseTimeline,parseDate,STYLES} from '../../timeline/parse.js';
 import {setConfig as setTimeline} from '../../timeline/edit-targets.js';
 import {forecast,limitations,initialTarget} from '../../timeline/forecast/forecast.js';
-import {render as drawTimeline} from '../../timeline/render.js';
-import {appearance,intent,fallback} from './common.js';
+import {render as drawTimeline,timelineVerdict,timelineDeadlines,restParts} from '../../timeline/render.js';
+import {appearance,intent,fallback,noteList} from './common.js';
 import {setConfigLine} from '../../assets/config-line.js';
 import {withForecast} from '../instruments-forecast.js';
-import {timelineArticle} from '../timeline-article.js';
+import {timelineArticle,leadLine} from '../timeline-article.js';
+import {primaryDecisionLead} from '../../timeline/lrm.js';
 import {timelineDiff,timelineDiffView} from '../../timeline/diff.js';
 
 // Timeline allows a lane named “Style” or “Title”. Its native writer protects
@@ -50,6 +51,14 @@ const timeline={
    warnings.push(...limitations(p));
   }
   return {m,p,view,warnings};
+ },
+ // Without a decision deadline the reading layout has no conclusion to draw.
+ notes({m,p}){
+  const lead=primaryDecisionLead(m,p.today);
+  const rest=restParts(m,p.today).map(part=>part.text);
+  return noteList([{code:'verdict',message:leadLine(lead)},
+   ...timelineDeadlines(m,p.today).map(message=>({code:'plan',message})),
+   ...(lead?rest.slice(1):[timelineVerdict(m,p.today).line,...rest]).map(message=>({code:'plan',message}))]);
  },
  setView(f,id){
   if(id==='forecast')return {...f,view:id};

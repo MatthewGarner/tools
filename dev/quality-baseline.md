@@ -18,6 +18,7 @@ Nested losses, a tiny chance and a follow-up choice.
 ```volvelle tree
 title: When should we dispatch a reserve coach for the return journey?
 currency: £
+verdict: auto
 Dispatch before the final train arrives?
   Reserve a coach: -12500
     Last train

@@ -52,6 +52,14 @@ export function firstFigure(text){
   return '';
 }
 
+/* Store a `verdict:` value on a parsed model. `auto` asks for the tool's own line by name. In Tools that is
+   already the default, so the model reads as if the key were absent. Volvelle publishes no computed line unless
+   it is asked to, and `autoVerdict` is how it tells the two apart. */
+export function readVerdict(model, value){
+  model.autoVerdict = String(value ?? '').trim().toLowerCase() === 'auto';
+  model.verdict = model.autoVerdict ? null : value;
+}
+
 /* (authored, auto) → {line, fig}. `authored` is the raw `verdict:` value, or
    null/undefined when the key is absent. Note the deliberate asymmetry: an
    ABSENT key means "the tool decides", but a PRESENT-but-empty one means the

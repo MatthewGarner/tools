@@ -48,6 +48,16 @@ export interface Diagnostics {
   view: string;
   warnings: string[];
   diagnostics: {severity: 'warning'; code: string; line?: number; message: string}[];
+  /** Findings for the author. A figure draws none of them unless its source asks. */
+  notes: Note[];
+}
+export interface Note {
+  /** `verdict` is the line `verdict: auto` publishes. */
+  code: 'verdict' | 'condition' | 'plan' | 'risk';
+  message: string;
+  line?: number;
+  /** On a `verdict` note, unless the author wrote their own line. */
+  inFigure?: boolean;
 }
 export interface Brand {
   palette?: 'house' | 'sage' | 'ocean' | 'slate' | 'ember' | 'plum' | 'tide' | 'plain';

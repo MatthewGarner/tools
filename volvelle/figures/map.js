@@ -4,7 +4,7 @@ import {readout} from '../../map/readout.js';
 import {render as drawMap} from '../../map/render.js';
 import {articleMap} from '../map-article.js';
 import {setPosition} from '../../map/edit-targets.js';
-import {warnings} from './common.js';
+import {warnings,noteList} from './common.js';
 
 export default {
  settings:['preset','title','palette','accent','paper','ink','x','y','zones','verdict'],
@@ -12,6 +12,11 @@ export default {
  inspect(f){
   const m=map(f.source);
   return {m,p:null,view:m.preset||'custom',warnings:[...warnings(m.warnings),...warnings(resolve(m).warnings)]};
+ },
+ notes({m}){
+  const {verdict,flagged}=readout(m,resolve(m));
+  return noteList([{code:'verdict',message:verdict},
+   ...flagged.map(({item,msg})=>({code:'risk',message:item.label+' · '+msg,line:item.srcLine+1}))]);
  },
  render(f,c,{m}){
   const zones=resolve(m);

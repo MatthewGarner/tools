@@ -114,12 +114,14 @@ function inspector(r,selected,edit){
 }
 function audit(r,open,edit,near){
  const {ro,records,changes}=r;
- const verdict=markFigure(ro.verdict,ro.verdictFig).map(run=>run.fig?'<em>'+esc(run.t)+'</em>':esc(run.t)).join('');
+ // An unpublished line is a note to the map's author, never to its readers.
+ const unpublished=r.model.verdict==null&&!r.model.autoVerdict;
+ const verdict=unpublished?'':markFigure(ro.verdict,ro.verdictFig).map(run=>run.fig?'<em>'+esc(run.t)+'</em>':esc(run.t)).join('');
  return `<div class="mp-report">
  ${changes.length?`<div class="mp-row"><strong>${changes.length} trial move${changes.length===1?'':'s'}</strong></div>
  ${changes.map(({from,item})=>`<p>${esc(item.label+' · '+description(r,from)+' → '+description(r,item))}</p>`).join('')}`:''}
  <div class="mp-row mp-verdict">${verdict?`<h4>${changes.length&&r.model.verdict?'Author’s verdict · ':''}${verdict}</h4>`:''}
- ${edit?button('verdict',verdict?'Edit verdict':'Verdict hidden · Edit'):''}</div>
+ ${edit?button('verdict',verdict?'Edit verdict':'Add a verdict'):''}</div>
  <details ${open?'open':''}><summary>${esc(ro.counts.filter(Boolean).join(' · '))}</summary>
  ${ro.zones.map(({zone,items,advice})=>`<div class="mp-zone-row"><strong>${esc(zone.name)} · ${items.length}</strong>${advice?'<p>'+esc(advice)+'</p>':''}</div>`).join('')}
  ${records.map(({id,item,flagged})=>`<div class="mp-audit"><button type="button" data-map="pick-${item.srcLine}">${esc(id+' · '+item.label)}</button>

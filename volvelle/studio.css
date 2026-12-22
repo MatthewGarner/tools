@@ -197,6 +197,10 @@ del{color:var(--muted);font-weight:400}
 #status{margin:12px 0}
 .ok{color:var(--muted)}
 .ok svg{stroke:var(--st-done-ink)}
+.author-notes{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.author-notes strong{color:var(--ink);margin-right:6px}
+.author-notes p{margin:8px 0;color:var(--ink)}
+.author-notes button{display:flex;padding:0}
 .alerts,.bad{color:var(--err)}
 .alerts p{margin:5px 0;color:inherit}
 .source-actions{border-block:1px solid var(--rule);display:flex;justify-content:space-between;gap:10px;padding:5px 0}

@@ -79,7 +79,10 @@ test('the Map verdict can be automatic, authored or hidden',()=>{
  const custom=saveVerdict(source,'custom','Ask the group.');
  const hidden=saveVerdict(custom,'hidden');
  assert.equal(projection(custom).ro.verdict,'Ask the group.');
- assert.equal(projection(hidden).ro.verdict,'');
- assert.equal(projection(saveVerdict(hidden,'automatic')).ro.verdict,auto);
- assert.throws(()=>saveVerdict(source,'custom','off'));
+ assert.equal(hidden,source,'a map with no verdict line publishes none');
+ const automatic=saveVerdict(hidden,'automatic');
+ assert.equal(automatic,source.replace('\r\n','\r\nverdict: auto\r\n'));
+ assert.equal(projection(automatic).ro.verdict,auto);
+ assert.equal(saveVerdict(automatic,'hidden'),source);
+ for(const word of ['off','auto'])assert.throws(()=>saveVerdict(source,'custom',word));
 });

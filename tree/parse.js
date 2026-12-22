@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -91,7 +92,7 @@ export function parse(text){
     if(config && stack.length === 0 && tops.length === 0){
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
-      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'currency'){
         if(/^[£$€]$/.test(val)) model.currency = val;
         else model.warnings.push('line ' + (ln+1) + ': currency must be £, $ or €. The tool kept ' + model.currency + '.');

@@ -14,7 +14,8 @@ import {renderPlans,renderPlansNarrow} from '../../paths/render-plans.js';
 import {setQuestion,setSignal,setEnough,setLearn,setOwner,setAnswerBy,clearAnswerBy,applyOps,reviseDecision} from '../../paths/edit-targets.js';
 import {chartColors} from '../../assets/accent.js';
 import {ripple,rippleSvg} from '../ripple.js';
-import {warnings} from './common.js';
+import {warnings,noteList} from './common.js';
+import {verdict} from '../../paths/verdict.js';
 
 function pathFigure(m,p,style,ctx){
  const width=ctx.width,narrow=ctx.compact||width<520;
@@ -48,7 +49,9 @@ export default {
   for(const d of p.decisions)for(const w of projectLearningCloseOut(d,p.today)?.warnings||[])notes.push(w.message);
   return {m,p,view,warnings:notes};
  },
- render:(f,c,{m,p,view})=>pathFigure(m,p,view,c),
+ notes:({m,p,view})=>noteList([{code:view==='ripple'?'plan':'verdict',message:verdict({...p,verdict:m.verdict})?.line}]),
+ // The projection repeats the setting it was made from. Follow the model.
+ render:(f,c,{m,p,view})=>pathFigure(m,{...p,verdict:m.verdict},view,c),
  ripple:({m,p},day,ctx)=>rippleSvg(ripple({m,p,day}),ctx),
  editDecision(f,name,field,value){
   const decision=paths(f.source).decisionByName[name];

@@ -105,10 +105,10 @@ export function saveZones(source,value){
  return result;
 }
 export function saveVerdict(source,mode,text=''){
- if(mode==='automatic')return setting(source,'verdict','');
- if(mode==='hidden')return setting(source,'verdict','off');
+ if(mode==='automatic')return setting(source,'verdict','auto');
+ if(mode==='hidden')return setting(source,'verdict','');
  const line=text.trim();
- ensure(mode==='custom'&&line&&line.toLowerCase()!=='off'&&!/[\r\n]|\s\/\//.test(line),
+ ensure(mode==='custom'&&line&&!['off','auto'].includes(line.toLowerCase())&&!/[\r\n]|\s\/\//.test(line),
   'Write a verdict on one line without a trailing comment, or choose the hidden option.');
  return setting(source,'verdict',line);
 }

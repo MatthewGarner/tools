@@ -1,6 +1,7 @@
 // Two distinct scales. The top compares realised portfolio outcomes. The
 // bottom compares uncertainty in the individual expected values, in source order.
 import {article} from './article-drawing.js';
+import {resolveVerdict} from '../assets/verdict-core.js';
 import {conditionReadings,sourceBets} from '../bets/layout.js';
 import {amount,lossText,pv,p50Text,evv,stakeOf,oddsOf,payoffOf,concentrationLine,togetherNote} from '../bets/format.js';
 
@@ -16,6 +17,15 @@ function readings(result,portfolio){
  return ['P10 '+number(result,p10),'P50 '+median,'P90 '+number(result,p90)];
 }
 
+export function concentrationReading(m,sim){
+ let line=concentrationLine(sim.concentration);
+ if(!line)return {line:'',fig:''};
+ // Qualify the line when rounding hides another stake or when an
+ // incomplete bet is outside the simulation's denominator.
+ if(sim.concentration.share<1)line=line.replace(/100% of total stake\.$/,'over 99% of total stake.');
+ if(sourceBets(m,sim).some(r=>!r.rec.scoreable))line=line.replace(/of total stake\.$/,'of scored stake.');
+ return {line,fig:line.match(/\d+%/)?.[0]};
+}
 export function betsArticle(m,sim,ctx){
  const {w,p,span,small,ink,muted,accent,paper,serif,number,answer,
   draw,text,block,header,measure,ruleAt,finish}=article(m,ctx);
@@ -87,7 +97,7 @@ export function betsArticle(m,sim,ctx){
   'Check the stake, odds and payoff for each bet.';
  y=block(p,y,explanation,span,note);
  desc.push(explanation);
- const together=togetherNote(baseline.result,stress.result);
+ const together=m.verdict==null&&togetherNote(baseline.result,stress.result);
  if(together){y=block(p,y+4,together,span,note);desc.push(together)}
  y+=21;
  y=block(p,y,'Expected value by bet',span,{size:small?25:30,weight:400,face:serif})+7;
@@ -127,15 +137,11 @@ export function betsArticle(m,sim,ctx){
   draw('</g>');
   y+=11;
  }
- let concentration=concentrationLine(sim.concentration);
- if(concentration){
-  // Qualify the receipt when rounding hides another stake or when an
-  // incomplete bet is outside the simulation's denominator.
-  if(sim.concentration.share<1)concentration=concentration.replace(/100% of total stake\.$/,'over 99% of total stake.');
-  if(valid.length!==rows.length)concentration=concentration.replace(/of total stake\.$/,'of scored stake.');
+ const {line:verdict,fig}=resolveVerdict(m.verdict,concentrationReading(m,sim));
+ if(verdict){
   ruleAt(y);
-  y=answer(y+13,concentration,concentration.match(/\d+%/)?.[0],small?22:25);
-  desc.push(concentration);
+  y=answer(y+13,verdict,fig,small?22:25);
+  desc.push(verdict);
  }
  return finish(y,desc.filter(Boolean).join('. '),'bets');
 }

@@ -7,7 +7,7 @@
    reconfiguration is only needed for horizons, which bets has none of). */
 import {makeEditor, StreamLanguage, tags as t} from '../assets/editor-common.js';
 
-const CONFIG = /^(title|unit|palette|accent|paper|ink)\s*:/i;
+const CONFIG = /^(title|unit|palette|accent|paper|ink|verdict)\s*:/i;
 const ATTR = /^(stake|odds|payoff)\b/i;
 
 const lang = StreamLanguage.define({

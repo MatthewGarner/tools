@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* Roadmap DSL → model. No DOM. */
 import {parseProjectionBasis} from '../assets/projection-basis.js';
@@ -323,7 +324,7 @@ function rootResolvedBet(model, nameLc, visited){
 /* Tier 2 — aftermath: a resolved bet (won OR lost — both are quotable) whose
    resolution transitively dropped items. Moot bets never speak for themselves;
    their drops attribute to the resolved root that caused the moot cascade. */
-function aftermathTier(model){
+export function aftermathTier(model){
   const bets = model.bets || {};
   const total = model.items.length;
   const counts = {};
@@ -356,7 +357,7 @@ function aftermathTier(model){
    diffing the won/lost projections: whatever changes state between the two
    worlds genuinely turns on this bet, riders and moot-cascade fallbacks alike,
    without hand-rolling the cascade a second time. */
-function forkTier(model){
+export function forkTier(model){
   const bets = model.bets || {};
   const total = model.items.length;
   const unresolved = Object.keys(bets).filter(nameLc => bets[nameLc].effective === 'unresolved' && !bets[nameLc].cycle);
@@ -396,7 +397,7 @@ function heldUp(model){
   });
   return byNeed;
 }
-function dependencyTier(model){
+export function dependencyTier(model){
   const byNeed = heldUp(model);
   if(!byNeed.size) return null;
   const ranked = [...byNeed.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
@@ -408,7 +409,7 @@ function dependencyTier(model){
 }
 
 /* A fixed date the plan runs past: the earliest date speaks (ties by source line). */
-function missedFixedTier(model){
+export function missedFixedTier(model){
   const late = model.items.filter(it => missesFixed(model, it))
     .sort((a, b) => fixedDeadline(a.fixed).localeCompare(fixedDeadline(b.fixed)) || a.srcLine - b.srcLine);
   if(!late.length) return null;
@@ -416,7 +417,7 @@ function missedFixedTier(model){
   return {fig: it.fixed.label, line: it.title + ' is planned to finish after its fixed date, ' + it.fixed.label + '.'};
 }
 /* A fixed item that waits, directly or through a chain, on something at risk or blocked. */
-function fixedWaitTier(model){
+export function fixedWaitTier(model){
   const items = model.items;
   const cand = items.map((it, i) => ({it, i})).filter(({it}) => it.fixed && it.status !== 'done' && it.worldState !== 'dropped')
     .sort((a, b) => fixedDeadline(a.it.fixed).localeCompare(fixedDeadline(b.it.fixed)) || a.it.srcLine - b.it.srcLine);
@@ -600,7 +601,7 @@ export function parse(text, opts = {}){
         else model.warnings.push('line ' + (ln+1) + ': unknown style "' + snippet(val) + '". Use ' + DECK_STYLES.join(' / '));
       }
       else if(key === 'focus') model.focus = val || undefined;
-      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       /* S4 (E10): the register's grouping LENS — lane (default, current
          per-horizon behaviour) or outcome (either-way / per-bet pays-off /
          doesn't / cycle / not-needed sections). Registered here AND in

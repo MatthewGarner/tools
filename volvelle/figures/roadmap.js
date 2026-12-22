@@ -4,7 +4,8 @@ import {roadmapArticle} from '../roadmap-article.js';
 import {addStatus,clearStatus,STATUSES,setLane,setNote,renameKeepingNeeds,applies as editWork,validators as validWork} from '../../roadmap/edit-targets.js';
 import {roadmapDiff} from '../../roadmap/diff.js';
 import {setConfigLine} from '../../assets/config-line.js';
-import {warnings} from './common.js';
+import {warnings,noteList} from './common.js';
+import {roadmapFindings} from '../../roadmap/findings.js';
 
 function setting(source,key,value,headers){
  // Roadmap allows a lane named Links below a horizon. A setting edit
@@ -30,6 +31,7 @@ export default {
   const m=roadmap(f.source);
   return {m,p:null,view:m.style||'grid',warnings:warnings(m.warnings)};
  },
+ notes:({m})=>noteList(roadmapFindings(m)),
  render:(f,c,{m,view})=>c.article&&!c.diff&&view==='grid'&&m.items.length?roadmapArticle(m,c,f.source):renderChapter(m,c),
  revise(f,m,i,field,value){
   const lines=f.source.split('\n'),t=m.items[i];

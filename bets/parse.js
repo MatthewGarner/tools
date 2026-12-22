@@ -1,7 +1,8 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 /* Bets DSL → model. Grammar (2-space indents, `//` comments):
-     title:/unit:/palette:/accent:/paper:/ink:   config, before the first group
+     title:/unit:/palette:/accent:/paper:/ink:/verdict:   config, before the first group
      Group name                       indent 0 (not a config key)
        Bet name: stake N, odds N-N%, payoff N-N    indent 2
          kill: free text [by YYYY-MM-DD]           indent 4
@@ -14,7 +15,7 @@ import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 
 import {fmtBig as fmt} from '../assets/big-number.js';
 
-const CONFIG = new Set(['title', 'unit', 'palette', 'accent', 'paper', 'ink']);
+const CONFIG = new Set(['title', 'unit', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
 /* One number reader for stake, payoff and odds. The loose pattern only finds
    the shape ("30-50", "30–50%", "120", "1,000-2,500"); readNumber then insists
@@ -110,6 +111,7 @@ export function parse(text){
       /* a palette is one of the eight schemes; a colour is a 6-digit hex (assets/schemes.js reads them) */
       if(key === 'palette' && val && !PALETTE_NAMES.includes(val.toLowerCase())) warn(srcLine, 'Unknown palette `' + val + '`. Options: ' + PALETTE_NAMES.join(', ') + '.');
       else if(['accent', 'paper', 'ink'].includes(key) && val && !/^#[0-9a-f]{6}$/i.test(val)) warn(srcLine, '`' + key + ':` wants a 6-digit hex like ' + {accent: '#C05621', paper: '#FAF8F2', ink: '#1D1A22'}[key] + '.');
+      else if(key === 'verdict') readVerdict(model, val);
       else model[key] = key === 'palette' ? val.toLowerCase() : val;
       return;
     }
