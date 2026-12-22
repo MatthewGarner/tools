@@ -204,7 +204,12 @@ export function paint(host,figure,render,interaction,fail,review,engine){
  // A draft is a separate decision, so the two panels never open together.
  function showSlide(on){
   slides.replaceChildren();
-  slide=on?slidePanel(slides,figure.tool,dark=>size=>render(previewFigure(figure,preview),{...size,dark,today:day,measure})):null;
+  const brand=on&&engine.readBrand(figure);
+  slide=on?slidePanel(slides,figure.tool,!!(brand.paper||brand.palette||brand.accent),({background,title})=>{
+   const shown=previewFigure(figure,preview),plain=background==='white'||background==='clear';
+   const drawn=plain?engine.withBrand(shown,{...engine.readBrand(shown),paper:'#ffffff'}):shown;
+   return size=>render(drawn,{...size,title,dark:background==='dark',today:day,measure});
+  }):null;
   slideToggle.setAttribute('aria-expanded',String(on));
   slideToggle.textContent=on?'Close slide':'Copy for slide →';
  }

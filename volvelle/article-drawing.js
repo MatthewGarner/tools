@@ -47,6 +47,8 @@ export function article(m,ctx){
  }
  function header(kicker,title,right=''){
   let y=p;
+  // The slide supplies its own title. A date still says when this was true.
+  if(ctx.untitled)kicker=title='';
   const left={size:13,weight:650,fill:accent},side={size:12,fill:muted,face:/\d/.test(right)?number:sans};
   if(kicker||right){
    const together=right&&measure(right,side)+20+measure(kicker,left)<=span;

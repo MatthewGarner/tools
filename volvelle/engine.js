@@ -109,9 +109,9 @@ export function engine(tool,adapter){
   const result=snapshot(f,day,baseline);
   return {tool:f.tool,view:f.view||result.view,warnings:result.warnings,diagnostics:diagnostics(result)};
  }
- function render(f,{width=960,dark=false,today:day=today(),measure=estimate,colors:theme=colors(dark),prefix=f.id,baseline,article=false}={}){
+ function render(f,{width=960,dark=false,today:day=today(),measure=estimate,colors:theme=colors(dark),prefix=f.id,baseline,article=false,title=true}={}){
   if(!Number.isFinite(width)||width<=0||width>32768)throw Error('Choose a positive figure width up to 32768.');
-  const ctx={width,dark,today:day,measure,colors:theme,theme:dark?'dark':'light',article:article&&!baseline};
+  const ctx={width,dark,today:day,measure,colors:theme,theme:dark?'dark':'light',article:article&&!baseline,untitled:!title};
   const result=snapshot(f,day,baseline);
   let svg=f.tool==='paths'&&f.view==='ripple'?
    adapter.ripple(result,day,{...ctx,type:result.type}):renderFigure(f,ctx,result).svg;

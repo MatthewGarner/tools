@@ -1403,9 +1403,36 @@ for(const engine of [chromium,webkit])test(engine.name()+' · copy a roadmap or 
    assert.ok(image.paper>690&&image.alpha===255&&image.marks>200,JSON.stringify(image));
   }
   const light=await preview.getAttribute('src');
-  await part.getByLabel('Dark background').check();
-  assert.notEqual(await preview.getAttribute('src'),light);
-  await part.getByLabel('Dark background').uncheck();
+  const paper=async()=>decodeURIComponent(await preview.getAttribute('src')).match(/<rect width="100%" height="100%" fill="(#\w+)"/)?.[1];
+  assert.equal(await part.getByLabel('Background').inputValue(),'white');
+  assert.equal((await paper()).toLowerCase(),'#ffffff');
+  await part.getByLabel('Background').selectOption('dark');
+  assert.match(await paper(),/^#[0-3]/);
+  await part.getByLabel('Background').selectOption('own');
+  assert.match((await paper()).toLowerCase(),/^#f[^f]/);
+  await part.getByLabel('Include title').uncheck();
+  await part.getByText('6 in, with room for your slide title').waitFor();
+  assert.doesNotMatch(decodeURIComponent(await preview.getAttribute('src')).replace(/<(title|desc)>.*?<\/\1>| aria-label="[^"]*"/g,''),/The next six weeks|The value of a pilot/);
+  if(tool==='tree'){
+   await part.getByLabel('Background').selectOption('clear');
+   await button('Copy image').click();
+   await part.getByText('Copied. Paste it into your slide.').waitFor({timeout:20000});
+   const [size,corner]=await page.evaluate(async()=>{
+    const bitmap=await createImageBitmap(copied),canvas=document.createElement('canvas');
+    canvas.width=canvas.height=40;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);
+    return [[bitmap.width,bitmap.height],ctx.getImageData(0,0,1,1).data[3]];
+   });
+   assert.deepEqual(size,[1920,1728]);
+   assert.equal(corner,0,'no background');
+  }
+  // The next figure in a deck starts with the same choices.
+  await button('Close slide').click();
+  await button('Copy for slide →').click();
+  assert.equal(await part.getByLabel('Include title').isChecked(),false);
+  assert.equal(await part.getByLabel('Slide size').inputValue(),'half');
+  await part.getByLabel('Include title').check();
+  await part.getByLabel('Background').selectOption('white');
   assert.equal(await preview.getAttribute('src'),light);
   await page.evaluate(()=>{window.blocked=true});
   await button('Copy image').click();
@@ -1430,6 +1457,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · copy a roadmap or 
  const busy='title: Everything\n'+['NOW','NEXT','LATER'].map(h=>h+'\n'+Array.from({length:16},(_,i)=>'Lane '+(i%4+1)+': '+h+' piece of work number '+(i+1)).join('\n')).join('\n');
  const crowded=await editable(page,'crowded','volvelle-roadmap',busy);
  await crowded.getByRole('button',{name:'Copy for slide →'}).click();
+ await crowded.getByLabel('Slide size').selectOption('wide');
  await crowded.getByText('is too small to read on a slide').waitFor();
  assert.ok(await crowded.getByRole('button',{name:'Copy image'}).isDisabled());
  assert.ok(await crowded.getByRole('button',{name:'Save PNG'}).isDisabled());
@@ -1445,4 +1473,18 @@ for(const engine of [chromium,webkit])test(engine.name()+' · copy a roadmap or 
  await published.getByRole('button',{name:'Edit work →'}).waitFor();
  assert.equal(await published.getByRole('button',{name:'Copy for slide →'}).count(),0);
  assert.deepEqual(errors,[]);
+});
+
+test('a styled figure starts on its own background',async t=>{
+ const browser=await chromium.launch();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({offline:true,viewport:{width:840,height:900}});
+ await page.setContent('<body class="theme-light">');
+ await page.evaluate(setup);
+ await page.addScriptTag({content:plugin});
+ await page.evaluate(()=>{window.plugin=new module.exports.default();plugin.onload()});
+ const part=await editable(page,'styled','volvelle-tree','paper: #ddeeff\n'+specimen('tree').source);
+ await part.getByRole('button',{name:'Copy for slide →'}).click();
+ assert.equal(await part.getByLabel('Background').inputValue(),'own');
+ assert.match(decodeURIComponent(await part.locator('.slide img').getAttribute('src')),/<rect width="100%" height="100%" fill="#ddeeff"/i);
 });

@@ -26,6 +26,8 @@ In Obsidian, choose **Copy for slide** above a roadmap or a decision tree. Pick 
 
 The figure is laid out again for the shape you pick. It is never stretched or cropped. If its smallest text would fall below 8 pt the image is unavailable and the panel says why. For a roadmap too full for one slide, copy its Markdown into Tools and use **Export deck** to spread it over several.
 
+**Background** starts as white, or as the figure's own colours if you have styled it. **None** leaves it transparent, with dark text for a light slide. Clear **Include title** when your slide has its own title. The image is then 6 in tall to fit underneath. The date stays. The panel remembers your choices until you close Obsidian and never writes them into the note.
+
 The image shows the figure saved in the note, in the view on screen. Close an open draft first. It is a PNG because PowerPoint ignores the fonts inside an SVG. Other figures don't have this yet.
 
 ## Try the standalone examples

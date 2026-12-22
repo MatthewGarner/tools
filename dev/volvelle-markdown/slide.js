@@ -2,10 +2,13 @@
 // Sizes are CSS pixels at 96 per inch, so 1280 × 720 is PowerPoint's own
 // 13.33 × 7.5 in widescreen page and three quarters of a pixel is a point.
 export const slideSizes={
- wide:{name:'Widescreen 16:9',inches:'13.33 × 7.5 in',width:1280,height:720},
- standard:{name:'Standard 4:3',inches:'10 × 7.5 in',width:960,height:720},
- half:{name:'Half of a 16:9 slide',inches:'6.67 × 7.5 in',width:640,height:720}
+ wide:{name:'Widescreen 16:9',width:1280,height:720},
+ standard:{name:'Standard 4:3',width:960,height:720},
+ half:{name:'Half of a 16:9 slide',width:640,height:720}
 };
+// Without its own title a figure goes under the slide's. Leave 1.5 in for it.
+export const slideArea=(key,title=true)=>title?slideSizes[key]:{...slideSizes[key],height:576};
+export const inches=({width,height})=>[width,height].map(n=>Number((n/96).toFixed(2))).join(' × ')+' in';
 // Below this a figure needs fewer items or more room, not a smaller scale.
 export const smallestType=8;
 const margin=16;
@@ -23,7 +26,7 @@ function measureDrawing(svg){
 // look like the figure in the note, so the wide drawing has to be clearly
 // better at this shape to replace the reading layout.
 const familiar=1.15;
-export function fitSlide(draw,size){
+export function fitSlide(draw,size,{transparent=false}={}){
  const w=size.width-2*margin,h=size.height-2*margin;
  let best;
  for(const article of [true,false])for(let width=360;width<=1600;width+=40){
@@ -37,10 +40,12 @@ export function fitSlide(draw,size){
  const {svg,box,scale}=best;
  const width=box.width*scale,height=box.height*scale;
  const paper=svg.match(/<rect\b[^>]*\sfill="(#[\da-f]{3,8})"/i)?.[1]??'#ffffff';
- const inner=svg.replace(/^<svg\b[^>]*>/,tag=>tag.replace(/\s(?:x|y|width|height|viewBox)="[^"]*"/g,'')
+ // Every drawing starts with its paper. Marks filled with paper keep it, so
+ // a line never shows through a node.
+ const inner=(transparent?svg.replace(/<rect\b[^>]*>/,''):svg).replace(/^<svg\b[^>]*>/,tag=>tag.replace(/\s(?:x|y|width|height|viewBox)="[^"]*"/g,'')
   .replace('<svg',`<svg x="${(size.width-width)/2}" y="${(size.height-height)/2}" width="${width}" height="${height}" viewBox="${box.x} ${box.y} ${box.width} ${box.height}"`));
  return {
-  svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}"><rect width="100%" height="100%" fill="${paper}"/>${inner}</svg>`,
+  svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">${transparent?'':`<rect width="100%" height="100%" fill="${paper}"/>`}${inner}</svg>`,
   points:best.points,cover:best.cover,article:!!best.article,legible:best.points>=smallestType
  };
 }

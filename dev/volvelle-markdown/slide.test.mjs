@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {render,specimen} from '../../volvelle/api.js';
-import {fitSlide,slideSizes,smallestType} from './slide.js';
+import {fitSlide,slideArea,slideSizes,inches,smallestType} from './slide.js';
 
 const today='2027-01-05';
 const draw=figure=>size=>render(figure,{...size,today});
@@ -54,6 +54,36 @@ test('the wide drawing replaces the layout in the note only when it is clearly b
  const pick=wide=>fitSlide(({article})=>({svg:at(article?12:wide)}),slideSizes.wide).article;
  assert.equal(pick(13),true);
  assert.equal(pick(15),false);
+});
+
+test('a figure can go under the title of the slide',()=>{
+ assert.equal(inches(slideArea('wide')),'13.33 × 7.5 in');
+ assert.equal(inches(slideArea('wide',false)),'13.33 × 6 in');
+ const roadmap=specimen('roadmap'),tree=specimen('tree');
+ const views=['grid','board','focus','register'].map(view=>({...roadmap,view}));
+ for(const figure of [...views,tree])for(const article of [true,false])for(const width of [420,1200]){
+  const text=title=>render(figure,{width,article,title,today}).svg.replace(/<title>.*?<\/title>|<desc>.*?<\/desc>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  const what=[figure.view??'tree',article,width].join(' '),own=figure.tool==='tree'?/The value of a pilot/:/The next six weeks|Pilot first/;
+  assert.match(text(true),own,what);
+  assert.doesNotMatch(text(false),own,what);
+  assert.doesNotMatch(text(false),/Roadmap|Your roadmap|Decision tree/,what+' has no stand-in title');
+  assert.match(text(false),/2027-01-05/,what+' keeps the date');
+ }
+ // With the date hidden too there is nothing above the work.
+ const bare={...roadmap,source:roadmap.source.replace(/^date:.*$/m,'date: off')};
+ assert.match(render(bare,{width:1200,title:false}).svg,/^<svg[^>]* height="\d+"/);
+});
+
+test('a slide without a background keeps the paper inside its marks',()=>{
+ const box='<svg viewBox="0 0 600 400"><rect width="600" height="400" fill="#ffffff"/><circle fill="#ffffff"/><text font-size="12">a</text></svg>';
+ const {svg}=fitSlide(()=>({svg:box}),slideSizes.wide,{transparent:true});
+ assert.doesNotMatch(svg,/<rect/);
+ assert.match(svg,/<circle fill="#ffffff"\/>/);
+ for(const tool of ['roadmap','tree'])for(const size of Object.values(slideSizes)){
+  const opaque=fitSlide(draw(specimen(tool)),size).svg,clear=fitSlide(draw(specimen(tool)),size,{transparent:true}).svg;
+  // One is the slide, one the drawing's own full-size paper.
+  assert.equal(opaque.match(/<rect\b/g).length-(clear.match(/<rect\b/g)?.length??0),2,tool+' '+size.name);
+ }
 });
 
 test('an authored conclusion reaches every slide size',()=>{
