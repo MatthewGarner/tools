@@ -16,7 +16,7 @@ export function calculateNotes(notes){
   documents.set(name,calculationsIn(text));
  }
  const entries=resolveCalculations(documents);
- if(!entries.length)throw Error('Include at least one metric or linked decision.');
+ if(!entries.length)throw Error('Include at least one metric, or a tree with a goal, a link, a plan or a test.');
  const summary=({choice,options,value})=>({choice,options,value});
  const figures=entries.map(e=>{
   const base={note:e.path,tool:e.tool};

@@ -56,7 +56,7 @@ export function nextID(entries,path,title){
 
 export const metricBlock=fields=>markdownBlock('volvelle-metrics',metricSource(fields));
 
-const workspaceInfo=info=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info);
+const workspaceInfo=(info,body)=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info,body);
 export function appendCalculation(markdown,block){
  const {blocks}=scanFences(markdown,workspaceInfo);
  if(blocks.length>=32)throw Error('Use up to 32 calculations in one note.');
@@ -84,7 +84,7 @@ export function comparisonBlock(entry,fields){
  const currency=kind==='amount'?unit:fields.currency;
  const moneyUnit=/^[£$€]$/.test(currency);
  if(!moneyUnit&&!/^\p{L}{1,24}$/u.test(currency||''))throw Error('Choose a unit.');
- const objective=fields.goal==='min'?'min':moneyUnit?'currency':'max';
+ const objective=fields.goal==='min'?'min':'max';
  if(option===alternative)throw Error('Give the options different names.');
  if([option,alternative].some(x=>/\[|\]|:|\(p=|^\/\//i.test(x)))throw Error('Name each option without payoff or probability settings.');
  const money=x=>{
@@ -96,5 +96,5 @@ export function comparisonBlock(entry,fields){
  if(kind==='chance')rows.push('  '+option,'    Outcome','      Success (p='+link+'): '+money(fields.win),'      Otherwise (p=rest): '+money(fields.loss));
  else rows.push('  '+option+': '+link);
  rows.push('  '+alternative+': '+money(fields.fixed));
- return markdownBlock('volvelle-decision',rows.join('\n'));
+ return markdownBlock('volvelle tree',rows.join('\n'));
 }

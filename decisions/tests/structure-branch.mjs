@@ -4,7 +4,7 @@ import {markdownBlock} from '../../assets/markdown-block.js';
 import {calculationsIn,resolveCalculations} from '../../volvelle/metric-decision.js';
 import {structureModel} from '../structure-model.js';
 
-const tree=s=>markdownBlock('volvelle-decision',s);
+const tree=s=>markdownBlock('volvelle tree',s);
 const metric=s=>markdownBlock('volvelle-metrics',s);
 const initial=[
  'Weekend notes',

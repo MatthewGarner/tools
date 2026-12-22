@@ -1,9 +1,9 @@
-/* The inverse of parse.js's parseMoney/parseP, plus width-preserving range translation.
+/* The inverse of parse.js, plus width-preserving range translation.
    Pure, no DOM. The priced-insistence slider's variable is an input's MIDPOINT; committing it
    must translate the stated 90% interval to the new midpoint WITHOUT collapsing its width (that
    would silently change the MC verdict). Round-trip guaranteed by test: parse(format(...)) ≈ input. */
 
-/* number → "1.05M" / "-150k" / "250" — chosen suffix keeps it readable; parseMoney reads it back.
+/* number → "1.05M" / "-150k" / "250"; parseMoney reads it back.
    Up to 6 mantissa decimals (stripped) keeps the round-trip error negligible for a slider. */
 export function formatMoney(v){
   if(!isFinite(v)) return '0';

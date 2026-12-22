@@ -42,7 +42,7 @@ const notes={
   'Observed = 10 days',
   '```',
   '',
-  '```volvelle-decision',
+  '```volvelle tree',
   'title: Weekend cover',
   'Hire?',
   '  Book cover: -500',

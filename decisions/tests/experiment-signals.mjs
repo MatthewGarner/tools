@@ -77,8 +77,8 @@ test('reject incomplete, unlabelled or ambiguous conditionals before pricing',()
 });
 
 test('a venue brief, unplaced map and fixed response tree travel without private links',()=>{
- const [metric,decision]=festivalNote.split('\n\n\x60\x60\x60volvelle-decision');
- const model=compareExperiments({'Private/Cost':metric,Plan:'\x60\x60\x60volvelle-decision'+decision.replace('#hire','Private/Cost#hire')},
+ const [metric,decision]=festivalNote.split('\n\n\x60\x60\x60volvelle tree');
+ const model=compareExperiments({'Private/Cost':metric,Plan:'\x60\x60\x60volvelle tree'+decision.replace('#hire','Private/Cost#hire')},
   {note:'Plan',dayCost:10,tests:festivalTests});
  const test=model.tests[1],brief=experimentBrief(model,test),map=assumptionMap(model,test,''),tree=experimentTree(model,'');
  for(const text of [brief,map,tree])assert.doesNotMatch(text,/Private|#hire|\[\[|undefined|NaN/);

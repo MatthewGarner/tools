@@ -94,7 +94,7 @@ test('linked guide examples match the prefilled pages and recalculate in one not
    assert.deepEqual(values(revised),[.3,'Rotate']);
   }
   assert.equal(experiment(revised),null);
-  assert.throws(()=>api.calculations('No figure here.'),/Include a volvelle-/);
+  assert.throws(()=>api.calculations('No figure here.'),/Include a volvelle/);
   if(tool==='metrics')assert.throws(()=>api.calculations(initial('decision').source),/Linked decision/);
  }
 });

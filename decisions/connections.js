@@ -320,19 +320,18 @@ export function inspectNotes({notes,path,entries,current,apply,reveal,start,row,
   const label=add(focus,'div');
   add(label,'p',place(f)+(f.id?' · #'+f.id:''),'location');
   add(label,'h3',f.title).tabIndex=-1;
-  add(label,'p',f.needsLink?'Awaiting first link':display(f),'answer');
+  add(label,'p',display(f),'answer');
   const actions=add(focus,'div','','bar');
   if(f.literals.length){
    const link=action(actions,'Link a value',()=>linkValue(f,link),'main-action');
   }
   action(actions,'Open figure →',()=>go(f));
-  if(f.issue&&!f.needsLink)add(body,'p',f.issue,'issue');
-  if(f.needsLink&&!f.literals.length)add(body,'p','Use a plain decimal payoff or a fixed probability beside p=rest.','issue');
+  if(f.issue)add(body,'p',f.issue,'issue');
   const sides=add(body,'div','','sides');
   const left=add(sides,'section'),right=add(sides,'section');
   add(left,'h4','Inputs · '+f.inputs.length);
   add(right,'h4','Used by · '+f.users.length);
-  if(!f.inputs.length)add(left,'p',f.issue&&!f.needsLink?'Check the source lines in this figure.':'This figure uses only its own values.');
+  if(!f.inputs.length)add(left,'p',f.issue?'Check the source lines in this figure.':'This figure uses only its own values.');
   if(!f.users.length)add(right,'p','No other open calculation uses this output.');
   f.inputs.forEach((ref,j)=>branch(left,f,j,ref,true));
   for(const {figure,input} of f.users){

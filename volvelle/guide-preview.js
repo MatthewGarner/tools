@@ -33,7 +33,7 @@ function calculationReader(tool,resolve,draw){
    if(tool==='metrics'&&blocks.some(({figure})=>figure.tool==='decision'))
     throw Error('Choose Linked decision to preview a note that includes decisions.');
    if(!blocks.some(({figure})=>figure.tool===tool))
-    throw Error('Include a volvelle-'+tool+' block in your Markdown.');
+    throw Error(tool==='metrics'?'Include a volvelle-metrics block in your Markdown.':'Include a volvelle tree with a link, a goal, a plan or a test.');
    const records=blocks.map(({figure})=>tool==='metrics'?figure.source:figure);
    return resolve(new Map([['',records]]));
   },

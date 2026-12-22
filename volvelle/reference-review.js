@@ -3,7 +3,7 @@
 import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from './metric-info.js';
 import {validReference} from './metrics.js';
-import {calculationBlocks,decisionDraft,repairReference,resolveCalculations} from './metric-decision.js';
+import {calculationBlocks,repairReference,resolveCalculations} from './metric-decision.js';
 import {connections} from './local-notes.js';
 import {affectedResults,reviewEffects} from './input-review.js';
 
@@ -19,10 +19,7 @@ function analyse(notes){
   scans.set(name,scan);
   documents.set(name,calculationBlocks(scan));
  }
- const entries=resolveCalculations(documents).map(e=>{
-  const draft=decisionDraft(e);
-  return draft?{...e,...draft,error:'',needsLink:true}:e;
- });
+ const entries=resolveCalculations(documents);
  return {scans,entries};
 }
 
@@ -83,12 +80,11 @@ function describe({entries,scans}){
  const figures=entries.map(e=>{
   const note=e.path,block=counts.get(note)??0;
   counts.set(note,block+1);
-  const model=e.model,issue=e.needsLink?'Link a value to finish this decision.':problem(e),line=scans.get(note).blocks[block].start+1;
+  const model=e.model,issue=problem(e),line=scans.get(note).blocks[block].start+1;
   const title=e.title||model?.title||model?.root||(e.tool==='metrics'?'Metric tree':'Decision');
   return {note,block,line,tool:e.tool,id:model?.id,title,issue,
    unit:e.currency??e.result?.unit,
    ...(!issue&&{value:e.now?.value??e.result.value,choice:e.now?.choice}),
-   ...(e.needsLink&&{needsLink:true}),
    literals:literals(e).map(({i,end,...field})=>({...field,line:line+i+1})),
    inputs:[],users:[]};
  });

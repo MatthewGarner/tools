@@ -8,7 +8,7 @@ import {markdownBlock} from '../assets/markdown-block.js';
 
 const resolve=notes=>resolveCalculations(new Map([...notes].map(([k,v])=>[k,calculationsIn(v)])));
 const metric=text=>markdownBlock('volvelle-metrics',text);
-const decision=markdownBlock('volvelle-decision',`title: Weekend cover
+const decision=markdownBlock('volvelle tree',`title: Weekend cover
 Weekend?
   Book cover: -500
     Demand

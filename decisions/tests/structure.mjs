@@ -8,7 +8,7 @@ import {startDecision} from '../starter.js';
 const starter=startDecision({question:'Open late?',option:'Extend',chance:'60',currency:'£',win:'900',loss:'-100',alternative:'Keep hours',fixed:'300'});
 const fixed={action:'add',kind:'fixed',option:'One evening',fixed:'520.50'};
 const uncertain={...fixed,kind:'chance',chance:'80',assumption:'Friday demand',first:'Full',second:'Quiet',win:'800',loss:'0'};
-const decision=text=>markdownBlock('volvelle-decision',text);
+const decision=text=>markdownBlock('volvelle tree',text);
 const metric=text=>markdownBlock('volvelle-metrics',text);
 function read(text,other={}){
  const notes=new Map(Object.entries({Draft:text,...other}));
@@ -138,5 +138,5 @@ test('remove an alternative without deleting estimates, comments or the only rem
  assert.equal(after.now.choice,'Extend');
  assert.equal(after.markdown,before.split('\r\n').filter(s=>!/^  One evening|^    (Full|Quiet)/.test(s)).join('\r\n'));
  assert.throws(()=>read(after.markdown).preview(remove),/two options/);
- assert.throws(()=>read(read(starter).preview(fixed).markdown).preview({...remove,index:0}),/last linked input/);
+ assert.throws(()=>read(read(starter.replace('max: £','currency: £')).preview(fixed).markdown).preview({...remove,index:0}),/last linked input/);
 });

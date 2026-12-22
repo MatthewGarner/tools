@@ -12,7 +12,7 @@ const event='At least 50 orders in the weekly report';
 const block=lines=>markdownBlock('volvelle-forecast','as-of: 2027-07-16\nyes: '+event+'\n'+lines.join('\n'));
 export function samples(){
  const source=[markdownBlock('volvelle-metrics','id: demand\nChance = 0.6'),
-  markdownBlock('volvelle-decision','title: Weekend delivery\nGo?\n  Hire: -500\n    Orders\n      Busy (p=30% live [[#demand]]): 2000\n      Quiet (p=rest): 100\n  Wait: 250')
+  markdownBlock('volvelle tree','title: Weekend delivery\nGo?\n  Hire: -500\n    Orders\n      Busy (p=30% live [[#demand]]): 2000\n      Quiet (p=rest): 100\n  Wait: 250')
  ].join('\n\n');
  const entry=resolveCalculations(new Map([['Delivery',calculationsIn(source)]])).at(-1);
  const saved=recordDecision(source,entry,{action:'Wait',reason:'The courier needed a non-refundable deposit.',

@@ -100,7 +100,7 @@ export function collectFigures(entries,path){
    const i=lines.findIndex(s=>/^\s*id:/.test(s));
    lines[i]='id: '+ids.get(entry);
   }
-  return markdownBlock('volvelle-'+entry.tool,lines.join('\n'));
+  return markdownBlock(entry.tool==='decision'?'volvelle tree':'volvelle-metrics',lines.join('\n'));
  }).join('\n\n')+'\n';
  return {markdown,count:group.length,notes:[...new Set(group.map(e=>e.path))]};
 }

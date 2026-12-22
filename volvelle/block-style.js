@@ -8,7 +8,7 @@ const colour=/^[ \t]*(palette|ink|paper|accent)[ \t]*:[ \t]*(.*)$/i;
 function fields(tool){
  let header=true;
  return line=>{
-  if(tool==='decision'&&!/^\s*(?:$|\/\/|(?:title|currency|palette|accent|paper|ink|verdict|plan|test)\s*:)/i.test(line))header=false;
+  if(tool==='decision'&&!/^\s*(?:$|\/\/|(?:title|currency|min|max|palette|accent|paper|ink|verdict|plan|test)\s*:)/i.test(line))header=false;
   return (header&&colour.exec(line))||typeDirective.exec(line);
  };
 }

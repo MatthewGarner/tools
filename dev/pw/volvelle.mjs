@@ -188,7 +188,7 @@ try{
  {
   const upload=(name,text)=>({name,mimeType:'text/markdown',buffer:Buffer.from(text)});
   const busy='\uFEFF# Survey\r\n~~~volvelle-metrics\r\nid: rate\r\ntitle: Demand\r\nRate = Busy / Total\r\nBusy = 6 days\r\nTotal = 10 days\r\n~~~\r\nPrivate paragraph.';
-  const choiceNote='Private brief.\n~~~volvelle-decision\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Area/Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
+  const choiceNote='Private brief.\n~~~volvelle tree\ntitle: Opening hours\nWeekend?\n  Hire: -500\n    Demand\n      Busy (p=30% live [[Area/Survey#rate]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250\n~~~';
   const open=async(page,notes)=>{
    // Reset to the example before opening the dialog via same-page navigation.
    await metric.goto(decisions+page+'/?example');
@@ -682,7 +682,7 @@ try{
    assert.equal(figure.tool,tool);
    assert.equal(figure.source,changed);
   }else{
-   assert.ok(copy.includes('volvelle-'+tool),tool);
+   assert.ok(copy.includes(tool==='decision'?'volvelle tree':'volvelle-'+tool),tool);
    assert.ok(copy.includes(changed.trim()),tool);
   }
   assert.ok(await book.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tool);

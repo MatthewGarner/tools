@@ -34,7 +34,7 @@ export function dialog(title,content){
 
 function inspect(text){
  try{
-  const {blocks}=scanFences(text,info=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info));
+  const {blocks}=scanFences(text,(info,body)=>info.trim()==='volvelle-boundary'?{tool:'boundary'}:calculationInfo(info,body));
   const n=blocks.length;
   return n?n+' calculation'+(n===1?'':'s'):'';
  }catch(e){return e.message}
@@ -159,7 +159,7 @@ export function openNotes({notes,path,example,apply}){
     return {name:input.value,text};
    });
    const updated=addNotes(existing,additions);
-   const focus=additions.find(a=>a.text.includes('volvelle-decision'))||additions[0];
+   const focus=additions.find(a=>/volvelle[ -]tree/.test(a.text))||additions[0];
    apply(updated,path||notePath(focus.name));
    cancel();
    document.getElementById('current').focus();

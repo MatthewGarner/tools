@@ -249,7 +249,7 @@ For a change suggested by a script or an agent, choose **Trace connections → R
 
 To add a link, choose **Link a value** under **Trace connections**. Pick a saved value, a metric with an ID in an open note, then **Live** to follow it or **Pinned** to keep your number and compare. Only compatible units appear. A source cannot depend on this figure, even through a pin. The proposed line retains your exact number as its fallback. Check all affected open calculations before choosing **Apply to copy**. **Undo** restores the previous text.
 
-You can also choose **Link to metric** from an underlined value. A currency-only `volvelle-decision` with fixed values and no links opens as a draft in Tools. Choose **Link a value** on the draft to compare the first link with those saved values. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`. A currency-only decision needs a link. A decision with an explicit minimum or maximum can stand alone. Use a regular `volvelle tree` for independent choices.
+You can also choose **Link to metric** from an underlined value. To work on an ordinary `volvelle tree` here, give it a goal such as `max: £` above the first choice. Then choose **Link a value** to compare the first link with the saved values. Use a plain decimal for a payoff, or a probability such as `(p=30%)` with one sibling marked `(p=rest)`.
 
 If a source moved, open its replacement and choose **Repair link**. To compare another source, choose **Change source**. Select a verified metric with matching units. Check the line and the effect on downstream results before choosing **Apply to copy**. A probability also has to fall between zero and one. A pin changes only where it looks for a comparison. **Show line** selects the reference in the original note. Use **Undo** to restore the previous link. The [agent commands](../dev/volvelle-package/AGENTS-API.md) support the same inspection and repair.
 
@@ -272,7 +272,7 @@ Busy = 6 days
 Observed = 10 days
 ```
 
-```volvelle-decision
+```volvelle tree
 title: Weekend cover
 Hire?
   Book cover: -500
@@ -285,13 +285,19 @@ Hire?
 
 The saved 30% makes booking worth £170, below the guaranteed £250 for rotating. With six busy days in ten, the live estimate gives −£500 + 0.6 × £2,000 + 0.4 × £100 = £740. Booking overtakes rotating near 34.21%. Change `live` to `pinned` to retain the reviewed 30% and see the latest source beside it.
 
-Choose one objective per decision. The default compares money and favours
-the largest expected value. Replace the currency line with `min: hours` for
-time spent or `max: people` for reach. Use one unit throughout. Every
+This is an ordinary `volvelle tree`. A link, a goal, a plan or a test makes it
+a linked decision, calculated with the rest of the note. Without them the tree
+is drawn on its own and can use ranges. This block was called
+`volvelle-decision` before 0.28.0. Change that first line to `volvelle tree`,
+and add `max: £` if the block has no link.
+
+Choose one goal per decision. The default compares money and favours
+the largest expected value. Write `min: hours` for time spent or
+`max: people` for reach in place of the currency line. Use one unit throughout. Every
 follow-up choice uses this same goal. Enter time spent as positive amounts.
 Each outcome contributes its probability times its amount, including any
-follow-up. A fixed copy with an explicit objective keeps its unit and direction
-in a self-contained `volvelle-decision` block. Test pricing requires a maximised
+follow-up. A fixed copy keeps its goal, except that the highest total in £, $ or €
+becomes an ordinary tree. Test pricing requires a maximised
 benefit. A tie keeps all leading options visible and activates no plan.
 Computed results within floating-point round-off can tie even if their
 last digits differ. The comparison uses 32 machine epsilons times the
@@ -299,7 +305,7 @@ larger of the two absolute branch values, capped at 0.00000001 units.
 It excludes shared costs. Two fixed amounts remain exact. Use the same
 reader version across devices (0.24.1 or later).
 
-```volvelle-decision
+```volvelle tree
 title: How much time will cover take?
 min: hours
 Choose
@@ -314,7 +320,7 @@ Choose
 
 Call in help if short. The volunteer option averages 3.2 hours against 4.
 
-Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the exact objective unit, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and removes the links. Decisions using the default currency become ordinary trees.
+Use a decision with at least two distinctly named options and fixed values. Each link follows one plain number. A linked probability takes a unitless decimal from 0 through 1 and needs a single sibling with `p=rest`. For a linked payoff, `Rotate: 250 live [[#rota]]` requires a metric that produces the exact objective unit, for example `Payoff = 280 £`. A single linked probability can show approximate switching points using the decision tree sensitivity scan. **Show working** explains the rollback. **Copy standalone Markdown** fixes the current values and removes the links. Decisions that maximise money become ordinary trees.
 
 In Obsidian, `[[Ops/Demand#busy]]` follows the exact saved note and ID. A missing source leaves a live decision unverified and blocks independent copy. A pin remains usable with its saved value. Choose **Repair link** in the active note, review the old and new lines and apply the change. A move seen during this session can suggest the new address. The plugin waits for approval before following the replacement. The metric preview’s local scope, file limits and privacy rules apply to both kinds of figure.
 
@@ -348,7 +354,7 @@ In [Worked decisions](../decisions/), each full calculation opens with your sele
 
 [Open the dated example](../decisions/linked/#reading-club). The January judgement keeps the original counts, £120 margin and launch plan. The live calculations use the later cohort. Only the worked example checks that counts never increase. Retain this assumption when editing the general metric tree.
 
-These optional lines start at the left edge of a `volvelle-decision` block.
+These optional lines start at the left edge of a `volvelle tree`.
 
 ```text
 test: 80% | 80% | 2000

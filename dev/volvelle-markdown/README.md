@@ -82,7 +82,7 @@ In Obsidian, **Open source** beside a live or pinned input opens its metric’s 
 
 Missing or conflicting IDs leave the input without a jump. Check the path and ID before trusting an earlier value. If the saved location shifts during a jump or an open editor has different text, the plugin leaves the cursor alone. Opening a link never creates or edits a note.
 
-The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle-decision` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
+The [linked decision example](../../volvelle/REFERENCE.md#linked-decisions) pairs a metric with a `volvelle tree` block. Try a live probability, pin it at the original estimate, or repair a moved input after reviewing the proposed line. **Copy standalone Markdown** creates a regular tree for Tools or a note that needs no access to the source.
 
 [Download the reading club example](https://tools.matthewgarner.me/decisions/launch/) using **Download Markdown**. Change `Chance = 0.6` to `Chance = 0.2` and save the note. The plan follows Wait while the pilot becomes worthwhile. **Copy roadmap Markdown** makes an independent plan. Dated entries stay fixed.
 

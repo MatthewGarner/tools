@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {calculateNotes,calculationsIn,describeLinks,linkTargets,previewReference,trialMarkdown} from '../../dev/volvelle-package/calculate.js';
 
 const metric=body=>'~~~volvelle-metrics\n'+body+'\n~~~';
-const decision=body=>'~~~volvelle-decision\n'+body+'\n~~~';
+const decision=body=>'~~~volvelle tree\n'+body+'\n~~~';
 const plan=['title: Opening hours','plan: Book | Call | Hire | Train','plan: Rotate | Ask | Agree | Review',
  '// Busy (p=30%): 2000.00','Weekend?','  Book: -500','    Demand',
  '      Busy (p=30%): 2000.00  ','      Quiet (p=rest): 100','  Rotate: 250'].join('\n');
@@ -11,10 +11,9 @@ const choices={Plan:'\uFEFFPrivate brief.\r\n  '+decision(plan).replaceAll('\n',
  'Team/Survey':metric('id: share\nBusy = .60')+'\n'+metric('id: intake\nGross = 800 £')};
 const first={note:'Plan',block:0,literal:1,mode:'live',expectedSource:plan,replacement:'Team/Survey#share'};
 
-test('a first link previews the fixed decision without accepting an unfinished block in a reader',()=>{
+test('a first link previews a fixed decision that already has a plan',()=>{
  const [f]=describeLinks(choices);
- assert.equal(f.needsLink,true);
- assert.equal(calculateNotes(choices).verified,false);
+ assert.equal(calculateNotes(choices).verified,true);
  assert.equal(f.literals.length,5);
  assert.equal(f.literals[1].probability,true);
  assert.equal(f.literals[2].probability,false);
@@ -131,5 +130,5 @@ test('an agent can chain a guarded trial and a link against a disposable copy',(
  const review=previewReference(proposal,first);
  assert.equal(review.impact[0].after.choice,'Rotate');
  assert.equal(previewReference(choices,first).impact[0].after.choice,'Book');
- assert.equal(describeLinks(choices)[0].needsLink,true);
+ assert.equal(describeLinks(choices)[0].inputs.length,0);
 });

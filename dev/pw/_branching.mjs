@@ -6,7 +6,7 @@ export async function branching(page,base){
  await page.goto(base+'/decisions/');
  await page.getByRole('link',{name:'Open your notes'}).click();
  const open=page.locator('dialog[open]');
- const text=['Discuss cover before Friday.','','~~~volvelle-decision','title: Cover the weekend?',
+ const text=['Discuss cover before Friday.','','~~~volvelle tree','title: Cover the weekend?',
   'Choose','  Contract: 30','  Wait: 10 live [[#pay]]','~~~','','~~~volvelle-metrics',
   'id: pay','Rate = 20 £','~~~','','Leave this sentence alone.'].join('\n');
  await open.locator('input[type=file]').setInputFiles({name:'Cover.md',mimeType:'text/markdown',buffer:Buffer.from(text)});

@@ -34,7 +34,7 @@ Each result uses the same decision tree, costs, equations and linked inputs as t
   "kind": "simulation",
   "note": "Plan",
   "notes": {
-    "Plan": "~~~volvelle-metrics\nid: offer\nValue = 25 £\n~~~\n~~~volvelle-decision\ntitle: Choose cover\nWeekend?\n  Hire: 25 live [[#offer]]\n  Rotate: 30\n~~~"
+    "Plan": "~~~volvelle-metrics\nid: offer\nValue = 25 £\n~~~\n~~~volvelle tree\ntitle: Choose cover\nWeekend?\n  Hire: 25 live [[#offer]]\n  Rotate: 30\n~~~"
   },
   "title": "Choose cover",
   "option": "Hire",

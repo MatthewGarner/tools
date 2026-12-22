@@ -13,7 +13,7 @@ function prepare(text,other=''){
  return {study,entry,input,points:(id,updates=[])=>switchPoints(study,entry,input(id),updates,entries),
   limits:(id,goal,updates=[])=>outcomeLimits(study,entry,input(id),goal,updates)};
 }
-const model=(tree,p=.55)=>`~~~volvelle-decision
+const model=(tree,p=.55)=>`~~~volvelle tree
 ${tree}
 ~~~
 ~~~volvelle-metrics

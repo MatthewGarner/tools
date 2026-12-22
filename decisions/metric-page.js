@@ -5,7 +5,7 @@ import {scanFences} from '../assets/figure-fence.js';
 import {calculationInfo} from '../volvelle/metric-info.js';
 import {estimateUse} from './build-metric.js';
 import {calculate,metricsIn} from '../volvelle/metrics.js';
-import {drawMetric,metricCanvas} from '../volvelle/metric-view.js';
+import {drawMetric} from '../volvelle/metric-view.js';
 
 const $=selector=>document.querySelector(selector);
 const source=$('#source'),chart=$('#figures'),slider=$('.control input[type=range]'),history=[];
@@ -109,7 +109,7 @@ async function addEstimate({start,assumption,entry,choice=false}={}){
   out.scrollIntoView({block:'center'});
  }
 }
-function sourceControl(host,index,entries,draft,documents){
+function sourceControl(host,index,entries,documents){
  const snapshot=notes,here=path,markdown=active();
  const current=()=>snapshot===notes&&here===path&&host.isConnected;
  const box=host.shadowRoot.querySelector('article');
@@ -158,12 +158,6 @@ function sourceControl(host,index,entries,draft,documents){
   if(/^\p{L}{1,24}$/u.test(entry.result.unit))next('Compare a copy in '+entry.result.unit,'snapshot');
   next('Calculate from this',false);
   box.querySelector('footer').before(actions);
- }
- if(draft){
-  const start=document.createElement('button');
-  start.textContent='Link a value';
-  start.onclick=()=>{if(current())trace(entries[index])};
-  row.append(start);
  }
  row.append(link);
  if(!entries[index].error){
@@ -353,7 +347,7 @@ function draw(reviewIndex){
   // A plain metric does not need a decision engine. Redraw from the latest
   // text when the modules arrive. Publish the interactive decision once.
   // Swapping a second answer into a painted figure loses focus on a fast first edit.
-  if(!reader&&[...notes.values()].some(text=>text.includes('volvelle-decision'))){
+  if(!reader&&[...notes.values()].some(text=>/volvelle[ -](?:tree|decision)/.test(text))){
    loading??=Promise.all([import('../volvelle/metric-decision.js'),import('../volvelle/metric-decision-view.js'),
     import('./linked/comparison.js').catch(()=>({mountComparison(){throw Error('Edit the Markdown or reopen this note.')}}))])
     .then(([model,view,study])=>{reader={...model,...view,...study};draw()})
@@ -374,7 +368,7 @@ function draw(reviewIndex){
     documents.set(name,records);
    }catch(e){throw Error((name?name+' · ':'')+e.message)}
   }
-  if(!documents.get(path).length&&!extras.length)throw Error('Use volvelle-metrics, volvelle-decision or volvelle-boundary blocks to see calculations here.');
+  if(!documents.get(path).length&&!extras.length)throw Error(/volvelle[ -]tree/.test(active())?'Add a goal such as “max: £” above the first choice to work on this tree here.':'Use volvelle-metrics, volvelle tree or volvelle-boundary blocks to see calculations here.');
   const all=reader?reader.resolveCalculations(documents):calculate(documents).map(e=>({...e,tool:'metrics'}));
   const entries=all.filter(e=>e.path===path),links=example?null:local?.connections(all);
   currentEntries=all;
@@ -391,13 +385,6 @@ function draw(reviewIndex){
    }).catch(()=>{$('#warning').textContent='Read the assumptions in the Markdown.'});
   }
   chart.classList.toggle('has-choice',entries.some(e=>e.tool==='decision'));
-  // Let an author attach the first input. The unfinished block remains
-  // invalid for export, decision records and the ordinary reader.
-  const drafts=new Map();
-  if(reader)for(const e of all){
-   const draft=reader.decisionDraft(e);
-   if(draft)drafts.set(e,draft);
-  }
   if(example&&pinned){
    const {before,now}=entries[1];
    const changed=before.choice!==now.choice;
@@ -407,8 +394,8 @@ function draw(reviewIndex){
    const hours=entries[1].result.value;
    $('#balance').textContent=hours?'Now · '+Math.abs(hours)+' hours '+(hours>0?'spare':'short'):'Now · Exactly covered';
   }else{
-   const first=entries.find(e=>e.tool==='decision'&&!e.recorded&&e.title)??entries.find(e=>e.title||e.model?.title||drafts.has(e));
-   if(first)$('#current').textContent=extras.length&&path?path:first.title||first.model?.title||drafts.get(first).title;
+   const first=entries.find(e=>e.tool==='decision'&&!e.recorded&&e.title)??entries.find(e=>e.title||e.model?.title);
+   if(first)$('#current').textContent=extras.length&&path?path:first.title||first.model?.title;
    const titles=extras.map(b=>b.figure.source.match(/^title:\s*(.+)$/m)?.[1]||'Decision boundary');
    if(!first&&titles.length)$('#current').textContent=titles.length===1?'Compare outcomes':path||'Compare outcomes';
    const jumpTo=$('#jump');
@@ -422,7 +409,7 @@ function draw(reviewIndex){
    };
    const refs=entries.flatMap(e=>[...(e.refs??e.model?.rows.values()??[])].filter(r=>r.mode));
    const pins=refs.filter(r=>r.mode==='pinned').length;
-   const issues=all.filter(e=>!drafts.has(e)&&(e.error||e.result?.issue||e.unverified));
+   const issues=all.filter(e=>e.error||e.result?.issue||e.unverified);
    const count=entries.length+extras.length;
    $('#overview').textContent=count+' calculation'+(count===1?'':'s')+' · '+
     notes.size+' note'+(notes.size===1?'':'s')+' open'+(refs.length>pins?' · '+(refs.length-pins)+' live link'+(refs.length-pins===1?'':'s'):'')+(pins?' · '+pins+' pinned':'')+
@@ -468,17 +455,11 @@ function draw(reviewIndex){
    const host=document.createElement('div');host.dataset.type=entry.tool??'metrics';chart.append(host);
    const users=links?.users.get(entry);
    const shownEntry=users?{...entry,usedBy:[]}:entry;
-   const draft=drafts.get(entry);
-   if(draft){
-    const {box,add}=metricCanvas(host);
-    add(box,'small','Decision · Awaiting first link');
-    add(box,'h3',draft.title);
-    add(box,'p','Link a probability or payoff to an open metric. Compare the result with your saved values before applying.');
-   }else if(reader)reader.drawCalculation(host,shownEntry,{trial});
+   if(reader)reader.drawCalculation(host,shownEntry,{trial});
    else drawMetric(host,shownEntry,null,trial);
    const footer=host.shadowRoot.querySelector('footer');
    if(users&&footer)local.showUsers(footer,users,path,go);
-   sourceControl(host,i,entries,draft,documents);
+   sourceControl(host,i,entries,documents);
    if(startAnalysis&&(example||demo)&&entry.tool==='decision'){
     startAnalysis='';
     host.shadowRoot.querySelector('.compare-inputs')?.click();

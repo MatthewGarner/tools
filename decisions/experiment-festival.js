@@ -10,7 +10,7 @@ title: Outdoor hire
 Hire = -1600 £
 \`\`\`
 
-\`\`\`volvelle-decision
+\`\`\`volvelle tree
 title: Festival booking
 Choose a venue
   Outdoor stage: -1600 live [[#hire]]

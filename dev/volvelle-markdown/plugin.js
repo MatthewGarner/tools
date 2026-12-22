@@ -2,7 +2,7 @@ import {figureNames} from '../../assets/figure-views.js';
 import {fences} from '../../volvelle/diagrams/fences.js';
 import {Plugin,MarkdownRenderChild,Notice} from 'obsidian';
 import {tools} from '../../assets/figure-fence.js';
-import {calculationInfo,calculationTypes} from '../../volvelle/metric-info.js';
+import {calculationInfo} from '../../volvelle/metric-info.js';
 import {figureTarget,updateFigure} from './note.js';
 
 // The code block callback gives us the body only. Use this section's opener,
@@ -53,9 +53,21 @@ function attach(el,ctx,prepare){
 
 export default class VolvellePlugin extends Plugin{
  onload(){
+  let readMetric;
+  const calculation=(tool,source,el,ctx)=>{
+   const review=()=>offerUpdate(this.app,el,ctx.sourcePath,ctx.getSectionInfo(el),source,tool,calculationInfo);
+   return attach(el,ctx,async()=>{
+    const {metricReader}=await import('./metrics.js');
+    readMetric??=metricReader(this.app);
+    return ()=>readMetric(source,el,ctx,tool,review);
+   });
+  };
   const register=language=>this.registerMarkdownCodeBlockProcessor(language,(source,el,ctx)=>{
    const section=ctx.getSectionInfo(el),path=ctx.sourcePath;
    const info=infoString(language,section);
+   let linked;
+   try{linked=calculationInfo(info,source)}catch{/* mount explains the retired name */}
+   if(linked)return calculation(linked.tool,source,el,ctx);
    const readInfo=fences.includes(language)?head=>head.trim()===language?{tool:language}:null:undefined;
    const review=tool=>offerUpdate(this.app,el,path,section,source,tool,readInfo);
    return attach(el,ctx,async()=>{
@@ -63,16 +75,9 @@ export default class VolvellePlugin extends Plugin{
     return ()=>mount(el,info,source,review);
    });
   });
-  let readMetric;
-  for(const tool of calculationTypes)this.registerMarkdownCodeBlockProcessor('volvelle-'+tool,(source,el,ctx)=>{
-   const review=()=>offerUpdate(this.app,el,ctx.sourcePath,ctx.getSectionInfo(el),source,tool,calculationInfo);
-   return attach(el,ctx,async()=>{
-    const {metricReader}=await import('./metrics.js');
-    readMetric??=metricReader(this.app);
-    return ()=>readMetric(source,el,ctx,tool,review);
-   });
-  });
+  this.registerMarkdownCodeBlockProcessor('volvelle-metrics',(source,el,ctx)=>calculation('metrics',source,el,ctx));
   for(const fence of fences)register(fence);
+  register('volvelle-decision');
   register('dsl');
   register('volvelle');
   // The language alone is sufficient when an embed hides its opener.

@@ -7,8 +7,8 @@ import {applyNoteStyle,rejectNewWarnings} from '../../volvelle/markdown-style.js
 import {forTool} from '../../volvelle/library.js';
 
 function scan(text,unread){
- const {blocks,lines}=scanFences(text,(info,line)=>{
-  try{return parseFence(info)}
+ const {blocks,lines}=scanFences(text,(info,body,line)=>{
+  try{return parseFence(info,body)}
   catch({message}){
    if(!unread)throw Error('Line '+line+': '+message);
    unread.push({line,message});

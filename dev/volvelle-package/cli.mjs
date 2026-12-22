@@ -104,7 +104,7 @@ function run([command,...args]){
  }
  const doc=checkMarkdown(text,options);
  const unread=(doc.unread||[]).map(b=>' Line '+b.line+': '+b.message).join('');
- if(!doc.figures.length)throw Error(unread.trim()||'No Volvelle figures found.');
+ if(!doc.figures.length)throw Error(unread.trim()||'No Volvelle figures found. Use “volvelle calculate” for metrics and for a tree with a goal, a link, a plan or a test.');
  const match=id&&doc.figures.find(f=>f.figure.id===id);
  if(id&&!match)throw Error('Unknown figure “'+id+'”.'+unread);
  if(command==='svg'){

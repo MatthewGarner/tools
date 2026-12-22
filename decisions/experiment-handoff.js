@@ -150,7 +150,7 @@ export function experimentTree(model,source,plan){
    if(result.options.length!==expected.length||result.options.some(({label,value},i)=>
      label!==expected[i].name||Math.abs(value-expected[i].afterFee)>1e-10*Math.max(1,Math.abs(value)))||
      result.winners.length!==winners.length||result.winners.some(name=>!winners.includes(name)))throw Error();
-   return markdownBlock(objective?'volvelle-decision':'volvelle tree',body);
+   return markdownBlock('volvelle tree',body);
   }catch{/* The next precision must pass the same comparison. */}
  }
  throw Error('A fixed tree would change a label, value or tie. Copy the experiment brief instead.');

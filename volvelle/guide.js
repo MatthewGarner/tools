@@ -333,7 +333,7 @@ function reference(info){
  };
  if(!info){
   const {tool}=current.figure;
-  list('Markdown',isNote(tool)?(tool==='decision'?['volvelle-metrics','volvelle-decision']:['volvelle-metrics']):['volvelle-'+tool]);
+  list('Markdown',isNote(tool)?(tool==='decision'?['volvelle-metrics','volvelle tree']:['volvelle-metrics']):['volvelle-'+tool]);
   list('Limits',[referenceFor(tool).limits]);
   list('Style',['palette','paper','ink','accent']);
   return;

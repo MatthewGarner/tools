@@ -12,7 +12,7 @@ Busy = 6 days
 Total = 10 days
 ~~~
 
-~~~volvelle-decision
+~~~volvelle tree
 title: Delivery
 plan: Book | Hire | Pay | Close
 plan: Wait | Hold | Review | Decide

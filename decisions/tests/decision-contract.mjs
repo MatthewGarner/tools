@@ -95,7 +95,7 @@ test('a shared setup cannot hide the difference between two distinct fixed quote
  // The quoted values are adjacent doubles, but both totals round to 12.
  for(const [goal,choice] of [['min','One'],['max','Two']])for(const setup of ['',': 10']){
   const terms=goal+': hours\nChoose'+setup+'\n  One: 2\n  Two: 2.0000000000000004';
-  assert.equal(report(markdownBlock('volvelle-decision',terms)).current.choice,choice);
+  assert.equal(report(markdownBlock('volvelle tree',terms)).current.choice,choice);
  }
 });
 

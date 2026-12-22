@@ -358,7 +358,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a local metric tri
  await page.evaluate(()=>{
   const file={path:'Odds.md'},el=document.querySelector('main');
   const source='id: odds\n// Poll of 20\nRate   =  0.6';
-  const choice='```volvelle-decision\ntest: 80% | 80% | 2000\nLaunch?\n  Start\n    Strong (p=60% live [[#odds]]): 48000\n    Weak (p=rest): -24000\n  Wait: 0\n```';
+  const choice='```volvelle tree\ntest: 80% | 80% | 2000\nLaunch?\n  Start\n    Strong (p=60% live [[#odds]]): 48000\n    Weak (p=rest): -24000\n  Wait: 0\n```';
   window.original=window.note=['# Keep this','```volvelle-metrics',source,'```',choice,
    '```volvelle-metrics\nid: saved\nRate = 0.6 pinned [[#odds]]\n```'].join('\n');
   const view={file,containerEl:el,getMode:()=>'preview',getViewData:()=>note};
@@ -426,7 +426,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a changed source i
  await page.evaluate(()=>{
   const files=['Decision.md','Local/Rota.md'].map(path=>({path}));
   const source='Cover?\n  Book: -500\n    Demand\n      Busy (p=30% live [[Local/Rota#busy]]): 2000\n      Quiet (p=rest): 100\n  Rotate: 250';
-  const plan='```volvelle-decision\n'+source+'\n```';
+  const plan='```volvelle tree\n'+source+'\n```';
   const rota='```volvelle-metrics\nid: busy\nRate = Busy / Days\nBusy = 6 days\nDays = 10 days\n```';
   window.sample=rota;
   const events=new Map();
@@ -441,7 +441,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a changed source i
    sample=rota.replace('6 days','12 days').replace('10 days','20 days');
    events.get('modify')(files[1]);
   };
-  handlers['volvelle-decision'](source,document.querySelector('main'),{
+  handlers['volvelle-tree'](source,document.querySelector('main'),{
    sourcePath:files[0].path,addChild:c=>children.push(c),getSectionInfo:()=>null
   });
  });
@@ -498,7 +498,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved dec
  await page.evaluate(()=>{
   const el=document.querySelector('main'),file={path:'Decision.md'};
   const source='Hire?\n  Book: -500\n    Busy (p=30% live [[Ops/Demand#busy]]): 2000\n    Quiet (p=rest): 100\n  Rotate: 250';
-  window.original=window.note=['# Title','```volvelle-decision',source,'```','Leave this alone'].join('\n');
+  window.original=window.note=['# Title','```volvelle tree',source,'```','Leave this alone'].join('\n');
   const view={file,containerEl:el,getMode:()=>'preview',getViewData:()=>note};
   const plugin=new module.exports.default();
   window.reads=[];window.events=new Map();
@@ -510,7 +510,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · repair a moved dec
    process:async(f,fn)=>{if(f!==file)throw Error('Wrong note');note=fn(note)}
   }};
   plugin.onload();
-  handlers['volvelle-decision'](source,el,{sourcePath:file.path,addChild:c=>children.push(c),
+  handlers['volvelle-tree'](source,el,{sourcePath:file.path,addChild:c=>children.push(c),
    getSectionInfo:()=>({text:original,lineStart:1,lineEnd:7})});
   window.move=()=>{const old=path;path='Plan/Demand.md';events.get('rename')({path},old)};
  });
@@ -711,7 +711,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · a standalone diagr
  },adapter);
  for(const [tool,source,selector] of [['metrics',metrics,'.root output'],['decision',decision,'td'],['fermi',diagram,'text[font-family=monospace]']]){
   await page.evaluate(([name,body])=>{
-   window.release=reader.mount(document.body,'volvelle-'+name,body);
+   window.release=reader.mount(document.body,'volvelle-'+(name==='decision'?'tree':name),body);
   },[tool,source]);
   const value=page.locator(selector).first();
   await value.waitFor({timeout:5000});
@@ -1281,7 +1281,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · local jumps follow
   window.withoutProfit='# Forecast\r\n'+block(chance);
   window.base=withoutProfit+'\r\n\r\n'+block(profit);
   window.forecast=base;
-  window.proposal=['# Plan',block(pin),'','~~~volvelle-decision',plan,'~~~'].join('\n')
+  window.proposal=['# Plan',block(pin),'','~~~volvelle tree',plan,'~~~'].join('\n')
    .replace(/^/gm,'  ').replaceAll('\n','\r\n');
   const events=new Map();
   window.jumps=[];window.tabs=[];window.reads=[];
@@ -1305,7 +1305,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · local jumps follow
    on:(name,cb)=>{events.set(name,cb);return name},offref:name=>events.delete(name)
   }};
   plugin.onload();
-  const mount=(id,file,tool,source)=>handlers['volvelle-'+tool](source,document.getElementById(id),{
+  const mount=(id,file,tool,source)=>handlers['volvelle-'+(tool==='decision'?'tree':tool)](source,document.getElementById(id),{
    sourcePath:file.path,addChild:c=>children.push(c),getSectionInfo:()=>null
   });
   mount('profit',source,'metrics',profit);mount('pin',choice,'metrics',pin);mount('plan',choice,'decision',plan);
@@ -1525,7 +1525,7 @@ test('every registered figure offers a slide in a note',async t=>{
  await page.setContent('<body class="theme-light">');
  await page.evaluate(setup);
  await page.addScriptTag({content:plugin});
- const note=calculationExamples.map(e=>'```volvelle-'+e.tool+'\n'+e.source+'\n```').join('\n\n');
+ const note=calculationExamples.map(e=>'```volvelle'+(e.tool==='decision'?' tree':'-metrics')+'\n'+e.source+'\n```').join('\n\n');
  const languages=await page.evaluate(note=>{
   window.plugin=new module.exports.default();
   const file={path:'example.md',name:'example.md',extension:'md'};
@@ -1535,10 +1535,10 @@ test('every registered figure offers a slide in a note',async t=>{
   return Object.keys(handlers);
  },note);
  // Two languages name their tool in the fence. All the others are figures.
- const figures=languages.filter(name=>!['volvelle','dsl'].includes(name));
- assert.ok(figures.length>=40,figures.length+' languages');
- for(const language of figures){
-  const name=language.replace('volvelle-','');
+ const figures=languages.filter(name=>!['volvelle','dsl','volvelle-decision'].includes(name));
+ assert.ok(figures.length>=39,figures.length+' languages');
+ // One language draws both a plain tree and a linked decision.
+ for(const [language,name] of [...figures.map(l=>[l,l.replace('volvelle-','')]),['volvelle-tree','decision']]){
   const source=diagramExamples[language]??calculationExamples.findLast(e=>e.tool===name)?.source??(tools.includes(name)?specimen(name).source:null);
   assert.ok(source,language+' needs an example before it can be checked');
   await page.evaluate(([language,source])=>{
@@ -1559,6 +1559,8 @@ test('every registered figure offers a slide in a note',async t=>{
   await page.getByRole('button',{name:'Close slide'}).click();
   assert.equal(await page.locator('.slide').count(),0,language);
  }
+ await page.evaluate(()=>add('retired','volvelle-decision','A?\n  B: 1\n  C: 2'));
+ await page.locator('#retired').getByText('Change “volvelle-decision” to “volvelle tree”').waitFor();
  // Opening the editor hands the space to the draft.
  await page.evaluate(source=>add('loop','volvelle-loop',source),diagramExamples['volvelle-loop']);
  const loop=page.locator('#loop');
