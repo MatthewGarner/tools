@@ -1,7 +1,7 @@
 /* Chapter geometry. The same measured rows feed editing, SVG and slide pages.
    Coordinates use a 1440-unit composition; slides scale it to 1920×1080. */
 import {wrapText} from '../assets/svg.js';
-import {STATUS_LABEL, activeCount, condCount} from './parse.js';
+import {STATUS_LABEL, activeCount, condCount, roadmapVerdict} from './parse.js';
 import {cardTag, betPhrase, previewableBet, splitColumnZones, registerOutcomeGroups, registerStatusGroups, registerOwnerGroups, betChain} from './cond-parts.js';
 import {needsFacts} from './needs-parts.js';
 /* status and fixed-date facts read semibold; the rest stay regular */
@@ -532,7 +532,8 @@ function layoutOnce(model, ctx = {}){
     y+=32;sections.push({name:label.text,x:margin,y,w:inner,h:label.lines.length*label.step,label,small:true});
     y+=label.lines.length*label.step;
   }
-  const authored=resolveVerdict(sourceModel.verdict,{line:'',fig:''});
+  // The automatic line stays out of the artefact unless the source asks for it with `verdict: auto`.
+  const authored=resolveVerdict(sourceModel.verdict,sourceModel.autoVerdict&&roadmapVerdict(sourceModel)||{line:'',fig:''});
   let verdictBlock=null;
   if(authored?.line){
     verdictBlock=text(authored.line,headerWidth,noteBase,{weight:500});

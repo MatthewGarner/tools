@@ -54,7 +54,11 @@ The lower limit is 8,000 × 0.03 × 1.5 = 360. The upper limit is 8,000 × 0.05 
 | `volvelle-hypotheses` | Name explanations on a `hypotheses:` line. Record one judgement per explanation for each piece of evidence. |
 | `volvelle-critical` | Set a `unit:` of time. Write `Task = duration <- A, B` to schedule work after both prerequisites finish. |
 
-Use up to 32 entries, each up to 240 characters, plus an optional `title:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Histogram `counts:` lines can use up to 512 characters. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
+Use up to 32 entries, each up to 240 characters, plus an optional `title:`, an optional `note:`, comments starting with `//`, and the usual `palette:`, `accent:`, `ink:`, `paper:` and local font settings. Histogram `counts:` lines can use up to 512 characters. Copying preserves comments. Select the entire source editor to paste a single Markdown block of the same kind.
+
+## The line under a diagram
+
+Each diagram ends with a sentence on how to read it. Write `note: Your own words` to replace it or `note: off` to leave it out. Some of those sentences explain a mark, such as which band of a fan chart is P10 to P90. If you remove one, say it in the surrounding text.
 
 ## Decision boundary
 

@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /gauge DSL → session model. No DOM. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -18,7 +19,7 @@ export function parse(text){
       if(model.questions.length){ warn('config keys go before the first question. This key is ignored'); continue; }
       const key = config[1].toLowerCase(), val = config[2].replace(/(^|\s)\/\/.*$/, '').trim();   // trailing comments are comments here too
       if(key === 'title') model.title = val;
-      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'names'){
         const v = val.toLowerCase();
         if(v === 'on' || v === 'off') model.names = v === 'on';

@@ -22,6 +22,8 @@ const CASES = [
   ['paths', '../paths/parse.js', d => d],
   ['proxy', '../proxy/parse.js', d => d],
   ['roadmap', '../roadmap/parse.js', d => d],
+  ['why', '../why/parse.js', d => d],
+  ['bets', '../bets/parse.js', d => d],
 ];
 
 test('verdict: values drop trailing comments but keep URLs, in every parser', async () => {

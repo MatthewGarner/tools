@@ -5,12 +5,27 @@ import {closeCall,unvalued} from '../tree/comparison.js';
 import {flipCopy,seamCopy,sharedStep} from '../tree/format.js';
 import {evalDet} from '../tree/engine.js';
 
+const pounds=m=>n=>(n<0?'−':'')+(m.currency||'£')+fmtBig(Math.abs(n));
+export function flipPoints(m,results){
+ const money=pounds(m);
+ return {
+  seam:seamCopy(evalDet(m).rec?.label,results.policy.get(m.root)?.label),
+  flips:results.flips.map(f=>f.kind==='prob'?flipCopy(f):f.label+' changes the recommendation within '+money(f.lo)+' to '+money(f.hi)).filter(Boolean)
+ };
+}
+export function outcomeRange(m,results){
+ const stats=results.stats.get(m.root),money=pounds(m);
+ if(m.root?.kind!=='decision'||!stats||stats.p10===stats.p90||unvalued(m))return '';
+ const [a,b]=sharedStep(stats.p10,stats.p90);
+ return 'Expected value across runs · P10 '+money(a)+' · P90 '+money(b);
+}
+
 // Price each route on its own branch. The action before a sole chance
 // event shares a span with that event, so even a phone can show two forks.
 export function articleTree(m,results,ctx){
  const root=m.root;
  const {p,span,small,ink,accent,muted,paper,answer,number,draw,text,lines,block,header,ruleAt,finish}=article(m,ctx);
- const money=n=>(n<0?'−':'')+(m.currency||'£')+fmtBig(Math.abs(n));
+ const money=pounds(m);
  const amount=n=>n.noValue?'No value':!n.value?'':n.value.lo===n.value.hi?money(n.value.lo):
   money(n.value.lo)+' to '+money(n.value.hi);
  const chance=(n,fixed)=>{
@@ -149,19 +164,16 @@ export function articleTree(m,results,ctx){
   y+=small?19:24;ruleAt(y);
   y=answer(y+14,verdict,fig,small?24:29);
   description.push(verdict);
-  const stats=results.stats.get(root);
-  if(stats&&m.verdict==null&&root.kind==='decision'&&stats.p10!==stats.p90&&!noValues){
-   const [a,b]=sharedStep(stats.p10,stats.p90);
-   const range='Expected value across runs · P10 '+money(a)+' · P90 '+money(b);
+  const range=m.verdict==null&&outcomeRange(m,results);
+  if(range){
    y=block(p,y+5,range,span,{size:13,face:number,fill:muted});description.push(range);
   }
  }
  // These refer to midpoint inputs, which can prefer a different option
  // from the mean. Keep them visible across layout changes.
- if(m.verdict==null&&!noValues&&results.flips.length){
-  const flips=results.flips.map(f=>f.kind==='prob'?flipCopy(f):f.label+' changes the recommendation within '+money(f.lo)+' to '+money(f.hi)).filter(Boolean);
+ if(m.verdict==null&&!noValues){
+  const {seam,flips}=flipPoints(m,results);
   if(flips.length){
-   const seam=seamCopy(evalDet(m).rec?.label,results.policy.get(root)?.label);
    const title=seam?'Midpoint flip points':'Flip points';
    y=block(p,y+14,title,span,{size:14,weight:650});
    for(const row of [seam,...flips].filter(Boolean))y=block(p,y+4,row,span,{size:13,fill:muted});

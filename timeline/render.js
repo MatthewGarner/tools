@@ -37,7 +37,7 @@ const staleTailOf = n => n ? ' \u00b7 ' + n + (n > 1
 /* the "Next up / Widest whisker" operational bits (the pre-merge readout).
    Each part carries its OWN load-bearing figure, so whichever part ends up
    leading the verdict can name it without the renderer re-deriving it. */
-function restParts(model, today){
+export function restParts(model, today){
   const items = model.items;
   const fits = laneFits(model, today);
   const upcoming = items.filter(i => !i.startBy && i.status !== 'done' && i.p50 >= today).sort((a, b) => a.p50 - b.p50)[0];
@@ -207,7 +207,10 @@ export function timelineVerdict(model, today){
    function remains the semantic source of truth; the Field supplies its form. */
 export function render(model, ctx, diff = null, {edit = false, intent = null} = {}){
   const today = model.today ?? ctx.today;
-  return renderField(model, ctx, diff, {edit, intent, verdict: timelineVerdict(model, today)});
+  const verdict = timelineVerdict(model, today);
+  /* the Field draws authored words only; `verdict: auto` asks for the tool's line by name */
+  const shown = model.autoVerdict && !edit ? {...model, verdict: verdict.line} : model;
+  return renderField(shown, ctx, diff, {edit, intent, verdict});
 }
 
 /* a table cell: a "|" would split the row, a newline would end it */

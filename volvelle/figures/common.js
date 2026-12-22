@@ -18,3 +18,15 @@ export function headerSettings(keys,flushLeft=false){
   return (lead?lead+'\n':'')+lines.slice(start).join('\n');
  };
 }
+
+// Author notes in reading order, without repeats. A line number is one-based,
+// like a source warning.
+export function noteList(entries){
+ const seen=new Set(),out=[];
+ for(const {code,message,line} of entries){
+  if(!message||seen.has(message))continue;
+  seen.add(message);
+  out.push({code,message,...(line>0?{line}:{})});
+ }
+ return out;
+}

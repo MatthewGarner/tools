@@ -4,7 +4,7 @@ import {mountModelLink} from '../assets/model-link.js';
 /* State, view toggle, refresh loop, saved trees, exports, boot. */
 import {parse} from './parse.js';
 import {project, whyVerdict} from './project.js';
-import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {paintVerdict, wireCopyVerdict, resolveVerdict} from '../assets/verdict.js';
 import {renderCausalField} from './render-causal-field.js';
 import {renderCausalPresentation} from './causal-presentation.js';
 import {snapStore, wireSnapshots} from '../assets/snapshots.js';
@@ -137,8 +137,8 @@ function doRefresh(){
      when their strings are unchanged, so a keystroke that doesn't move a count
      costs nothing. The verdict is a projection of the SAME audits the Causal Tree
      draws, so the two views can't disagree either. */
-  const vd = whyVerdict(model, projection);
-  paintVerdict($('verdict'), vd ? vd.line : '', vd ? vd.fig : '');
+  const vd = resolveVerdict(model.verdict, whyVerdict(model, projection) || {line: '', fig: ''});
+  paintVerdict($('verdict'), vd.line, vd.fig);
   setActionsEnabled(!!lastSvg);
   rememberSource('why-src', text);
   clearTimeout(hashTimer);
@@ -339,4 +339,4 @@ mountAssistantItems({tool: 'why', editor, unreadWarnings: source => parse(source
 
 /* Appearance: the eight palettes and custom colours, written into the source */
 import {wireAppearance} from '../assets/palette-wiring.js';
-syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink)\s*:/i, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});

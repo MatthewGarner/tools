@@ -513,7 +513,7 @@ import {wireSyntaxTry} from '../assets/syntax-try.js';
 wireSyntaxTry(document.querySelector('details.syntax'), editor, ['title', 'unit', 'palette', 'accent', 'paper', 'ink']);
 /* Appearance: the eight palettes and custom colours, written into the source; with none, the page's own colours */
 import {wireAppearance} from '../assets/palette-wiring.js';
-syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|unit|palette|accent|paper|ink)\s*:/i, getModel: () => model});
+syncAppearance = wireAppearance({editor, refresh, configRe: /^(title|unit|palette|accent|paper|ink|verdict)\s*:/i, getModel: () => model});
 
 mountModelLink({getState: modelLinkState});
 const updateUnread = mountAssistantItems({tool: 'bets', editor, parse, unreadLines,

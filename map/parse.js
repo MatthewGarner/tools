@@ -1,3 +1,4 @@
+import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* /map DSL → model. No DOM. */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
@@ -56,7 +57,7 @@ export function parse(text){
     if(config){
       const key = config[1].toLowerCase(), val = config[2].replace(/\s\/\/.*$/, '').trim();
       if(key === 'title') model.title = val;
-      else if(key === 'verdict') model.verdict = val;   // raw; assets/verdict.js owns what off/empty mean
+      else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;

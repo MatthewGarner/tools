@@ -8,6 +8,7 @@ import {estimateJourney} from './_estimate.mjs';
 import {getStarted,startFromTools} from './_getting-started.mjs';
 import {exerciseWheel} from './_lunar-wheel.mjs';
 import {galleryLinks,guideLinks} from './_guide-links.mjs';
+import {authorNotes} from './_author-notes.mjs';
 import {exerciseServiceRobustness} from './_service-robustness.mjs';
 import {experimentReports} from './experiment-reports.mjs';
 import {exerciseProposal} from './_proposed-edit.mjs';
@@ -648,6 +649,7 @@ try{
  const lesson=await browser.newPage({viewport:{width:320,height:800},serviceWorkers:'block'});
  lesson.setDefaultTimeout(6000);
  try{await guideLinks(lesson,url)}finally{await lesson.close()}
+ await authorNotes(browser,url);
  await book.goto(url+'guide.html#frontier');
  await book.locator('#index a[href="#frontier"][aria-current=page]').waitFor({state:'attached'});
  assert.deepEqual(await book.locator('#index a').evaluateAll(a=>a.map(t=>t.hash.slice(1)).sort()),guideKeys);
