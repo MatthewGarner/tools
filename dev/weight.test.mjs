@@ -121,7 +121,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 699_300, // +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
+  'tree/index.html': 699_500, // +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
