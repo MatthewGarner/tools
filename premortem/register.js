@@ -46,31 +46,34 @@ export function exampleDoc(){
     ]};
 }
 
-/* Map<id, {p50,p10,p90}> for scoreable entries, plus a .portfolio (per-sim sum). */
+/* Map<id, {p50,p10,p90}> for scoreable entries, plus a .portfolio (per-sim sum). portfolio.loss is what a run
+   actually costs: each risk either happens, at its impact, or does not. Exposure averages that away. Its draws
+   come from their own stream, so the exposure figures do not depend on it. */
 export function exposure(entries, {seed = SEED, nsim = NSIM} = {}){
-  const rand = mulberry32(seed), gauss = gaussian(rand);
+  const rand = mulberry32(seed), gauss = gaussian(rand), happens = mulberry32(seed ^ 0x10555);
   const scored = entries.filter(isScoreable);
   const sm = scored.map(e => ({
     pS: rangeSampler(e.p[0], e.p[1], effDist(e.p[0]), rand, gauss),
     iS: rangeSampler(e.impact[0], e.impact[1], effDist(e.impact[0]), rand, gauss),
   }));
   const cols = scored.map(() => new Float64Array(nsim));
-  const port = new Float64Array(nsim);
+  const port = new Float64Array(nsim), loss = new Float64Array(nsim);
   for(let s = 0; s < nsim; s++){
-    let sum = 0;
+    let sum = 0, lost = 0;
     for(let j = 0; j < sm.length; j++){
       const p = Math.max(0, Math.min(100, sm[j].pS()));
       const im = Math.max(0, sm[j].iS());
       const ex = p / 100 * im;
       cols[j][s] = ex; sum += ex;
+      if(happens() < p / 100) lost += im;
     }
-    port[s] = sum;
+    port[s] = sum; loss[s] = lost;
   }
   const q3 = arr => { const s = Float64Array.from(arr).sort();
     return {p50: quantile(s, .5), p10: quantile(s, .1), p90: quantile(s, .9)}; };
   const map = new Map();
   scored.forEach((e, j) => map.set(e.id, q3(cols[j])));
-  map.portfolio = sm.length ? q3(port) : {p50: 0, p10: 0, p90: 0};
+  map.portfolio = sm.length ? {...q3(port), loss: q3(loss)} : {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0}};
   return map;
 }
 

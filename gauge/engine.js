@@ -4,6 +4,7 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 import {displayTitle} from './parse.js';
 
 export const RATIO_DIVERGENT = 3;   // pooled spread ÷ median individual width
+export const WIDTH_UNEVEN = 3;      // widest range ÷ narrowest: at this, one person is far less sure than another
 export const SPLIT_GAP = 25;        // percentage points
 export const AGREE_SPREAD = 20;     // percentage points
 
@@ -11,25 +12,32 @@ const pct = v => Math.round(v) + '%';
 const mean = xs => xs.reduce((s, v) => s + v, 0) / xs.length;
 const mdLiteral = value => String(value ?? '').replace(/([\\`*_[\]<>])/g, '\\$1');
 
+/* One range for a group: the median low end to the median high end. Unlike the lowest low to the
+   highest high, it does not widen just because more people answered. */
+const pooledEnds = pairs => [0, 1].map(k => quantile(pairs.map(v => v[k]).sort((a, b) => a - b), 0.5));
+
 export function rangeStats(answers){
   const n = answers.length;
   if(n === 0) return {kind: 'empty', n, headline: 'No responses yet.', discuss: false};
   const rows = answers.map(a => ({...a, mid: (a.low + a.high) / 2}))
     .sort((a, b) => a.mid - b.mid || a.low - b.low);
   const lows = rows.map(r => r.low), highs = rows.map(r => r.high);
-  const pooled = {lo: Math.min(...lows), hi: Math.max(...highs)};
+  const pooled = {lo: Math.min(...lows), hi: Math.max(...highs)};   // everything anyone said: the chart's extent
+  const middle = pooledEnds(answers.map(a => [a.low, a.high]));      // one range for the group
   const ovLo = Math.max(...lows), ovHi = Math.min(...highs);
   const overlap = ovLo <= ovHi ? {lo: ovLo, hi: ovHi} : null;
-  if(n === 1) return {kind: 'single', n, rows, pooled, overlap,
+  if(n === 1) return {kind: 'single', n, rows, pooled, middle, overlap,
     headline: 'One response. Nothing to compare yet.', discuss: false};
   const widths = rows.map(r => r.high - r.low).sort((a, b) => a - b);
   const medianWidth = quantile(widths, 0.5);
   const ratio = medianWidth > 0 ? (pooled.hi - pooled.lo) / medianWidth : Infinity;
+  const uneven = widths[n - 1] > 0 && widths[n - 1] >= WIDTH_UNEVEN * widths[0];
   let kind, headline;
-  if(overlap){ kind = 'agreement'; headline = 'All ranges overlap. The group agrees.'; }
+  if(overlap && uneven){ kind = 'moderate'; headline = 'All ranges overlap, but some are much wider than others.'; }
+  else if(overlap){ kind = 'agreement'; headline = 'All ranges overlap. The group agrees.'; }
   else if(ratio >= RATIO_DIVERGENT){ kind = 'divergent'; headline = 'The ranges differ by more than the width of a typical range.'; }
   else { kind = 'moderate'; headline = 'The ranges are close but do not all overlap.'; }
-  return {kind, n, rows, pooled, overlap, medianWidth, ratio, headline, discuss: kind !== 'agreement'};
+  return {kind, n, rows, pooled, middle, overlap, medianWidth, ratio, headline, discuss: kind !== 'agreement'};
 }
 
 export function probStats(answers){
@@ -460,7 +468,7 @@ export function delphiStats(model, r1, r2){
       spread2 = spreadOf(af);
       if(n){
         const med = xs => quantile([...xs].sort((a, b) => a - b), 0.5);
-        pooledRange = [med(af.map(v => v[0])), med(af.map(v => v[1]))];
+        pooledRange = pooledEnds(af);
         pooledMid = med(af.map(v => (v[0] + v[1]) / 2));
       }
     }

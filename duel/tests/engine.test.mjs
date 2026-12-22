@@ -134,3 +134,28 @@ test('checked adjacencies do not settle an unfinished round robin', () => {
   assert.match(v.line, /1 duel remains/);
   assert.doesNotMatch(v.line, /order is settled/);
 });
+
+test('impliedOrder: a tie is ordered by who beat whom, and stays a tie', () => {
+  /* 1 beat 0; 0 beat 2; 3 beat 1; 2 and 3 have not met. Scores: 0 → 0, 1 → 0, 2 → −1, 3 → +1 */
+  const o = impliedOrder(4, [d(0, 1, 1), d(0, 2, 0), d(1, 3, 3)]);
+  assert.deepEqual(o.map(x => x.idx), [3, 1, 0, 2]);
+  assert.deepEqual(o.map(x => x.rank), [1, 2, 2, 4], 'the level scores still share a rank');
+});
+test('impliedOrder: a circle of ties keeps the order the items were entered in', () => {
+  assert.deepEqual(impliedOrder(3, [d(0, 1, 0), d(1, 2, 1), d(2, 0, 2)]).map(x => x.idx), [0, 1, 2]);
+});
+test('impliedOrder: two level items that met are never listed loser first, whatever else is level', () => {
+  let seed = 5; const u = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  let checked = 0;
+  for(let k = 0; k < 400; k++){
+    const n = 4 + Math.floor(u() * 4), duels = [];
+    for(let a = 0; a < n; a++) for(let b = a + 1; b < n; b++) if(u() < .5) duels.push(d(a, b, u() < .5 ? a : b));
+    const o = impliedOrder(n, duels), level = new Map();
+    o.forEach((x, i) => level.set(x.score, [...(level.get(x.score) || []), x.idx]));
+    for(const g of level.values()) if(g.length === 2){
+      const met = duels.find(x => g.includes(x.a) && g.includes(x.b));
+      if(met){ checked++; assert.equal(g[0], met.w); }
+    }
+  }
+  assert.ok(checked > 100, String(checked));
+});

@@ -69,7 +69,8 @@ function spread(out, name, family, cap, cost){
 }
 export function firmOffers(p){
   const o = [{name: 'Hydro', family: 'other', cap: 1.9, cost: 3}];
-  spread(o, 'Nuclear', 'nuclear', p.nuclear, () => ({cost: 5}));
+  /* nuclear cannot switch off for a few windy hours, so it always runs and takes the price the wind takes */
+  spread(o, 'Nuclear', 'nuclear', p.nuclear, () => ({cost: p.windBid, mustRun: true}));
   spread(o, 'Waste', 'other', 4.5, t => ({cost: 14 + 12 * t}));
   spread(o, 'Biomass', 'biomass', p.biomass, t => ({cost: 68 + 14 * t}));
   spread(o, 'Imports', 'imports', p.imp, t => ({cost: p.impLo + (p.impHi - p.impLo) * t}));
@@ -101,13 +102,13 @@ export function weatherAt(t, p){
   return {wind: lerp(windAt(h0, p), windAt(h1, p), f), sun: lerp(sunAt(h0, p), sunAt(h1, p), f)};
 }
 
-/* One hour's stack: wind and solar (at wind's offer and £0) ahead of the firm offers, with
-   running totals for clearing. */
+/* One hour's stack: nuclear, which must run, then wind and solar (at wind's offer and £0), then the
+   other firm offers, with running totals for clearing. */
 export function stackWith(wind, sun, p, firm){
   const vre = [];
   if(wind > 1e-9) vre.push({name: 'Wind', family: 'wind', cap: wind, cost: p.windBid});
   if(sun > 1e-9) vre.push({name: 'Solar', family: 'solar', cap: sun, cost: 0});
-  const offers = vre.sort((a, b) => a.cost - b.cost).concat(firm);
+  const offers = firm.filter(o => o.mustRun).concat(vre.sort((a, b) => a.cost - b.cost), firm.filter(o => !o.mustRun));
   let c = 0; const top = offers.map(o => (c += o.cap));
   return {offers, top, total: c};
 }
