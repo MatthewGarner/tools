@@ -143,7 +143,7 @@
       <div class="actions">
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
         <button class="btn" type="button" id="scenarios" aria-haspopup="dialog" title="Change assumptions, work backwards or value a test" disabled>Compare scenarios</button>
-        <button class="btn" id="todecision" data-handoff-contract="tree-to-decision" aria-haspopup="dialog" disabled>Use in a decision →</button>
+        <button class="btn" type="button" id="todecision" aria-haspopup="dialog" title="Keep one number as an estimate of its own" disabled>Link an estimate…</button>
         <button class="btn primary" id="copypng" data-capability="presentationExports.png">Copy PNG</button>
         <details class="action-disclosure">
           <summary class="btn">Export</summary>
@@ -158,6 +158,7 @@
         <span class="method">Fixed inputs give exact values. Ranges use 60,000 runs with a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
+      <section id="notes" hidden></section>
     </section>
 </div>
 

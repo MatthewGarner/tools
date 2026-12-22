@@ -162,7 +162,7 @@ export function openNotes({notes,path,example,apply}){
    const focus=additions.find(a=>/volvelle[ -]tree/.test(a.text))||additions[0];
    apply(updated,path||notePath(focus.name));
    cancel();
-   document.getElementById('current').focus();
+   document.getElementById('current')?.focus();
   }catch(error){warn(error.message)}
  };
  el.showModal();

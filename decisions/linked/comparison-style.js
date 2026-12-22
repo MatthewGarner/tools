@@ -71,8 +71,8 @@ article.study{border:0;border-top:1px solid var(--rule);padding:16px 0 0;height:
 .study .utility .structure{margin-right:auto}
 .study .workbench{border-top:1px solid var(--rule);margin:10px 0}
 .study .workbench summary{font-size:16px}
-.study>.ref{display:inline-block;margin:6px 10px 8px 0;vertical-align:top;max-width:100%;box-sizing:border-box}
-.study>.ref button{margin-inline-end:14px}
+.study .workbench>.ref{display:inline-block;margin:6px 10px 8px 0;vertical-align:top;max-width:100%;box-sizing:border-box}
+.study .workbench>.ref button{margin-inline-end:14px}
 .study .status-line{border-top:1px solid var(--rule);padding-top:10px}
 .study .quantity,.study .route strong>.quantity{font:inherit;font-family:var(--calculation-number);font-variant-numeric:tabular-nums;color:inherit}
 .study .insight .quantity,.study .route strong>.quantity{font-size:.84em;font-weight:550}

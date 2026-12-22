@@ -42,11 +42,13 @@ function selectLine(editor, n){
   editor.view.dispatch({selection: {anchor: line.from, head: line.to}, scrollIntoView: true});
 }
 
-export function wireSyntaxTry(container, editor, configKeys){
+/* `place` takes a specimen the page puts somewhere other than the whole text (a setting inside one block of a note) */
+export function wireSyntaxTry(container, editor, configKeys, place){
   if(!container) return;
   container.addEventListener('click', e => {
     const code = e.target.closest && e.target.closest('code[data-try]');
     if(!code || !container.contains(code)) return;
+    if(place?.(code.textContent)) return;
     const text = editor.getText();
     const doc = editor.view.state.doc;
     const cursorLine = doc.lineAt(editor.view.state.selection.main.head).number - 1;

@@ -125,7 +125,7 @@ export function mountComparison(context){
  const baseline=document.createElement('details');baseline.className='workbench';
  add(baseline,'summary',entry.refs.length?'Recorded values and live inputs':'Values in the note');
  sourceTable.before(baseline);
- baseline.append(sourceTable);
+ baseline.append(sourceTable,...box.querySelectorAll(':scope > .ref:not(.warn)'));
  const fieldsByInput=new Map();
  const primary=[...new Set([axes[0],extra,...axes,...inputs].filter(Boolean))].slice(0,2);
  function field(parent,input){

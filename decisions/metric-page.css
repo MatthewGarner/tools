@@ -1,5 +1,6 @@
 @import url("../assets/browser-work.css");
 @import url("./boundary-edit.css");
+@import url("./note-editor.css");
 .guide .example-intro a{display:inline;color:inherit;text-decoration:underline;font:inherit}
 .control{align-self:center;background:color-mix(in srgb,var(--accent) 7%,transparent);padding:20px 24px}
 .control label{display:flex;align-items:center;justify-content:space-between;font-weight:550}
@@ -23,68 +24,26 @@
 .lead .bar{margin-top:10px}
 .main-action{background:var(--accent);color:var(--bg);border-radius:4px;padding:0 16px}
 .working{grid-column:1/-1;min-width:0}
-.working h1,.working p,.note-editor{overflow-wrap:anywhere}
+.working h1,.working p{overflow-wrap:anywhere}
 .working h1{font-size:clamp(36px,5vw,60px);margin-bottom:6px}
 .working h1:focus{outline:0}
 .working .bar{border-block:1px solid var(--border);margin-top:16px;padding-block:12px;align-items:end;gap:0 20px}
 .working label{flex:1 1 230px;min-width:0}
-.working label,.note-editor label{font:550 15px/1.5 var(--ui)}
-.working select,.note-editor input[type=text],.note-editor textarea{width:100%;min-height:44px;padding:9px 12px;font:400 16px var(--ui);border:1px solid var(--border);border-radius:3px;color:var(--ink);background:var(--bg);margin-top:4px}
+.working label{font:550 15px/1.5 var(--ui)}
+.working select{width:100%;min-height:44px;padding:9px 12px;font:400 16px var(--ui);border:1px solid var(--border);border-radius:3px;color:var(--ink);background:var(--bg);margin-top:4px}
 .working select{height:46px}
-.working #warning:empty,.note-editor [role=alert]:empty{display:none}
-.working #warning,.note-editor [role=alert]{font-weight:600}
-.note-editor{background:var(--bg);color:var(--ink);width:min(560px,95vw);max-height:92dvh;padding:clamp(14px,4vw,27px);border:1px solid var(--border);overscroll-behavior:contain}
-.note-editor::backdrop{background:rgb(24 20 34 / .45)}
-.note-editor h2{margin:0 auto 0 0;flex:1;min-width:0}
+.working #warning:empty{display:none}
+.working #warning{font-weight:600}
 #overview{text-wrap:balance}
-.note-editor .bar{gap:2px 18px}
-.note-editor .methods,.note-editor .queued{margin-top:16px}
-.note-editor .files{margin:14px 0;border-bottom:1px solid var(--border)}
-.note-editor .pending{border-top:1px solid var(--border);padding-top:12px}
-.note-editor .pending .bar{justify-content:space-between;font-size:14px}
-.note-editor textarea{min-height:125px;font:400 16px/1.45 ui-monospace,monospace}
-.note-editor textarea[readonly]{min-height:32dvh}
-.note-editor label{display:block}
-.note-editor p+label{margin-top:14px}
-.note-editor .sample[hidden],.note-editor [hidden]{display:none}
-@media(max-width:720px){.working .bar{gap:0 14px}.working label{flex-basis:100%;margin-bottom:6px}.note-editor .bar{gap:2px 12px}}
+@media(max-width:720px){.working .bar{gap:0 14px}.working label{flex-basis:100%;margin-bottom:6px}}
 
-.note-editor .impact .change{border-left:3px solid var(--accent);padding:8px 14px;background:color-mix(in srgb,var(--accent) 6%,transparent);margin:16px 0}
-.note-editor .impact pre{white-space:pre-wrap;margin:4px 0;font:400 14px/1.45 ui-monospace,monospace}
-.note-editor .impact .effect{padding:10px 0;border-bottom:1px solid var(--border)}
-.note-editor .effect small{display:block}
-.note-editor .effect p{margin:4px 0}
-.note-editor .impact{margin-bottom:16px}
 @media(min-width:850px){
  .working:not([hidden])~#figures:has(>:only-child){grid-column:1;grid-row:2/4;grid-template-columns:minmax(0,1fr);align-items:start}
  .working:not([hidden])~#figures:has(>:only-child)~section{grid-column:2}
  .working:not([hidden])~#figures:has(>:only-child)~.source textarea{min-height:290px}
 }
 
-.journal .estimate{overflow-wrap:anywhere}
-.journal .estimate :is(p,strong){display:block;margin:10px 0}
-.journal .estimate .origin{font:500 13px/1.5 var(--mg-mono)}
-.journal .estimate .finding{font:500 23px/1.2 var(--mg-serif)}
-.journal .estimate .concern{padding-left:12px;border-left:3px solid var(--accent)}
-.journal .estimate .chances{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.journal .estimate .chances label{margin:0}
-.journal .estimate .point-check:not(:empty){border-top:1px solid var(--border);margin-top:12px;padding-top:4px}
-.journal .point-check p{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between}
-.journal .point-check b{font-variant-numeric:tabular-nums}
-.journal .approve-estimate{display:flex;align-items:flex-start;gap:12px;padding:12px 0;cursor:pointer}
-.journal .approve-estimate input{min-height:20px;height:20px;width:20px;margin:0;flex-shrink:0;accent-color:var(--accent)}
-.journal .estimate [hidden]{display:none}
 
-.journal .subject{margin:8px 0 14px;font-weight:600}
-.journal :is(input,select,textarea){width:100%;display:block;min-width:0;min-height:44px;padding:9px 12px;font:400 16px/1.4 var(--ui);background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:3px}
-.journal label,.journal .main-action,.journal details{margin-top:12px}
-.note-editor .journal textarea{font:400 16px/1.4 var(--ui);min-height:74px}
-.journal p{font-size:15px}
-.journal p:empty{display:none}
-.record-summary{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);margin:16px 0;padding:12px 16px}
-.record-summary p{margin:3px 0}
-.journal details{border-top:1px solid var(--border)}
-.journal summary{display:flex;line-height:1.5;padding:11px 0}
 
 .transfer{max-width:44em;margin:10vh auto;padding:24px;font:500 18px/1.5 var(--ui)}
 .linked[hidden]{display:none}
@@ -113,14 +72,8 @@
  #starter legend{font-size:22px}
 }
 
-.context{padding:12px 0;border-block:1px solid var(--border);margin:18px 0;overflow-wrap:anywhere}
-.context ul{margin:8px 0;padding-left:20px}
 .new-estimate{max-width:600px;margin:0 auto;grid-column:1/-1;min-width:0}
 .new-estimate h1{font-size:clamp(36px,5vw,52px)}
-.build-estimate fieldset{margin:0}
-.build-estimate .hint{color:var(--muted,var(--ink));font-size:14px}
-.build-estimate .estimate-result:not(:empty){display:block;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--border);font:500 24px/1.2 var(--mg-serif);letter-spacing:-.025em;overflow-wrap:anywhere}
-.build-estimate [data-input]{border-left:3px solid var(--accent);padding-left:12px;overflow-wrap:anywhere}
 main:has(>.new-estimate)>:not(.new-estimate){display:none}
 .working .bar label[hidden],.working .bar button[hidden]{display:none}
 @media(max-width:720px){.working .bar{align-items:center;padding:6px 0}.working .bar button{font-size:15px}}
@@ -151,9 +104,6 @@ main:has(>.new-estimate)>:not(.new-estimate){display:none}
 .location-bar{min-width:0}
 .location-bar .save-location:not([open]){margin-block:-8px 2px}
 
-.assumption-row{display:flex;align-items:center;gap:.6rem;justify-content:space-between;flex-wrap:wrap}
-.assumption-row label{flex:1 1 10rem;overflow-wrap:anywhere}
-.assumption-row button{min-height:44px}
 .starting .location-bar{max-width:740px;margin:auto}
 
 .return-to-result:not([hidden]){display:flex;position:fixed;inset:0 0 auto;z-index:5;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);padding:env(safe-area-inset-top) max(14px,calc((100% - 1160px)/2)) 0;border-bottom:1px solid var(--border)}
