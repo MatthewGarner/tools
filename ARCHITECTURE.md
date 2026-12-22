@@ -200,7 +200,10 @@ there is no npm dependency in anything that ships.
 Current tools import generic primitives from `assets/`. Intentional domain composition
 uses the target's small public modules: Intraday consumes Merit Order's model and
 stack diagram, and Timeline consumes Premortem's link codec. Handoffs retain separate
-models and snapshot state; target-parser contract tests guard their meaning. Historical
+models and snapshot state; target-parser contract tests guard their meaning. Copy PNG in
+Opportunity tree, Assumption map and Wardley map is Volvelle's figure fitted to a slide
+(`<tool>/slide.js`, loaded after the page is drawn), so a deck and a note show the same
+picture. The tools still own their language and drawings. Historical
 module URLs remain available for pages cached before a move, without making current
 pages depend on those compatibility paths.
 

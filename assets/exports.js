@@ -65,7 +65,7 @@ export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, ed
   const copyLabel = labels.copypng || 'Copy PNG';
   if(buttons.copypng && labels.copypng) buttons.copypng.textContent = copyLabel;
   describe(buttons.copypng, descriptions.copypng || (getCopy
-    ? 'Copy a PNG of the presentation summary.'
+    ? 'Copy the whole figure as a 16:9 slide.'
     : 'Copy a PNG with full detail.'));
   describe(buttons.copyslide, descriptions.copyslide || 'Copy a 16:9 slide as a PNG.');
   describe(buttons.copymd, descriptions.copymd || 'Copy the full detail as Markdown.');

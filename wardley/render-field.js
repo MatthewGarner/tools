@@ -1,9 +1,8 @@
 /* model + layout → Wardley Strategic Field SVG.
    Evolution is an authored horizontal claim. The vertical arrangement is only a
    dependency projection (`A -> B` means A needs B), so this renderer never
-   pretends to quantify visibility. The same field has three projections:
-   live wide for inspection/editing, a source-order phone ledger, and a
-   complete-or-refused presentation plate. */
+   pretends to quantify visibility. The same field has two projections:
+   wide for inspection, editing and export, and a source-order phone ledger. */
 import {esc, wrapText} from '../assets/svg.js';
 import {clipQuoted} from '../assets/input-clip.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
@@ -121,7 +120,7 @@ export function mapReadout(model, layout, opts = {}){
   }else derived = 'No evolution positions are placed yet.';
   const flags = [];
   /* Parser warnings are factual source diagnostics. Keep their line identity
-     intact in native, phone, markdown and the complete presentation plate;
+     intact in native, phone and markdown;
      a generic ghost count is not an honest substitute for a bad declaration. */
   /* an export leaves out the one warning that is an edit instruction ("has no position ... add @ custom or drag it"): the node carries its own UNPLACED label. Every other diagnostic stays, as above. */
   for(const warning of model.warnings) if(!(opts.exported && /has no position\./.test(warning))) flags.push(clipQuoted(warning));   // a quoted source line is shown at about 60 characters
@@ -278,32 +277,32 @@ function ruler(layout, c){
   return fragments.join('');
 }
 
-function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
+function fieldWide(model, suppliedLayout, ctx, opts = {}){
   const c = ctx.colors, measure = ctx.measure;
   let layout = suppliedLayout;
   const {w,pad} = layout;
   const relations = relationIndex(model);
-  const title = lines(model.title || 'Wardley map', '400 ' + (presentation ? 36 : 24) + 'px ' + SERIF, w-pad*2-100, measure);
+  const title = lines(model.title || 'Wardley map', '400 24px ' + SERIF, w-pad*2-100, measure);
   const diff = strategicDiff(model, opts.compare);
   const components = layout.nodes.filter(node => !node.anchor);
   const header = [];
-  let y = presentation ? 64 : 38;
-  title.forEach((line, index) => header.push('<text x="' + pad + '" y="' + (y+index*(presentation?38:28)) + '" font-family="' + SERIF +
-    '" font-size="' + (presentation?36:24) + '" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  y += title.length*(presentation?38:28) + (presentation?16:10);
+  let y = 38;
+  title.forEach((line, index) => header.push('<text x="' + pad + '" y="' + (y+index*28) + '" font-family="' + SERIF +
+    '" font-size="24" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
+  y += title.length*28 + 10;
   /* The document palette has one deliberate job in this restrained system:
      a short inspection rule. It never re-colours evolution positions. */
   /* The quiet document rule sits in its own title/metadata gutter. It must
      never bisect the first factual metric line at the plate's text baseline. */
-  const accentY = y - (presentation ? 24 : 16);
-  header.push('<line data-document-accent="" x1="' + pad + '" y1="' + accentY + '" x2="' + (pad+(presentation?34:24)) + '" y2="' + accentY + '" stroke="' + c.accent + '" stroke-width="2"/>');
-  if(typeof ctx.today === 'string') header.push('<text font-family="' + MONO_FONT + '" x="' + (w-pad) + '" y="' + (presentation?52:26) + '" text-anchor="end" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
-  header.push('<text x="' + pad + '" y="' + y + '" font-size="' + (presentation?14:12) + '" fill="' + c.muted + '">' +
+  const accentY = y - 16;
+  header.push('<line data-document-accent="" x1="' + pad + '" y1="' + accentY + '" x2="' + (pad+24) + '" y2="' + accentY + '" stroke="' + c.accent + '" stroke-width="2"/>');
+  if(typeof ctx.today === 'string') header.push('<text font-family="' + MONO_FONT + '" x="' + (w-pad) + '" y="26" text-anchor="end" font-size="12" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
+  header.push('<text x="' + pad + '" y="' + y + '" font-size="12" fill="' + c.muted + '">' +
     'Horizontal positions are current claims.</text>');
-  y += presentation ? 24 : 20;
+  y += 20;
   const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure);
   header.push(receipt.svg); y += receipt.height;
-  y += presentation ? 30 : 22;
+  y += 22;
   const fieldTop = y;
   const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">',
     ];
@@ -311,7 +310,7 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
   for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
   for(const node of layout.nodes){
-    if(opts.edit && !presentation && !node.anchor){
+    if(opts.edit && !node.anchor){
       const menu=componentMenu(node, c, w, layout.nodes);
       const bx=Math.min(node.cardX,menu.x-22),by=Math.min(node.y-node.cardH/2,menu.y-22);
       const br=Math.max(node.cardX+node.cardW,menu.x+22),bb=Math.max(node.y+node.cardH/2,menu.y+22);
@@ -322,13 +321,13 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
     }else {
       const sourceBacked = !model.edges.some(edge => edge.srcLine === node.srcLine);
       plane.push(labelPlane(
-        node, relations, c, Boolean(opts.edit && !presentation),
-        Boolean(opts.drag && !presentation && !node.anchor && sourceBacked)
+        node, relations, c, Boolean(opts.edit),
+        Boolean(opts.drag && !node.anchor && sourceBacked)
       ));
     }
   }
   plane.push('</g>');
-  if(opts.edit && !presentation){
+  if(opts.edit){
     const bottom = Math.max(...layout.nodes.map(node => node.y + node.cardH/2), 34) + 34;
     plane.push('<g data-strategic-add-row=""><rect data-add-bridge="" aria-hidden="true" x="'+pad+'" y="'+(bottom-22)+'" width="'+(w-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/>');
     for(const stage of STAGES) plane.push(addZone(stage, bottom, w, pad, c));
@@ -338,40 +337,18 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}, presentation = false){
   plane.push(ruler(layout, c), '</g>');
   const fieldH = Math.max(opts.edit ? layout.h+36 : 0, layout.fieldControlBottom || 0, layout.axisY+65);   // the room under the axis is for the live add row; an export ends a normal gap under the labels
   const readout = mapReadout(model, layout, {exported: !opts.edit});
-  const readTop = fieldTop + fieldH + (presentation?14:10);
+  const readTop = fieldTop + fieldH + 10;
   const read = ['<line x1="' + pad + '" y1="' + readTop + '" x2="' + (w-pad) + '" y2="' + readTop + '" stroke="' + c.border + '"/>'];
-  const verdict = svgVerdict({numberFont:String(MONO_FONT), x:pad, y:readTop+(presentation?26:24), width:w-pad*2, line:readout.verdict, fig:readout.fig,
-    ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS, measure, size:presentation?24:20,
-    scale:presentation?1.1:1, edit:opts.edit&&!presentation ? {raw:model.verdict ?? ''} : undefined});
+  const verdict = svgVerdict({numberFont:String(MONO_FONT), x:pad, y:readTop+24, width:w-pad*2, line:readout.verdict, fig:readout.fig,
+    ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS, measure, size:20,
+    edit:opts.edit ? {raw:model.verdict ?? ''} : undefined});
   read.push(verdict.svg);
-  let readY = readTop + (presentation?26:24) + verdict.height - 4;
+  let readY = readTop + 24 + verdict.height - 4;
   for(const flag of readout.flags) for(const line of lines(flag, '12px ' + SANS, w-pad*2, measure)){
     readY += 17;
     read.push('<text x="' + pad + '" y="' + readY + '" font-size="12" fill="' + c.err + '">' + esc(line) + '</text>');
   }
-  return {naturalHeight:Math.ceil(readY + (presentation?20:24)), title, body:header.join('')+plane.join('')+read.join('')};
-}
-
-function presentationRefusal(model, ctx, reason){
-  const c = ctx.colors, measure = ctx.measure, W=1920, pad=84;
-  const title = lines(model.title || 'Wardley map', '400 38px ' + SERIF, W-pad*2, measure), shown=title.slice(0,4), hidden=title.length>shown.length;
-  const body = ['<rect width="1920" height="1080" fill="' + c.bg + '"/>','<text x="84" y="70" font-size="12" font-weight="700" letter-spacing="1.8" fill="' + c.muted + '">WARDLEY MAP · SLIDE NOT POSSIBLE</text>'];
-  shown.forEach((line,i) => body.push('<text x="84" y="' + (132+i*44) + '" font-family="' + SERIF + '" font-size="38" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  body.push('<line x1="84" y1="360" x2="1836" y2="360" stroke="' + c.border + '"/>','<text x="84" y="420" font-size="24" font-weight="700" fill="' + c.ink + '">COPY PNG IS NOT AVAILABLE</text>','<text x="84" y="464" font-size="18" fill="' + c.muted + '">The full map does not fit on the slide at a readable text size.</text>','<text x="84" y="502" font-size="18" fill="' + c.muted + '">Download the SVG to get every component, dependency and warning.</text>','<text x="84" y="930" font-size="14" font-weight="700" letter-spacing="1.4" fill="' + c.err + '">' + esc(reason) + '</text>','<text x="84" y="1010" font-size="12" fill="' + c.muted + '">' + count(model.components.size, 'COMPONENT') + ' · ' + count(model.edges.length, 'DEPENDENCY', 'DEPENDENCIES') + (hidden ? ' · THE TITLE CONTINUES IN THE SVG' : '') + '</text>');
-  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation-refusal="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '>' + body.join('') + '</svg>';
-}
-
-function renderPresentation(model, ctx, opts){
-  const W=1920, pad=72, measure=ctx.measure;
-  const layout = layoutMap(model, {measure, type:ctx.type, intent:'presentation', geom:{w:W, pad, rowGap:96}});
-  const field = fieldWide(model, layout, ctx, {...opts, edit:false}, true);
-  /* No fit-by-scaling and no “representative spine”: this is the exact
-     physical plate. A field that cannot keep 24px verdict / 13px labels above
-     the footer explicitly refuses so Copy PNG can return null. */
-  if(field.title.length > 2) return presentationRefusal(model, ctx, 'THE TITLE IS TOO LONG FOR THE SLIDE');
-  if(field.naturalHeight > 986) return presentationRefusal(model, ctx, 'THE MAP IS TOO LARGE FOR THE SLIDE');
-  const c=ctx.colors;
-  return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-presentation="" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="' + SANS + '"' + FIG + '><rect width="1920" height="1080" fill="' + c.bg + '"/>' + field.body + '<line x1="72" y1="1022" x2="1848" y2="1022" stroke="' + c.border + '"/><text x="72" y="1054" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">WARDLEY STRATEGIC FIELD · COMPLETE CURRENT CLAIM · ' + esc(ctx.today || '') + '</text></svg>';
+  return {naturalHeight:Math.ceil(readY + 24), body:header.join('')+plane.join('')+read.join('')};
 }
 
 function ledgerRow(node, relations, c, measure, W, pad, y, opts){
@@ -444,8 +421,7 @@ export function toMarkdown(model, layout, href, compare = null){
 export function renderMap(model, layout, ctx, opts = {}){
   const intent=opts.intent||ctx.intent||(ctx.width&&ctx.width<NARROW?'live-narrow':'native');
   ctx = useFace(ctx, model);
-  if(intent==='presentation') return renderPresentation(model,ctx,opts);
   if(intent==='live-narrow'||ctx.width&&ctx.width<NARROW) return renderNarrow(model,layout,ctx,opts);
-  const field=fieldWide(model,layout,ctx,opts,false);
+  const field=fieldWide(model,layout,ctx,opts);
   return '<svg xmlns="http://www.w3.org/2000/svg" data-wardley-strategic-field="" width="'+layout.w+'" height="'+field.naturalHeight+'" viewBox="0 0 '+layout.w+' '+field.naturalHeight+'" font-family="'+SANS+'"'+FIG+'><rect width="'+layout.w+'" height="'+field.naturalHeight+'" fill="'+ctx.colors.bg+'"/>'+field.body+'</svg>';
 }

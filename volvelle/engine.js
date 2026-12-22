@@ -40,7 +40,7 @@ function diagnostics({m,p,warnings}){
 // A figure is a presentation artefact. It carries the writer's words, and a
 // line the tool worked out appears only when the source asks for it with
 // “verdict: auto”. The findings themselves go to the writer through notes.
-const published=result=>result.m.verdict!=null||result.m.autoVerdict?result:{...result,m:{...result.m,verdict:'off'}};
+export const published=result=>result.m.verdict!=null||result.m.autoVerdict?result:{...result,m:{...result.m,verdict:'off'}};
 const blank='\u200b';
 const automatic=result=>result.m.verdict==null?result:{...result,m:{...result.m,verdict:null}};
 

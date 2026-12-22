@@ -57,7 +57,6 @@ const EXCLUDED = {
   'fermi/render-driver.js': 'Calculator SVG is intentionally wide/pannable and has no narrow branch.',
   'flow/render.js': 'Readout SVG has one fixed composition and no width-aware narrow branch.',
   'gauge/render-form.js': 'Renderer emits HTML, not SVG.',
-  'map/render-presentation.js': 'Presentation export is intentionally fixed at 1920x1080.',
   'premortem/render-board.js': 'Renderer emits HTML, not SVG.',
   'premortem/render-register.js': 'Renderer emits HTML, not SVG.',
   'premortem/render-wizard.js': 'Renderer emits HTML, not SVG.',

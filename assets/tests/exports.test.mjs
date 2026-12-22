@@ -65,7 +65,7 @@ test('export buttons expose native versus presentation semantics accessibly', as
   };
   wireExports({buttons, getSvg: () => null, getCopy: () => null,
     getMarkdown: () => null, slug: () => 'x'});
-  assert.equal(buttons.copypng['aria-label'], 'Copy a PNG of the presentation summary.');
+  assert.equal(buttons.copypng['aria-label'], 'Copy the whole figure as a 16:9 slide.');
   assert.match(buttons.dlpng['aria-label'], /PNG with full detail.*raster limit/);
   assert.match(buttons.dlsvg['aria-label'], /SVG with full detail.*any supported size/);
   assert.equal(buttons.dlpng['aria-live'], 'polite');

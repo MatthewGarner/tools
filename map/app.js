@@ -6,7 +6,6 @@ import {unreadLines} from './unread.js';
 import {resolve, zoneFor} from './zones.js';
 import {readout, toMarkdown} from './readout.js';
 import {render} from './render.js';
-import {renderMapPresentation} from './render-presentation.js';
 import {createEditor} from './editor.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {handoffHref, handoffMeta, handoffReturnHref} from '../assets/handoff.js';
@@ -220,11 +219,13 @@ function nativeSvgString(){
   if(!hasContent() || !ro || !houseFontReady()) return null;
   return embedHouseFont(activeRender('native'));
 }
-function presentationSvgString(){
-  if(!hasContent() || !ro || !houseFontReady()) return null;
-  const svg = renderMapPresentation(model, resolved, ro,
-    {colors: themeColors(), measure, dark: isDark(), intent: 'presentation'}, currentDiff());
-  return svg ? embedHouseFont(svg) : svg;
+function slideString(){
+  if(!hasContent() || !ro || !slide || !houseFontReady()) return null;
+  const diff = currentDiff();
+  const svg = slide({source: editor.getText(), model,
+    compare: diff && (m => render(m, resolved, readout(m, resolved), {colors: themeColors(), measure, dark: isDark(), intent: 'native'}, diff))},
+    {dark: isDark(), measure});
+  return svg && embedHouseFont(svg);
 }
 function slug(){
   return slugify(model.title || model.preset, 'map');
@@ -234,7 +235,7 @@ wireExports({
   editable: {button:$('exportmd'), tool:'map', read:() => editor.getText(), parse},
   descriptions: {copymd:'Copy the written summary, including any selected comparison.'},
   getSvg: nativeSvgString,
-  getCopy: presentationSvgString,
+  getCopy: slideString,
   getMarkdown: () => ro ? toMarkdown(ro, model, {comparison: snaps?.current()}) : null,
   slug,
 });
@@ -400,6 +401,9 @@ fontsLoaded.then(() => {
   const line = $('exportstatus');
   if(line){ line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false; }
 });
+/* The copied slide is Volvelle's figure, fetched once the page is drawn. */
+let slide = null;
+fontsLoaded.then(() => import('./slide.js')).then(m => { slide = m.slide; }, () => {});
 
 (async function(){
   const hash = await readHashState();

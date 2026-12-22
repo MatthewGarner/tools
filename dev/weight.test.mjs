@@ -64,6 +64,9 @@ LAZY.add('decisions/funding-review-page.js');
 LAZY.add('rank/decision-start.js');
 LAZY.add('rank/challenge.js');
 LAZY.add('assets/figure-entry-dialog.js');
+// Copy PNG is Volvelle's figure, fetched once the page is drawn.
+const COPY_TOOLS=['why','map','wardley'];
+for(const tool of COPY_TOOLS)LAZY.add(tool+'/slide.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
 const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86000,'embed/runtime/projector.js':3000};
@@ -246,6 +249,16 @@ test('a folded Roadmap link saves the editor cost', () => {
 if(process.env.WEIGHT_DEBUG){
   for(const {file, count, bytes} of workers()) console.error(file, count, 'offline responses,', bytes, 'raw bytes');
 }
+
+test('the copied slide is fetched after first paint, and the chunk stays small', () => {
+  for(const tool of COPY_TOOLS){
+    const cold = pageLoad(tool + '/index.html');
+    const chunk = [...moduleGraph(tool + '/slide.js')].filter(f => !cold.has(f));
+    assert.ok(chunk.includes('volvelle/slide.js'), tool);
+    const bytes = chunk.reduce((a, f) => a + size(f), 0);
+    assert.ok(bytes <= 50_000, tool + ': ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  }
+});
 
 test('the Your work panel chunk stays small', () => {
   const chunk = [...moduleGraph('assets/tool-work.js')].filter(f => !pageLoad('alarm/index.html').has(f));

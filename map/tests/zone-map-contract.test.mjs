@@ -4,8 +4,6 @@ import {parse} from '../parse.js';
 import {resolve} from '../zones.js';
 import {readout} from '../readout.js';
 import {render} from '../render.js';
-import {renderMapPresentation} from '../render-presentation.js';
-import {mapDiff, mapDiffView} from '../diff.js';
 
 const ctx = {
   colors: {card:'#fff', border:'#d6d4cf', ink:'#171717', muted:'#73716d', accent:'#2457d6', accentInk:'#1c45aa', bg:'#f8f7f4',
@@ -71,40 +69,6 @@ test('Zone map keeps an authored field reachable through the quiet item menu', (
   const svg = render(model, resolved, ro, {...ctx, edit:true});
   assert.match(svg, /data-edit="cardmenu"[^>]*data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/);
   assert.ok(!svg.includes('data-edit="field"'), 'the map does not add a second visual field just to preserve editability');
-});
-
-test('Zone map presentation is complete or explicitly refuses — never a ranked selection', () => {
-  const svg = renderMapPresentation(model, resolved, ro, ctx);
-  assert.match(svg, /data-map-layout="zone-map-plate"/);
-  assert.match(svg, /Readers finish the first book they start/);
-  assert.match(svg, /Push reminders feel caring, not naggy/);
-  assert.match(svg, /Curated shelves save setup time/);
-  assert.match(svg, /Legal sign-off on publisher licensing/);
-  assert.ok(!svg.includes('SELECTION ·'), 'export may not quietly suppress lower-ranked source');
-  assert.ok(!svg.includes('FURTHER IN FULL SVG'));
-});
-
-test('Zone map plate reserves clear header space for a wrapped title and its metrics', () => {
-  const title = 'A deliberately long map title that takes two disciplined display lines while retaining a clean boundary before the coordinate field starts below it '.repeat(2).trim();
-  const m = parse('title: ' + title + '\nA @ 20,80');
-  const r = resolve(m), svg = renderMapPresentation(m, r, readout(m, r), ctx);
-  assert.ok(svg, 'a two-line title remains a valid single plate');
-  assert.equal((svg.match(/data-title-line=/g) || []).length, 2);
-  const metricsY = +(svg.match(/<text x="100" y="([\d.]+)" font-size="14"/) || [])[1];
-  const fieldY = +(svg.match(/<rect x="100" y="([\d.]+)" width="1160"/) || [])[1];
-  assert.ok(metricsY < fieldY, 'metrics must sit above, never in, the coordinate field');
-});
-
-test('Zone map presentation retains active snapshot facts rather than exporting a silent current state', () => {
-  const before = parse('preset: assumptions\nA @ 20,80\nGone @ 70,20');
-  const after = parse('preset: assumptions\nA @ 40,70\nNew evidence @ 70,20');
-  const rr = resolve(after), diff = mapDiffView(mapDiff(before, after), 'Prior review');
-  const svg = renderMapPresentation(after, rr, readout(after, rr), ctx, diff);
-  assert.match(svg, /SINCE PRIOR REVIEW/);
-  assert.match(svg, /NEW/);
-  assert.match(svg, /WAS · GONE/);
-  assert.match(svg, /MOVED · 1/);
-  assert.match(svg, /stroke-dasharray="3 4"/);
 });
 
 test('Zone map dark mode stays a quiet field with red reserved for the warning', () => {

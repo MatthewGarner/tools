@@ -142,9 +142,8 @@ if(selected('why')){
   const wd = whyDiffView(whyDiff(wparse(oldDoc), m), 'SNAP');
   variants['why-ost-diff'] = norm(renderOst(m, pr, {...ctxBase}, wd));
   variants['why-map'] = norm(renderMap(m, pr, {...ctxBase}));
-  variants['why-map-slide'] = norm(renderMap(m, pr, {...ctxBase, intent:'presentation'}));
   /* Wide editable Ledger: the browser's normal authoring state must stay covered
-     separately from the 16:9 presentation plate and the phone stack. */
+     separately from the phone stack. */
   variants['why-map-edit'] = norm(renderMap(m, pr, {...ctxBase, edit: true}));
 
   /* Phone is a source-order Causal stack / Delivery Ledger, never a scaled
@@ -187,7 +186,6 @@ if(selected('why')){
   const darkProjection = project(darkModel);
   variants['why-ost-dark'] = norm(renderOst(darkModel, darkProjection, {...darkCtx, edit:true}));
   variants['why-map-dark'] = norm(renderMap(darkModel, darkProjection, {...darkCtx, edit:true}));
-  variants['why-map-slide-dark'] = norm(renderMap(darkModel, darkProjection, {...darkCtx, intent:'presentation'}));
 }
 
 /* /map fixtures (dates normalised) */
@@ -575,12 +573,7 @@ if(selected('wardley')){
   variants['wardley-narrow'] = wrender(wm, layoutMap(wm), {...wctx, width: 390});
   variants['wardley-edit'] = wrender(wm, layoutMap(wm), wctx, {edit: true});
   variants['wardley-narrow-edit'] = wrender(wm, layoutMap(wm), {...wctx, width: 390}, {edit: true});
-  /* A presentation plate is only valid when the field is complete at a
-     projection-readable type floor; these fixtures pin that actual Copy PNG
-     route plus the dark family, not a decorative surrogate. */
-  variants['wardley-presentation'] = wrender(wm, layoutMap(wm), {...wctx, intent: 'presentation'}, {intent: 'presentation'});
   variants['wardley-dark'] = wrender(wm, layoutMap(wm), {...ctxDark, today: '2026-08-21'});
-  variants['wardley-presentation-dark'] = wrender(wm, layoutMap(wm), {...ctxDark, today: '2026-08-21', intent: 'presentation'}, {intent: 'presentation'});
 
   const wComps = layoutMap(wm).nodes.filter(n => !n.anchor);
   const wGhosts = wComps.filter(n => n.ghost).length;
@@ -803,32 +796,16 @@ if(selected('bets')){
   variants['bets-presentation-dark'] = renderBetsPresentation(bm, bsim(bm, {seed: 7}), {...ctxDark});
 }
 
-if(selected('map')){
-  const {parse: mp} = await import('../map/parse.js');
-  const {resolve: mz} = await import('../map/zones.js');
-  const {readout: mro} = await import('../map/readout.js');
-  const {renderMapPresentation} = await import('../map/render-presentation.js');
-  const mdoc = 'preset: assumptions\ntitle: Launch assumptions\n\nReaders finish the first book @ 30,90 :: test: watch 5 sessions\nAbandoned books drive churn @ 75,80\nReaders pay for clubs @ 60,35';
-  const mm = mp(mdoc);
-  const mres = mz(mm);
-  variants['map-presentation'] = renderMapPresentation(mm, mres, mro(mm, mres), {...ctxBase});
-  variants['map-presentation-dark'] = renderMapPresentation(mm, mres, mro(mm, mres), {...ctxDark});
-  const {mapDiff, mapDiffView} = await import('../map/diff.js');
-  const plateBefore = mp('preset: assumptions\ntitle: Launch assumptions\nReaders finish the first book @ 20,90\nGone @ 70,20');
-  const plateAfter = mp('preset: assumptions\ntitle: Launch assumptions\nReaders finish the first book @ 40,70\nNew evidence @ 70,20');
-  const plateResolved = mz(plateAfter);
-  variants['map-presentation-diff'] = renderMapPresentation(plateAfter, plateResolved, mro(plateAfter, plateResolved), {...ctxBase},
-    mapDiffView(mapDiff(plateBefore, plateAfter), 'Prior review'));
-}
-
-if(selected('why')){
-  const {parse: wp} = await import('../why/parse.js');
-  const {renderCausalPresentation: renderWhyPresentation} = await import('../why/causal-presentation.js');
-  const wdoc = 'title: T\noutcome: Retention\n  Losing your place\n    Reading reminders [testing]\n    Resume where you left off [delivering]\n  Choosing is work';
-  /* No date normaliser here, unlike the other why fixtures: ctxBase sets no `today`,
-     and render-presentation emits String(ctx.today || '') — so there is no date to strip.
-     A .replace() was written here first and did nothing. */
-  variants['why-presentation'] = renderWhyPresentation(wp(wdoc), {...ctxBase});
+/* Copy PNG in these three tools is Volvelle's figure on a 16:9 slide. */
+for(const [tool, source] of Object.entries({
+  map: 'preset: assumptions\ntitle: Launch assumptions\n\nReaders finish the first book @ 30,90 :: test: watch 5 sessions\nAbandoned books drive churn @ 75,80\nReaders pay for clubs @ 60,35',
+  why: 'title: T\noutcome: Retention\n  Losing your place\n    Reading reminders [testing]\n    Resume where you left off [delivering]\n  Choosing is work',
+  wardley: 'title: Online tea shop\nanchor: Thirsty customer\nStorefront @ product\nHouse blends @ custom\nTea supply @ commodity\nThirsty customer -> Storefront -> House blends -> Tea supply',
+})){
+  if(!selected(tool)) continue;
+  const {slide} = await import('../' + tool + '/slide.js');
+  for(const dark of [false, true])
+    variants[tool + '-copy' + (dark ? '-dark' : '')] = slide({source}, {dark, measure: ctxBase.measure, today: '2026-08-21'});
 }
 
 if(selected('paths')){

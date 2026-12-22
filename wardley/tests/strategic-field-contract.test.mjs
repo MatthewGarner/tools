@@ -69,7 +69,7 @@ test('direct numeric positions, tied ghost source order, and diagnostics remain 
 Core @ 0.3333
 Need -> Core`;
   const numericModel = parse(numeric), numericLayout = layoutMap(numericModel, {measure:ctx.measure, intent:'native', geom:GEOM});
-  for(const intent of ['native', 'live-narrow', 'presentation']){
+  for(const intent of ['native', 'live-narrow']){
     const svg = renderMap(numericModel, numericLayout, {...ctx, intent}, {intent});
     assert.match(svg, /CUSTOM · 0\.3333/, intent + ' keeps a direct numeric source claim exact');
   }
@@ -79,17 +79,16 @@ Need -> Core`;
   const invalid = parse('anchor: Need\nA @ bespoke\nNeed -> A -> B');
   const invalidLayout = layoutMap(invalid, {measure:ctx.measure, intent:'native', geom:GEOM});
   const native = renderMap(invalid, invalidLayout, {...ctx, intent:'native'}, {intent:'native'});
-  const presentation = renderMap(invalid, invalidLayout, {...ctx, intent:'presentation'}, {intent:'presentation'});
   assert.match(native, /line 2: unknown stage &quot;bespoke&quot;/);
-  assert.match(presentation, /line 3: undeclared &quot;B&quot;\. The tool added it as a ghost/);
+  assert.match(native, /line 3: undeclared &quot;B&quot;\. The tool added it as a ghost/);
 });
 
 test('duplicate user needs are rejected as retained source diagnostics rather than silently collapsing', () => {
   const model = parse('anchor: Same need\nanchor: Same need\nA @ custom\nSame need -> A');
   assert.equal(model.anchors.length, 1, 'first declaration owns the shared user-need identity');
   assert.match(model.warnings.join('\n'), /line 2: duplicate anchor "Same need"\. The tool uses the first declaration/);
-  const layout = layoutMap(model, {measure:ctx.measure, intent:'presentation', geom:GEOM});
-  const svg = renderMap(model, layout, {...ctx, intent:'presentation'}, {intent:'presentation'});
+  const layout = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM});
+  const svg = renderMap(model, layout, {...ctx, intent:'native'}, {intent:'native'});
   assert.match(svg, /line 2: duplicate anchor &quot;Same need&quot;\. The tool uses the first declaration/);
 });
 
@@ -122,27 +121,17 @@ test('wide edit planes remain physically separate and comparison retains exact d
 
   const prev = parse('anchor: Need\nCore @ 0.3333\nNeed -> Core');
   const cur = parse('anchor: Need\nCore @ 0.3349\nNeed -> Core');
-  const layout = layoutMap(cur, {measure:ctx.measure, intent:'presentation', geom:GEOM});
-  const diff = renderMap(cur, layout, {...ctx, intent:'presentation'}, {intent:'presentation', compare:{prev, label:'Before'}});
+  const layout = layoutMap(cur, {measure:ctx.measure, intent:'native', geom:GEOM});
+  const diff = renderMap(cur, layout, {...ctx, intent:'native'}, {intent:'native', compare:{prev, label:'Before'}});
   assert.match(diff, /WAS CUSTOM · 0\.3333 → CUSTOM · 0\.3349 · Core/,
     'a precise authored movement remains visible even below a visually convenient rounding threshold');
 });
 
-test('Copy PNG is exhaustive or explicitly refuses; it never selects a dependency spine', () => {
-  const svg = render(source, 'presentation');
-  for(const label of ['Reading', 'Recommendations', 'Catalogue DB', 'Analytics pipeline']) assert.ok(svg.includes(label));
-  assert.match(svg, /data-strategic-inventory/);
-  assert.ok(!svg.includes('DEPENDENCY SPINE'));
-  const dense = 'title: Dense\nanchor: Need\n' + Array.from({length:30}, (_, i) =>
-    'Capability with a deliberately long strategic name ' + (i + 1) + ' @ custom').join('\n');
-  assert.match(render(dense, 'presentation'), /data-wardley-presentation-refusal/);
-});
-
-test('comparison facts remain textual across the presentation projection', () => {
+test('comparison facts remain textual in the exported field', () => {
   const prev = parse('anchor: Need\nCore @ custom\nOld cache @ product\nNeed -> Core -> Old cache');
   const cur = parse('anchor: Need\nCore @ product\nFresh cache @ genesis\nNeed -> Core -> Fresh cache');
-  const layout = layoutMap(cur, {measure:ctx.measure, intent:'presentation', geom:GEOM});
-  const svg = renderMap(cur, layout, {...ctx, intent:'presentation'}, {intent:'presentation', compare:{prev, label:'March'}});
+  const layout = layoutMap(cur, {measure:ctx.measure, intent:'native', geom:GEOM});
+  const svg = renderMap(cur, layout, {...ctx, intent:'native'}, {intent:'native', compare:{prev, label:'March'}});
   assert.match(svg, /data-strategic-diff/);
   assert.match(svg, /WAS CUSTOM · 0\.38 → PRODUCT · 0\.63/);
   assert.match(svg, /NEW · Fresh cache/);

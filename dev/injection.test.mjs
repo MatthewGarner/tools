@@ -176,20 +176,17 @@ test('Chapter escapes hostile labels, metadata and comparison text in every live
   }
 });
 
-test('Why Field and Lens renderers escape hostile labels in every live and presentation projection', async () => {
+test('Why Field and Lens renderers escape hostile labels in every projection', async () => {
   const {parse} = await import('../why/parse.js');
   const {project} = await import('../why/project.js');
   const {renderCausalField} = await import('../why/render-causal-field.js');
   const {renderDeliveryLens} = await import('../why/render-delivery-lens.js');
-  const {renderCausalPresentation} = await import('../why/causal-presentation.js');
   const doc = 'outcome: ' + EVIL[1] + '\n  ' + EVIL[2] + '\n    ' + EVIL[3] + ' [testing]\n      ? ' + EVIL[4];
   const m = parse(doc), pr = project(m);
   assertClean(renderCausalField(m, pr, {...ctx, edit: true}), 'why-causal-field');
   assertClean(renderCausalField(m, pr, {...ctx, edit: true, width: 360}), 'why-causal-field-narrow');
   assertClean(renderDeliveryLens(m, pr, ctx), 'why-delivery-lens');
   assertClean(renderDeliveryLens(m, pr, {...ctx, width: 360}), 'why-delivery-lens-narrow');
-  assertClean(renderDeliveryLens(m, pr, {...ctx, intent: 'presentation'}), 'why-delivery-lens-presentation');
-  assertClean(renderCausalPresentation(m, ctx), 'why-causal-presentation');
 });
 
 test('tree renderer escapes hostile option labels', async () => {
@@ -231,14 +228,12 @@ test('map renderer + readout escape hostile labels, fields, zone names', async (
   const {resolve} = await import('../map/zones.js');
   const {readout} = await import('../map/readout.js');
   const {render} = await import('../map/render.js');
-  const {renderMapPresentation} = await import('../map/render-presentation.js');
   const doc = 'title: ' + EVIL[0] + '\nx: ' + EVIL[4] + '\ny: safe\nzone band; x + y > 120\n' +
     EVIL.map((e, i) => e.replace(/[@:]/g, ' ') + ' ' + i + ' @ ' + (i * 15 + 5) + ',' + (i * 12 + 8) +
       ' :: note: ' + EVIL[(i + 1) % EVIL.length].replace(/:/g, ' ')).join('\n');
   const m = parse(doc), r = resolve(m);
   const ro = readout(m, r);
   assertClean(render(m, r, ro, {...ctx, edit: true}), 'map');
-  assertClean(renderMapPresentation(m, r, ro, ctx), 'map-presentation');
 });
 
 test('gauge overlay + FORM HTML escape hostile question text and names', async () => {
