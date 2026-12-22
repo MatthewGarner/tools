@@ -65,6 +65,8 @@ body[data-lab-tool="mixer"] .view-nav{margin-bottom:16px;padding-bottom:12px}
 
 @media(min-width:1101px){body[data-lab-kind="scaffold"] main>:is(.page-top,.work-top,.workbench-top,.intro){align-items:center}}
 @media(max-width:760px){
+  body.mg-site>.mg-footer{margin-top:36px;row-gap:0}
+  .mg-footer .mg-sites{row-gap:0}
   body.mg-site>.mg-masthead,body.mg-site>.mg-footer,.lab-tool-switch{width:calc(100% - 32px)}
   body.mg-site>main:is(#app,#main,#workbench):not(.about,.gallery){width:calc(100% - 32px)}
   .lab-tool-switch{gap:8px}
