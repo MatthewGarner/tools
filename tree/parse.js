@@ -2,6 +2,7 @@ import {readVerdict} from '../assets/verdict-core.js';
 import {figureType} from '../assets/typography.js';
 /* Decision-tree DSL → model. No DOM. Spec: docs/superpowers/specs/2026-07-04-decision-tree-design.md §1 */
 import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
+import {straySetting} from '../assets/other-settings.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
@@ -106,13 +107,15 @@ export function parse(text){
       continue;
     }
 
-    /* a goal belongs to a linked decision */
     const goal = !tops.length && line.match(/^(?:min|max):\s*(?![£$€]?\s*-?[\d.])(.*)$/);
     if(goal){
       if(/^max:\s*[£$€]$/.test(line)) model.currency = goal[1];
-      else model.warnings.push('line ' + (ln+1) + ': this page picks the highest expected value. Use Linked decisions for “' + line + '”.');
+      else model.warnings.push('line ' + (ln+1) + ': this page picks the highest value. Use Linked decisions for “' + line + '”.');
       continue;
     }
+
+    const stray = !tops.length && straySetting(lines, ln);
+    if(stray){ model.warnings.push('line ' + (ln+1) + ': ' + stray); continue; }
 
     const spaces = raw.match(/^ */)[0].length;
     if(spaces % 2 !== 0) model.warnings.push('line ' + (ln+1) + ': indent of ' + spaces + ' spaces. Use multiples of 2.');

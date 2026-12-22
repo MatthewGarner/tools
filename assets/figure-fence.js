@@ -26,7 +26,7 @@ export function metadata(f){
  }
  return extra;
 }
-// A tree with a goal, link, plan or test is calculated with its note.
+// A tree with a goal, link, plan or test needs its note.
 export const calculated=body=>/^(?:(?:min|max):(?!\s*[£$€]?\s*-?[\d.])|(?:plan|test):)|^(?!\s*\/\/).*(?:\[\[[^\]\n]*#|\b(?:live|pinned)\s+\[\[)/m.test(body);
 export function parseFence(info,body=''){
  const [lang,...words]=info.trim().split(/\s+/);
@@ -80,7 +80,7 @@ export function scanFences(text,readInfo=parseFence){
    const prefix=text.match(/^ */)[0].slice(0,indent.length);
    return {prefix,code:text.slice(prefix.length),eol};
   });
-  const source=body.map(l=>l.code).join('\n'),meta=readInfo(info,source);
+  const source=body.map(l=>l.code).join('\n'),meta=readInfo(info,source,start+1);
   if(!meta)continue;
   if(i===lines.length)throw Error('Unclosed Volvelle fence at line '+(start+1)+'. Close the DSL fence before importing.');
   const figure={...meta,source};

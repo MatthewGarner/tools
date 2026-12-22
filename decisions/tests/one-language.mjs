@@ -40,7 +40,7 @@ test('Decision tree never draws a goal as an option',()=>{
  for(const goal of ['min: hours','max: people','min: £']){
   const model=parseTree(goal+'\n'+options);
   assert.equal(model.root.label,'Choose',goal);
-  assert.deepEqual(model.warnings,['line 1: this page picks the highest expected value. Use Linked decisions for “'+goal+'”.']);
+  assert.deepEqual(model.warnings,['line 1: this page picks the highest value. Use Linked decisions for “'+goal+'”.']);
  }
  const money=parseTree('max: $\n'+options);
  assert.deepEqual([money.currency,money.root.label,money.warnings],['$','Choose',[]]);
