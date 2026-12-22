@@ -46,6 +46,12 @@ In **Edit sensitivity chart**, replace the Riders cases with `500 rides: 80 | 54
 
 In **Edit forecast record**, choose **Record result**. Select 27 March, choose Yes and enter `518 rides` as evidence. **Add result** appends the observation to the draft. The Brier score falls from 0.2175 to 0.19375. **Review changes** flags edits to prior predictions, results or the shared rule. The note changes only when you apply the draft.
 
+## Read the notes on a draft
+
+A figure prints your words. Open its editor and unfold **1 note for you** below the figure to see what Volvelle works out from the source. A roadmap names the answer to an open bet that would break the plan. A tree gives the probability at which the best choice changes. Someone reading the note never sees them.
+
+Add `verdict: auto` to the source to print the main line in the figure, or write your own after `verdict:`. Before 0.26.0 the line printed unless you turned it off. The standalone diagrams use [`note:`](../../volvelle/diagrams/README.md#the-line-under-a-diagram) for the sentence beneath them.
+
 ## Style a figure or edit its source
 
 Open any of the nine figure editors and choose **Style**. Try a preset or choose local fonts and colours. **Save style** downloads just these settings. **Load style** accepts the same JSON file in another figure or in the web studio. **Apply style** changes the draft in one undoable step. Nothing is written into a note until you review the change.

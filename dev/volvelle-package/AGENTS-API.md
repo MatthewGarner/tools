@@ -11,7 +11,7 @@ volvelle edit --figure waitlist --set 'display-font=Georgia' --set 'body-font=Ar
 volvelle svg --figure waitlist --article --width 375 < branded.md > phone.svg
 ```
 
-`describe` and `check` emit JSON. Omit the tool or figure to see all of them. Repeat `--set` for an atomic batch. Use `--today YYYY-MM-DD` for reproducibility and `--dark` for a dark SVG. Exit 0 means clean output, 1 means valid output with warnings or pending link review, and 2 means a rejected request with JSON on stderr and no output.
+`describe` and `check` emit JSON. Omit the tool or figure to see all of them. Repeat `--set` for an atomic batch. Use `--today YYYY-MM-DD` for reproducibility and `--dark` for a dark SVG. Exit 0 means clean output, 1 means valid output with warnings or pending link review, and 2 means a rejected request with JSON on stderr and no output. `check` also returns [`notes`](https://github.com/MatthewGarner/tools/blob/main/volvelle/REFERENCE.md#notes-for-the-author), findings for the author that the figure leaves out. Notes never change the exit code. Use `--set verdict=auto` to print the main one.
 
 Use `--article` for reading layouts. Wide and reading layouts share local font names. Values inherit the body font until you specify a number font. The CLI estimates text widths. A browser can supply exact metrics to the renderer. Volvelle writes the choices inside the figure block as comments.
 
