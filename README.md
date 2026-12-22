@@ -1,4 +1,4 @@
-# Tools Lab
+# Tools
 
 Interactive tools for product work, energy and exploring uncertain situations. One repository and one searchable catalogue, with domain, interaction-type and maturity filters. Matthew’s [website identity](https://www.matthewgarner.me) ties the collection together; each tool keeps its own model and working surface.
 
@@ -44,7 +44,7 @@ For focused demonstrations inside writing, follow [the article embed guide](embe
 
 ## State and maintenance
 
-Tools saves new decisions and estimates in this browser. Reopen them from Your work. Imported notes and registers start in this tab. Save a browser copy to include them in Your work and Backup. Volvelle’s Export saves a snapshot or downloads a file. Planner history and artwork have their own backup in Roadmap. `/backup/` exports this browser origin’s saved work and previews an import before changing it. Existing items are kept by default; replacement requires a pre-import recovery copy. Export on the old address first. Product and Lab work can move to Tools Lab; Energy work stays on Energy. Mixed files import the compatible items and link to the remaining destinations. Keep share links for work held only in a URL. Backup transports damaged saved values too; it does not repair them.
+Tools saves new decisions and estimates in this browser. Reopen them from Your work. Imported notes and registers start in this tab. Save a browser copy to include them in Your work and Backup. Volvelle’s Export saves a snapshot or downloads a file. Planner history and artwork have their own backup in Roadmap. `/backup/` exports this browser origin’s saved work and previews an import before changing it. Existing items are kept by default; replacement requires a pre-import recovery copy. Export on the old address first. Product and Lab work can move to Tools; Energy work stays on Energy. Mixed files import the compatible items and link to the remaining destinations. Keep share links for work held only in a URL. Backup transports damaged saved values too; it does not repair them.
 
 Tools and Energy retain their complete offline releases. Lab still requires a connection and is not silently added to either collection’s precache. Keep the original Lab address available while saved work moves. `node dev/package-lab.mjs /tmp/new-lab-release` prepares that Site from the same source, including the common identity and backup page; follow the existing Site’s audience and release settings.
 

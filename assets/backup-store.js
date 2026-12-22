@@ -80,7 +80,7 @@ export function partitionArchive(input, hostname) {
     const family=templateInfo(entry.key)?.scope || entry.key.match(WORK_META_KEY)?.[1] || (entry.key.startsWith('thinking-lab:') ? 'lab'
       : /^(?:cycles-src|risk-src|mg:recent:v1:energy:)/.test(entry.key) ? 'energy' : 'tools');
     if(families.includes(family)) { entries.push(entry); continue; }
-    const label=family==='energy'?'Energy':'Tools Lab';
+    const label=family==='energy'?'Energy':'Tools';
     const url=family==='energy'?'https://energy.matthewgarner.me/backup/':'https://tools.matthewgarner.me/backup/';
     const destination=destinations.get(url)||{label,url,count:0};
     destination.count++;destinations.set(url,destination);

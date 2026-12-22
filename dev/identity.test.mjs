@@ -12,8 +12,8 @@ test('every shipped page has the maintained static identity without a runtime de
     assert.equal((html.match(/class="mg-masthead"/g)||[]).length,1,dir);
     assert.match(html,/<script src="\/assets\/identity\/theme-init.js"><\/script>/,dir);
     const nav=html.match(/<nav class="mg-nav"[\s\S]*?<\/nav>/)?.[0];
-    assert.deepEqual([...nav.matchAll(/>(Writing|Tools Lab|All tools|Now)<\/a>/g)].map(m=>m[1]),['Writing','Tools Lab','Now'],dir+': one name for the suite link on every page');
-    if(dir==='home')assert.match(nav,/<a data-suite-link="explore" href="\/" aria-current="page">Tools Lab<\/a>/,'the front door is the one current item');
+    assert.deepEqual([...nav.matchAll(/>(Writing|Tools|All tools|Now)<\/a>/g)].map(m=>m[1]),['Writing','Tools','Now'],dir+': one name for the suite link on every page');
+    if(dir==='home')assert.match(nav,/<a data-suite-link="explore" href="\/" aria-current="page">Tools<\/a>/,'the front door is the one current item');
     else assert.doesNotMatch(nav,/aria-current/);
     if(TOOL_DIRS.includes(dir)||dir.startsWith('energy/')) assert.match(html,/<header data-tool-header/,dir);
   }
@@ -51,4 +51,11 @@ test('Decisions and Volvelle keep a short route home on every page, including ne
     if(file==='article.html'||file==='index.html'||html.includes('/volvelle/decision-link.js'))continue;
     assert.match(header(html,file),/href="\.\/"[^>]*aria-label="Volvelle gallery"/,file);
   }
+});
+
+test('the public name is Tools, never the retired two-word name',()=>{
+  // The hyphenated package scope and download filename are identifiers and stay.
+  const tracked=execFileSync('git',['ls-files','-z'],{cwd:new URL('..',import.meta.url),encoding:'utf8'}).split('\0');
+  const found=tracked.filter(f=>/\.(html|js|mjs|json|webmanifest|md|svg|css)$/.test(f)&&/\btools(?:\s|&nbsp;)+lab\b/i.test(readFileSync(new URL('../'+f,import.meta.url),'utf8')));
+  assert.deepEqual(found,[]);
 });

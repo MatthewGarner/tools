@@ -1,4 +1,4 @@
-/* Production origins share one Tools Lab destination; previews stay local. */
+/* Production origins share one Tools destination; previews stay local. */
 const host=location.hostname;
 const away=host==='energy.matthewgarner.me'||host==='thinking-lab-experiments.matthewg12.chatgpt.site';
 const preview=!away&&host!=='tools.matthewgarner.me';
