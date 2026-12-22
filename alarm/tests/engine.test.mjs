@@ -31,6 +31,16 @@ test('threshold drag flips alarms monotonically without resampling class', () =>
   assert.equal(lo.counts.tp + lo.counts.fn, hi.counts.tp + hi.counts.fn);  // real count unchanged
   assert.ok(hi.counts.tp + hi.counts.fp < lo.counts.tp + lo.counts.fp);    // fewer alarms
 });
+test('inN: rates of different sizes never read the same, near none or near all', () => {
+  for(const [frac, text] of [[1 / 300, '1 in 300'], [.01, '1 in 100'], [.02, '1 in 50'], [.021, '1 in 50'], [.04, '1 in 25'], [.001, '1 in 1,000'],
+    [.975, '39 in 40'], [.98, '49 in 50'], [.995, '199 in 200'], [.999, '999 in 1,000']]) assert.equal(inN(frac).text, text, String(frac));
+  /* every share the 1,000 cases can produce: what is said is within a tenth of the rate, and of what is left over */
+  for(let n = 1; n <= 1000; n++) for(let k = 1; k < n; k += n > 60 ? 7 : 1){
+    const frac = k / n, said = inN(frac), v = said.k / said.d;
+    assert.ok(said.k > 0 && said.k < said.d, k + '/' + n);
+    assert.ok(Math.abs(v - frac) <= .1 * Math.min(frac, 1 - frac) + 1e-12, k + '/' + n + ' said as ' + said.text);
+  }
+});
 test('inN: honest small fractions', () => {
   assert.equal(inN(0.9).text, '9 in 10');
   assert.equal(inN(0.5).text, '1 in 2');

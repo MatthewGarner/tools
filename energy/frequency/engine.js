@@ -14,14 +14,14 @@ export const GFM_GVAS_PER_GW = 20;          // grid-forming virtual-inertia soft
 
 /* NESO's three Dynamic response services (Response Service Terms Schedule 2).
    Envelope: deadband ±0.015 Hz → (optional shallow segment to breakpoint
-   fa/ra) → steep segment to saturation fs (100%), then flat. DR and DM are
-   pre-fault, single-slope, contracted purely on speed (DR slow, DM fast); DC
-   is post-fault, two-slope (a shallow ~5% segment out to 0.2 Hz, then steep
-   to full at 0.5 Hz), fast. `delay`/`tau` set the first-order-lag arrival:
+   fa/ra) → steep segment to saturation fs (100%), then flat. DR is pre-fault,
+   slow and single-slope. DM is pre-fault, fast and two-slope (5% at 0.1 Hz, then
+   steep to full at 0.2 Hz). DC is post-fault, fast and two-slope (5% at 0.2 Hz,
+   then steep to full at 0.5 Hz). `delay`/`tau` set the first-order-lag arrival:
    DR ≈full by 10 s, DM ≈full by 1 s, DC ≈full by 1 s. */
 export const DEADBAND = 0.015;              // Hz — deadband near nominal, all services
 export const DR = {fs: 0.2, fa: null, ra: 0, delay: 2.0, tau: 2.7};
-export const DM = {fs: 0.2, fa: null, ra: 0, delay: 0.5, tau: 0.2};
+export const DM = {fs: 0.2, fa: 0.1, ra: 0.05, delay: 0.5, tau: 0.2};
 export const DC = {fs: 0.5, fa: 0.2, ra: 0.05, delay: 0.5, tau: 0.2};
 
 /* GB LFDD, illustrative staging: first stage 48.8 Hz @ ~5%; sums to 0.60 over
@@ -56,8 +56,8 @@ export function rocof(trip, eEff){ return trip * F0 / (2 * eEff); }            /
 
 /* Envelope fraction (0..1) of a service's contracted MW delivered at
    deviation magnitude d (Hz). Below DEADBAND: 0. Single-slope services
-   (fa == null, i.e. DR/DM) ramp linearly DEADBAND→fs reaching 1.0 at fs.
-   Two-slope services (DC) ramp DEADBAND→fa reaching ra, then fa→fs
+   (fa == null, i.e. DR) ramp linearly DEADBAND→fs reaching 1.0 at fs.
+   Two-slope services (DM, DC) ramp DEADBAND→fa reaching ra, then fa→fs
    reaching 1.0; clamps to 1.0 beyond fs either way. */
 export function serviceEnv(d, svc){
   if(d <= DEADBAND) return 0;

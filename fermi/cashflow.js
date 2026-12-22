@@ -84,7 +84,7 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
   for(let i = 0; i < n; i++){
     const r = sampleRate();
     const dd = 1 / (monthly ? Math.pow(1 + r, 1 / 12) : 1 + r);     // one period of discounting
-    let npv = 0, cum = 0, event = -1, df = 1;
+    let npv = 0, cum = 0, event = -1, lastShort = -1, df = 1;
     for(let t = 0; t <= horizon; t++){
       const z = gauss();
       const cf = isLog[t] ? Math.exp(pMu[t] + pSg[t] * z) : pMu[t] + pSg[t] * z;   // a point has sigma 0: its draw is discarded
@@ -93,11 +93,14 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt},
       df *= dd;
       cum += cf;
       if(i < bandN) cumByT[t][i] = cum;
-      if(event < 0){
-        if(kind === 'payback' && t > 0 && cum >= 0) event = t;
-        if(kind === 'cashout' && cum < 0) event = t;
+      if(cum < 0){
+        lastShort = t;
+        if(event < 0 && kind === 'cashout') event = t;
       }
     }
+    /* payback: the first period from which cumulative cash stays at zero or above to the end of the horizon. The first
+       touch of zero would count a project whose outlay is still to come. A run that is never short needs no payback: period 0. */
+    if(kind === 'payback' && lastShort < horizon) event = lastShort + 1;
     if(wantDebt){ const base = i * W; for(let t = 0; t < W; t++) flowPaths[base + t] = flows[t]; rateStore[i] = r; }
     npvs[i] = npv;
     if(npv > 0) posCount++;

@@ -105,3 +105,40 @@ test('flipCopy: astronomical weights (legacy runaway URLs) render compact, never
   const copy = flipCopy(f, 50);
   assert.ok(!/\d{5,}/.test(copy.text), 'no long digit run in: ' + copy.text);
 });
+
+/* "Smallest" is on the scale the wobble uses: ×2 and ÷2 are the same size, so a 69% cut (÷3.2) is a
+   far bigger change than a 73% raise (×1.73). */
+const cutOrRaise = {ww: 100, criteria: [{name: 'Value', w: 4}, {name: 'Urgency', w: 5}, {name: 'Risk', w: 5}],
+  items: [{name: 'I0', s: [1, 5, 2], e: 2}, {name: 'I1', s: [8, 7, 5], e: 5}, {name: 'I2', s: [1, 10, 4], e: 8},
+    {name: 'I3', s: [2, 8, 6], e: 4}, {name: 'I4', s: [5, 2, 4], e: 2}]};
+
+test('a raise inside the wobble is named before a cut outside it', () => {
+  /* by hand: I4 leads on (4·5 + 5·2 + 5·4)/2 = 25. With Urgency at w, I4 is (40 + 2w)/2 and I0 is (14 + 5w)/2: level at w = 26/3 */
+  const f = flipAnalysis(cutOrRaise);
+  assert.equal(f.easiest.criterion, 'Urgency');
+  assert.equal(f.easiest.rivalName, 'I0');
+  assert.ok(Math.abs(f.easiest.newWeight - 26 / 3) < 1e-12);
+  const copy = flipCopy(f, 100);
+  assert.equal(copy.tone, 'fragile');
+  assert.match(copy.text, /raise Urgency’s weight by 73% \(5 → 8\.67\)/);
+});
+
+test('the verdict is robust only when no single-weight change inside the wobble ties first place', () => {
+  let seed = 11; const u = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }, ri = (a, b) => a + Math.floor(u() * (b - a + 1));
+  let fragile = 0, robust = 0;
+  for(let k = 0; k < 600; k++){
+    const st = {criteria: ['A', 'B', 'C'].map(name => ({name, w: ri(1, 10)})), items: Array.from({length: 4}, (_, i) => ({name: 'I' + i, s: [ri(1, 10), ri(1, 10), ri(1, 10)], e: ri(1, 10)}))};
+    const lead = ws => { const v = st.items.map(it => it.s.reduce((a, x, i) => a + x * ws[i], 0) / it.e), m = Math.max(...v); return v.map((x, i) => [x, i]).filter(([x]) => x > m - 1e-9).map(([, i]) => i); };
+    const w = st.criteria.map(c => c.w), top = lead(w);
+    if(top.length > 1) continue;                                 // already tied
+    for(const ww of [50, 100]){
+      const f = 1 + ww / 100;
+      /* scores are linear in one weight, so first place holds across [w/f, w·f] exactly when it holds at both ends */
+      const holds = w.every((_, i) => [w[i] / f, w[i] * f].every(x => { const l = lead(w.map((y, j) => j === i ? x : y)); return l.length === 1 && l[0] === top[0]; }));
+      const tone = flipCopy(flipAnalysis(st), ww).tone;
+      assert.equal(tone === 'fragile', !holds, JSON.stringify({st, ww, tone}));
+      holds ? robust++ : fragile++;
+    }
+  }
+  assert.ok(fragile > 100 && robust > 100, fragile + ' fragile, ' + robust + ' robust');
+});

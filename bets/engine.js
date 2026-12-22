@@ -326,7 +326,9 @@ export function verdictParts(portfolio, counts){
   const pct = Math.round(portfolio.pLoss * 100);
   const fig = pct + '%';
   const nk = counts.kill || 0;
-  const lead = portfolio.p50 >= 0
+  const lead = Number(pv(portfolio, portfolio.p50).slice(1) || 0) === 0   // the sign off: what is printed is zero
+    ? 'The portfolio breaks even at P50 but loses money ' + fig + ' of the time'
+    : portfolio.p50 > 0
     ? 'The portfolio has a positive P50 but loses money ' + fig + ' of the time'
     : 'The portfolio loses money at P50. It loses money ' + fig + ' of the time overall';
   const tail = nk ? '. ' + nk + ' bet' + (nk === 1 ? ' has' : 's have') + ' no kill criterion.' : '.';

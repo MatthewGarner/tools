@@ -37,14 +37,22 @@ test('serviceEnv: all services are 0 inside the shared ±0.015 Hz deadband', () 
   assert.equal(serviceEnv(0.015, DC), 0);   // at the boundary, still 0
 });
 
-test('serviceEnv: DR & DM are single-slope, saturating at 1.0 by d=0.2 Hz', () => {
+test('serviceEnv: DR is single-slope; DR and DM are both full by d=0.2 Hz', () => {
   close(serviceEnv(0.2, DR), 1, 1e-9, 'DR full at 0.2 Hz');
   close(serviceEnv(0.2, DM), 1, 1e-9, 'DM full at 0.2 Hz');
   assert.equal(serviceEnv(0.3, DR), 1);     // clamps beyond fs
   // linear DEADBAND(0.015)->fs(0.2): at d=0.1, frac = (0.1-0.015)/(0.2-0.015)
   const expected = (0.1 - 0.015) / (0.2 - 0.015);
   close(serviceEnv(0.1, DR), expected, 1e-9, 'DR mid-ramp');
-  close(serviceEnv(0.1, DM), expected, 1e-9, 'DM mid-ramp (same envelope shape as DR)');
+});
+
+/* NESO, Dynamic Moderation service specification: 0% within ±0.015 Hz, a first range to 5% at ±0.1 Hz, a second to 100% at ±0.2 Hz */
+test('serviceEnv: DM is two-slope: 5% at its 0.1 Hz knee, full at 0.2 Hz', () => {
+  close(serviceEnv(0.1, DM), 0.05, 1e-9, 'DM at its knee');
+  close(serviceEnv(0.0575, DM), 0.025, 1e-9, 'half way to the knee');
+  close(serviceEnv(0.15, DM), 0.525, 1e-9, 'half way from the knee to full');
+  close(serviceEnv(0.1 - 1e-6, DM), serviceEnv(0.1 + 1e-6, DM), 1e-4, 'continuous across the knee');
+  assert.equal(serviceEnv(0.3, DM), 1);
 });
 
 test('serviceEnv: DC is two-slope — ~5% at its 0.2 Hz breakpoint, full at 0.5 Hz', () => {

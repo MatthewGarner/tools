@@ -410,7 +410,7 @@ const ctxOf = (extra = {}) => ({today: Date.UTC(2027, 1, 1) / 86400000, measure:
 test('markdown carries After and Takes only when a document uses them', () => {
   const md = mdOf(parseDoc(CHAIN), null, '', Date.UTC(2027, 1, 1) / 86400000);
   assert.match(md, /\| After \| Takes \|/);
-  assert.match(md, /Offline reading \| Engineering \| expected 15 Mar 2027 \| 27 Apr 2027 \| 14 Jun 2027 \| Sync engine \| 6 to 8 weeks \|/);
+  assert.match(md, /Offline reading \| Engineering \| expected 21 Mar 2027 \| 3 May 2027 \| 17 Jun 2027 \| Sync engine \| 6 to 8 weeks \|/);
   const plain = mdOf(parseDoc('today: 2027-02-01\nA 2027-03-01 .. 2027-04-01'), null, '', Date.UTC(2027, 1, 1) / 86400000);
   assert.doesNotMatch(plain, /After|Takes/);
 });

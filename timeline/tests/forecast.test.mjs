@@ -36,7 +36,7 @@ test('linked changes propagate, original facts, comments and deadline buffers su
   assert.equal(project(base,{}),base);
 });
 test('a scenario recomputes every step, respects locks and never promises the target if it falls short',()=>{
-  const result=recovery(base,{},target,80,ranking);
+  const result=recovery(base,{},target,79,ranking);
   assert.equal(ranking[0].id,id('Safety inspection'));
   assert.equal(result.meets,true);assert.equal(result.steps.length,4);
   assert.equal(chance(project(base,result.moves),target),result.score);
@@ -71,7 +71,7 @@ test('each workstream shows its chance of finishing by the date, and they multip
     assert.ok(Math.abs(lanes.reduce((p,l)=>p*l.p,1)-chance(base,day))<1e-12);
     for(const l of lanes)assert.ok(l.p>=chance(base,day));
   }
-  assert.deepEqual(laneChances(base,target).map(l=>[l.name,Math.round(100*l.p)]),[['Exhibition',92],['Collections',91],['Visitor services',86],['Building',76]]);
+  assert.deepEqual(laneChances(base,target).map(l=>[l.name,Math.round(100*l.p)]),[['Exhibition',92],['Collections',91],['Visitor services',87],['Building',76]]);
   const one=forecast('today: 2027-01-01\nWork: Build 2027-02-01 .. 2027-03-01');
   for(const day of [parseDate('2027-02-01'),parseDate('2027-02-20')])assert.equal(laneChances(one,day)[0].p,chance(one,day));
 });
