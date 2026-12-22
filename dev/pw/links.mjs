@@ -54,7 +54,7 @@ const docOf = async page => {
     await page.locator('#forecast:not([hidden]) #plot, .cm-editor').first().waitFor({state:'attached'});
     if(!await page.locator('.cm-editor').count())await openSource(page);
   }
-  return page.evaluate(async () => { const m = await import('/assets/vendor/codemirror.js'); return m.EditorView.findFromDOM(document.querySelector('.cm-editor'))?.state.doc.toString() ?? null; });
+  return page.evaluate(async () => { const m = await import('/assets/vendor/codemirror.js'); const at = document.querySelector('.cm-editor'); return at ? m.EditorView.findFromDOM(at)?.state.doc.toString() ?? null : null; });
 };
 const noteOf = page => page.evaluate(() => document.querySelector('[data-shell-row] [role=status]')?.textContent.trim() ?? '');
 const storedSource = (page, name) => page.evaluate(n => localStorage.getItem(n + '-src'), name);
@@ -126,6 +126,18 @@ for(const [name, url] of SOURCE_SAVERS){
   ok(await storedSource(same, name) === draft, `${name}: and is not saved just for being opened there`);
   await same.goBack();
   ok(await waitDoc(same, draft) === draft, `${name}: Back returns to the document before the link`);
+  /* the old page may still be writing its draft to the address, before or just after the link arrives */
+  for(const when of ['in flight', 'just after']){
+    await same.evaluate(async ({link, draft, when}) => {
+      const {writeHashState} = await import('/assets/series.js');
+      if(when === 'in flight') void writeHashState({t: draft});
+      location.hash = link;
+      if(when === 'just after') void writeHashState({t: draft});
+    }, {link, draft, when});
+    ok(await waitDoc(same, draftText + LINKED) === draftText + LINKED, `${name}: a draft write ${when} cannot replace the link`);
+    await same.goBack();
+    ok(await waitDoc(same, draft) === draft, `${name}: and Back still returns to the draft (${when})`);
+  }
   /* typing must not reload the page, and the undo history must survive the URL writes that follow it */
   await openSource(same);
   await same.keyboard.press('ControlOrMeta+End');

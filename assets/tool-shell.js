@@ -5,6 +5,7 @@ import {button, shellRow, offer} from './recent-ui.js';
 import {shareModel} from './model-link.js';
 import {fitDisclosure, trapPopoverFocus} from './popover-focus.js';
 import {linkFragment} from './link-note.js';
+import {yieldToLink} from './series.js';
 
 /* Disclosure menus: Escape or a press elsewhere closes the open one (Escape returns focus to its summary); an open menu is
    shifted sideways to stay on screen. */
@@ -81,8 +82,12 @@ function init(row){
   row.addEventListener('shell-offer', absorb); absorb();
   /* a link opened in this tab changes only the fragment; the page's own replaceState writes never fire this */
   addEventListener('hashchange', event => {
+    // A draft write may have replaced location.hash since.
     // Back can return to a bare draft before its first debounced URL write.
-    if(linkFragment() || (!location.hash && linkFragment(new URL(event.oldURL).hash))) location.reload();
+    const {hash} = new URL(event.newURL);
+    if(!linkFragment(hash) && (hash || !linkFragment(new URL(event.oldURL).hash))) return;
+    yieldToLink(event.newURL);
+    location.reload();
   });
 
   /* ---- File menu ---- */
