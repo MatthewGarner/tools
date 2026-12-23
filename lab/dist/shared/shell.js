@@ -13,7 +13,7 @@ export function mountShell({active}={}) {
   const header=document.querySelector('.mg-masthead');
   if(active&&!document.querySelector('.lab-tool-switch')){
     const nav=document.createElement('nav');nav.className='lab-tool-switch';nav.setAttribute('aria-label','Tool navigation');
-    nav.innerHTML=`<div class="lab-tool-choice"><label for="lab-experiment">Switch tool</label><select id="lab-experiment"><option value="">All tools</option><optgroup label="Models">${options(models)}</optgroup><optgroup label="Scaffolds">${options(scaffolds)}</optgroup>${archive.length?`<optgroup label="Archived and combined prototypes">${options(archive)}</optgroup>`:''}</select></div>`;
+    nav.innerHTML=`<div class="lab-tool-choice"><label for="lab-experiment">Switch tool</label><select id="lab-experiment"><option value="">All tools</option><optgroup label="Models">${options(models)}</optgroup><optgroup label="Workbenches">${options(scaffolds)}</optgroup>${archive.length?`<optgroup label="Archived and combined prototypes">${options(archive)}</optgroup>`:''}</select></div>`;
     nav.querySelector('select').addEventListener('change',e=>{location.href=e.target.value?prefix+e.target.value+'/':document.querySelector('[data-suite-link="explore"]').href;});
     if(item){
       const toggle=document.createElement('button');toggle.type='button';toggle.className='lab-tool-guide-toggle';toggle.id='lab-tool-guide-toggle';toggle.textContent='Guide';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','lab-tool-guide');
@@ -28,7 +28,7 @@ export function mountShell({active}={}) {
   }
   if(item?.status&&item.status!=='active'){
     const notice=document.createElement('aside');notice.className='lab-archive-notice';
-    notice.innerHTML=`<strong>${item.status==='merged'?'Combined into another tool.':'Archived prototype.'}</strong> ${item.archiveReason} ${item.mergedInto?`<a href="${prefix}${item.mergedInto}/">Open ${experiments.find(x=>x.route===item.mergedInto)?.title||'the combined tool'} →</a>`:''} Your existing work remains available here. <a href="${document.querySelector('[data-suite-link="explore"]').href}">Browse all tools →</a>`;
+    notice.innerHTML=`<strong>${item.status==='merged'?'Combined into another tool.':'Archived prototype.'}</strong> ${item.archiveReason} ${item.mergedInto?`<a href="${prefix}${item.mergedInto}/">Open ${experiments.find(x=>x.route===item.mergedInto)?.title||'the combined tool'} →</a>`:''} Any work you saved is still here. <a href="${document.querySelector('[data-suite-link="explore"]').href}">Browse all tools →</a>`;
     header.after(notice);
   }
   if(!document.querySelector('link[rel="icon"]')) {const icon=document.createElement('link');icon.rel='icon';icon.href=prefix+'favicon.svg?v=0.21.0';document.head.append(icon);}

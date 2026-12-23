@@ -422,7 +422,7 @@ async function open(tool){
   list.scrollTop=link.offsetTop-list.clientHeight/2;
  const entry=referenceFor(tool);
  document.title=entry.name+' · Volvelle language guide';
- $('#folio').textContent='DSL guide · '+short(allFigures.indexOf(tool))+' / '+short(allFigures.length-1);
+ $('#folio').textContent='Language guide · '+short(allFigures.indexOf(tool))+' / '+short(allFigures.length-1);
  $('#heading').textContent=entry.name;
  $('#question').textContent=entry.question;
  $('#hint').textContent=entry.hint;

@@ -7,5 +7,5 @@ import {project} from './project.js';
 export function fullHuntProjection(model){
   const hunt = project(model);
   return {...hunt, selectedTheoryId:null, selectedReceipt:null,
-    scopeNote:'No receipt is selected in this full-hunt view.'};
+    scopeNote:'No receipt is selected in this full view.'};
 }

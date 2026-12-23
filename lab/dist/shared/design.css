@@ -205,3 +205,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--shadow-ink) 48%,transparent)
 :root main details>summary:has(>span,>small)::after{position:absolute;right:16px;top:14px;margin:0}
 :root main details>summary:has(>span,>small)>:is(span,small):not(:first-child){flex:1 1 11em;min-width:0;max-width:none}
 }
+/* Method text: paragraphs and lists match, and a heading sits closer to its own text than to the text above. */
+:root :is(.reading,.model-notes-body,.model-explanation) :is(p,li){font-size:16px;line-height:1.6;color:var(--muted)}
+:root :is(.reading,.model-notes-body,.model-explanation) h3{margin:24px 0 6px}
+:root :is(.reading,.model-notes-body,.model-explanation) h3+*{margin-top:0}

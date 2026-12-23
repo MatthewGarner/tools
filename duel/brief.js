@@ -12,6 +12,6 @@ export function rankingBrief(state){
     return {label:items[idx],detail:'Provisional rank '+rank+' of '+n+(tie?' (tied score)':'')+'. Wins minus losses '+score+'.'+support+loop,
       qualification:'A priority judgement from '+played+' pairwise comparison'+(played===1?'':'s')+'. A separate decision is still needed.'};
   }):[];
-  return {method:'Pairwise ranking',picker:'Contender',choices,
+  return {method:'Pairwise ranking',picker:'Option',choices,
     guidance:'Take one rank. Other names, criteria and voting history stay here.'};
 }

@@ -71,7 +71,7 @@ export async function mount(definition, root=document.getElementById('embed'), o
   const overflow=element('p',{class:'embed-overflow',hidden:''},'Scroll inside the illustration to see the whole view.');
   const footer=element('footer',{class:'embed-footer'});
   footer.append(reset,link);
-  const reportError=exception=>{error.hidden=false;error.textContent=exception instanceof Error?exception.message:'The tool cannot render this example.';};
+  const reportError=exception=>{error.hidden=false;error.textContent=exception instanceof Error?exception.message:'Could not draw this example.';};
   // ResizeObserver delivery must not mutate the observed layout (WebKit reports a loop).
   const queueResize=()=>{if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize();});};
   const resize=()=>{

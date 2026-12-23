@@ -19,7 +19,7 @@ const STATUS = new Set(['done', 'doing', 'risk', 'blocked']);
 const SAFE_SOURCE_WARNING = [
   /A conditional item sits in the commitment column$/,
   /The condition sits in an earlier horizon than its bet$/,
-  /\[done\] item is conditioned on bet .*\. Done has priority over the fork\. The tool keeps the item$/,
+  /\[done\] item is conditioned on bet .*\. Done has priority over the fork\. Keeping the item$/,
   /Spans need a time axis .* stays in the title$/,
   /^group: only affects the register view$/,
 ];

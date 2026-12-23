@@ -70,13 +70,13 @@ test('X2: harmed-outcome matches ignoring case, punctuation and spacing; a miss 
   assert.deepEqual(ok.failureTheories[0].harmedOutcomeRef, {kind: 'protected', name: 'Qualified  retention'});
   const bad = parse([...base, '  harmed-outcome: Revenue'].join('\n'));
   assert.equal(bad.failureTheories[0].harmedOutcomeRef, null);
-  assert.equal(bad.warnings[0], 'line 9: harmed-outcome "Revenue" matches no outcome in this hunt (case and punctuation are ignored). Use one of \u201cGroups retain\u201d, \u201cQualified  retention\u201d.');
+  assert.equal(bad.warnings[0], 'line 9: harmed-outcome "Revenue" matches no outcome in this test (case and punctuation are ignored). Use one of \u201cGroups retain\u201d, \u201cQualified  retention\u201d.');
 });
 
 test('X2: the same fault on many lines is one warning with the line range', () => {
   const many = parse(['outcome: o', 'protects:', ...Array.from({length: 200}, (_, i) => `  - Outcome ${i}`)].join('\n'));
   assert.equal(many.protectedOutcomes.length, 20);
-  assert.deepEqual(many.warnings, ['lines 23-202: a hunt keeps at most 20 protected outcomes. The extra 180 items are ignored.']);
+  assert.deepEqual(many.warnings, ['lines 23-202: a test keeps at most 20 protected outcomes. The extra 180 items are ignored.']);
   const prose = parse(['protects:', '  one', '  two', '  three', '  four'].join('\n'));
   assert.deepEqual(prose.warnings, ['lines 2-5: 4 lines under protects: are not "- Outcome name" bullets (- or *). Those lines are ignored.']);
   assert.equal(parse('protects:\n  one\n  two').warnings.length, 2, 'one or two stay separate');
@@ -91,7 +91,7 @@ test('X2: unknown keys and fields list what is accepted', () => {
 test('X2: a whole document written for another tool is one summary, not a warning per line', () => {
   const m = parse('title: T\nquestion: Q?\nstatus: open\ndecision: D\nverdict: V\nowner: O');
   assert.deepEqual(m.warnings.filter(w => /unknown top-level key/.test(w)), []);
-  const summary = m.warnings.find(w => /^lines 2-6: 4 lines start with keys this tool does not read \(question, status, decision, owner\)/.test(w));
+  const summary = m.warnings.find(w => /^lines 2-6: 4 lines start with unknown keys \(question, status, decision, owner\)/.test(w));
   assert.ok(summary, m.warnings.join('\n'));
 });
 

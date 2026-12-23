@@ -31,7 +31,7 @@ function header(mode,doc){
  <a href="#drafts" class="${mode==='drafts'?'active':''}">Drafts${works.length?' <sup>'+works.length+'</sup>':''}</a></nav>
  <div class="tools">
  ${doc?row(b(ic('code')+' <span>Export</span>','export','outline','aria-label="Export"'),mode==='edit'?b(ic('book')+' Read','read','primary'):b(ic('edit')+' Edit','edit','primary')):
- row('<a class="link guide" href="./guide.html">'+ic('code')+' DSL guide</a>',b(ic('upload')+' Import','import','primary'))}</div>
+ row('<a class="link guide" href="./guide.html">'+ic('code')+' Language guide</a>',b(ic('upload')+' Import','import','primary'))}</div>
  </div>`;
 }
 const groups={'All figures':allFigures,Explore:['why','map','wardley','loop','influence','evidence','hypotheses','intervention','stock','behaviour','capability','causal','worlds'],Decide:['paths','tree','bets','frontier','boundary','decision','regret','cascade','matrix','options'],Plan:['roadmap','timeline','case','network','critical','fan','allocation','sequence'],Estimate:['fermi','metrics','scenarios','sensitivity','distribution','histogram','forecast','calibration','waterfall']};
@@ -76,8 +76,8 @@ function tiles(){
   const [name,question,colour,calculation]=t?[t.name,t.question,k]:additions[k];
   const standalone=!t&&!calculation;
   return `<div class="plate ${colour}">
-   <a class="sample" href="${lessonURL(k)}" aria-label="${name} · DSL guide">
-    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; DSL guide')}${illustration(k)}</span>
+   <a class="sample" href="${lessonURL(k)}" aria-label="${name} · Language guide">
+    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; Language guide')}${illustration(k)}</span>
     <span class="sampletext"><span class="sample-name">${name} ${ic('arrow',22)}</span><span class="sample-question">${question}</span></span>
    </a>
    ${standalone?`<a class="link" href="./diagrams.html#${k}" aria-label="Style and export · ${name}">${ic('tune',16)} Style and export</a>`:''}
@@ -95,7 +95,7 @@ function gallery(){
  <span class="found" role="status"></span>
  </div>
  <div class="categories" role="group" aria-label="Filter diagrams">${Object.entries(groups).map(([name,list])=>toggle(`${name} <span>${list.length}</span>`,'filter:'+name,group===name)).join('')}</div>
- <div class="extensions"><a class="link getting-started" href="./notes.html">Getting started</a><a class="link learn" href="./guide.html">DSL guide</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample document','example','link')}</div>
+ <div class="extensions"><a class="link getting-started" href="./notes.html">Getting started</a><a class="link learn" href="./guide.html">Language guide</a><a class="link" href="/decisions/">Decisions in Tools</a>${b('Sample document','example','link')}</div>
  </aside>
  <div class="no-result" hidden><h2>No matching figures</h2><p>Try a shorter search or choose another category.</p><button type="button" class="outline">Show all figures</button></div>
  <div class="tiles">${tiles()}</div></div>

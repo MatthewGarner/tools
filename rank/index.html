@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prioritisation — Matthew Garner</title>
-<meta name="description" content="Rank initiatives and see which ranks stay stable when the weights and scores vary.">
+<meta name="description" content="Score your initiatives, then see which ranks hold when the weights and scores change.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚖️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -354,7 +354,7 @@
 
   <section class="card">
     <div class="khead"><h2>Compare two orders</h2></div>
-    <p class="subverdict" style="margin-top:6px">Paste two orders, one item on each line. The tool matches items by name and compares the ranks of the shared items.</p>
+    <p class="subverdict" style="margin-top:6px">Paste two orders, one item on each line. Items are matched by name, and you see how the ranks of the shared ones compare.</p>
     <div class="odgrid">
       <textarea id="oda" data-capability="views.compare-orders" spellcheck="false" placeholder="Order A" aria-label="Order A"></textarea>
       <textarea id="odb" spellcheck="false" placeholder="Order B" aria-label="Order B"></textarea>
@@ -366,8 +366,17 @@
   <section class="about" id="about-scores">
     <h2>Method</h2>
     <div class="prose">
-    <p>RICE and WSJF rank initiatives from estimated scores and weights. This tool calculates the ranking <span data-runs>16,000</span> times. Each run changes the weights and scores by a random amount. The variation settings under the result set the size of each change.</p>
-    <p>A weight variation of 50% is a 90% interval from 1/1.5 to 1.5 times the weight, and some runs go further. A score variation of 1 changes each score by up to 1 point. The result shows how often each initiative makes the cut. A rank that changes between runs is a tie: decide it on strategy or sequencing.</p>
+    <div id="method-scores">
+    <h3>Why it runs <span data-runs>16,000</span> times</h3>
+    <p>Prioritisation scores are guesses wearing a suit. RICE and WSJF turn your estimates into one neat order, and it's easy to forget how rough the estimates were. So this tool works out the ranking over and over, changing the weights and scores by a random amount each time.</p>
+    <h3>How to read the result</h3>
+    <p>The percentage beside each initiative is how often it makes the cut. If two initiatives keep swapping places between runs, treat them as tied. Decide on strategy or sequencing instead.</p>
+    <h3>The variation settings</h3>
+    <ul>
+      <li><b>Weight variation</b> of 50% means that in 9 runs out of 10, a weight lands between 1/1.5 and 1.5 times the one you set. The rest go further.</li>
+      <li><b>Score variation</b> of 1 moves each score by up to 1 point, up or down.</li>
+    </ul>
+    </div>
     <h3>References</h3>
     <ul>
       <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a></li>

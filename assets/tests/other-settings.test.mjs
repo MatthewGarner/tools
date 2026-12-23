@@ -21,7 +21,7 @@ for(const [tool, [body, parse, read]] of Object.entries(TOOLS)) test(tool + ' ig
   for(const setting of SETTINGS){
     const source = 'title: T\n' + setting + '\n' + body, m = parse(source);
     assert.deepEqual(read(m), read(clean), setting);
-    assert.deepEqual(m.warnings, ['line 2: this tool has no "' + setting.split(':')[0] + ':" setting. The tool ignores the line.']);
+    assert.deepEqual(m.warnings, ['line 2: this tool has no "' + setting.split(':')[0] + ':" setting. The line is ignored.']);
     assert.equal(check({tool, source}).warnings.length, 1);
     assert.equal(svg(source), svg('title: T\n// a comment\n' + body), setting + ' leaves no mark on the figure');
   }

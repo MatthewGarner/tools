@@ -203,7 +203,7 @@ try{
   /* a participant who looked away while the room revealed: coming back to the page asks the relay once (not a poll), and the
      page says what is true instead of "you can edit them until then" or "Not revealed yet". A's last word was "Not revealed yet". */
   check('participant: before they look again, a page left open still carries its old words (the premise of the next check)',
-    /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /You can edit your answers until then/.test(await A.page.locator('#pintro').innerText()));
+    /Not revealed yet/.test(await A.page.locator('#pstatus').innerText()) && /you can edit them until then/.test(await A.page.locator('#pintro').innerText()));
   /* The page ignores a look within 3 s of its last one, and its clock starts when it loads. A fast machine reaches this
      line sooner than that after A's reload, and the single focus below was then dropped for good (CI, 2026-12-06). */
   await A.page.waitForFunction(() => performance.now() > 3500);
@@ -253,7 +253,7 @@ try{
       const placeholder = await pageF.locator('#ph').innerText().catch(() => '');
       return formula === '' && reviews.length === 2 &&
         reviews.every(review => /Group estimates → review needed/.test(review)) &&
-        /It is not your own 90% range/.test(placeholder);
+        /aren’t your own 90% ranges yet/.test(placeholder);
     })());
     await pageF.goBack();
     await pageF.waitForTimeout(800);

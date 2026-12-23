@@ -50,11 +50,11 @@ test('menu rows: absent key → no "Use the tool\'s line"; off → no Off row', 
   assert.deepEqual(labels(verdictMenuRows(null)),
     ['Edit the line…', 'Copy line', 'Off']);
   assert.deepEqual(labels(verdictMenuRows('We hold the date')),
-    ['Edit the line…', 'Copy line', "Use the tool's line", 'Off']);
+    ['Edit the line…', 'Copy line', "Use the generated line", 'Off']);
   assert.deepEqual(labels(verdictMenuRows('off')),
-    ['Edit the line…', 'Copy line', "Use the tool's line"]);
+    ['Edit the line…', 'Copy line', "Use the generated line"]);
   assert.deepEqual(labels(verdictMenuRows('')),   // present-but-empty = suppressed
-    ['Edit the line…', 'Copy line', "Use the tool's line"]);
+    ['Edit the line…', 'Copy line', "Use the generated line"]);
 });
 
 test('input validator: empty fine, comment-shaped not', () => {

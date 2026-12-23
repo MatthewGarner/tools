@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Metric pressure test — Matthew Garner</title>
-<meta name="description" content="Test whether pressure on a metric can harm the outcome you want or an outcome you must protect. A pattern that moves with the metric is not proof of cause.">
+<meta name="description" content="Find out how chasing a metric could hurt the outcome you want, before you make it a target.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔎</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -80,12 +80,12 @@
     <ul id="warns"></ul>
     <details class="syntax">
       <summary>Syntax reference</summary>
-      <h4>Hunt</h4>
+      <h4>Test</h4>
       <dl>
         <dt><code data-try="">title: Lantern invite pressure</code> and <code data-try="">date: 2026-08-13</code></dt>
-        <dd>The name and date of this hunt.</dd>
+        <dd>The name and date of this test.</dd>
         <dt><code data-try="">outcome: Groups retain after week one</code></dt>
-        <dd>The outcome you want. It is not the proxy.</dd>
+        <dd>The outcome you want, not the metric that stands in for it.</dd>
         <dt><code data-try="">proxy: Invitation rate</code></dt>
         <dd>The measure under pressure, or the measure you monitor as a guardrail.</dd>
         <dt><code data-try="">action: Prompt every active member</code></dt>
@@ -93,13 +93,13 @@
         <dt><code data-try="">mode: optimise</code> or <code>monitor</code></dt>
         <dd><code>monitor</code> also needs <code>optimisation-pressure:</code>.</dd>
         <dt><code data-try="">verdict: Keep the measure paired with the guardrail</code></dt>
-        <dd>A note by the author for the whole hunt. It never replaces the review state or the causal limit from the tool. Use <code>verdict: off</code> to hide only this note.</dd>
+        <dd>Your own note on the whole test. The computed review state and causal limit still show. <code>verdict: off</code> hides only this note.</dd>
         <dt><code data-try="">palette: sage</code></dt>
         <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
         <dt><code data-try="">accent: #C05621</code></dt>
-        <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+        <dd>Any hex colour. The paper gets a matching tint.</dd>
         <dt><code data-try="">paper: #0F1B2D</code></dt>
-        <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+        <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
       </dl>
       <h4>Theories</h4>
       <dl>
@@ -117,7 +117,7 @@
         <dt><code data-try="">reported-pattern:</code></dt>
         <dd>The <code>proxy-reading:</code> and <code>outcome-reading:</code> that you enter, with the outcome, population, horizon, comparator and source. A pattern does not prove the mechanism.</dd>
         <dt><code>trade-off:</code> and <code>decision-rule:</code></dt>
-        <dd>Name a conflict between outcomes. A hunt with no rule stays unresolved.</dd>
+        <dd>Name a conflict between outcomes. A test with no rule stays unresolved.</dd>
       </dl>
     </details>
   </aside>
@@ -127,23 +127,23 @@
       <p class="selection-note" id="selectionnote">Select a failure theory to see its receipt.</p>
       <button class="btn" id="viewreceipt" data-capability="views.review-receipt" disabled>View selected receipt</button>
     </div>
-    <div class="preview" id="preview" data-capability="views.causal-hunt"><p class="placeholder">Type a hunt or load an example.</p></div>
+    <div class="preview" id="preview" data-capability="views.causal-hunt"><p class="placeholder">Write a test or load an example.</p></div>
     <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
     <div class="author-verdict-wrap">
       <div class="verdict-block author-verdict" id="authorverdict" aria-live="polite" aria-atomic="true" hidden data-edit="verdict" data-line="-1" data-raw="" data-verdictedit-raw="" tabindex="0" role="button" aria-label="Author-stated verdict. Edit it, copy it or switch it off."></div>
       <button class="btn author-verdict-add" id="authorverdictadd" type="button" data-edit="verdict" data-line="-1" data-raw="" data-verdictedit-raw="">Add author-stated verdict</button>
-      <details class="author-verdict-boundary" id="authorverdictboundary" hidden><summary>About this statement</summary><p>This judgement by the author covers the whole hunt. It does not change the review state from the tool. It does not establish a cause.</p></details>
+      <details class="author-verdict-boundary" id="authorverdictboundary" hidden><summary>About this statement</summary><p>This is the author’s judgement of the whole test. It doesn’t change the computed review state, and it doesn’t establish a cause.</p></details>
     </div>
     <p class="causal-note" id="causalnote" aria-live="polite"></p>
     <div class="actions">
       <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
-      <button class="btn primary" id="copypng" data-capability="presentationExports.full-png">Copy full hunt PNG</button>
+      <button class="btn primary" id="copypng" data-capability="presentationExports.full-png">Copy full test PNG</button>
       <details class="action-disclosure">
         <summary class="btn">Export</summary>
         <div class="action-menu">
-          <span class="export-label">Full hunt</span>
-          <button class="btn" id="dlpng" data-capability="presentationExports.full-png">Full hunt PNG</button>
-          <button class="btn" id="dlsvg" data-capability="presentationExports.full-svg">Full hunt SVG</button>
+          <span class="export-label">Full test</span>
+          <button class="btn" id="dlpng" data-capability="presentationExports.full-png">Full test PNG</button>
+          <button class="btn" id="dlsvg" data-capability="presentationExports.full-svg">Full test SVG</button>
           <span class="export-label">Selected theory</span>
           <button class="btn" id="receiptpng" data-capability="presentationExports.receipt-png">Receipt PNG</button>
           <button class="btn" id="receiptsvg" data-capability="presentationExports.receipt-svg">Receipt SVG</button>
@@ -158,14 +158,21 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>Purpose</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Before a metric becomes a target, find how pressure on it can damage the outcome you want. Keep the intended theory, the failure theories, the reported readings and the causal limits separate.</p>
-    <p>An operating measure moves sooner than the outcome. This makes it a risky target. A team can improve the number with behaviour that does not improve the goal. The behaviour can also damage an outcome that the product must protect.</p>
-    <p>A metric pressure test explores how chasing a target changes behaviour. To see how measures add up, use a <a href="/decisions/metrics/">Metric tree</a>.</p>
-    <p> The intended route and each failure route contain only actions, mechanisms and outcomes. The proxy and the reported readings sit outside those routes, so a line in the chart does not claim a cause. A pattern that moves together can justify an investigation. It cannot show why the outcomes moved.</p>
-    <p>The result is a guardrail decision. An unfinished hunt stays unfinished. A speculative concern stays speculative. A reasoned mechanism names the evidence that weakens it.</p>
-    <p>Use <a href="/gauge/">Group estimates</a> to collect the judgement of a group. Use <a href="/fermi/">Fermi estimation</a> to test a calculation. Use <a href="/paths/">Conditional plan</a> when new knowledge changes the work.</p>
+    <h3>What it's for</h3>
+    <p>Use this before a metric becomes a target. An operating metric usually moves before the outcome you care about, which makes it a tempting target and a risky one. People can improve the number without improving the goal, and sometimes damage something you meant to protect.</p>
+    <p>You write down how the metric is supposed to help, how chasing it could go wrong, and which guardrail would tell you. To see how measures add up, use a <a href="/decisions/metrics/">Metric tree</a>.</p>
+    <h3>How to read the chart</h3>
+    <p>The intended route and each failure route contain only actions, mechanisms and outcomes. The metric and your readings sit outside those routes, so a line in the chart never claims that the metric caused something. Two numbers moving together can justify an investigation. They can't show why they moved.</p>
+    <h3>What you end up with</h3>
+    <p>The result is a decision about the guardrail. Anything unfinished stays marked as unfinished, and a speculative concern stays speculative. A reasoned mechanism has to name the evidence that would weaken it.</p>
+    <h3>Where to go next</h3>
+    <ul>
+      <li><a href="/gauge/">Group estimates</a> collects a group's judgement.</li>
+      <li><a href="/fermi/">Fermi estimation</a> tests a calculation.</li>
+      <li><a href="/paths/">Conditional plan</a> helps when new knowledge changes the work.</li>
+    </ul>
     </div>
   </section>
 </div>

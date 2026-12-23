@@ -125,12 +125,12 @@ export function parseHorizonSpec(spec){
     }
   }
   const undated = [], notes = [];
-  if(asked !== n) notes.push('a generated axis has 2–8 columns. The tool draws ' + n + ', ' + dated[0] + ' to ' + dated.at(-1));
+  if(asked !== n) notes.push('a generated axis has 2–8 columns. Drawing ' + n + ', ' + dated[0] + ' to ' + dated.at(-1));
   const isPeriod = name => quarterly ? /^Q[1-4]\s*\d{4}$/i.test(name) : (() => { const x = name.match(/^([A-Za-z]{3,9})\.?\s+\d{4}$/); return !!x && monthNo(x[1]) > 0; })();
   for(const name of (m[4] || '').split(',').map(t => t.trim()).filter(Boolean)){
-    if(isPeriod(name)) notes.push('"' + name + '" is a period of the generated axis, not an undated column. The tool drops it');
-    else if([...dated, ...undated].some(h => h.toLowerCase() === name.toLowerCase())) notes.push('"' + name + '" is named twice. The tool drops it');
-    else if(undated.length >= MAX_UNDATED) notes.push('at most ' + MAX_UNDATED + ' undated columns can follow a generated axis. The tool drops "' + name + '"');
+    if(isPeriod(name)) notes.push('"' + name + '" is a period of the generated axis, not an undated column. Dropping it');
+    else if([...dated, ...undated].some(h => h.toLowerCase() === name.toLowerCase())) notes.push('"' + name + '" is named twice. Dropping it');
+    else if(undated.length >= MAX_UNDATED) notes.push('at most ' + MAX_UNDATED + ' undated columns can follow a generated axis. Dropping "' + name + '"');
     else undated.push(name);
   }
   return {dated, undated, notes};
@@ -291,7 +291,7 @@ export function roadmapMetrics(model){
     plural(model.horizons.length, 'horizon'),
     lanes ? plural(lanes, 'lane') : null,
     nBets ? plural(nBets, 'bet') : null,
-    model.wip > 0 ? 'Wip limit ' + model.wip : null,
+    model.wip > 0 ? 'WIP limit ' + model.wip : null,
     range ? (range.lo === range.hi ? range.lo + ' in play' : 'between ' + range.lo + ' and ' + range.hi + ' in play') : null,
   ].filter(Boolean);
 }
@@ -550,7 +550,7 @@ export function parse(text, opts = {}){
           model.basis = null;
           basisInvalid = true;
           if(!basisWarning){
-            model.warnings.push('line ' + (ln+1) + ': duplicate basis: setting. The tool ignores the whole projection basis. Write one complete basis: line');
+            model.warnings.push('line ' + (ln+1) + ': duplicate basis: setting. The whole projection basis is ignored. Write one complete basis: line');
             basisWarning = true;
           }
         } else {
@@ -561,14 +561,14 @@ export function parse(text, opts = {}){
           if(parsed.error){
             basisInvalid = true;
             model.basis = null;
-            model.warnings.push('line ' + (ln+1) + ': invalid basis: ' + parsed.error + '. The tool ignores the whole projection basis');
+            model.warnings.push('line ' + (ln+1) + ': invalid basis: ' + parsed.error + '. The whole projection basis is ignored');
             basisWarning = true;
           } else model.basis = parsed.value;
         }
       }
       else if(key === 'links'){
         if(/^https?:\/\/\S+$/i.test(val) && !/^https?:\/\/$/i.test(val)) model.linksBase = val;
-        else model.warnings.push('line ' + (ln+1) + ': links wants an http(s) address like https://tracker.example.com/browse/ (or with {key} in it). The tool ignores it');
+        else model.warnings.push('line ' + (ln+1) + ': links wants an http(s) address like https://tracker.example.com/browse/ (or with {key} in it). It is ignored');
       }
       else if(key === 'title') model.title = val;
       else if(key === 'date') model.dateStr = val;
@@ -579,7 +579,7 @@ export function parse(text, opts = {}){
       else if(key === 'font'){
         const name = val.toLowerCase();
         model.font = name === 'dm sans' ? 'DM Sans' : 'Chapter';
-        if(name !== 'chapter' && name !== 'dm sans') model.warnings.push('line ' + (ln+1) + ': unknown font "' + val + '". The tool uses Chapter. Options: Chapter, DM Sans');
+        if(name !== 'chapter' && name !== 'dm sans') model.warnings.push('line ' + (ln+1) + ': unknown font "' + val + '". Using Chapter. Options: Chapter, DM Sans');
       }
       else if(key === 'palette'){
         const p = val.toLowerCase();
@@ -593,7 +593,7 @@ export function parse(text, opts = {}){
       else if(key === 'wip'){
         if(/^off$/i.test(val)) model.wip = 0;
         else if(/^\d+$/.test(val)) model.wip = parseInt(val, 10);
-        else model.warnings.push('line ' + (ln+1) + ': wip wants a number or off. The tool keeps ' + model.wip);
+        else model.warnings.push('line ' + (ln+1) + ': wip wants a number or off. Keeping ' + model.wip);
       }
       else if(key === 'fade') model.fade = !/^off$/i.test(val);
       else if(key === 'style'){
@@ -612,7 +612,7 @@ export function parse(text, opts = {}){
       else if(key === 'group'){
         const g = val.toLowerCase();
         if(g === 'lane' || g === 'outcome' || g === 'status' || g === 'owner') model.group = g;
-        else model.warnings.push('line ' + (ln+1) + ': group: wants lane, outcome, status or owner. The tool uses lane');
+        else model.warnings.push('line ' + (ln+1) + ': group: wants lane, outcome, status or owner. Using lane');
       }
       else {
         const gen = parseHorizonSpec(val);
@@ -625,7 +625,7 @@ export function parse(text, opts = {}){
              it, or the flag would claim a time axis the doc no longer uses (last wins) */
           model.timeAxis = !!gen;
         }
-        else model.warnings.push('line ' + (ln+1) + ': horizons needs 2–8 names, or e.g. "quarterly from Q3 2026 x4". The tool keeps ' + model.horizons.join('/'));
+        else model.warnings.push('line ' + (ln+1) + ': horizons needs 2–8 names, or e.g. "quarterly from Q3 2026 x4". Keeping ' + model.horizons.join('/'));
       }
       if(basisInvalid) model.basis = null;
       continue;
@@ -641,23 +641,23 @@ export function parse(text, opts = {}){
     const hNear = model.horizons.find(h => near(asHeader, h));
     const period = TEMPORAL_WORD.test(asHeader);
     const notColumn = what => model.warnings.push('line ' + (ln+1) + ': ' + snippet(asHeader) + ' is not one of this roadmap\'s columns (' +
-      model.horizons.join(' / ') + '). The tool ' + what + '.' + ((model.datedCount ?? model.horizons.length) < 8 ? ' To make it a column, add it to horizons:' : ''));
+      model.horizons.join(' / ') + '). ' + what + '.' + ((model.datedCount ?? model.horizons.length) < 8 ? ' To make it a column, add it to horizons:' : ''));
     if(hNear && (currentH < 0 || /:$/.test(line))){
-      if(period) notColumn('skips the line');   // Q1 2028 beside Q1 2027 is another period, not a typo
-      else model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + '. Write "' + hNear + '" instead. The tool skips the line');
+      if(period) notColumn('The line is skipped');   // Q1 2028 beside Q1 2027 is another period, not a typo
+      else model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + '. Write "' + hNear + '" instead. The line is skipped');
       continue;
     }
 
     /* item line */
     if(currentH < 0){
       const ck = line.match(NO_COLON);
-      if(ck) model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + ' has a missing colon. Write "' + ck[1].toLowerCase() + ':" instead. The tool skips the line');
+      if(ck) model.warnings.push('line ' + (ln+1) + ': ' + snippet(line) + ' has a missing colon. Write "' + ck[1].toLowerCase() + ':" instead. The line is skipped');
       else preHeader.push(ln + 1);
       continue;
     }
     /* a bare period word that is no column: stays a card, but is likely a mistyped header */
     if(period && !/[[\]]|\s--\s|\s->\s|:\s/.test(line))
-      notColumn('reads it as an item');
+      notColumn('It is read as an item');
     let lane = '';
     const laneMatch = line.match(/^([^[\]]+?)\s*:\s+(.*)$/);
     /* a colon after ` -- ` or ` -> ` belongs to the note or link, never to a lane */
@@ -690,20 +690,20 @@ export function parse(text, opts = {}){
         } else if(words.length >= 2){
           model.warnings.push('line ' + (ln+1) +
             ': bet name wants one word (letters, numbers, hyphens). For a resolution write ' +
-            '[bet: name won] or [bet: name lost]. The tool ignores it');
+            '[bet: name won] or [bet: name lost]. It is ignored');
           return '';
         } else {
           name = words[0] || rest;
         }
         if(!/^[a-z0-9-]+$/i.test(name)){
           model.warnings.push('line ' + (ln+1) + ': bet name ' + snippet(name) +
-            '. Use letters, numbers, hyphens only. The tool ignores [bet: …]');
+            '. Use letters, numbers, hyphens only. Ignoring [bet: …]');
           return '';
         }
         const nameLc = name.toLowerCase();
         if(nameLc === 'won' || nameLc === 'lost'){
           model.warnings.push('line ' + (ln+1) + ': "' + name +
-            '" is reserved (won/lost are outcomes, not names). The tool ignores [bet: ' + name + ']');
+            '" is reserved (won/lost are outcomes, not names). Ignoring [bet: ' + name + ']');
           return '';
         }
         if(betTag){
@@ -711,11 +711,11 @@ export function parse(text, opts = {}){
           const oneResolves = (betTag.outcome == null) !== (outcome == null);
           if(sameName && oneResolves){
             model.warnings.push('line ' + (ln+1) + ': [' + betTag.tagText + '] and [' + tag +
-              '] on one line. The tool uses the resolution');
+              '] on one line. Using the resolution');
             if(outcome != null) betTag = {name, outcome, tagText: tag};
           } else {
             model.warnings.push('line ' + (ln+1) + ': duplicate [bet: ' + name +
-              '] on one line. The tool uses the first one');
+              '] on one line. Using the first one');
           }
         } else {
           betTag = {name, outcome, tagText: tag};
@@ -727,7 +727,7 @@ export function parse(text, opts = {}){
       const betNear = tag.match(/^bet\s+(\S.*)$/i);
       if(betNear){
         model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[bet: ' +
-          betNear[1].trim() + ']" instead. The tool ignores it');
+          betNear[1].trim() + ']" instead. It is ignored');
         return '';
       }
 
@@ -739,17 +739,17 @@ export function parse(text, opts = {}){
         if(name.startsWith(':')){   // [if : x]: \s+ ate the space, name became ": x"
           const cleaned = name.replace(/^:\s*/, '').trim();
           model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[' +
-            when + ' ' + cleaned + ']" instead. The tool ignores it');
+            when + ' ' + cleaned + ']" instead. It is ignored');
           return '';
         }
         if(!/^[a-z0-9-]+$/i.test(name)){
           model.warnings.push('line ' + (ln+1) + ': condition name ' + snippet(name) +
-            '. Use letters, numbers, hyphens only. The tool ignores [' + when + ' …]');
+            '. Use letters, numbers, hyphens only. Ignoring [' + when + ' …]');
           return '';
         }
         if(condTag){
           model.warnings.push('line ' + (ln+1) + ': second condition [' + tag +
-            '] on this line is ignored. The tool uses the first one');
+            '] on this line is ignored. Using the first one');
         } else {
           condTag = {name, when};
         }
@@ -759,7 +759,7 @@ export function parse(text, opts = {}){
       const condNear = tag.match(/^(if|unless)\s*:\s*(.+)$/i);
       if(condNear){
         model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[' +
-          condNear[1].toLowerCase() + ' ' + condNear[2].trim() + ']" instead. The tool ignores it');
+          condNear[1].toLowerCase() + ' ' + condNear[2].trim() + ']" instead. It is ignored');
         return '';
       }
       const condBare = tag.match(/^(if|unless)$/i);
@@ -773,24 +773,24 @@ export function parse(text, opts = {}){
       const keyM = tag.match(TAG_KEY) || (/^key$/i.test(tag) ? ['', ''] : null);
       if(keyM){
         const v = keyM[1].trim();
-        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no key. Example: [key: LAN-101]. The tool ignores it');
-        else if(!keyOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. A key is one word of at most 32 characters, with no spaces. The tool ignores it');
-        else if(keyTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. The tool uses the first one');
+        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no key. Example: [key: LAN-101]. It is ignored');
+        else if(!keyOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. A key is one word of at most 32 characters, with no spaces. It is ignored');
+        else if(keyTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. Using the first one');
         else keyTag = v;
         return '';
       }
       const ownerM = tag.match(TAG_OWNER) || (/^owner$/i.test(tag) ? ['', ''] : null);
       if(ownerM){
         const v = ownerM[1].trim();
-        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no owner. Example: [owner: Priya]. The tool ignores it');
-        else if(!ownerOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. An owner cannot hold " -- " or " -> ". The tool ignores it');
-        else if(ownerTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. The tool uses the first one');
+        if(!v) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] names no owner. Example: [owner: Priya]. It is ignored');
+        else if(!ownerOk(v)) model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. An owner cannot hold " -- " or " -> ". It is ignored');
+        else if(ownerTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. Using the first one');
         else ownerTag = v;
         return '';
       }
       const trackerNear = tag.match(/^(key|owner)\s+(\S.*)$/i);
       if(trackerNear){
-        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[' + trackerNear[1].toLowerCase() + ': ' + trackerNear[2].trim() + ']" instead. The tool ignores it');
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[' + trackerNear[1].toLowerCase() + ': ' + trackerNear[2].trim() + ']" instead. It is ignored');
         return '';
       }
 
@@ -800,30 +800,30 @@ export function parse(text, opts = {}){
       if(needsM){
         const ref = needsM[1].trim();
         if(ref) needRefs.push(ref);
-        else model.warnings.push('line ' + (ln+1) + ': [needs:] names no item. Example: [needs: Sync engine rewrite]. The tool ignores it');
+        else model.warnings.push('line ' + (ln+1) + ': [needs:] names no item. Example: [needs: Sync engine rewrite]. It is ignored');
         return '';
       }
       /* [fixed: 2027-11-30] — one per item; a commitment date, not a hint */
       const fixedM = tag.match(TAG_FIXED) || (/^fixed$/i.test(tag) ? ['', ''] : null);
       if(fixedM){
         const when = parseFixedDate(fixedM[1]);
-        if(!when) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. The tool ignores it');
-        else if(fixedTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. The tool uses the first one');
+        if(!when) model.warnings.push('line ' + (ln+1) + ': [' + tag + '] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. It is ignored');
+        else if(fixedTag) model.warnings.push('line ' + (ln+1) + ': second [' + tag + '] on this line is ignored. Using the first one');
         else fixedTag = when;
         return '';
       }
       const fixedNear = tag.match(/^fixed\s+(\S.*)$/i);
       if(fixedNear){
-        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[fixed: ' + fixedNear[1].trim() + ']" instead. The tool ignores it');
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[fixed: ' + fixedNear[1].trim() + ']" instead. It is ignored');
         return '';
       }
       const needsNear = tag.match(/^needs\s+(\S.*)$/i);
       if(needsNear){
-        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[needs: ' + needsNear[1].trim() + ']" instead. The tool ignores it');
+        model.warnings.push('line ' + (ln+1) + ': [' + tag + ']. Write "[needs: ' + needsNear[1].trim() + ']" instead. It is ignored');
         return '';
       }
 
-      model.warnings.push('line ' + (ln+1) + ': unknown status [' + tag + ']. The tool ignores it. Use done, doing, risk or blocked.');
+      model.warnings.push('line ' + (ln+1) + ': unknown status [' + tag + ']. It is ignored. Use done, doing, risk or blocked.');
       return '';
     }) + noteTail).trim();
 
@@ -831,7 +831,7 @@ export function parse(text, opts = {}){
        fork can never answer about itself, so the condition is dropped. */
     if(betTag && condTag && betTag.name.toLowerCase() === condTag.name.toLowerCase()){
       model.warnings.push('line ' + (ln+1) + ': item conditions on its own bet ("' +
-        betTag.name + '"). The tool drops the condition');
+        betTag.name + '"). The condition is dropped');
       condTag = null;
     }
 
@@ -871,7 +871,7 @@ export function parse(text, opts = {}){
         span = declaredSpan = Math.max(1, parseInt(xM[1], 10));
         line = line.slice(0, xM.index).trim();
         if(tailSpan !== null){
-          model.warnings.push('line ' + (ln+1) + ': span written twice. The tool keeps x' + span + ' and ignores x' + tailSpan);
+          model.warnings.push('line ' + (ln+1) + ': span written twice. Keeping x' + span + ' and ignoring x' + tailSpan);
           tailSpan = null;
         }
       } else if(parseInt(xM[1], 10) > 1){
@@ -911,10 +911,10 @@ export function parse(text, opts = {}){
   if(preHeader.length === 1){
     const n = preHeader[0];
     model.warnings.push('line ' + n + ': ' + snippet(lines[n - 1].trim()) +
-      ' appears before any horizon header (' + model.horizons.join(' / ') + '). The tool skips it.');
+      ' appears before any horizon header (' + model.horizons.join(' / ') + '). It is skipped.');
   } else if(preHeader.length > 1){
     model.warnings.push('lines ' + preHeader[0] + '–' + preHeader[preHeader.length - 1] + ': ' +
-      preHeader.length + ' lines appear before any horizon header (' + model.horizons.join(' / ') + '). The tool skips them.');
+      preHeader.length + ' lines appear before any horizon header (' + model.horizons.join(' / ') + '). They are skipped.');
   }
   /* unnamed lane renders last */
   if(model.lanes.includes('') && model.lanes.length > 1){
@@ -1045,10 +1045,10 @@ function resolveNeeds(model){
       if(!hits.length) hits = lower.flatMap((t, i) => t === r ? [i] : []);
       if(!hits.length) hits = lower.flatMap((t, i) => t.startsWith(r) ? [i] : []);
       if(hits.length > 1){
-        model.warnings.push('line ' + (it.srcLine + 1) + ': "' + ref + '" matches more than one item (lines ' + lineList(hits) + '). The tool ignores the need');
+        model.warnings.push('line ' + (it.srcLine + 1) + ': "' + ref + '" matches more than one item (lines ' + lineList(hits) + '). The need is ignored');
       } else if(hits.length === 1){
         const to = hits[0];
-        if(to === from) model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs itself. The tool ignores the need');
+        if(to === from) model.warnings.push('line ' + (it.srcLine + 1) + ': "' + it.title + '" needs itself. The need is ignored');
         else {
           /* `refs` keeps the words each link was written with, so an editor can tell which tags a link came from */
           const have = it.needs.find(n => n.index === to);
@@ -1059,7 +1059,7 @@ function resolveNeeds(model){
         const near = others.map(o => o.title).find(t => editDistance(r, key(t), 2) <= 2) ||
           others.filter(o => o.key).map(o => o.key).find(k => editDistance(r, key(k), 2) <= 2);
         model.warnings.push('line ' + (it.srcLine + 1) + ': no item titled "' + ref + '"' +
-          (near ? '. Write "' + near + '" instead' : '') + '. The tool ignores the need');
+          (near ? '. Write "' + near + '" instead' : '') + '. The need is ignored');
       }
     }
   });
@@ -1094,7 +1094,7 @@ function resolveNeeds(model){
       if(cur === first) break;
     }
     model.warnings.push('line ' + (items[first].srcLine + 1) + ': "' + items[first].title + '" sits in a needs cycle (' +
-      path.map(i => items[i].title).join(' → ') + '). The tool treats those links as unresolved');
+      path.map(i => items[i].title).join(' → ') + '). Those links are treated as unresolved');
   }));
 
   items.forEach(it => it.needs.forEach(n => {
@@ -1131,7 +1131,7 @@ function buildBets(model){
         conflict = true;
         const last = resolutions[resolutions.length - 1];
         model.warnings.push('line ' + (last.srcLine + 1) + ': bet "' + entries[0].name +
-          '" has conflicting resolutions (won and lost). The tool treats it as unresolved');
+          '" has conflicting resolutions (won and lost). It is treated as unresolved');
       } else {
         outcome = resolutions[0].outcome;   // a resolution beats a bare declaration, any order
       }
@@ -1140,7 +1140,7 @@ function buildBets(model){
       for(let k = 1; k < entries.length; k++){
         model.warnings.push('line ' + (entries[k].srcLine + 1) + ': duplicate [bet: ' + entries[k].name +
           (entries[k].outcome ? ' ' + entries[k].outcome : '') +
-          ']. Already declared at line ' + (entries[0].srcLine + 1) + '. The tool uses the first one');
+          ']. Already declared at line ' + (entries[0].srcLine + 1) + '. Using the first one');
       }
     }
     const canonical = entries[0];
@@ -1157,7 +1157,7 @@ function buildBets(model){
     if(!bets[nameLc]){
       const suggestion = betNames.find(n => near(it.cond.name, bets[n].display));
       model.warnings.push('line ' + (it.srcLine + 1) + ': no bet named "' + it.cond.name + '"' +
-        (suggestion ? '. Write "' + bets[suggestion].display + '" instead' : '') + '. The tool ignores the condition');
+        (suggestion ? '. Write "' + bets[suggestion].display + '" instead' : '') + '. The condition is ignored');
       it.cond = null;
       return;
     }
@@ -1203,7 +1203,7 @@ function deriveWorld(model, assumed){
     const b = bets[nameLc];
     if(!b) return 'unresolved';
     if(visiting.has(nameLc)){
-      worldWarnings.push('line ' + (b.srcLine + 1) + ': bet "' + b.display + '" sits in a condition cycle. The tool treats it as unresolved');
+      worldWarnings.push('line ' + (b.srcLine + 1) + ': bet "' + b.display + '" sits in a condition cycle. It is treated as unresolved');
       for(const v of visiting) if(bets[v]) bets[v].cycle = true;
       return 'unresolved';
     }
@@ -1275,7 +1275,7 @@ function deriveWorld(model, assumed){
         const clause = eff === 'moot' ? 'which never ran'
           : eff === 'lost' ? "which did not pay off" : 'which is ' + eff;
         worldWarnings.push('line ' + (it.srcLine + 1) + ': [done] item is conditioned on bet "' +
-          it.cond.name + '", ' + clause + '. Done has priority over the fork. The tool keeps the item');
+          it.cond.name + '", ' + clause + '. Done has priority over the fork. Keeping the item');
       }
     }
   }

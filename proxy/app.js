@@ -89,7 +89,7 @@ function renderChrome(){
     return;
   }
   paintVerdict($('verdict'), hunt.verdict?.line || '', '');
-  labelVerdict($('verdict'), 'Review state · tool-derived');
+  labelVerdict($('verdict'), 'Review state · computed');
   paintAuthorVerdict();
   $('causalnote').textContent = `Causal limit: ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || CAUSAL_LIMIT}`;
   $('selectionnote').textContent = hunt.selectedReceipt
@@ -121,7 +121,7 @@ function paintAuthorVerdict(){
   }
   if(authored){
     paintVerdict(statement, authored.line, authored.fig);
-    labelVerdict(statement, 'Author-stated verdict · whole hunt');
+    labelVerdict(statement, 'Author-stated verdict · whole test');
     statement.hidden = false;
     add.hidden = true;
     boundary.hidden = false;
@@ -147,8 +147,8 @@ function doRefresh(){
   if(!renderable){
     hunt = null; selectedTheoryId = null; lastSvg = '';
     preview.innerHTML = `<p class="placeholder">${text.trim()
-      ? 'No hunt yet. Name an outcome, a proxy and an action.'
-      : 'Type a hunt or load an example.'}</p>`;
+      ? 'No test yet. Name an outcome, a proxy and an action.'
+      : 'Write a test or load an example.'}</p>`;
   } else {
     hunt = projected;
     selectedTheoryId = projected.selectedTheoryId;
@@ -245,7 +245,7 @@ loadHouseFont().then(() => {
 wireExports({
   buttons:{copypng:$('copypng'), dlpng:$('dlpng'), dlsvg:$('dlsvg')},
   getSvg:fullSvg,
-  slug:() => slugify(`${hunt?.title || 'proxy-hunt'}-full-hunt`, 'proxy-hunt'),
+  slug:() => slugify(`${hunt?.title || 'metric-pressure-test'}-full-test`, 'metric-pressure-test'),
 });
 
 function flash(button, message, original){
@@ -254,7 +254,7 @@ function flash(button, message, original){
 }
 $('receiptsvg').addEventListener('click', () => {
   const svg = receiptSvg(); if(!svg) return;
-  download(`${slugify(hunt.title || 'proxy-hunt', 'proxy-hunt')}-${slugify(selectedTheoryId, 'theory')}-receipt.svg`,
+  download(`${slugify(hunt.title || 'metric-pressure-test', 'metric-pressure-test')}-${slugify(selectedTheoryId, 'theory')}-receipt.svg`,
     new Blob([svg], {type:'image/svg+xml'}));
 });
 $('receiptpng').addEventListener('click', () => {
@@ -263,7 +263,7 @@ $('receiptpng').addEventListener('click', () => {
   if(!plan.ok){ flash(button, 'Receipt too large. Use SVG.', original); return; }
   svgToCanvas(svg, canvas => canvas.toBlob(blob => {
     if(!blob){ flash(button, 'PNG not available. Use SVG.', original); return; }
-    download(`${slugify(hunt.title || 'proxy-hunt', 'proxy-hunt')}-${slugify(selectedTheoryId, 'theory')}-receipt.png`, blob);
+    download(`${slugify(hunt.title || 'metric-pressure-test', 'metric-pressure-test')}-${slugify(selectedTheoryId, 'theory')}-receipt.png`, blob);
   }, 'image/png'), () => flash(button, 'PNG not available. Use SVG.', original));
 });
 

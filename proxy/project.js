@@ -72,8 +72,8 @@ function theoryProjection(model, theory, pattern){
   };
 }
 
-/* The ONE verdict a hunt has. It is computed from the whole hunt, so the page,
-   the live drawing and every full-hunt export say the same words whatever theory is
+/* The ONE verdict a hunt has. It is computed from the whole test, so the page,
+   the live drawing and every full-test export say the same words whatever theory is
    selected; selecting a theory changes only its receipt. The author's own verdict is a
    separate annotation beside it (authoredVerdict), never a replacement. Author text is
    quoted, never spliced into the grammar of the sentence. */
@@ -89,7 +89,7 @@ function huntVerdict(model, failureTheories){
   if(!model?.mode) missingCore.push('mode (optimise or monitor)');
   if(!model?.intendedTheory?.mechanism) missingCore.push('intended-theory mechanism');
   if(model?.rejected)
-    return nonAuthoritative('This source was too long to read, so nothing was reviewed. Split the hunt into smaller parts.');
+    return nonAuthoritative('This source was too long to read, so nothing was reviewed. Split the test into smaller parts.');
   if(missingCore.length)
     return nonAuthoritative(`Add the missing ${missingCore.length === 1 ? 'field' : 'fields'} before reviewing the proxy: ${listOf(missingCore)}.`);
   if(!failureTheories.length)

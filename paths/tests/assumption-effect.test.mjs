@@ -70,7 +70,7 @@ test('an overdue question with an assumption not yet in force is plainly overdue
   assert.equal(o.decisions[0].currentState.kind, 'overdue');
   assert.equal(o.decisions[0].currentState.sentence, 'Unanswered: overdue since 2026-10-01. Assumed yes from 22 December');
   assert.equal(o.items[0].displayState.kind, 'waiting');
-  assert.equal(verdict(p).line, 'The a answer is 43 days overdue. The tool assumes yes from 22 December.');
+  assert.equal(verdict(p).line, 'The a answer is 43 days overdue. The plan assumes yes from 22 December.');
   assert.equal(p.shares.assumed, 0);
   assert.equal(o.groups.workingToAssumption.length, 0);
   assert.equal(learningAgendaProjection(parse(A('2026-12-22', '2026-10-01')), p).assumptions.length, 0);

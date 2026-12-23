@@ -21,8 +21,8 @@ test('a visible list never says "below the editor" or "open the source"', () => 
   for(const canOpen of [true, false]) assert.doesNotMatch(pasteStatus({...base, warnings: 3, canOpen}), /below|open the source/);
 });
 test('mostly unread says so before the undo sentence, and the warning count still follows', () => {
-  assert.equal(pasteStatus({lines: 12, unread: true, name: 'Case file'}), 'Source replaced (12 lines). The tool did not read most of it as Case file syntax. Undo restores the earlier source.');
+  assert.equal(pasteStatus({lines: 12, unread: true, name: 'Case file'}), 'Source replaced (12 lines). Most of it was not read as Case file syntax. Undo restores the earlier source.');
   assert.equal(pasteStatus({lines: 12, unread: true, name: 'Case file', warnings: 6, listVisible: false, canOpen: true}),
-    'Source replaced (12 lines). The tool did not read most of it as Case file syntax. Undo restores the earlier source. 6 warnings: open the source to read them.');
+    'Source replaced (12 lines). Most of it was not read as Case file syntax. Undo restores the earlier source. 6 warnings: open the source to read them.');
   assert.equal(pasteStatus({lines: 12, unread: false, name: 'Case file'}).includes('not read'), false);
 });

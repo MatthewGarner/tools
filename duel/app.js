@@ -33,9 +33,9 @@ function render(){
     $('duelwrap').innerHTML = renderDuel(state, curPair);
   } else {
     $('duelwrap').innerHTML = '<p class="framing">' + (loops(n(), state.duels).length
-      ? 'No more duels. Resolve the loops before you use the order.'
-      : 'No more duels. Check the order.') + '</p>' +
-      '<p class="progress">' + active(state.duels).length + ' duels done.</p>';
+      ? 'No more pairs. Resolve the loops before you use the order.'
+      : 'No more pairs. Check the order.') + '</p>' +
+      '<p class="progress">' + active(state.duels).length + ' comparisons done.</p>';
   }
   // finish/keep visibility
   const canFinish = !state.finished && active(state.duels).length >= minDuels(n());
@@ -72,9 +72,9 @@ function parseItems(text){
 $('start').addEventListener('click', () => {
   const items = parseItems($('items').value);
   const warn = $('setupwarn');
-  if(items.length < 3){ warn.textContent = 'Enter at least 3 contenders, one on each line.'; warn.hidden = false; return; }
+  if(items.length < 3){ warn.textContent = 'Enter at least 3 options, one on each line.'; warn.hidden = false; return; }
   let capped = items;
-  if(items.length > 20){ warn.textContent = 'The limit is 20 contenders. The tool uses the first 20.'; warn.hidden = false; capped = items.slice(0, 20); }
+  if(items.length > 20){ warn.textContent = 'The limit is 20 options, so only the first 20 are used.'; warn.hidden = false; capped = items.slice(0, 20); }
   else warn.hidden = true;
   state = {q: $('question').value.trim(), items: capped, duels: [], finished: false};
   render();
@@ -115,7 +115,7 @@ document.addEventListener('keydown', e => {
 });
 function pick(w, position = null){
   const loser = curPair[0] === w ? curPair[1] : curPair[0];
-  const receipt = state.items[w] + ' over ' + state.items[loser] + '. The next duel is ready.';
+  const receipt = state.items[w] + ' over ' + state.items[loser] + '. The next pair is ready.';
   state.duels.push({a: curPair[0], b: curPair[1], w});
   state.finished = false;
   render();

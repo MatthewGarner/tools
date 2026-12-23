@@ -82,7 +82,7 @@
 
 <main id="main" tabindex="-1" class="ins-main">
 <div class="wrap ins">
-  <p class="ins-lede">Britain's power price, hour by hour. The dearest plant needed sets it. A battery buys cheap and sells dear. Change anything.</p>
+  <p class="ins-lede">Britain's power price, hour by hour. The dearest plant that's needed sets it, and a battery lives off the gaps. Change anything.</p>
   <div class="ins-scenes" id="scenes" role="group" aria-label="Starting day"></div>
   <p class="ins-note" id="note" role="status" hidden></p>
   <div class="metrics" id="metrics" hidden></div>
@@ -121,15 +121,30 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Each hour, every plant <b>offers</b> power at a price. The grid takes the cheapest offers first until demand is met. The last offer it needs sets the price for every megawatt-hour in that hour: a <b>uniform</b>, pay-as-clear price.</p>
-    <p>Gas plants offer at their fuel cost plus their carbon cost, divided by their efficiency, plus running costs. Plants of one type are not identical, so each type spans a range of offers: an old CCGT offers more than a new one. Wind and solar offer at about zero, or below zero when a subsidy pays them to keep running. Nuclear plants cannot switch off for a few hours, so they always run and take the same price as the wind. When there is too much power, wind and solar switch off.</p>
-    <p>The day is one illustrative January weekday: a demand shape, a wind shape and a little winter sun. The sliders scale them. <b>Evening peak</b> stretches the gap between the night and the evening; <b>Daylight</b> stretches the sun across a longer day, with its middle nearer 13:00 once the clocks go forward. Between hours the picture blends one hour into the next.</p>
-    <p><b>Grid batteries</b> charge in the cheapest hours and discharge in the dearest. They act only through demand: charging adds to what plants must meet, discharging takes from it. They stop when the gap between hours no longer covers their 15% round-trip loss and a little wear. Many batteries flatten the gap they earn from. The dashed line is the day without them.</p>
-    <p><b>Your battery</b> is too small to move the price. It trades one cycle a day against the prices the grid leaves: it buys in its cheapest hours and sells in its dearest, keeping each pair that pays after its own loss. Days repeat, so it can sell in the morning what it bought the afternoon before.</p>
-    <p><b>Interconnectors</b> join Britain to its neighbours. A neighbour sells to Britain when the price here is above its own, and buys when the price here is below it. Neighbours' prices are a range, because they differ. Buying from Britain adds to demand, so exports lift the price of cheap hours. Only the 2022 day starts with exports: many French nuclear plants were shut for repairs, power in France averaged about €276/MWh that year, and Britain exported more than it imported. On the other days Exports starts at none, so their cheapest hours can be too cheap. Raise it to see the difference.</p>
+    <h3>How the price is set</h3>
+    <p>Each hour, every plant <b>offers</b> power at a price. The grid takes the cheapest offers first until demand is met. The last one it needs sets the price for every megawatt-hour in that hour: a <b>uniform</b>, pay-as-clear price.</p>
+    <h3>What the plants offer</h3>
+    <ul>
+      <li><b>Gas</b> offers at its fuel cost plus its carbon cost, divided by its efficiency, plus running costs. Plants of one type aren't identical, so each type spans a range: an old CCGT offers more than a new one.</li>
+      <li><b>Wind and solar</b> offer at about zero, or below zero when a subsidy pays them to keep running. When there's too much power, they switch off.</li>
+      <li><b>Nuclear</b> can't switch off for a few hours, so it always runs and takes the same price as the wind.</li>
+    </ul>
+    <h3>The day you're looking at</h3>
+    <p>It's one illustrative January weekday: a demand shape, a wind shape and a little winter sun, which the sliders scale. <b>Evening peak</b> stretches the gap between night and evening. <b>Daylight</b> stretches the sun across a longer day, with its middle nearer 13:00 once the clocks go forward. Between hours, the picture blends one into the next.</p>
+    <h3>Batteries</h3>
+    <p><b>Grid batteries</b> charge in the cheapest hours and discharge in the dearest. They act only through demand: charging adds to what plants must meet, and discharging takes from it. They stop when the gap between hours no longer covers their 15% round-trip loss and a little wear. Enough of them will flatten the very gap they earn from. The dashed line is the day without them.</p>
+    <p><b>Your battery</b> is too small to move the price. It trades one cycle a day against the prices the grid leaves, buying in its cheapest hours and selling in its dearest, and keeps each pair that pays after its own loss. Days repeat, so it can sell in the morning what it bought the afternoon before.</p>
+    <h3>Interconnectors</h3>
+    <p>A neighbour sells to Britain when the price here is above its own, and buys when it's below. Neighbours' prices are a range, because they differ. Exports add to demand, so they lift the price of cheap hours.</p>
+    <p>Only the 2022 day starts with exports. Many French nuclear plants were shut for repairs, power in France averaged about €276/MWh that year, and Britain exported more than it imported. On the other days <b>Exports</b> starts at none, so their cheapest hours can be too cheap. Raise it to see the difference.</p>
     <h3>Limits</h3>
-    <p>A teaching model, not a forecast. It uses <b>no live data</b>. There are no network constraints, start-up costs, reserve, balancing actions or strategic bidding, and perfect foresight of the day. When demand outruns every offer, the model shows a shortage at £1,000/MWh; that cap is the model's, not the market's.</p>
-    <p>Today's fleet uses representative installed capacities. The 2035 days use NESO's Future Energy Scenarios: illustrative pathways that NESO revises each year, not forecasts. Hydrogen and demand-response offers are illustrative ranges.</p>
+    <p>This is a teaching model, not a forecast, and it uses <b>no live data</b>.</p>
+    <ul>
+      <li><b>Not in the model:</b> network constraints, start-up costs, reserve, balancing actions and strategic bidding. It also has perfect foresight of the day.</li>
+      <li><b>Shortages.</b> When demand outruns every offer, the price shows as £1,000/MWh. That cap is the model's, not the market's.</li>
+      <li><b>Today's fleet</b> uses representative installed capacities.</li>
+      <li><b>The 2035 days</b> use NESO's Future Energy Scenarios: illustrative pathways that NESO revises each year, not forecasts. Hydrogen and demand-response offers are illustrative ranges.</li>
+    </ul>
     <h3>References</h3>
     <ul>
       <li>NESO, Future Energy Scenarios</li>

@@ -38,7 +38,7 @@ test('written forms and month-only dates read; the label is the plain form', () 
 test('a second [fixed] on one item warns and is ignored', () => {
   const m = parse(Q('Q1 2027\nA [fixed: 2027-03-31] [fixed: 2027-06-30]'), TODAY);
   assert.equal(m.items[0].fixed.iso, '2027-03-31');
-  assert.deepEqual(m.warnings, ['line 3: second [fixed: 2027-06-30] on this line is ignored. The tool uses the first one']);
+  assert.deepEqual(m.warnings, ['line 3: second [fixed: 2027-06-30] on this line is ignored. Using the first one']);
 });
 
 test('an unreadable or impossible date warns and the tag is ignored', () => {
@@ -48,15 +48,15 @@ test('an unreadable or impossible date warns and the tag is ignored', () => {
     assert.equal(m.warnings.length, 1, bad);
   }
   assert.deepEqual(parse(Q('Q1 2027\nA [fixed: soon]'), TODAY).warnings,
-    ['line 3: [fixed: soon] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. The tool ignores it']);
+    ['line 3: [fixed: soon] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. It is ignored']);
   assert.deepEqual(parse(Q('Q1 2027\nA [fixed:]'), TODAY).warnings,
-    ['line 3: [fixed:] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. The tool ignores it']);
+    ['line 3: [fixed:] wants a date like 2027-11-30, 30 Nov 2027 or Nov 2027. It is ignored']);
 });
 
 test('the near-miss [fixed 2027-11-30] (missing colon) warns', () => {
   const m = parse(Q('Q1 2027\nA [fixed 2027-03-31]'), TODAY);
   assert.equal(m.items[0].fixed, null);
-  assert.deepEqual(m.warnings, ['line 3: [fixed 2027-03-31]. Write "[fixed: 2027-03-31]" instead. The tool ignores it']);
+  assert.deepEqual(m.warnings, ['line 3: [fixed 2027-03-31]. Write "[fixed: 2027-03-31]" instead. It is ignored']);
 });
 
 test('on a generated axis, an item whose last column ends after the fixed date misses it', () => {

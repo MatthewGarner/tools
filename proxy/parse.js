@@ -108,7 +108,7 @@ export function parse(input){
   const text = String(input ?? '');
   if(text.length > MAX_SOURCE_CHARS){
     model.rejected = true;
-    model.warnings.push(`source exceeds ${MAX_SOURCE_CHARS.toLocaleString('en')} characters. The hunt is rejected. Split the review into smaller parts.`);
+    model.warnings.push(`source exceeds ${MAX_SOURCE_CHARS.toLocaleString('en')} characters. The test is rejected. Split the review into smaller parts.`);
     return model;
   }
 
@@ -235,7 +235,7 @@ export function parse(input){
           warn(ln, `failure theory "${id}" is already declared. The duplicate block is ignored.`);
           current = {kind: 'failure', ignored: true};
         } else if(model.failureTheories.length >= MAX_FAILURE_THEORIES){
-          warn(ln, `a hunt keeps at most ${MAX_FAILURE_THEORIES} failure theories. "${id}" is ignored.`);
+          warn(ln, `a test keeps at most ${MAX_FAILURE_THEORIES} failure theories. "${id}" is ignored.`);
           current = {kind: 'failure', ignored: true};
         } else {
           const theory = blankTheory(id, ln);
@@ -264,7 +264,7 @@ export function parse(input){
         const accepted = `${[...TOP_FIELDS.keys()].filter(key => key !== 'optimization-pressure').join(', ')}, plus the blocks intended-theory, protects, failure-theory and reported-pattern`;
         if(!targetKey) repeat('unknown-key', ln,
           n => `line ${n + 1}: unknown top-level key "${top[1].trim()}". The line is ignored. Keys: ${accepted}.`,
-          (first, last, count, names) => `lines ${first + 1}-${last + 1}: ${count} lines start with keys this tool does not read (${names.slice(0, 6).join(', ')}${names.length > 6 ? ', \u2026' : ''}). Those lines are ignored. Keys: ${accepted}.`,
+          (first, last, count, names) => `lines ${first + 1}-${last + 1}: ${count} lines start with unknown keys (${names.slice(0, 6).join(', ')}${names.length > 6 ? ', \u2026' : ''}). Those lines are ignored. Keys: ${accepted}.`,
           top[1].trim());
         else setTop(sourceKey, targetKey, top[2], ln);
       } else warn(ln, `cannot read top-level line "${line.slice(0, 60)}". The line is ignored.`);
@@ -296,8 +296,8 @@ export function parse(input){
         repeat('protects-duplicate', ln, n => `line ${n + 1}: protected outcome is already declared. The duplicate is ignored.`,
           (first, last, count) => `lines ${first + 1}-${last + 1}: ${count} protected outcomes repeat one already declared. The duplicates are ignored.`);
       } else if(model.protectedOutcomes.length >= MAX_PROTECTED_OUTCOMES){
-        repeat('protects-limit', ln, n => `line ${n + 1}: a hunt keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra item is ignored.`,
-          (first, last, count) => `lines ${first + 1}-${last + 1}: a hunt keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra ${count} items are ignored.`);
+        repeat('protects-limit', ln, n => `line ${n + 1}: a test keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra item is ignored.`,
+          (first, last, count) => `lines ${first + 1}-${last + 1}: a test keeps at most ${MAX_PROTECTED_OUTCOMES} protected outcomes. The extra ${count} items are ignored.`);
       } else {
         protectedNames.add(key);
         model.protectedOutcomes.push({name, srcLine: ln});
@@ -337,7 +337,7 @@ export function parse(input){
       theory.harmedOutcomeRef = {kind: 'protected', name: protectedByKey.get(refKey)};
     else if(refKey){
       const line = theory.srcLines.harmedOutcome ?? theory.srcLine;
-      warn(line, `harmed-outcome "${theory.harmedOutcome}" matches no outcome in this hunt (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
+      warn(line, `harmed-outcome "${theory.harmedOutcome}" matches no outcome in this test (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
     }
 
     for(const key of ['mechanism', 'harmedOutcome', 'guardrail', 'basis', 'weakenWith']){
@@ -363,7 +363,7 @@ export function parse(input){
         model.reportedPattern.outcomeRef = {kind: 'protected', name: protectedByKey.get(stated), explicit: true};
       } else {
         const line = model.reportedPattern.srcLines.outcome ?? model.reportedPattern.srcLine;
-        warn(line, `reported-pattern outcome "${model.reportedPattern.outcome}" matches no outcome in this hunt (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
+        warn(line, `reported-pattern outcome "${model.reportedPattern.outcome}" matches no outcome in this test (case and punctuation are ignored). Use ${knownOutcomes() ? 'one of ' + knownOutcomes() : 'the text of outcome: or of a line under protects:'}.`);
       }
     } else if((model.outcome ? 1 : 0) + model.protectedOutcomes.length === 1){
       const only = model.outcome
@@ -372,10 +372,10 @@ export function parse(input){
       model.reportedPattern.outcomeRef = only;
     } else if((model.outcome ? 1 : 0) + model.protectedOutcomes.length > 1){
       warn(model.reportedPattern.srcLine,
-        'reported-pattern must name its outcome when the hunt declares more than one desired or protected outcome');
+        'reported-pattern must name its outcome when the test declares more than one desired or protected outcome');
     } else {
       warn(model.reportedPattern.srcLine,
-        'reported-pattern has an outcome-reading but the hunt declares no desired or protected outcome');
+        'reported-pattern has an outcome-reading but the test declares no desired or protected outcome');
     }
   }
   for(const {lines: all, marks, names, single, many} of repeated.values()){

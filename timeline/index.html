@@ -94,15 +94,15 @@
           <dt><code>title:</code> <code>today:</code></dt>
           <dd>Config keys. <code>today:</code> sets the date of the today line. The default is the current date.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>Hides the verdict. Any other text replaces the verdict with <em>your</em> line. Without the key, the tool writes the verdict.</dd>
+          <dd>Hides the verdict. Any other text replaces it with yours. Leave the key out to get the generated one.</dd>
         </dl>
         <h4>Presentation</h4>
         <dl>
           <dt><code data-try="">style: field</code></dt><dd>Values: Field, Review, Decisions, Register. The view picker changes this setting for the screen and exports. Review needs a saved comparison.</dd>
           <dt><code data-try="">font: DM Sans</code></dt><dd>Chapter uses editorial headings with DM Sans text. DM Sans is used for all text. Standalone exports include the fonts.</dd>
           <dt><code data-try="">palette: sage</code></dt><dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the timeline uses its Chapter colours.</dd>
-          <dt><code data-try="">accent: #C05621</code></dt><dd>Any hex colour. The tool tints a paper to suit it.</dd>
-          <dt><code data-try="">paper: #0F1B2D</code></dt><dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dt><code data-try="">accent: #C05621</code></dt><dd>Any hex colour. The paper gets a matching tint.</dd>
+          <dt><code data-try="">paper: #0F1B2D</code></dt><dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
         </dl>
         <h4>Milestones</h4>
         <dl>
@@ -117,11 +117,11 @@
           <dt><code data-try="">Ofgem decision 2026-12-01 [fixed]</code></dt>
           <dd>A date that you do not control, such as an external event. It shows without a flag. It is the deadline that the merge-risk line uses.</dd>
           <dt><code data-try="">Lease ends 2027-02-28 [fixed] [lead: 6w]</code></dt>
-          <dd>Draws a <strong>DECIDE BY</strong> diamond 6 weeks before a fixed event. It is a decision clock that keeps the stated preparation time. It is not a delivery dependency. It does not promise that the decision happens that day.</dd>
+          <dd>Draws a <strong>DECIDE BY</strong> diamond 6 weeks before a fixed event. It protects the preparation time you stated. It isn’t a delivery dependency, or a promise that the decision happens that day.</dd>
           <dt><code data-try="">Audit 2026-10-12 .. 2026-11-23 [started: 2026-08-24]</code></dt>
-          <dd>The actual start, as a full calendar date. It is optional. The small square and dotted line show the calendar span. The solid whisker still shows the P50 to P90 finish. Select the item to see elapsed time and duration. It is never a planned start or a progress percentage.</dd>
+          <dd>The actual start, as a full calendar date. It is optional. The small square and dotted line show the calendar span. The solid whisker still shows the P50 to P90 finish. Select the item to see elapsed time and duration. It’s never a planned start or a percentage complete.</dd>
           <dt><code data-try="">Offline reading [after: Sync engine] [takes: 6w..8w]</code></dt>
-          <dd>No date. The milestone comes after another milestone and takes 6 to 8 weeks once it can start. The tool calculates the P50 and P90 finish. Write the durations as given. Do not add them up.</dd>
+          <dd>No date. The milestone comes after another milestone and takes 6 to 8 weeks once it can start. You get the P50 and P90 finish worked out for you, so write each duration as you have it. Don’t add them up.</dd>
           <dt><code data-try="">QA 2027-05-10 .. 2027-06-10 [after: Offline reading]</code></dt>
           <dd>A dated milestone keeps its dates and shows a link. A warning shows if the forecast is before the milestone that it comes after.</dd>
           <dt><code data-try="">Beta [after: QA] [takes: 2w] [before: Publisher conference by 2w]</code></dt>
@@ -198,12 +198,15 @@
 
 <div class="wrap">
   <details class="about"><summary>Method</summary>
-    <p><strong>Timing forecast · P50 and P90 ranges.</strong> Map milestones with P50 to P90 ranges and dependencies. Compare how the plan has moved.</p>
+    <p><strong>Timing forecast · P50 and P90 ranges.</strong> Give each milestone a range and its dependencies, and you'll see when the work could finish and how the plan has moved.</p>
     <p>Timeline forecasts when milestones can finish. It does not decide which conditional work belongs in the plan. Use <a href="/paths/">Conditional plan</a> and <a href="/roadmap/">Roadmap</a> for those decisions.</p>
-    <p>A finish range shows uncertainty. P50 is the median forecast. P90 allows more time. A recorded start shows the calendar span. It is not a progress estimate. Fixed events and actual finishes keep their own marks.</p>
-    <p>Use Forecast to try a date or move an estimate. Each change recalculates linked milestones. Scenarios stay in this browser and are included in Backup and restore. Share and export use the visible estimates. Review and apply updates the editable plan.</p>
-    <p>Merge risk treats the lanes as independent. A written range is a normal curve through its P50 and P90. A finish worked out from a duration keeps its own curve, which has a longer late side. Open work has not finished by today, so every chance and every linked finish rules out the days already past.</p>
-    <p>Save a snapshot before a review. Select it in History to compare forecasts. Snapshots stay in this browser.</p>
+    <h3>Read a range</h3>
+    <p>P50 is the median forecast: a coin toss either way. P90 allows more time, so there's a 1 in 10 chance of finishing later. A recorded start shows how long something has been running on the calendar, not how much of it is done. Fixed events and actual finishes keep their own marks.</p>
+    <h3>Try a change</h3>
+    <p>Use <strong>Forecast</strong> to try a date or move an estimate, and every linked milestone recalculates. <strong>Review and apply</strong> updates the editable plan. Scenarios stay in this browser and are included in Backup and restore. Share and export use the estimates you can see.</p>
+    <p>Save a snapshot before a review, then select it in <strong>History</strong> to compare forecasts. Snapshots also stay in this browser.</p>
+    <h3>How the chances are worked out</h3>
+    <p>A range you write is a normal curve through its P50 and P90. A finish worked out from a duration keeps its own curve, which has a longer late side. Open work hasn't finished by today, so every chance and every linked finish rules out the days already past. Merge risk treats the lanes as independent.</p>
   </details>
 </div>
 </main>

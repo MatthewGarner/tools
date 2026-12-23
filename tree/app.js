@@ -84,7 +84,7 @@ let model = null, results = null, lastSvg = '', hashTimer = null;
 let syncAppearance = () => {};   // keeps the palette menu in step with the source once it has opened
 function renderWarnings(error = ''){
   renderWarningList($('warns'), [...(model ? model.warnings : []), ...(results ? results.warnings : []),
-    ...(error ? ['The tool could not evaluate this tree (' + error + '). The figures are from the last evaluation that worked.'] : [])]);
+    ...(error ? ['Could not evaluate this tree (' + error + '). The figures are from the last evaluation that worked.'] : [])]);
 }
 /* ---------- the evaluation, off the main thread (tree/sim-worker.js) ----------
    An edit paints at once from what is already known (the tree as edited, and the last evaluation carried onto the nodes that were

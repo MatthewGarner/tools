@@ -156,7 +156,7 @@ test('combinations each give one clear line-numbered warning', () => {
   assert.equal(w('X [after: Base] [takes: 0w]').length, 1);
   assert.equal(w('X [after: Base] [takes: 600w]').length, 1);
   assert.match(w('X [after: Base] [takes: 600w]')[0], /ten years/);
-  assert.match(w('X [after: Base] [takes: 8w..6w]')[0], /swaps it/);
+  assert.match(w('X [after: Base] [takes: 8w..6w]')[0], /swapped so/);
   assert.match(w('X [after Base] [takes: 3w]')[0], /write "\[after: Base\]" instead/);
   assert.match(w('X [after: Base] [takes 3w]')[0], /write "\[takes: 3w\]" instead/);
   assert.equal(w('X [after: Base] [takes: 3w] [takes: 4w]').length, 1);

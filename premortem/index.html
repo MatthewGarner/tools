@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Premortem — Matthew Garner</title>
-<meta name="description" content="Run a premortem or a pre-parade. A premortem turns failure modes into a risk register. A pre-parade turns success conditions into commitments.">
+<meta name="description" content="Imagine the project has already failed, ask why, and leave with a risk register. Or imagine it worked, and leave with commitments.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -87,7 +87,7 @@
       <button class="btn" id="homebtn" type="button">← Registers</button>
     </div>
     <div class="importstrip" id="importstrip" role="status" aria-live="polite" hidden>
-      <p><strong id="importsource">From a shared link</strong> · This is a separate draft. Changes to it do not update the source.</p>
+      <p><strong id="importsource">From a shared link</strong> · This is a separate draft. Changes here don’t update the source.</p>
       <div class="importactions">
         <button class="btn primary" id="saveimport" type="button">Save as new register</button>
         <a class="btn" id="returntosource" href="/timeline/" hidden>Return to Timeline</a>
@@ -117,12 +117,22 @@
   <div class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>A premortem names failure before failure is costly. A pre-parade names the success conditions that the team will deliberately make true. The workshop steps produce a register that the team keeps.</p>
-    <p>A premortem assumes that the project has already failed, some months from now. The group explains why. A concrete failure that has happened is easier to name than a doubt about a plan that everyone supports. Each person writes in silence before any discussion. This stops the first confident speaker from anchoring the group.</p>
-    <p>A pre-parade assumes that the effort became a great success. The group names the conditions that the team deliberately made true. These conditions are commitments. They are not a forecast of upside, and they are kept apart from the risk register.</p>
-    <p>The register gives each risk two ranges: likelihood and impact. Each range is a 90% range. The tool samples the ranges with a Monte Carlo run.</p>
-    <p>Exposure is likelihood times impact, and the portfolio line is the sum of the exposures. The line also gives the range of actual losses, where each risk either happens or does not. That range is wider, because exposure averages over how likely each risk is. The last figure is the average cost in the worst 5% of runs. Both assume independent risks. Risks that happen together widen the range. Each risk has owned actions, and the group votes on the actions with dots.</p>
-    <p>An entry ages: fresh, then ageing, then stale after 90 days. A stale register can mislead, because it looks reviewed when nobody has looked at it. Review each entry or close it.</p>
+    <h3>Premortem or pre-parade</h3>
+    <ul>
+      <li>A <b>premortem</b> assumes the project has already failed, some months from now, and asks the group to explain why. People find it easier to explain a failure that has "happened" than to doubt a plan everyone supports.</li>
+      <li>A <b>pre-parade</b> assumes it was a great success, and asks what the team deliberately made true. These conditions are commitments, not a forecast of upside, and they're kept apart from the risk register.</li>
+    </ul>
+    <p>In both, everyone writes in silence first. That stops the first confident speaker from anchoring the group.</p>
+    <h3>How the register adds up</h3>
+    <p>Each risk gets two 90% ranges: likelihood and impact. Exposure is likelihood times impact, sampled with a Monte Carlo run, and the portfolio line adds the exposures together.</p>
+    <p>The line also gives two other figures:</p>
+    <ul>
+      <li><b>The range of actual losses</b>, where each risk either happens or doesn't. It's wider, because exposure averages over how likely each risk is.</li>
+      <li><b>The average cost in the worst 5% of runs.</b></li>
+    </ul>
+    <p>Both assume the risks are independent. If your risks tend to arrive together, the real range is wider.</p>
+    <h3>Keep it alive</h3>
+    <p>Give each risk actions with owners, then vote on the actions with dots. Entries age from fresh to ageing, then go stale after 90 days. A stale register can mislead, because it looks reviewed when nobody has opened it since the workshop. Review each entry or close it.</p>
     <h3>References</h3>
     <ul>
       <li>Gary Klein, “Performing a Project Premortem”</li>

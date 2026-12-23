@@ -1,13 +1,14 @@
-/* Shared about-section layout (extracted 2026-07-06 — was duplicated in all nine tools).
-   Narrow screens: single reading column, 65ch measure.
-   Wide screens: the band spans the full grid like every band above it — heading in a
-   left rail, prose flowing into balanced newspaper columns (2, then 3 ≥1560px), each
-   column kept inside the 45–75ch reading measure. Paragraphs never split. */
+/* Shared about section. Narrow: one 65ch column. Wide: heading in a left rail, prose in
+   balanced columns (2, then 3 from 1560px). Paragraphs never split. */
 
 .about{border-top:1px solid var(--border);padding-top:22px;color:var(--muted);
   font:400 18px/1.5 var(--mg-serif)}
 .about h2{font:600 24px/1.2 var(--mg-display);color:var(--ink);margin:0 0 8px}
+.about h3{margin:20px 0 6px;color:var(--ink);break-after:avoid}
+.about .prose>h3:first-child,#method-scores>h3:first-child{margin-top:0}
 .about p{margin:0 0 10px}
+.about .prose ul{margin:0 0 10px;padding-left:20px}
+.about li{margin-bottom:6px;max-width:65ch;break-inside:avoid}
 .about a{color:var(--accent-ink)}
 .about .prose{max-width:65ch}
 .about .prose p:last-child{margin-bottom:0}

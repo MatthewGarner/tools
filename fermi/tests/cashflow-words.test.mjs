@@ -89,7 +89,7 @@ test('FM-25 / Q3: the page states the timing convention, the shapes used and ind
   assert.match(m, /t0 is not discounted/);
   assert.match(m, /normal: t0, t1/);
   assert.match(m, /log-normal: t2, t3/);
-  assert.match(m, /samples the periods independently/);
+  assert.match(m, /periods are sampled independently/);
   assert.doesNotMatch(m, /Log-normal fit per period range/);
   const fixed = cashflowMethod({periods: [R(400e3, 400e3), R(-45e3, -25e3)]}, 24, 10000);
   assert.match(fixed, /fixed: t0/);
@@ -142,7 +142,7 @@ test('linked periods are named on every surface, and an independent cashflow say
   assert.match(md, /\nLINE\n/); assert.match(md, /periods: partly linked/); assert.doesNotMatch(md, /independently/);
   const plain = simulateCashflow(investSpec, {seed: 2, n: 500});
   assert.doesNotMatch(renderCashflow(plain, investSpec, {colors}), /LINKED/);
-  assert.match(cashflowMethod(investSpec, 5, 500), /The tool samples the periods independently\./);
+  assert.match(cashflowMethod(investSpec, 5, 500), /The periods are sampled independently\./);
 });
 test('the three-way line: a chance for an investment, months for a runway', () => {
   const at = (key, pPos, p10, p90) => ({key, pPos, period: {p10, p90}});

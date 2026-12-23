@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alarm — Matthew Garner</title>
-<meta name="description" content="1,000 cases pass through a detector. Move the threshold to see how many alarms are false. At a low base rate, most alarms are false.">
+<meta name="description" content="Send 1,000 cases through a detector and see how many alarms are false. When real issues are rare, it’s most of them.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚨</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -94,7 +94,7 @@
 
   <div class="card">
     <h2>1,000 cases</h2>
-    <p class="cardintro">This is the average outcome of 1,000 cases. Filled dots are real issues. Rings are benign cases. A case above the threshold sets off the <b>alarm</b>. A case below it stays <b>quiet</b>.</p>
+    <p class="cardintro">What happens to 1,000 cases, on average. Filled dots are real issues and rings are benign. A case above the threshold sets off the <b>alarm</b>. Below it, everything stays <b>quiet</b>.</p>
     <div id="gatewrap"><canvas id="gate" aria-label="1,000 cases passing through the detector into alarm and quiet bins"></canvas></div>
     <div class="actions">
       <button class="btn" id="replay">Replay</button>
@@ -123,11 +123,20 @@
   <div class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>A detector gives each case a score. A case with a score above the threshold sets off the alarm. The base rate is the share of cases that are real issues. This tool shows how the base rate changes the share of alarms that are false.</p>
-    <p>Example: a test is "99% accurate" and 1 case in 1,000 is real. In 1,000 cases, the test finds the 1 real case and raises about 10 false alarms. About 9 in 10 alarms are false. To judge an alarm only by the quality of the detector is base-rate neglect. This affects alert fatigue, vendor detection claims, medical screening and fraud flags.</p>
-    <p>The two curves show the score of benign cases and the score of real cases. The more the curves overlap, the worse the detector. d′ and AUC measure how far apart the curves are. A lower threshold finds more real issues and raises more false alarms. A higher threshold raises fewer false alarms and misses more real issues. Better specificity raises precision at the same base rate. A higher base rate also raises precision.</p>
-    <p>The model assumes normal scores with equal spread. The curves have equal height, so the dots show the base rate. The dots show the average outcome, rounded to whole cases. The sentences and percentages use the exact rates. A real set of 1,000 cases will differ.</p>
-    <p>To check a vendor claim, pin its sensitivity and specificity. Then lower the base rate to your own. People stop looking at alarms when most of them are false.</p>
+    <h3>Why good detectors raise so many false alarms</h3>
+    <p>Suppose a test is "99% accurate" and 1 case in 1,000 is real. Run 1,000 cases through it and you'll catch the one real issue, along with about 10 false alarms. So about 9 in 10 alarms are false, from a test that sounded nearly perfect.</p>
+    <p>The share of cases that are real is the <b>base rate</b>. Judging an alarm by the quality of the detector alone, and forgetting the base rate, is called base-rate neglect. You'll find it in alert fatigue, vendor detection claims, medical screening and fraud flags.</p>
+    <h3>How to read the curves</h3>
+    <p>The detector gives each case a score, and a score above the threshold sets off the alarm. One curve shows the scores of benign cases and the other shows real ones. The more they overlap, the worse the detector. d′ and AUC both measure how far apart they are.</p>
+    <ul>
+      <li><b>Lower the threshold</b> and you catch more real issues, with more false alarms.</li>
+      <li><b>Raise the threshold</b> and you get fewer false alarms, but miss more real issues.</li>
+      <li><b>Raise the base rate</b> and more of your alarms are real. At the same base rate, better specificity (fewer benign cases flagged) does the same.</li>
+    </ul>
+    <h3>Check a vendor's claim</h3>
+    <p>Choose <strong>Pin a claim…</strong> and enter the sensitivity and specificity you were quoted. Then lower the base rate to your own. It matters because people stop looking at alarms when most of them are false.</p>
+    <h3>Limits</h3>
+    <p>The model assumes normally distributed scores with equal spread. Both curves are drawn at the same height, so it's the dots that show the base rate. The dots are the average outcome, rounded to whole cases, while the sentences and percentages use the exact rates. A real set of 1,000 cases will differ.</p>
     <h3>References</h3>
     <ul>
       <li>Daniel Kahneman, base-rate neglect</li>

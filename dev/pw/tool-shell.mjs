@@ -1240,8 +1240,8 @@ window.supply = () => provide({items: {'fixture-item': () => log('item')}});`).r
   }
   /* the Your work panel is lazy: failing to load it and the panel itself throwing are different messages */
   for(const [label, mode, want] of [
-    ['the module cannot be fetched', 'abort', 'The tool cannot load that. Reload and try again.'],
-    ['the panel throws while opening', 'throw', 'The tool cannot open that. Details are in the browser console.'],
+    ['the module cannot be fetched', 'abort', 'Could not load that. Reload and try again.'],
+    ['the panel throws while opening', 'throw', 'Could not open that. Details are in the browser console.'],
   ]){
     try{
       const html = fixture(`provide({blank: () => log('start'), save: () => {}}); mountModelLink({getState: () => ({t: 'x'})});`);

@@ -160,10 +160,9 @@ export function mount(key, $, isExample, read, plan){
     $('kin').parentNode.firstChild.textContent='Shortlist';
     $('kin').parentNode.lastChild.textContent='';
     $('kin').setAttribute('aria-label','Shortlist places');
-    document.querySelector('#about-scores .prose p+p').textContent=
-      'The trials show how often each option makes your shortlist. At 50% weight variation, the central 90% of values for a weight run from dividing by 1.5 to multiplying by 1.5. A score variation of 1 allows each rating to move by up to a point.';
-    document.querySelector('#about-scores .prose p').textContent=
-      'Multiply each rating by its weight and divide their sum by the total weight. Larger ratings are better. A zero weight ignores that criterion. A strength can compensate for a weakness, so check any essential requirements separately.';
+    // Replace the whole section: its headings describe the prioritisation reading.
+    $('method-scores').innerHTML='<h3>How a choice is scored</h3><p>Multiply each rating by its weight and divide their sum by the total weight. Larger ratings are better. A zero weight ignores that criterion. A strength can compensate for a weakness, so check any essential requirements separately.</p>'+
+      '<h3>How to read the result</h3><p>The trials show how often each option makes your shortlist. At 50% weight variation, the central 90% of values for a weight run from dividing by 1.5 to multiplying by 1.5. A score variation of 1 allows each rating to move by up to a point.</p>';
   }
   function show(units){
     const rating=offers&&!units;

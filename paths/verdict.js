@@ -102,7 +102,7 @@ export function verdict(projection){
     if(following && setAside) clauses.push(`${setAside} ${plural(setAside, 'is', 'are')} set aside by that assumption.`);
     else if(setAside) clauses.push(`${setAside} ${plural(setAside, 'item is', 'items are')} set aside by an assumed ${direction}.`);
     if(!following && !setAside && overdue.assumption && !overdue.assumption.inForce && overdue.assumption.date)
-      clauses.push(`The tool assumes ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}.`);
+      clauses.push(`The plan assumes ${overdue.assumption.direction} from ${dueLabel(overdue.assumption.date)}.`);
     const clause = clauses.length ? ' ' + clauses.join(' ') : '';
     return {line:`The ${decisionName(overdue)} answer is ${fig}.${clause}`, fig};
   }

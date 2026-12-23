@@ -117,7 +117,7 @@ test('[needs: LAN-101] names an item by its key, before any title is tried', () 
 
 test('a need on a key held by two items is ambiguous; a near-miss key is suggested', () => {
   const dup = parse('NOW\nA [key: X-1]\nB [key: X-1]\nNEXT\nC [needs: X-1]');
-  assert.ok(dup.warnings.some(w => /line 5: "X-1" matches more than one item \(lines 2, 3\)\. The tool ignores the need/.test(w)), dup.warnings.join('|'));
+  assert.ok(dup.warnings.some(w => /line 5: "X-1" matches more than one item \(lines 2, 3\)\. The need is ignored/.test(w)), dup.warnings.join('|'));
   assert.equal(dup.items[2].needs.length, 0);
   const near = parse('NOW\nSync [key: LAN-101]\nNEXT\nC [needs: LAN-1O1]');
   assert.ok(near.warnings.some(w => /no item titled "LAN-1O1"\. Write "LAN-101" instead/.test(w)), near.warnings.join('|'));

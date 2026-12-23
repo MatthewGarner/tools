@@ -80,16 +80,16 @@ Need -> Core`;
   const invalidLayout = layoutMap(invalid, {measure:ctx.measure, intent:'native', geom:GEOM});
   const native = renderMap(invalid, invalidLayout, {...ctx, intent:'native'}, {intent:'native'});
   assert.match(native, /line 2: unknown stage &quot;bespoke&quot;/);
-  assert.match(native, /line 3: undeclared &quot;B&quot;\. The tool added it as a ghost/);
+  assert.match(native, /line 3: undeclared &quot;B&quot;\. It has been added as a ghost/);
 });
 
 test('duplicate user needs are rejected as retained source diagnostics rather than silently collapsing', () => {
   const model = parse('anchor: Same need\nanchor: Same need\nA @ custom\nSame need -> A');
   assert.equal(model.anchors.length, 1, 'first declaration owns the shared user-need identity');
-  assert.match(model.warnings.join('\n'), /line 2: duplicate anchor "Same need"\. The tool uses the first declaration/);
+  assert.match(model.warnings.join('\n'), /line 2: duplicate anchor "Same need"\. Using the first declaration/);
   const layout = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM});
   const svg = renderMap(model, layout, {...ctx, intent:'native'}, {intent:'native'});
-  assert.match(svg, /line 2: duplicate anchor &quot;Same need&quot;\. The tool uses the first declaration/);
+  assert.match(svg, /line 2: duplicate anchor &quot;Same need&quot;\. Using the first declaration/);
 });
 
 test('phone title and ruler targets meet the coarse 44px floor without competing, and desktop menus avoid other claims', () => {

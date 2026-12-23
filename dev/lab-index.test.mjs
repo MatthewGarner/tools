@@ -96,3 +96,17 @@ test('the About page counts match the catalogue, and every current entry has a s
   );
   for(const e of current) assert.ok(about.includes(`<h2>${e.id} · `), `${e.id} has no section on lab/dist/about.html`);
 });
+
+/* The cards and the About page repeat catalogue words in static markup. They drifted once (2026-12): the index kept
+   old descriptions after the catalogue was rewritten. */
+test('the index cards and the About page say what the catalogue says', () => {
+  const about = read('lab/dist/about.html');
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  for(const e of experiments){
+    const start = index.indexOf(`data-id="${e.id}"`), text = index.slice(start, index.indexOf('</a>', start));
+    assert.ok(text.includes(`<p>${esc(e.question)}</p>`), `${e.route}: the card's description differs from the catalogue`);
+    assert.ok(text.includes(`</strong> ${esc(e.move)}</div>`), `${e.route}: the card's first move differs from the catalogue`);
+    const at = about.indexOf(`<h2>${e.id} · `);
+    assert.ok(at > 0 && about.slice(at, about.indexOf('</section>', at)).includes(`<p>${esc(e.limits)}</p>`), `${e.route}: the About page differs from the catalogue`);
+  }
+});

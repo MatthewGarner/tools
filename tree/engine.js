@@ -216,9 +216,9 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
       const hasRest = node.children.some(c => c.p === 'rest');
       const s = explicit.reduce((a, c) => a + mid(c.p), 0);
       if(!hasRest && Math.abs(s) >= 1e-12 && Math.abs(s - 1) > 0.02){
-        warnings.push('"' + node.label + '": probabilities sum to ' + s.toFixed(2) + '. The tool normalises them.');
+        warnings.push('"' + node.label + '": probabilities sum to ' + s.toFixed(2) + '. They are normalised.');
       } else if(hasRest && s > 1.001){
-        warnings.push('"' + node.label + '": explicit probabilities sum to ' + s.toFixed(2) + ' before rest. The tool normalises them.');
+        warnings.push('"' + node.label + '": explicit probabilities sum to ' + s.toFixed(2) + ' before rest. They are normalised.');
       }
     }
     node.children.forEach(warnSums);
@@ -342,7 +342,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
     const kids = model.root.children;
     /* past HEAD_TO_HEAD_ALL options, only the pairs with the recommended option (the only pair any surface reads) */
     const focus = kids.length > HEAD_TO_HEAD_ALL ? policy.get(model.root) : null;
-    if(focus) warnings.push('Head-to-head shows the recommended option only. This tree has ' + kids.length + ' options. The tool compares up to ' + HEAD_TO_HEAD_ALL + ' options in pairs.');
+    if(focus) warnings.push('Head-to-head shows the recommended option only. This tree has ' + kids.length + ' options. Up to ' + HEAD_TO_HEAD_ALL + ' options are compared in pairs.');
     for(let i = 0; i < kids.length; i++){
       for(let j = i + 1; j < kids.length; j++){
         if(focus && kids[i] !== focus && kids[j] !== focus) continue;

@@ -96,7 +96,7 @@ export function readOwned(storage) {
     return [...keys].sort().flatMap(key => { const value = storage.getItem(key); return value === null ? [] : [{key, value}]; });
   } catch(error) {
     if(error instanceof BackupError) throw error;
-    throw new BackupError('This browser blocks access to saved work. The tool made no changes.', 'storage');
+    throw new BackupError('This browser blocks access to saved work. Nothing was changed.', 'storage');
   }
 }
 function makeArchive(entries, {origin, now = new Date()} = {}) {
@@ -208,8 +208,8 @@ export function applyImport(storage, plan, {replace = false, backupDownloaded = 
     }
     plans.delete(plan);
     throw new BackupError(rollbackFailed.length
-      ? 'Import stopped. The tool cannot undo some changes. Keep both backup files and check the items below.'
-      : 'Import stopped. The tool undid its completed writes. Another tab can also change saved work. Check storage space, then preview the file again.',
+      ? 'Import stopped. Some changes could not be undone. Keep both backup files and check the items below.'
+      : 'Import stopped. The changes it had made were undone. Another tab can also change saved work. Check storage space, then preview the file again.',
     'import-failed', {rollbackFailed, cause:error});
   }
   plans.delete(plan);

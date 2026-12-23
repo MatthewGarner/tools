@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opportunity tree — Matthew Garner</title>
-<meta name="description" content="Write one tree of outcomes, opportunities, solutions and assumptions. Trace the branches or check delivery readiness.">
+<meta name="description" content="Keep outcomes, opportunities, solutions and assumptions in one tree. See why each thing is being built, and what’s still untested.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -90,9 +90,9 @@
           <dt><code data-try="">palette: sage</code></dt>
           <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
         </dl>
         <h4>Nodes</h4>
         <dl>
@@ -105,7 +105,7 @@
           <dt><code data-try="">? users want this [holds]</code></dt>
           <dd>An assumption under a solution: <code>[untested]</code> (default) <code>[testing]</code> <code>[holds]</code> <code>[broken]</code></dd>
           <dt>Delivery lens columns</dt>
-          <dd>The tool derives these from status: DELIVERING, TESTING, UNADDRESSED opportunities.</dd>
+          <dd>These come from the status you give: DELIVERING, TESTING, UNADDRESSED opportunities.</dd>
         </dl>
       </details>
     </aside>
@@ -148,12 +148,24 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>The roadmap and the opportunity solution tree can disagree when different people maintain them. This tool uses one tree of outcomes, opportunities, solutions and assumptions. Choose <em>Branches</em> to trace a solution to a need, or <em>Delivery lens</em> to check readiness. Both views use the same source.</p>
-    <p>Teresa Torres's <a href="https://www.producttalk.org/opportunity-solution-trees/" target="_blank" rel="noopener">Opportunity Solution Tree</a> links each solution to a customer need and a desired outcome. Each branch connects an outcome, opportunity, solution and assumption. Separate plans lose this link. Roadmap items lose their reason, and solutions that nobody tested become commitments.</p>
-    <p>The delivery lens derives readiness from discovery status. <em>Delivering</em> means an active solution. <em>Testing</em> means an active bet. <em>Unaddressed</em> means an acknowledged opportunity with no committed solution.</p>
-    <p>Use <a href="/roadmap/">Roadmap</a> for delivery commitments. Use <a href="/paths/">Conditional plan</a> when an outcome can stop, change or expand the work.</p>
-    <p>To examine cause and effect, draw a <a href="/volvelle/guide.html#causal">Causal graph</a>. If effects feed back into their causes, use a <a href="/volvelle/guide.html#loop">Causal loop</a>.</p>
-    <p>The two views check each other. A solution with no opportunity above it goes in the <strong>no why</strong> lane. A committed solution with only untested assumptions gets an <strong>untested bet</strong> badge. A <strong>broken assumption</strong> under a solution you deliver is the strongest flag on the page.</p>
+    <h3>Why one tree</h3>
+    <p>When the roadmap and the opportunity tree live in different places, they drift. Roadmap items lose their reason, and solutions nobody tested turn into commitments. Here they're the same tree, so they can't disagree.</p>
+    <p>It follows Teresa Torres's <a href="https://www.producttalk.org/opportunity-solution-trees/" target="_blank" rel="noopener">Opportunity Solution Tree</a>. Each branch runs from an outcome, to an opportunity (a customer need), to a solution, to the assumptions it rests on.</p>
+    <h3>The two views</h3>
+    <p>Choose <em>Branches</em> to trace a solution back to a need, or <em>Delivery lens</em> to check readiness. The lens works out each lane from the status you give:</p>
+    <ul>
+      <li><em>Delivering</em>: an active solution.</li>
+      <li><em>Testing</em>: an active bet.</li>
+      <li><em>Unaddressed</em>: an opportunity you've acknowledged, with no committed solution.</li>
+    </ul>
+    <h3>What gets flagged</h3>
+    <ul>
+      <li>A solution with no opportunity above it goes in the <strong>no why</strong> lane.</li>
+      <li>A committed solution with only untested assumptions gets an <strong>untested bet</strong> badge.</li>
+      <li>A <strong>broken assumption</strong> under a solution you're delivering is the strongest flag on the page. Start there.</li>
+    </ul>
+    <h3>Where to go next</h3>
+    <p>Use <a href="/roadmap/">Roadmap</a> for delivery commitments, and <a href="/paths/">Conditional plan</a> when an outcome can stop, change or expand the work. To look at cause and effect, draw a <a href="/volvelle/guide.html#causal">Causal graph</a>, or a <a href="/volvelle/guide.html#loop">Causal loop</a> if effects feed back into their causes.</p>
     <h3>References</h3>
     <ul>
       <li>Teresa Torres, <em>Continuous Discovery Habits</em></li>

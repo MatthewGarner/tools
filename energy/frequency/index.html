@@ -118,15 +118,27 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Grid frequency is 50 Hz when generation and demand match. When the grid loses a large infeed, the frequency falls. In the first instant, the fall depends on <b>inertia</b>: the kinetic energy stored in spinning synchronous plant. Here the initial rate of change of frequency (RoCoF) in Hz/s is 50 times the loss in GW divided by twice the effective inertia in GVA·s.</p>
-    <p>Inverter-based wind, solar and batteries replace synchronous plant, so inertia falls. The same trip then falls faster and deeper. The GB minimum inertia requirement is 120 GVA·s. In May 2026 Ofgem approved a reduction to 102 GVA·s. The 49.2 Hz line is the lower bound in the Frequency Risk and Control Report 2025 policy, which Ofgem approved on 28 May 2026.</p>
-    <p>The model uses three NESO battery services. <b>Dynamic Moderation</b> (DM) and <b>Dynamic Regulation</b> (DR) both reach full response at a deviation of 0.2 Hz. DR builds steadily from the deadband. DM gives only 5% at 0.1 Hz, then rises steeply. DM acts within a second, while DR takes about ten seconds. The extra time matters when frequency is falling fast.</p>
-    <p><b>Dynamic Containment</b> (DC) responds most strongly after a fault. It reaches full output at a deviation of 0.5 Hz within a second. Grid-forming batteries also contribute inertia from the first instant, slowing the initial fall.</p>
-    <p>The lower panel splits the lost power at each moment. The swing equation says that whatever the responses do not cover comes out of the energy spinning in the grid, and that sets how fast the frequency falls. At first, <b>spinning inertia</b> and grid-forming batteries share the whole loss in proportion to their inertia. As other responses take over, that contribution shrinks. When frequency starts to recover it turns negative because the grid is spinning back up. A sudden cut in demand can take it straight from positive to negative. Time is drawn wider near the start, where the batteries act.</p>
+    <h3>What happens when a generator trips</h3>
+    <p>Grid frequency is 50 Hz when generation and demand match. Lose a large infeed and it falls. In the first instant, the fall depends on <b>inertia</b>: the kinetic energy stored in spinning synchronous plant. Here the initial rate of change of frequency (RoCoF) in Hz/s is 50 times the loss in GW, divided by twice the effective inertia in GVA·s.</p>
+    <p>Wind, solar and batteries connect through inverters. As they replace synchronous plant, inertia falls, and the same trip falls faster and deeper. The GB minimum inertia requirement is 120 GVA·s. In May 2026 Ofgem approved a reduction to 102 GVA·s. The 49.2 Hz line is the lower bound in the Frequency Risk and Control Report 2025 policy, which Ofgem approved on 28 May 2026.</p>
+    <h3>The battery services</h3>
+    <ul>
+      <li><b>Dynamic Containment</b> (DC) responds most strongly after a fault. It reaches full output at a deviation of 0.5 Hz, within a second.</li>
+      <li><b>Dynamic Moderation</b> (DM) reaches full response at 0.2 Hz, also within a second. It gives only 5% at 0.1 Hz, then rises steeply.</li>
+      <li><b>Dynamic Regulation</b> (DR) also reaches full response at 0.2 Hz, building steadily from the deadband. It takes about ten seconds, which matters when frequency is falling fast.</li>
+    </ul>
+    <p>Grid-forming batteries also contribute inertia from the first instant, which slows the initial fall.</p>
+    <h3>How to read the lower chart</h3>
+    <p>It splits the lost power at each moment. Whatever the responses don't cover comes out of the energy spinning in the grid, and that sets how fast the frequency falls (the swing equation). At first, <b>spinning inertia</b> and grid-forming batteries share the whole loss in proportion to their inertia. As other responses take over, that share shrinks.</p>
+    <p>When frequency starts to recover, it turns negative, because the grid is spinning back up. A sudden cut in demand can take it straight from positive to negative. Time is drawn wider near the start, because that's where the batteries act.</p>
     <h3>Limits</h3>
-    <p>This is a single-bus teaching model with one system frequency and no locational effects. The parameters are illustrative. The model is not a validated study of any real grid.</p>
-    <p>The frequency settles off nominal, at a droop offset. Restoration to 50 Hz is secondary response over minutes, and the model does not show it. Grid-forming inertia saturates at the current limit of the inverter, unlike true spinning mass. Load damping is in the model. It also falls as demand becomes power-electronic, like inertia.</p>
-    <p>Load that the model sheds stays off for the 30 seconds shown. Damping uses the demand from before the shedding. The model disconnects demand from 48.8 Hz down to 47.8 Hz, in the nine stages the Grid Code sets for England and Wales. They add up to 60% of demand. Scotland has its own stages, which the model leaves out. This is a different mechanism from RoCoF loss-of-mains protection.</p>
+    <p>This is a teaching model with one system frequency and no locational effects. The parameters are illustrative, and it isn't a validated study of any real grid.</p>
+    <ul>
+      <li><b>Recovery.</b> The frequency settles a little off 50 Hz, at a droop offset. Getting back to 50 Hz takes secondary response over minutes, which isn't shown.</li>
+      <li><b>Grid-forming inertia</b> saturates at the inverter's current limit, unlike true spinning mass.</li>
+      <li><b>Load damping</b> is included. Like inertia, it falls as demand becomes power-electronic.</li>
+      <li><b>Demand cuts</b> run from 48.8 Hz down to 47.8 Hz, in the nine stages the Grid Code sets for England and Wales. They add up to 60% of demand. Scotland's own stages are left out. Load that's cut stays off for the 30 seconds shown, and damping uses the demand from before the cut. This is a different mechanism from RoCoF loss-of-mains protection.</li>
+    </ul>
     <h3>References</h3>
     <ul>
       <li>NESO, Frequency Risk and Control Report 2025</li>

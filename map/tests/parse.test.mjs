@@ -161,5 +161,5 @@ Readers finish what they start @ 30,90`).verdict,
 test('a label written twice warns on the second line and both items are kept', () => {
   const m = parse('Risk A @ 20,80\nrisk   a @ 70,20\nRisk B @ 50,50');
   assert.equal(m.items.length, 3);
-  assert.deepEqual(m.warnings, ['line 2: duplicate label "risk a". It is already on line 1. The tool draws and counts both. Rename one if they are different items.']);
+  assert.deepEqual(m.warnings, ['line 2: duplicate label "risk a". It is already on line 1. Both are drawn and counted. Rename one if they are different items.']);
 });

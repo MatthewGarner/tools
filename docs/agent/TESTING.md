@@ -134,7 +134,7 @@ Node assertions protect the SVG contract only.
 
 ## Volvelle figures and views
 
-A new diagram must be reachable from both the gallery and the DSL guide.
+A new diagram must be reachable from both the gallery and the language guide.
 Compare both with the Markdown registries, including calculations. A shared
 menu alone cannot detect an omitted grammar. Exercise the example, undo it
 and reopen the copied block with the real reader. Keep CLI instructions
@@ -151,7 +151,7 @@ Markdown and follow setup to the published reader. In Obsidian Sandbox,
 inspect the visible Reading view. A hidden Live Preview can contain a second,
 zero-width copy of the same block.
 
-Check every gallery card against its own DSL guide URL. Try a card, Enter
+Check every gallery card against its own language guide URL. Try a card, Enter
 in filtered search and a bookmarked figure fragment. All stay in Volvelle.
 Back should restore the filtered gallery. Check the separate styling and
 SVG export route for standalone diagrams.

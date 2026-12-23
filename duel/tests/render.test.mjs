@@ -26,7 +26,7 @@ test('progress meter: exact denominator + honest note at n ≤ 7, estimate above
   assert.match(mid, /width:67%/);
   // 10 items ⇒ budget is an estimate (~25), and the note must not claim a round robin
   const big = renderDuel({q: 'Q', items: Array.from({length: 10}, (_, i) => 'I' + i), duels: []}, [0, 1]);
-  assert.match(big, /Pair 1 of ~25 · the pairs with most information come first/);
+  assert.match(big, /Pair 1 of ~25 · the most informative pairs come first/);
   assert.ok(!big.includes('each pair meets once'));
 });
 
@@ -57,9 +57,9 @@ test('loop report: cycle text, tag buttons, synthesis after tagging', () => {
   assert.match(h1, /Alpha → Beta → Gamma → Alpha/);
   assert.equal((h1.match(/tagbtn/g) || []).length, 3);
   const tagged = {...st, duels: st.duels.map(x => ({...x, tag: 'cost'}))};
-  assert.match(renderLoops(tagged), /The 3 duels used 1 criterion\./);
+  assert.match(renderLoops(tagged), /The 3 comparisons used 1 criterion\./);
   const varied = {...st, duels: st.duels.map((x, i) => ({...x, tag: 'c' + i}))};
-  assert.match(renderLoops(varied), /Each of the 3 duels used a different criterion\./);
+  assert.match(renderLoops(varied), /Each of the 3 comparisons used a different criterion\./);
   assert.match(renderLoops(tagged), /on cost/);
 });
 

@@ -31,7 +31,7 @@ export async function shareModel({getState, getHash, maxLength = 6000, status, b
     let url;
     try{ url = await modelURL({getState, getHash, maxLength}); }
     catch(error){
-      status.textContent = error?.message || 'The tool cannot create the link. Try again or export the source.';
+      status.textContent = error?.message || 'Could not create the link. Try again or export the source.';
       return;
     }
     if(!url){
@@ -44,7 +44,7 @@ export async function shareModel({getState, getHash, maxLength = 6000, status, b
     }catch{
       copyDialog({title, label: 'Select and copy this link', text: url.href, button});
     }
-  }catch{ status.textContent = 'The tool cannot create the link. Try again or export the source.'; }
+  }catch{ status.textContent = 'Could not create the link. Try again or export the source.'; }
   finally{ sharing.delete(button); }
 }
 

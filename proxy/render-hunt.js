@@ -312,9 +312,9 @@ function semanticHead(hunt, suffix = 'Metric pressure test'){
   const pattern = hunt.reportedPattern ? ` ${hunt.reportedPattern.caveat}` : '';
   const causalLimit = hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || '';
   const authored = hunt.authoredVerdict?.line
-    ? ` Author-stated verdict (for the whole hunt, not a conclusion about one theory): ${hunt.authoredVerdict.line}.`
+    ? ` Author-stated verdict (for the whole test, not a conclusion about one theory): ${hunt.authoredVerdict.line}.`
     : '';
-  const description = `Review state from the tool: ${(hunt.verdict?.line || 'Unavailable').replace(/\.+$/, '')}. ` +
+  const description = `Computed review state: ${(hunt.verdict?.line || 'Unavailable').replace(/\.+$/, '')}. ` +
     `Intended theory: ${hunt.intendedRoute?.action || 'action not written'}; ${hunt.intendedRoute?.mechanism || 'mechanism not written'}; ` +
     `${hunt.intendedRoute?.outcome || 'outcome not written'}. Failure theories: ${theorySummary || 'no failure theory yet.'} ` +
     `Causal limit: ${causalLimit.replace(/\.+$/, '')}.${authored}${pattern}`;
@@ -325,7 +325,7 @@ function semanticHead(hunt, suffix = 'Metric pressure test'){
 /* label baseline to the first baseline of the line under it: that line's capitals (0.72 em) plus 6px of air */
 const labelLead = size => Math.ceil(size * .72) + 6;
 
-function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'WHOLE HUNT', kicker = '', limitBelow = false} = {}){
+function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'WHOLE TEST', kicker = '', limitBelow = false} = {}){
   const titleLines = textLines(hunt.title || 'Metric pressure test', width, measure, narrow ? 22 : 25, 400, SERIF);
   const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 750);
   /* Small print: the causal limit, and in a full export the bookkeeping and scope. Never the headline. */
@@ -335,7 +335,7 @@ function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'WHOLE H
   const authoredLines = hunt.authoredVerdict?.line
     ? textLines(hunt.authoredVerdict.line, width, measure, narrow ? 14 : 15, 700) : [];
   const status = hunt.status === 'ready' ? 'review ready' : hunt.status;
-  const lead = caption(kicker || `PROXY HUNT · ${s(status).toUpperCase()}`,width,measure,1.1);
+  const lead = caption(kicker || `PRESSURE TEST · ${s(status).toUpperCase()}`,width,measure,1.1);
   const date = caption(`DATE · ${hunt.date || 'NOT STATED'}`,width,measure,0,hunt.date ? MONO_FONT : SANS);
   const stack = lead.width + date.width + 20 > width;
   let svg = lead.draw(x,y+8,hunt.verdict?.authoritative ? C.accentInk : C.urgent);
@@ -343,7 +343,7 @@ function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'WHOLE H
   let cursor = y + 39 + (stack ? lead.extra + date.extra + 18 : 0);
   svg += drawLines(titleLines, x, cursor, narrow ? 22 : 25, C.ink,
     {weight:400, family:SERIF, lineHeight:narrow ? 29 : 32}); cursor += titleLines.length * (narrow ? 29 : 32) + 9;
-  const review = caption('REVIEW STATE · TOOL-DERIVED',width,measure,.8);
+  const review = caption('REVIEW STATE · COMPUTED',width,measure,.8);
   svg += review.draw(x,cursor+7,C.muted);
   cursor += 7 + review.extra + labelLead(narrow ? 16 : 18);
   svg += drawLines(verdictLines, x, cursor, narrow ? 16 : 18, C.ink,
@@ -517,16 +517,16 @@ export function renderHuntReceipt(hunt, ctx = {}){
   const narrow = width < 440;
   let y = 24;
   const head = header(hunt, pad, y, content, C, measure, narrow,
-    {authoredScope:'WHOLE HUNT · NOT A THEORY CONCLUSION', limitBelow:true,
-      kicker:`RECEIPT FOR FAILURE THEORY \u201c${hunt.selectedReceipt?.id || ''}\u201d · HUNT ${(hunt.status === 'ready' ? 'review ready' : hunt.status).toUpperCase()}`}); y += head.height + 18;
+    {authoredScope:'WHOLE TEST · NOT A THEORY CONCLUSION', limitBelow:true,
+      kicker:`RECEIPT FOR FAILURE THEORY \u201c${hunt.selectedReceipt?.id || ''}\u201d · TEST ${(hunt.status === 'ready' ? 'review ready' : hunt.status).toUpperCase()}`}); y += head.height + 18;
   const target = targetBand(hunt, pad, y, content, C, measure, narrow); y += target.height + 18;
   const receipt = receiptPanel(hunt.selectedReceipt, pad, y, content, C, measure,
     {narrow, label:'FAILURE THEORY RECEIPT'}); y += receipt.height + 24;
   const height = y;
   const title = `${hunt.title || 'Metric pressure test'} — selected failure theory receipt`;
   const description = `Receipt for ${hunt.selectedReceipt?.id || 'no selected theory'}. ` +
-    `Review state from the tool: ${(hunt.verdict?.line || '').replace(/\.+$/, '')}. ` +
-    `${hunt.authoredVerdict?.line ? `Author-stated note for the whole hunt, not a conclusion about one theory: ${hunt.authoredVerdict.line}. ` : ''}` +
+    `Computed review state: ${(hunt.verdict?.line || '').replace(/\.+$/, '')}. ` +
+    `${hunt.authoredVerdict?.line ? `Author-stated note for the whole test, not a conclusion about one theory: ${hunt.authoredVerdict.line}. ` : ''}` +
     `Causal limit: ${(hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || '').replace(/\.+$/, '')}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" ` +
     `font-family="${SANS}"${FIG} role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description">` +

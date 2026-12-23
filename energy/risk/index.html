@@ -83,7 +83,7 @@
 
 <main id="main" tabindex="-1" class="ins-main">
 <div class="wrap ins">
-  <p class="ins-lede">A battery's merchant revenue swings from year to year. A floor, a toll or insurance trades some of the good years for help in the bad ones. See what each one gives and what it takes. Change anything.</p>
+  <p class="ins-lede">A battery's merchant revenue swings from year to year. A floor, a toll or insurance trades some of the good years for help in the bad ones. Change anything to see what each one gives and what it takes.</p>
   <div class="ins-scenes" id="scenes" role="group" aria-label="Starting contract"></div>
   <p class="ins-note" id="note" role="status" hidden></p>
   <div class="metrics" id="metrics" hidden></div>
@@ -123,13 +123,27 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>A battery's <b>merchant</b> revenue in a year is uncertain. The two ends you set are the 5th and 95th of 100 years: 9 years in 10 fall between them. Between and beyond them the years follow a lognormal curve, or a normal one when the low end is zero.</p>
-    <p>Every contract here is a payoff of that same year. A <b>floor</b> pays you at least its level and the share you keep of what the market pays above it; the floor is a put that you pay for with upside. A <b>toll</b> pays one fixed sum whatever the market pays. <b>Insurance</b> leaves you merchant and pays the shortfall below a level, up to a limit. Fees and premiums come off every year.</p>
-    <p>The left panel draws the payoff against merchant alone. The right panel sorts every year from worst to best, so the coloured areas between the two curves are the averages: what the contract adds in the years it pays more, and what it takes in the years it pays less. The <b>break-even fee</b> is the fee at which they cancel. A year below <b>debt service</b> is short.</p>
-    <p>The tool calculates on an exact grid of 4,000 quantiles of your merchant range, not on random draws. On the same inputs it agrees with the earlier version of this tool.</p>
+    <h3>The uncertain year</h3>
+    <p>A battery's <b>merchant</b> revenue in a year is uncertain. The two ends you set are the 5th and 95th of 100 years, so 9 years in 10 fall between them. The years follow a lognormal curve, or a normal one when the low end is zero.</p>
+    <h3>What each contract does</h3>
+    <ul>
+      <li>A <b>floor</b> pays you at least its level, plus the share you keep of anything the market pays above it. It's a put option that you pay for with upside.</li>
+      <li>A <b>toll</b> pays one fixed sum, whatever the market does.</li>
+      <li><b>Insurance</b> leaves you merchant and pays the shortfall below a level, up to a limit.</li>
+    </ul>
+    <p>Fees and premiums come off every year.</p>
+    <h3>How to read the charts</h3>
+    <p>The left panel draws the contract's payoff against merchant alone. The right panel sorts every year from worst to best, so the two coloured areas are averages: what the contract adds in the years it pays more, and what it takes in the years it pays less. The <b>break-even fee</b> is the fee at which they cancel out. A year below <b>debt service</b> is short.</p>
+    <p>There are no random draws here. The figures come from an exact grid of 4,000 quantiles of your merchant range, and they agree with the earlier version of this tool on the same inputs.</p>
     <h3>Limits</h3>
-    <p>A teaching model, not a pricing tool or advice. Two numbers do not fix the tails, so the share of years a contract pays out depends on the lognormal shape. The toll is a fully fixed payment, without availability terms. Insurance is a clean indemnity, without deductibles or basis risk.</p>
-    <p>The model does not price counterparty credit: a floor is only as good as the party that wrote it. It covers one representative year; several years in sequence, covenants and path dependence need a cashflow model. It prices the trade and does not say which contract to choose, because that depends on a risk appetite that a model cannot know.</p>
+    <p>This is a teaching model, not a pricing tool or advice.</p>
+    <ul>
+      <li><b>The tails are assumed.</b> Two numbers don't fix them, so the share of years a contract pays out depends on the lognormal shape.</li>
+      <li><b>The terms are simplified.</b> The toll is fully fixed, with no availability terms. Insurance is a clean indemnity, with no deductibles or basis risk.</li>
+      <li><b>Counterparty credit isn't priced.</b> A floor is only as good as the party that wrote it.</li>
+      <li><b>It's one representative year.</b> Several years in sequence, covenants and path dependence need a cashflow model.</li>
+    </ul>
+    <p>You'll see the price of the trade, but not which contract to choose. That depends on your appetite for risk, which no model can know.</p>
     </div>
   </section>
 </div>

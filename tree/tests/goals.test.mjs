@@ -43,7 +43,7 @@ test('a goal that cannot be read is skipped and said, and an option called Max o
     assert.match(model.warnings[0], /^line 1: give the goal one unit, such as min: hours or max: £/, bad);
   }
   const both = parse('min: hours\ncurrency: £\nChoose\n  A: 1\n  B: 2');
-  assert.deepEqual([both.currency, both.warnings], ['hours', ['line 2: the goal already sets the unit. The tool kept hours.']]);
+  assert.deepEqual([both.currency, both.warnings], ['hours', ['line 2: the goal already sets the unit. Keeping hours.']]);
   const twice = parse('min: hours\nmax: people\nChoose\n  A: 1\n  B: 2');
   assert.deepEqual([twice.currency, twice.min, twice.warnings.length], ['hours', true, 1]);
   assert.equal(parse('Choose\n  Max: 500\n  Min: 200').root.children[0].label, 'Max');

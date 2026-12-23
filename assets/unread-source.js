@@ -10,7 +10,7 @@
    mostlyUnread a function (`unreadLines`) in place of a pattern, and only the lines that are plainly prose count (`proseOnly`). */
 export const UNREAD = {
   proxy: /(?:The line is|They are|Those lines are) ignored\.$/,
-  roadmap: /The tool skips (?:it|them)\.$/,
+  roadmap: /(?:It is|They are) skipped\.$/,
   timeline: /^(?:no date on this line|unknown config|couldn’t read the date)/,
   gauge: /^not a question/,
   case: /^not recognised\./,
@@ -18,9 +18,9 @@ export const UNREAD = {
 
 /* The warning each prose-reading tool gives for a line it made nothing of. Used only through `warnedLines` + `proseOnly`. */
 export const PROSE_WARNING = {
-  tree: /has no value\. The tool uses 0\.$/,
+  tree: /has no value\. Using 0\.$/,
   wardley: /has no position\. The map shows it as a ghost/,
-  why: /is top-level\. The tool reads it as an outcome\./,
+  why: /is top-level\. It is read as an outcome\./,
 };
 /* the numbers of the lines whose warning matches `pattern` (a warning is `line N: ...`, or an object with a line) */
 export function warnedLines(warnings, pattern){
@@ -39,7 +39,7 @@ export const unreadMeasure = (tool, unreadLines, unreadWarnings) =>
 export const proseOnly = (source, numbers) => { const lines = String(source ?? '').split(/\r?\n/); return numbers.filter(n => isProse(lines[n - 1] ?? '')); };
 
 export const UNREAD_NOTE = name =>
-  `The tool did not read most of this as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
+  `Most of this was not read as ${name} syntax. File > Copy syntax for an assistant gives a brief that turns notes like these into source.`;
 
 const SPAN = /^lines?\s+(\d+)(?:\s*[-–—]\s*(\d+))?\s*:\s*/i;
 const textOf = w => typeof w === 'string' ? w : w?.message ?? (w?.line ? `line ${w.line}: ${w.msg}` : w?.msg ?? '');

@@ -71,7 +71,7 @@ test('each target exposes an honest return control and no-writeback statement', 
   ]){
     const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     assert.match(html, new RegExp(`id="${control}"[^>]*>Return to ${source}`), file);
-    assert.match(html, /do(?:es)? not update (?:the source|Roadmap)/, file);
+    assert.match(html, /do(?: not|n’t) (?:update the source|change your Roadmap)/, file);
   }
 });
 

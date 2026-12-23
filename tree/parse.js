@@ -99,9 +99,9 @@ export function parse(text){
       if(key === 'title') model.title = val;
       else if(key === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(key === 'currency'){
-        if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. The tool kept ' + goalUnit + '.');
+        if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. Keeping ' + goalUnit + '.');
         else if(/^[£$€]$/.test(val)) model.currency = val;
-        else model.warnings.push('line ' + (ln+1) + ': currency must be £, $ or €. The tool kept ' + model.currency + '.');
+        else model.warnings.push('line ' + (ln+1) + ': currency must be £, $ or €. Keeping ' + model.currency + '.');
       }
       else if(key === 'palette'){
         const p = val.toLowerCase();
@@ -118,13 +118,13 @@ export function parse(text){
     const goal = !tops.length && line.match(GOAL);
     if(goal){
       const unit = goal[2].replace(/(^|\s)\/\/.*$/, '').trim();
-      if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. The tool kept ' + goalUnit + '.');
+      if(goalUnit) model.warnings.push('line ' + (ln+1) + ': the goal already sets the unit. Keeping ' + goalUnit + '.');
       else if(/^(?:\p{L}{1,24}|[£$€])$/u.test(unit)){
         model.currency = goalUnit = unit;
         model.goal = goal[1];
         if(goal[1] === 'min') model.min = true;
       }
-      else model.warnings.push('line ' + (ln+1) + ': give the goal one unit, such as min: hours or max: £. The tool ignores the line.');
+      else model.warnings.push('line ' + (ln+1) + ': give the goal one unit, such as min: hours or max: £. The line is ignored.');
       continue;
     }
 
@@ -146,7 +146,7 @@ export function parse(text){
     let value = null, valueRaw = null, label = body;
     const split = splitValue(body);
     if(split && !split.glued){ value = split.value; valueRaw = split.tail; label = body.slice(0, split.index).trim(); }
-    else if(split) warn('"' + body + '": the tool reads a colon between digits as part of the label, for example a time or a ratio. It does not read it as a payoff. Write a space after the colon ("Label: value") to give the line a value.');
+    else if(split) warn('"' + body + '": a colon between digits is read as part of the label, for example a time or a ratio. It is not read as a payoff. Write a space after the colon ("Label: value") to give the line a value.');
     if(!label){ warn('no label'); label = '(unnamed)'; }
 
     const node = {label, kind: 'leaf', value, valueRaw, p, pRaw, pParseValid, children: [], srcLine: ln};
@@ -165,14 +165,14 @@ export function parse(text){
   const HUGE = 1e15;
   const warnHuge = node => {
     const big = [node.value?.lo, node.value?.hi].filter(Number.isFinite).sort((x, y) => Math.abs(y) - Math.abs(x))[0];
-    if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + amountIn(model.currency, fmt)(big) + ', past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
+    if(Math.abs(big) >= HUGE) model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" is ' + amountIn(model.currency, fmt)(big) + ', past 999T, so it is drawn in powers of ten. Check the number of zeros.');
   };
   (function finalise(node){
     warnHuge(node);
     if(node.children.length === 0){
       node.kind = 'leaf';
       if(!node.value){
-        model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" has no value. The tool uses 0.');
+        model.warnings.push('line ' + (node.srcLine + 1) + ': "' + node.label + '" has no value. Using 0.');
         node.value = {lo: 0, hi: 0};
         node.noValue = true;
       }
@@ -183,7 +183,7 @@ export function parse(text){
     const rest = node.children.filter(c => c.p === 'rest');
     for(const duplicate of rest.slice(1)){
       model.warnings.push('line ' + (duplicate.srcLine + 1) + ': second p=rest under "' +
-        node.label + '". The tool rejects it and uses p=0.');
+        node.label + '". It is rejected and p=0 is used.');
       duplicate.p = {lo: 0, hi: 0};
       duplicate.pRaw = '0';
     }
@@ -195,7 +195,7 @@ export function parse(text){
       const withoutP = node.children.filter(c => c.p === null);
       for(const c of withoutP){
         if(c.pParseValid !== false)
-          model.warnings.push('line ' + (c.srcLine + 1) + ': "' + c.label + '" has no p=, but its siblings have one. The tool uses p=0.');
+          model.warnings.push('line ' + (c.srcLine + 1) + ': "' + c.label + '" has no p=, but its siblings have one. Using p=0.');
         c.p = {lo: 0, hi: 0};
       }
     } else {

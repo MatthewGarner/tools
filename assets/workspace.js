@@ -154,8 +154,8 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     el.setAttribute('aria-live','polite');
     const copy=document.createElement('span');
     copy.textContent=initialReading === 'when-guarded'
-      ? 'This artefact is wider than the authoring view.'
-      : 'Fit makes this artefact hard to read. Finish the source edit to give the artefact room.';
+      ? 'This chart is wider than the editing view.'
+      : 'Fitted to the pane, this chart is hard to read. Finish editing the source to give it more room.';
     const action=document.createElement('button');
     action.type='button';
     action.textContent='Open reading view';

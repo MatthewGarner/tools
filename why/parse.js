@@ -97,7 +97,7 @@ export function parse(text){
     if(isAssumption){
       kind = 'assumption';
       status = tag && ASSUMPTION_STATUSES.includes(tag) ? tag : 'untested';
-      if(tag && !ASSUMPTION_STATUSES.includes(tag)) warn('unknown assumption status [' + tag + ']. The tool uses untested.');
+      if(tag && !ASSUMPTION_STATUSES.includes(tag)) warn('unknown assumption status [' + tag + ']. Using untested.');
     } else if(outcomeM){
       kind = 'outcome';
       label = outcomeM[1].trim();
@@ -108,9 +108,9 @@ export function parse(text){
       /* the bracket shows what the author meant: keep it a solution, read as a candidate */
       kind = 'solution';
       status = 'candidate';
-      warn('unknown status [' + rawTag + ']. The tool reads it as candidate. Use ' + SOLUTION_STATUSES.slice(0, -1).join(', ') + ' or ' + SOLUTION_STATUSES.at(-1) + '.');
+      warn('unknown status [' + rawTag + ']. It is read as candidate. Use ' + SOLUTION_STATUSES.slice(0, -1).join(', ') + ' or ' + SOLUTION_STATUSES.at(-1) + '.');
     } else {
-      if(tag) warn('unknown status [' + tag + ']. The tool reads the line as an opportunity. Use ' + SOLUTION_STATUSES.join(', ') + '.');
+      if(tag) warn('unknown status [' + tag + ']. The line is read as an opportunity. Use ' + SOLUTION_STATUSES.join(', ') + '.');
       kind = 'opportunity';
     }
     if(KIND_LABEL[kind]){
@@ -125,7 +125,7 @@ export function parse(text){
 
     if(!parent){
       if(kind !== 'outcome'){
-        warn('"' + label.slice(0, 30) + '" is top-level. The tool reads it as an outcome. Prefix it with "outcome:" to remove this warning.');
+        warn('"' + label.slice(0, 30) + '" is top-level. It is read as an outcome. Prefix it with "outcome:" to remove this warning.');
         node.kind = 'outcome';
         node.status = null;
       }
@@ -138,7 +138,7 @@ export function parse(text){
         warn('solution "' + label.slice(0, 30) + '" is under another solution');
       }
       if(kind === 'outcome'){
-        warn('outcome "' + label.slice(0, 30) + '" is nested. The tool reads it as an opportunity.');
+        warn('outcome "' + label.slice(0, 30) + '" is nested. It is read as an opportunity.');
         node.kind = 'opportunity';
       }
       parent.children.push(node);
@@ -150,7 +150,7 @@ export function parse(text){
     if(label !== '(unnamed)'){
       if(siblings.has(folded)) warn('duplicate ' + (parent ? '"' : node.kind + ' "') + node.label.replace(/\s+/g, ' ') + '"' +
         (parent ? ' under "' + parent.label.replace(/\s+/g, ' ') + '"' : '') + '. It is already on line ' + (siblings.get(folded) + 1) +
-        '. The tool counts both. Rename one if they are different items.');
+        '. Both are counted. Rename one if they are different items.');
       else siblings.set(folded, ln);
     }
   }

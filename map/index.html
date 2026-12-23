@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assumption map — Matthew Garner</title>
-<meta name="description" content="Place items on two axes. Each zone gives advice for the next step. Methods: assumptions, stakeholders, futures and risk.">
+<meta name="description" content="Place items on two axes and see what to do next with each one. Presets for assumptions, stakeholders, futures and risk.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -90,18 +90,18 @@
           <dt><code data-try="">palette: sage</code></dt>
           <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
           <dt><code data-try="">preset: assumptions</code></dt>
           <dd>Sets the axes, zones and advice of one method: <code>assumptions</code> <code>stakeholders</code> <code>futures</code> <code>risk</code></dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>Shows no verdict. Any other text replaces the verdict with your line. If you omit the key, the tool writes the verdict.</dd>
+          <dd>Hides the verdict. Any other text replaces it with yours. Leave the key out to get the generated one.</dd>
         </dl>
         <h4>Items & zones</h4>
         <dl>
           <dt><code data-try="">Churn is price-driven @ 40,90</code></dt>
-          <dd>An item at x,y. Each axis runs from 0 to 100. An item with no <code>@</code> goes to the unplaced list.</dd>
+          <dd>An item at x,y. Each axis runs from 0 to 100. Leave out the <code>@</code> and it waits in the unplaced list.</dd>
           <dt><code data-try="">:: test: interview 5 users</code></dt>
           <dd>A field. Each preset has its own field names, for example <code>test:</code> and <code>attitude:</code>. The field <code>note:</code> works in every preset.</dd>
           <dt><code data-try="">x: Effort (low → high)</code></dt>
@@ -111,7 +111,7 @@
           <dt><code data-try="">zone hot: x &lt; 35 &amp; y &gt; 65</code></dt>
           <dd>A rule zone. Use <code>x</code>, <code>y</code>, <code>x+y</code> or <code>x-y</code> with <code>&lt;</code> or <code>&gt;</code>. The first matching rule wins. Rules take priority over grid cells.</dd>
           <dt>overrides</dt>
-          <dd>A config key next to a preset replaces that part of the preset. Example: <code>zones: grid 5x5</code> with <code>risk</code>.</dd>
+          <dd>A setting beside a preset replaces that part of it. Example: <code>zones: grid 5x5</code> with <code>risk</code>.</dd>
         </dl>
       </details>
     </aside>
@@ -153,12 +153,18 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>This tool places items on two axes. The zone where an item lands gives its meaning. A zone is a preset zone, a cell in an N×M grid, or a rule on x and y. Positions are approximate. Write the list as text, then drag items to place them.</p>
-    <p><strong>Assumption mapping</strong> (importance and evidence) shows what to test next. An assumption with high importance and weak evidence goes in <em>test first</em>. The tool flags each of these items that has no test field.</p>
-    <p><span id="test-methods">Test methods: <em>interview</em> five people who felt the problem this week. <em>Prototype</em> a fake door or a concierge version. <em>Data pull</em>: find behaviour that you already log.</span> “Ask the room for priors” collects independent judgement. It is not a test and it is not new evidence.</p>
-    <p><strong>Stakeholder grids</strong> (power and interest) use four zones: manage closely, keep satisfied, keep informed, monitor. The tool flags each high-power stakeholder that has no attitude field.</p>
-    <p><strong>Futures matrices</strong> cross the two most critical uncertainties and name four worlds. Rename the worlds on the map. Drag signals into the worlds as they arrive.</p>
-    <p><strong>Risk grids</strong> (probability and impact) use diagonal severity bands. A risk matrix puts different risks in the same cell (Cox 2008). Use the register as a list of risks to discuss. It is not a ranking.</p>
+    <h3>How it works</h3>
+    <p>Write a list, then drag each item to where it belongs on two axes. The zone it lands in tells you what to do next. A zone can come from a preset, a cell in an N×M grid, or a rule on x and y. Positions are approximate, so don't spend ten minutes arguing over 60 or 65.</p>
+    <h3>The four methods</h3>
+    <ul>
+      <li><strong>Assumption mapping</strong> (importance and evidence) shows what to test next. High importance with weak evidence lands in <em>test first</em>, and you'll see a flag on any item there with no test field.</li>
+      <li><strong>Stakeholder grids</strong> (power and interest) have four zones: manage closely, keep satisfied, keep informed and monitor. High-power stakeholders with no attitude field are flagged.</li>
+      <li><strong>Futures matrices</strong> cross the two most critical uncertainties to make four worlds. Rename the worlds on the map, and drag signals into them as they arrive.</li>
+      <li><strong>Risk grids</strong> (probability and impact) use diagonal severity bands. Quite different risks can share a cell (Cox 2008), so treat the register as a list to discuss, not a ranking.</li>
+    </ul>
+    <h3>Ways to test an assumption</h3>
+    <p id="test-methods"><em>Interview</em> five people who felt the problem this week. <em>Prototype</em> a fake door or a concierge version. Or do a <em>data pull</em> and look for behaviour you already log.</p>
+    <p>“Ask the room for priors” collects independent judgement. That's useful, but it isn't a test and it isn't new evidence.</p>
     <h3>References</h3>
     <ul>
       <li>Teresa Torres, <a href="https://www.producttalk.org/" target="_blank" rel="noopener"><em>Continuous Discovery Habits</em></a></li>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap — Matthew Garner</title>
-<meta name="description" content="Write the roadmap as plain text. The tool draws a now/next/later chart, tracks changes and exports SVG or PNG.">
+<meta name="description" content="Write the roadmap as plain text. Drawing a now/next/later chart, tracks changes and exports SVG or PNG.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -125,7 +125,7 @@
           <dt><code data-try="">horizons: quarterly from Q1 2027 x4, Later</code></dt>
           <dd>The same, then one or two undated columns for work with no date. <code>then Later</code> and <code>+ Later</code> also work. Fixed dates and spans use only the dated columns. The Time grid draws the undated columns after a break.</dd>
           <dt><code data-try="">links: https://tracker.example.com/browse/</code></dt>
-          <dd>The tracker address for keys. The tool adds the key at the end, or in place of <code>{key}</code>. The <code>-&gt; url</code> of an item has priority.</dd>
+          <dd>The tracker address for keys. The key goes at the end, or in place of <code>{key}</code>. The <code>-&gt; url</code> of an item has priority.</dd>
           <dt><code>wip: 8</code> / <code>wip: off</code></dt>
           <dd>Sets the overload warning limit for each horizon. The default is 6. <code>off</code> removes the warning.</dd>
           <dt><code data-try="">fade: off</code></dt>
@@ -135,9 +135,9 @@
           <dt><code data-try="">font: DM Sans</code></dt>
           <dd>The typeface for the chart and exports. <code>Chapter</code> has editorial headings. <code>DM Sans</code> is used for all text. Fonts load locally.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
           <dt><code data-try="">style: focus</code></dt>
           <dd>Sets the view and every export. The view picker changes this setting. Values: <code>board</code> (Horizons), <code>focus</code> (Spotlight), <code>register</code> (Register), <code>grid</code> (Time grid).</dd>
           <dt><code data-try="">group: outcome</code></dt>
@@ -147,7 +147,7 @@
           <dt><code data-try="">group: owner</code></dt>
           <dd>Makes one register section for each owner, in order of first appearance, then No owner. The <em>By&nbsp;owner</em> control writes this key. It shows when an item has an owner.</dd>
           <dt><code data-try="">headline: We are betting on retention</code></dt>
-          <dd>The line under the title. You write it. The tool never writes it. The field above the preview sets the same line. It appears on <strong>every</strong> export.</dd>
+          <dd>The line under the title. You write it, nobody else does. The field above the preview sets the same line. It appears on <strong>every</strong> export.</dd>
           <dt><code data-try="">story: We chose depth over breadth</code></dt>
           <dd>One line that says <em>why</em> the plan changed. It shows on every view and export while a snapshot comparison is active.</dd>
           <dt><code data-try="">focus: NEXT</code></dt>
@@ -222,11 +222,11 @@
       <section id="planning" aria-label="Planning"><div></div></section>
       <div class="actions board-window" id="boardwindow" hidden aria-label="Board horizon window">
         <span class="method" id="boardwindowlabel">Horizon</span>
-        <button class="btn board-step" id="boardprev" type="button" aria-label="Previous Board horizons" title="Previous Board horizons">‹</button>
+        <button class="btn board-step" id="boardprev" type="button" aria-label="Previous horizons" title="Previous horizons">‹</button>
         <span class="method" id="boardrange" role="status" aria-live="polite"></span>
-        <label class="sr-only" for="boardjump">Choose Board horizon window</label>
-        <select class="ctl" id="boardjump" aria-label="Jump Board window to horizon"></select>
-        <button class="btn board-step" id="boardnext" type="button" aria-label="Next Board horizons" title="Next Board horizons">›</button>
+        <label class="sr-only" for="boardjump">Choose which horizons to show</label>
+        <select class="ctl" id="boardjump" aria-label="Jump to a horizon"></select>
+        <button class="btn board-step" id="boardnext" type="button" aria-label="Next horizons" title="Next horizons">›</button>
       </div>
       <p class="fit-note" id="fitnote" role="status" hidden></p>
       <p id="fontstatus" role="status" hidden><span id="fontmessage">Loading roadmap typography…</span> <button class="btn" id="retryfonts" type="button">Retry fonts</button></p>
@@ -284,18 +284,28 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Write the roadmap as plain text on the left. The tool draws a now/next/later chart on the right. When you change the text, the chart changes.</p>
-    <p>Roadmap is for committed work. Use it for work you are prepared to carry. The first horizon is the commitment. Items in later horizons are shaped: the plan describes them, but does not commit to them. If an open question can stop, pivot or expand investment, start with a <a href="/paths/">Conditional plan</a>.</p>
-    <p>A roadmap goes out of date when changes are hard to make. With plain text, a change is one line and the tool does the layout. Text also compares well. Paste two versions into git or a document to see what moved between planning cycles.</p>
-    <p>The default form is now/next/later, not a date-based Gantt chart. People read dates on a roadmap as commitments, and they negotiate them. Horizons show sequence and intent, and they show the uncertainty. If your organisation plans in calendar time, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
-    <p>Open <strong>Planner</strong> to try moving work, plan backwards from a deadline or see what depends on a cut. Review the changes before applying them. The editor treats an accepted scenario as one undoable change.</p>
-    <p>Use <strong>Audience</strong> to save different views of the same work. <strong>Plan options → Download backup</strong> keeps the decision history, proposals, evidence and artwork together. Ordinary Roadmap links, saved copies and templates only carry the source and view settings.</p>
-    <p>A snapshot saves the roadmap before a planning cycle. A comparison shows new, moved and dropped items, and exports as a slide. The most useful record is what changed since the last cycle.</p>
-    <p>Exports are 16:9, for use in a deck. <code>style:</code> sets the structure: columns, a large current horizon, a formal register or the chart. <code>palette:</code>, <code>paper:</code>, <code>ink:</code> and <code>accent:</code> set the colour. A style never changes the colour. The tool does not write the headline, because the headline is your claim to the room. The deck omits it if you leave it blank. The editor, not the slide, warns when Now has too many items.</p>
-    <p>The four layouts share typography and colour settings. Horizons arranges work by sequence. Spotlight shows one horizon large. Register is a review table. Time grid shows occupancy and overlap.</p>
-    <p>You can edit each view in place. On a phone, Time grid stacks the time and Horizons shows one horizon at a time. Spotlight is a vertical view. Register is a review log.</p>
-    <p>A span (<code>x3</code>) means an item runs for that many columns without a break. It is full occupancy, not an estimate of a landing date. <a href="/timeline/">Timeline</a> shows when work lands, as P50 and P90 ranges. A span says the work is committed for its whole length.</p>
-    <p>Drag an edge to change the length. Drag the middle to move the item without a change in length. A span can keep an item active in a column that the item is not written under. The WIP warning counts every item that is active in a column, not only the items that start there. A column that is over its WIP limit two quarters ahead now causes a warning.</p>
+    <h3>What it's for</h3>
+    <p>Write the roadmap as plain text on the left, and the chart draws itself on the right. A change of plan is a change to one line, so there's less excuse for letting it go out of date. Text compares well too. Paste two versions into git or a document to see what moved between planning cycles.</p>
+    <p>Roadmap is for committed work: things you're prepared to carry. The first horizon is the commitment. Items in later horizons are shaped, which means described but not promised. If an open question can stop, pivot or expand investment, start with a <a href="/paths/">Conditional plan</a>.</p>
+    <h3>Horizons or dates</h3>
+    <p>The default is now/next/later, not a Gantt chart. Put a date on a roadmap and people read it as a promise, then start negotiating. Horizons show the order and the intent, and they're open about the uncertainty. If your organisation plans by the calendar, make month or quarter columns with <code>horizons: quarterly from Q3 2026 x4</code>.</p>
+    <h3>The four views</h3>
+    <ul>
+      <li><b>Time grid</b> shows how long work runs and where it overlaps. On a phone, time runs down the page.</li>
+      <li><b>Horizons</b> arranges work in sequence. On a phone, you see one horizon at a time.</li>
+      <li><b>Spotlight</b> shows one horizon large.</li>
+      <li><b>Register</b> is a table for reviews. On a phone, it reads as a log.</li>
+    </ul>
+    <p>You can edit in any of them, and they share the same type and colour settings.</p>
+    <h3>Spans and WIP</h3>
+    <p>A span (<code>x3</code>) means an item fills that many columns without a break. It says the work is committed for the whole length, not when it will land. For landing dates, <a href="/timeline/">Timeline</a> gives you P50 and P90 ranges. Drag an edge to change the length, or drag the middle to move the whole item.</p>
+    <p>The WIP warning counts everything active in a column, including spans that started earlier. So you can hear about an overloaded quarter while it's still two quarters away.</p>
+    <h3>Change the plan</h3>
+    <p>Open <strong>Planner</strong> to try moving work, plan backwards from a deadline or see what depends on a cut. Review the changes before you apply them. An accepted scenario counts as one edit, so one undo takes it all back.</p>
+    <p>Use <strong>Audience</strong> to save different views of the same work. Take a snapshot before a planning cycle and you can compare what's new, moved or dropped afterwards, then export the comparison as a slide. What changed since last time is usually the most useful thing to show.</p>
+    <h3>Exports and backups</h3>
+    <p>Exports are 16:9, ready for a deck. <code>style:</code> sets the layout. <code>palette:</code>, <code>paper:</code>, <code>ink:</code> and <code>accent:</code> set the colour, and changing the style never changes them. You write the headline, because it's your claim to the room. Leave it blank and the deck leaves it out. If Now has too many items, the warning stays in the editor and off the slide.</p>
+    <p><strong>Plan options → Download backup</strong> keeps the decision history, proposals, evidence and artwork together. Ordinary Roadmap links, saved copies and templates only carry the source and view settings.</p>
     <h3>References</h3>
     <ul>
       <li>Janna Bastow, <a href="https://www.prodpad.com/blog/invented-now-next-later-roadmap/" target="_blank" rel="noopener">Inventing now/next/later</a></li>

@@ -642,7 +642,7 @@ test('a whole assistant reply imports the table rows only, and says how many oth
   assert.deepEqual(r.items.map(i => i.name), ['Offline reading', 'Sync engine rewrite']);
   assert.deepEqual([r.bad, r.fix, r.unmatched], [[], [], []]);
   assert.equal(r.notRows, 4);
-  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines are not table rows. The calculation ignores them.');
+  assert.equal(unitsPasteMessage(r), '2 imported. 4 other lines are not table rows. They are ignored.');
 });
 test('the same table with no fence: lines without the header row\'s separator are not rows', () => {
   const r = parseUnitsPaste(REPLY.split('\n').filter(l => !l.startsWith('```')).join('\n'));
@@ -652,7 +652,7 @@ test('the same table with no fence: lines without the header row\'s separator ar
   const tabs = parseUnitsPaste('From the planning sheet:\nInitiative\tAnnual benefit\tWeeks\nOffline reading\t£180k\t8\nWe have one quarter, two engineers.');
   assert.deepEqual(tabs.items.map(i => i.name), ['Offline reading']);
   assert.deepEqual([tabs.bad, tabs.fix], [[], []]);
-  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines are not table rows. The calculation ignores them.');
+  assert.equal(unitsPasteMessage(tabs), '1 imported. 2 other lines are not table rows. They are ignored.');
 });
 test('a fenced comma table keeps the notes outside the fence out, and a plain paste is read as before', () => {
   const r = parseUnitsPaste('```csv\nInitiative,Value,Weeks\nOffline reading,£180k,8\n```\nNote: value is a guess, weeks from Sam, check both.');
@@ -663,7 +663,7 @@ test('a fenced comma table keeps the notes outside the fence out, and a plain pa
   assert.equal(plain.bad.length, 1, 'with no header and no fence a short line is still reported as skipped');
   assert.equal(plain.notRows, 0);
   const one = parseUnitsPaste('| Initiative | Value | Weeks |\n| A | £1k | 1 |\nnote');
-  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. The calculation ignores it.');
+  assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. It is ignored.');
 });
 
 test('the medians the method text quotes are the ones the plan uses', async () => {

@@ -272,11 +272,11 @@ export function planUnits({items = [], cap} = {}){
     rd.unknown.forEach(u => warnings.push({kind: 'unknown-need', i: r.row, name: r.name, text: u.text, reason: u.reason,
       message: r.name + ': The calculation ignores “' + u.text + '” (' + u.reason + ').'}));
     rd.ambiguous.forEach(a => warnings.push({kind: 'ambiguous-need', i: r.row, name: r.name, text: a.text,
-      message: r.name + ': “' + a.text + '” matches more than one initiative. The calculation ignores it.'}));
+      message: r.name + ': “' + a.text + '” matches more than one initiative. It is ignored.'}));
     rd.idx.forEach(x => {
       if(place.has(x)) directNeeds[j].push(place.get(x));
       else warnings.push({kind: 'need-unreadable', i: r.row, name: r.name, text: names[x],
-        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks. The calculation ignores the need.'});
+        message: r.name + ': “' + (String(names[x]).trim() || 'an initiative') + '” has no readable value and weeks. The need is ignored.'});
     });
   });
   const g = graph(m, directNeeds);
@@ -625,7 +625,7 @@ export function unitsPasteParts({items, bad, fix = [], ignored = [], missing = [
   else if(bad.length || ignored.length || unmatched.length || notes.length || notRows) parts.push({t: items.length + ' imported.', kind: 'info'});
   notes.forEach(t => parts.push({t, kind: 'info'}));
   if(ignored.length) parts.push({t: 'Ignored columns: ' + ignored.slice(0, limit).join(', ') + more(ignored.length) + '.', kind: 'info'});
-  if(notRows) parts.push({t: notRows === 1 ? '1 other line is not a table row. The calculation ignores it.' : notRows + ' other lines are not table rows. The calculation ignores them.', kind: 'info'});
+  if(notRows) parts.push({t: notRows === 1 ? '1 other line is not a table row. It is ignored.' : notRows + ' other lines are not table rows. They are ignored.', kind: 'info'});
   if(bad.length) parts.push({t: 'Skipped lines: ' + bad.slice(0, limit).map(b => 'line ' + b.line + ' “' + clip(b.text) + '” (' + b.reason + ')').join('; ') + more(bad.length) + '.', kind: 'attention'});
   if(unmatched.length) parts.push({t: 'Needs that match no initiative: ' + unmatched.slice(0, limit).map(u => '“' + u.text + '” (on ' + u.item + ')').join('; ') + more(unmatched.length) + '.', kind: 'attention'});
   return parts;

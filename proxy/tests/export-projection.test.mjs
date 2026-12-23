@@ -27,7 +27,7 @@ test('X1: bookkeeping is small print, never the headline', () => {
     'Do not optimise “Invitation rate” alone. Carry “Qualified group retention after seven days” and “Support requests per newly active group” as the paired measures.');
   assert.doesNotMatch(full.verdict.line, /fully stated|incomplete|scoped receipt/i);
   assert.equal(full.bookkeeping, '2 failure theories are fully stated; 0 are incomplete.');
-  assert.equal(full.scopeNote, 'No receipt is selected in this full-hunt view.');
+  assert.equal(full.scopeNote, 'No receipt is selected in this full view.');
   assert.match(full.verdict.limit, /hypothesis. It does not prove a causal effect/i);
 });
 

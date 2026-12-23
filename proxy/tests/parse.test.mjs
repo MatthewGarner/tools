@@ -131,7 +131,7 @@ test('an undeclared harmed outcome is not accepted as a reference', () => {
     'harmed-outcome: Qualified groups retained after seven days',
     'harmed-outcome: Revenue'));
   assert.equal(model.failureTheories[0].harmedOutcomeRef, null);
-  assert.ok(model.warnings.some(w => w.includes('Revenue') && w.includes('matches no outcome in this hunt') && w.includes('\u201cQualified groups retained after seven days\u201d')));
+  assert.ok(model.warnings.some(w => w.includes('Revenue') && w.includes('matches no outcome in this test') && w.includes('\u201cQualified groups retained after seven days\u201d')));
 });
 
 test('partial reported patterns remain separate and warn for every missing context field', () => {
@@ -297,7 +297,7 @@ test('reported patterns must identify their desired or protected outcome when se
   const ambiguous = parse(twoOutcomes);
   assert.equal(ambiguous.reportedPattern.outcomeRef, null);
   assert.ok(ambiguous.warnings.some(w =>
-    w.includes('reported-pattern must name its outcome when the hunt declares more than one desired or protected outcome')));
+    w.includes('reported-pattern must name its outcome when the test declares more than one desired or protected outcome')));
 
   const explicit = parse(twoOutcomes.replace(
     '  outcome-reading: -11%',
@@ -313,7 +313,7 @@ test('reported patterns must identify their desired or protected outcome when se
     '  outcome-reading: -11%\n  outcome: Revenue'));
   assert.equal(unknown.reportedPattern.outcomeRef, null);
   assert.ok(unknown.warnings.some(w =>
-    w.includes('reported-pattern outcome "Revenue" matches no outcome in this hunt')));
+    w.includes('reported-pattern outcome "Revenue" matches no outcome in this test')));
 });
 
 test('a reported pattern can explicitly target the desired outcome', () => {
