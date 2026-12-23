@@ -110,6 +110,7 @@ const PAGES = {
   'embed/v1/flow/index.html': 40_000,
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
+  'privacy/index.html': 75_000,
   'home/index.html': 55_000,
   'decisions/index.html': 48_000,
   'models/index.html': 88_000,
@@ -168,6 +169,7 @@ function effectiveLimit(page, files){
     ['assets/typography.js', 5_000],
     ['assets/visual-type.js', 6_000],
     ['assets/schemes.js', 6_000],
+    ['assets/visits.js', 1_200],   // 2026-12: the page-visit count, its script tag and the Privacy link
   ];
   return allowances.reduce((total, [file, bytes]) => total + (files.has(file) ? bytes : 0), PAGES[page]);
 }
@@ -466,7 +468,7 @@ test('no orphaned shipped modules', () => {
   for(const entry of STANDARD_REGISTRY)moduleGraph(entry.file,reachable);
   for(const file of ['embed/core/legacy.js','embed/portable/definition.js','embed/portable/legacy.js'])moduleGraph(file,reachable);
   const orphans = [];
-  const DIRS = [...TOOL_DIRS, 'energy', 'home', 'explore', 'backup', 'assets', 'embed'];
+  const DIRS = [...TOOL_DIRS, 'energy', 'home', 'explore', 'backup', 'privacy', 'assets', 'embed'];
   for(const d of DIRS){
     (function walk(dir){
       for(const f of readdirSync(join(ROOT, dir))){

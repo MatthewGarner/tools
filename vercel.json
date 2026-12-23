@@ -610,6 +610,11 @@
       "permanent": false
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy/",
+      "permanent": false
+    },
+    {
       "source": "/lab/authority",
       "destination": "/lab/authority/",
       "permanent": false

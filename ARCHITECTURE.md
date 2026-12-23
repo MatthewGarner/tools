@@ -336,7 +336,8 @@ classified exactly once — this file names the split, not the set.
 ## How correctness is enforced
 
 The standard here *is* the checks — the suites are the trade for having no error
-telemetry in production (the no-tracking promise outranks debuggability).
+telemetry in production (the privacy promise outranks debuggability). Page visits
+are counted, nothing else: see `assets/visits.js` and `/privacy/`.
 
 Because the core is pure, most of it is tested in node: every parser, engine and
 renderer has tests beside it. On top of that sit two kinds of standing gate:
@@ -364,7 +365,10 @@ cores and flake the budget. Serial is deterministic; it's not optional.
 
 The security posture is strict and static: a tight Content-Security-Policy
 (`script-src 'self'` — no inline scripts, ever), no-sniff, no-referrer, no runtime
-dependency, and no telemetry. The one deliberate backend exception is a tiny
+dependency beyond the visit counter, and no telemetry. The counter
+(`assets/visits.js`) sends a page address with its query and fragment removed, only on
+the two live addresses, and never from embeds, the Volvelle package or the Obsidian
+plugin. The one deliberate backend exception is a tiny
 ephemeral relay for the shared-estimation tool, which sees only numbers, never the
 question, and forgets everything after a day.
 

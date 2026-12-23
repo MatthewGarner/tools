@@ -1,6 +1,7 @@
 .backup-main{max-width:1120px;margin:48px auto 0;padding:0 24px}
 .backup-main h2{font:500 27px/1.25 var(--mg-display);letter-spacing:-.01em;margin:0 0 16px}
 .backup-main p{max-width:68ch;margin:0 0 16px}
+.backup-main p a{color:var(--mg-accent);text-underline-offset:4px}
 .backup-origin{margin-top:24px!important;color:var(--mg-muted);overflow-wrap:anywhere;font:14px/1.6 var(--ui)}
 .backup-origin strong{font-weight:400;color:var(--mg-ink)}
 .backup-section{display:grid;grid-template-columns:1fr 2fr;gap:40px;padding:32px 0;border-top:1px solid var(--mg-line)}
