@@ -449,8 +449,9 @@ test('decision challenges stay off the opening path',()=>{
 test('the Rank pounds-and-weeks chunk stays small', () => {
   const chunk = [...moduleGraph('rank/units-app.js')].filter(f => !pageLoad('rank/index.html').has(f));
   const bytes = chunk.reduce((a, f) => a + size(f), 0);
-  /* 64k -> 76k 2026-12-06: the plan search (bestPlan), the safer-plan sentence, and the off-main-thread run (assets/sim-sequencer.js and sim-pending.js, shared with Bets and Tree). Actual 74.6k. This cap is the mode's own and loads only when the mode opens. */
-  assert.ok(bytes <= 76_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
+  /* 64k -> 76k 2026-12-06: the plan search (bestPlan), the safer-plan sentence, and the off-main-thread run (assets/sim-sequencer.js and sim-pending.js, shared with Bets and Tree). Actual 74.6k. This cap is the mode's own and loads only when the mode opens.
+     76k -> 77k 2026-12-23: the method text says the plan uses medians and what that means. Actual 76.0k. */
+  assert.ok(bytes <= 77_000, 'Rank units chunk is ' + bytes + ' bytes (' + chunk.join(', ') + ')');
 });
 
 test('no orphaned shipped modules', () => {

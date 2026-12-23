@@ -1,6 +1,6 @@
 /* Prioritisation in pounds and weeks, separate from engine.js.
-   The same value-per-week rule governs the median plan and all simulated runs.
-   An initiative consumes its own effort plus any unmet prerequisites.
+   One rule (bestPlan) makes the median plan and every run's plan.
+   An initiative uses its own effort plus any unmet needs.
 
    Random draws: every readable row owns a stream (mulberry32 seeded from SEED and the row's place) and
    in every run draws exactly two standard normals from it, value then weeks, whatever its cells hold. So
