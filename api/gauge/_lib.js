@@ -6,6 +6,10 @@ import {createHash} from 'node:crypto';
 
 export const TTL_SECONDS = 86400;
 export const RATE_LIMIT_PER_MIN = 30;
+/* Answers one session can hold, both rounds together. Every console poll returns the
+   whole session, so an unbounded one would grow each read. Far above any real room. */
+export const MAX_ENTRIES = 1000;
+const SESSION_FIELDS = 4;   // meta, revealed, round, revealed2
 const ID_RE = /^[0-9a-f]{32}$/, HASH_RE = /^[0-9a-f]{64}$/, PID_RE = /^[0-9a-f]{16,32}$/;
 
 export const sha256hex = s => createHash('sha256').update(s).digest('hex');
@@ -118,11 +122,12 @@ export async function putResponse(kv, id, body, ip){
   const {participantId, values, name} = body;
   if(!PID_RE.test(String(participantId))) return bad('participantId');
   if(!validValues(values)) return bad('values must be null | 0–100 | [low, high] with low ≤ high | chip array (2–8 summing to 100) | ranking (a permutation of 1..n, 2–8), max 20');
-  const [metaRaw, revealed, round, revealed2] = await kv.pipeline([
+  const [metaRaw, revealed, round, revealed2, size] = await kv.pipeline([
     ['HGET', key(id), 'meta'], ['HGET', key(id), 'revealed'],
-    ['HGET', key(id), 'round'], ['HGET', key(id), 'revealed2']]);
+    ['HGET', key(id), 'round'], ['HGET', key(id), 'revealed2'], ['HLEN', key(id)]]);
   if(!metaRaw) return gone;
   const inRound2 = round === '2';
+  const field = (inRound2 ? 's:' : 'r:') + participantId;
   if(inRound2 ? revealed2 === '1' : revealed === '1')
     return {status: 409, body: {error: 'revealed — responses are locked'}};
   const meta = JSON.parse(metaRaw);
@@ -131,10 +136,14 @@ export async function putResponse(kv, id, body, ip){
     if(typeof name !== 'string' || !name.trim() || name.trim().length > 40) return bad('name (1–40 chars) required in a named session');
     entry.name = name.trim();
   } else if(name !== undefined) return bad('this session is anonymous — no names accepted');
+  if(size >= MAX_ENTRIES + SESSION_FIELDS){   // full: people already in can still edit
+    const [known] = await kv.pipeline([['HEXISTS', key(id), field]]);
+    if(!known) return {status: 403, body: {error: 'this session is full'}};
+  }
   /* EXPIRE rides along: keeps the window at one meeting-day from last activity
      and self-heals a session whose create-time EXPIRE was lost mid-create.
      Round 2 writes its own prefix — round-1 entries are never touched. */
-  await kv.pipeline([['HSET', key(id), (inRound2 ? 's:' : 'r:') + participantId, JSON.stringify(entry)],
+  await kv.pipeline([['HSET', key(id), field, JSON.stringify(entry)],
     ['EXPIRE', key(id), TTL_SECONDS]]);
   return {status: 200, body: {ok: true}};
 }

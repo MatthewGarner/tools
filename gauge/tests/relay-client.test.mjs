@@ -86,3 +86,11 @@ test('crypto helpers', async () => {
   assert.equal(await sha256hex('abc'),
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 });
+
+test('a rate-limited poll backs off instead of passing its error on as session data', async () => {
+  const {readable} = await import('../relay-client.js');
+  for(const status of [0, 429, 500]) assert.throws(() => readable({ok: false, status, data: {error: 'x'}}));
+  const gone = {ok: false, status: 404}, read = {ok: true, status: 200, data: {}};
+  assert.equal(readable(gone), gone);
+  assert.equal(readable(read), read);
+});
