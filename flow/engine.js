@@ -2,118 +2,156 @@
    Model (spec-fixed): one WIP-limited stage; in-progress items share the team's
    capacity evenly, capped at one person per item (swarming can't compress a
    3-day item below 3 days); arrivals the limit holds out wait in an unbounded
-   backlog. Two clocks: cycle (start→done) and lead (request→done). No DOM. */
-import {mulberry32, gaussian, quantile} from '../assets/series.js';
+   backlog. Two clocks: cycle (start→done) and lead (request→done).
+   A busy queue has a long memory, so one run of 2,000 days can put P85 lead time
+   at half or twice its usual value. Every figure pools RUNS runs. No DOM. */
+import {mulberry32, gaussian} from '../assets/series.js';
 
 export const SEED = 0xF10D;
 export const WEEK = 5;                       // working days
+export const RUNS = 50, HORIZON = 2000;
+const WARM = 0.2;                            // each run starts empty: its first fifth is not counted
 const COV = {low: 0.25, med: 0.5, high: 1.0};
 
-export function simulate({demandPerWeek, itemDays, team, wipLimit, cov},
-    {seed = SEED, horizonDays = 2000, trace = false, initialBacklog = 0} = {}){
+/* What arrives, and how big each item is. Nothing here depends on the team or the limit,
+   so runs that share a seed compare two settings on the same work. */
+function workload({demandPerWeek, itemDays, cov}, seed, horizonDays, initialBacklog = 0){
   const rand = mulberry32(seed), gauss = gaussian(rand);
   const c = typeof cov === 'number' ? cov : COV[cov];
   const sg2 = Math.log(1 + c * c), mu = Math.log(itemDays) - sg2 / 2, sg = Math.sqrt(sg2);
   const size = () => Math.exp(mu + sg * gauss());
-  const nextArrival = t => t - Math.log(1 - rand()) / (demandPerWeek / WEEK);
+  const next = t => t - Math.log(1 - rand()) / (demandPerWeek / WEEK);
+  const at = [], days = [];
+  let t = next(0);
+  for(let i = 0; i < initialBacklog; i++){ at.push(0); days.push(size()); }
+  while(t < horizonDays){ at.push(t); days.push(size()); t = next(t); }
+  return {at, days};
+}
+export const workloads = (params, {seed = SEED, horizonDays = HORIZON, initialBacklog = 0, runs = RUNS} = {}) =>
+  Array.from({length: runs}, (_, r) => workload(params, (seed + r * 0x9E3779B9) >>> 0, horizonDays, initialBacklog));
 
-  const backlog = [], active = [], done = [];
-  const events = [];
-  const ev = (t, kind, id) => { if(trace) events.push({t: +t.toFixed(3), kind, id}); };
-  let t = 0, arrivalT = nextArrival(0), nextId = 0;
-  let busyPersonDays = 0, wipIntegral = 0;
-  let drainDays = initialBacklog > 0 ? null : 0;   // first moment the backlog empties
-
-  /* per-item person-rate under even sharing, one person per item at most */
-  const rate = () => active.length ? Math.min(1, team / active.length) : 0;
+/* One run. Everyone in progress gets the same share, so an item is done when the work each
+   place has received reaches the total it had when the item started plus the item's size.
+   `due` holds those totals, largest first. `done(item, now, startedAt)` hears each finish after the
+   warm-up; `on` hears every event; `rush[i]` lets an item start before the ordinary ones. */
+export function run({at, days}, team, limit, {horizonDays = HORIZON, done, on, rush} = {}){
+  const n = at.length, due = new Float64Array(limit), who = new Int32Array(limit), started = new Float64Array(n);
+  const warm = horizonDays * WARM;
+  let t = 0, share = 0, busy = 0, inProgress = 0;
+  let arrived = 0, taken = 0, active = 0, plain = 0, first = 0;
+  while(arrived < n && at[arrived] === 0){ if(on) on(0, 'arrive', arrived); arrived++; }
+  let drained = arrived ? null : 0;
   const pull = () => {
-    while(active.length < wipLimit && backlog.length){
-      const it = backlog.shift();
-      it.startT = t;
-      active.push(it);
-      ev(t, 'start', it.id);
+    while(active < limit && taken < arrived){
+      let i = -1;
+      if(rush){
+        while(first < arrived && !rush[first]) first++;
+        if(first < arrived) i = first++;
+        else while(rush[plain]) plain++;
+      }
+      if(i < 0) i = plain++;
+      const d = share + days[i];
+      let j = active++;
+      while(j > 0 && due[j - 1] < d){ due[j] = due[j - 1]; who[j] = who[j - 1]; j--; }
+      due[j] = d; who[j] = i; started[i] = t; taken++;
+      if(on) on(t, 'start', i);
     }
+    if(drained === null && taken === arrived) drained = t;
   };
-  const nextDone = () => {
-    const r = rate();
-    let best = Infinity, bi = -1;
-    active.forEach((it, i) => {
-      const d = t + it.remaining / r;
-      if(d < best){ best = d; bi = i; }
-    });
-    return {at: best, i: bi};
-  };
-
-  for(let i = 0; i < initialBacklog; i++){
-    const it = {id: nextId++, arriveT: 0, remaining: 0, work: 0};
-    it.work = it.remaining = size();
-    backlog.push(it);
-    ev(0, 'arrive', it.id);
-  }
   pull();
-
-  while(t < horizonDays){
-    const nd = active.length ? nextDone() : {at: Infinity, i: -1};
-    const tNext = Math.min(arrivalT, nd.at, horizonDays);
-    const dt = tNext - t, r = rate();
-    for(const it of active) it.remaining -= r * dt;
-    busyPersonDays += active.length * r * dt;
-    wipIntegral += active.length * dt;
-    t = tNext;
+  for(;;){
+    const rate = active ? Math.min(1, team / active) : 0;
+    const finish = active ? t + (due[active - 1] - share) / rate : Infinity;
+    const arrival = arrived < n ? at[arrived] : Infinity;
+    const now = Math.min(finish, arrival, horizonDays);
+    share += rate * (now - t); busy += active * rate * (now - t); inProgress += active * (now - t);
+    t = now;
     if(t >= horizonDays) break;
-    if(nd.at <= arrivalT && nd.i >= 0){
-      const it = active.splice(nd.i, 1)[0];
-      it.doneT = t;
-      done.push(it);
-      ev(t, 'done', it.id);
-      pull();
-    } else {
-      const it = {id: nextId++, arriveT: t, remaining: 0, work: 0};
-      it.work = it.remaining = size();
-      backlog.push(it);
-      ev(t, 'arrive', it.id);
-      pull();
-      arrivalT = nextArrival(t);
-    }
-    if(drainDays === null && !backlog.length) drainDays = +t.toFixed(2);
+    if(finish <= arrival){
+      const i = who[--active];
+      if(done && t >= warm) done(i, t, started[i]);
+      if(on) on(t, 'done', i);
+    } else { if(on) on(t, 'arrive', arrived); arrived++; }
+    pull();
   }
+  return {busy, inProgress, drained, waiting: arrived - taken};
+}
 
-  const warm = horizonDays * 0.2;
-  const kept = done.filter(d => d.doneT >= warm);
-  const cycleS = kept.map(d => d.doneT - d.startT).sort((a, b) => a - b);
-  const leadS = kept.map(d => d.doneT - d.arriveT).sort((a, b) => a - b);
-  const dist = s => ({p50: quantile(s, .5), p85: quantile(s, .85), p95: quantile(s, .95),
-    mean: s.reduce((a, x) => a + x, 0) / (s.length || 1)});
-  const lead = dist(leadS);
-  const workMean = kept.reduce((a, d) => a + d.work, 0) / (kept.length || 1);
+/* The q-th quantile of the first n values, by selection: sorting every pooled sample for every
+   limit would take longer than the runs. Reorders the array. */
+export function quantileOf(a, n, q){
+  if(!n) return NaN;
+  const at = q * (n - 1), k = Math.floor(at);
+  let lo = 0, hi = n - 1;
+  while(lo < hi){
+    const x = a[(lo + hi) >> 1];
+    let i = lo, j = hi;
+    while(i <= j){
+      while(a[i] < x) i++;
+      while(a[j] > x) j--;
+      if(i <= j){ const v = a[i]; a[i++] = a[j]; a[j--] = v; }
+    }
+    if(k <= j) hi = j; else if(k >= i) lo = i; else break;
+  }
+  let above = Infinity;
+  for(let i = k + 1; i < n; i++) if(a[i] < above) above = a[i];
+  return at > k ? a[k] + (above - a[k]) * (at - k) : a[k];
+}
+const total = (a, n) => { let sum = 0; for(let i = 0; i < n; i++) sum += a[i]; return sum; };
+const spread = (a, n) => ({p50: quantileOf(a, n, .5), p85: quantileOf(a, n, .85), p95: quantileOf(a, n, .95), mean: total(a, n) / (n || 1)});
+
+const capacity = ({team, wipLimit, itemDays}) => Math.min(team, wipLimit) * WEEK / itemDays;
+
+/* Lead and cycle times pooled over `loads`, plus what the runs add up to. */
+function pool(loads, {team, wipLimit}, horizonDays, on){
+  const most = loads.reduce((sum, w) => sum + w.at.length, 0);
+  const lead = new Float64Array(most), cycle = new Float64Array(most), drained = [];
+  let n = 0, worked = 0, busy = 0, inProgress = 0, waiting = 0;
+  loads.forEach((w, r) => {
+    const out = run(w, team, wipLimit, {horizonDays, on: r ? undefined : on,
+      done(i, now, startedAt){ lead[n] = now - w.at[i]; cycle[n++] = now - startedAt; worked += w.days[i]; }});
+    busy += out.busy; inProgress += out.inProgress; waiting += out.waiting;
+    drained.push(out.drained ?? Infinity);
+  });
+  return {n, lead, cycle, worked, busy, inProgress, waiting, drained};
+}
+
+export function simulate(params, {seed = SEED, horizonDays = HORIZON, trace = false, initialBacklog = 0, runs = RUNS} = {}){
+  const {demandPerWeek, team} = params, events = [];
+  const on = trace ? (t, kind, id) => events.push({t: +t.toFixed(3), kind, id}) : undefined;   // the replay shows the first run
+  const r = pool(workloads(params, {seed, horizonDays, initialBacklog, runs}), params, horizonDays, on);
+  const days = horizonDays * runs, kept = r.n;
+  const lead = spread(r.lead, kept), workMean = r.worked / (kept || 1);
+  r.drained.sort((a, b) => a - b);
+  const drain = r.drained[(runs - 1) >> 1];                        // the middle run; null when at least half never clear
   return {
     // A stable queue can finish a finite sample with a backlog. Classify from
     // offered load, not a 0.5/week threshold on that sampled remainder.
-    stable: demandPerWeek < Math.min(team, wipLimit) * WEEK / itemDays,
-    capacityPerWeek: Math.min(team, wipLimit) * WEEK / itemDays,
-    cycle: dist(cycleS),
+    stable: demandPerWeek < capacity(params),
+    capacityPerWeek: capacity(params),
+    cycle: spread(r.cycle, kept),
     lead,
-    leadSamples: leadS.map(v => +v.toFixed(2)),
-    throughputPerWeek: kept.length / (horizonDays - warm) * WEEK,
-    utilisation: Math.min(1, busyPersonDays / (horizonDays * team)),
-    impliedWip: wipIntegral / horizonDays,
+    leadSamples: r.lead.subarray(0, kept),
+    throughputPerWeek: kept / (days * (1 - WARM)) * WEEK,
+    utilisation: Math.min(1, r.busy / (days * team)),
+    impliedWip: r.inProgress / days,
     workDays: workMean,
     waitDays: lead.mean - workMean,
     waitShare: lead.mean ? (lead.mean - workMean) / lead.mean : 0,
-    backlogSlopePerWeek: backlog.length / (horizonDays / WEEK),
-    completed: kept.length,
-    drainDays,
+    backlogSlopePerWeek: r.waiting / (days / WEEK),
+    completed: kept,
+    drainDays: drain === Infinity ? null : +drain.toFixed(2),
     ...(trace ? {events} : {}),
   };
 }
 
-/* Re-run the sim across WIP limits, for the charts and for the limit the page suggests (kneeWip). */
-export function wipSweep(params, {seed = SEED, maxWip = 20} = {}){
-  const out = [];
-  for(let w = 1; w <= maxWip; w++){
-    const r = simulate({...params, wipLimit: w}, {seed});
-    out.push({wip: w, throughputPerWeek: r.throughputPerWeek, cycleP50: r.cycle.p50, cycleP85: r.cycle.p85,
-      leadP85: r.lead.p85, stable: r.stable});
+/* Every WIP limit on the same work, for the charts and for the limit the page suggests (kneeWip). */
+export function wipSweep(params, {seed = SEED, maxWip = 20, runs = RUNS} = {}){
+  const loads = workloads(params, {seed, runs}), out = [];
+  for(let wip = 1; wip <= maxWip; wip++){
+    const p = {...params, wipLimit: wip}, r = pool(loads, p, HORIZON);
+    out.push({wip, throughputPerWeek: r.n / (HORIZON * runs * (1 - WARM)) * WEEK,
+      cycleP85: quantileOf(r.cycle, r.n, .85), leadP85: quantileOf(r.lead, r.n, .85), stable: params.demandPerWeek < capacity(p)});
   }
   return out;
 }
