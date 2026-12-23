@@ -789,6 +789,21 @@ for(const theme of ['light', 'dark']){
   await page.close();
 }
 
+/* ---- a selected preset reads while the pointer is on it: the shared hover turns the chip to ink, so its label must follow ---- */
+for(const theme of ['light', 'dark']) for(const [tool, preset] of [['alarm', 'Alert fatigue'], ['flow', 'Overloaded team']]){
+  if(!scope.wants(tool)) continue;
+  const {page} = await freshPage('/' + tool + '/', theme);
+  const chip = page.locator('.chip', {hasText: preset}).first();
+  await chip.click(); await chip.hover(); await page.waitForTimeout(250);
+  const r = await chip.evaluate(el => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(v => +v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const s = getComputedStyle(el), a = lum(s.color), b = lum(s.backgroundColor);
+    return {on: el.classList.contains('on') && el.matches(':hover'), ratio: (Math.max(a, b) + .05) / (Math.min(a, b) + .05)};
+  });
+  check(tool + '(' + theme + '): a selected preset holds 4.5:1 while hovered (' + r.ratio.toFixed(1) + ')', r.on && r.ratio >= 4.5);
+  await page.close();
+}
+
 /* ---- alarm (base-rate playground) ---- */
 for(const theme of FLOW_THEMES){
   if(!scope.wants("alarm")) continue;

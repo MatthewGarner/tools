@@ -13,7 +13,7 @@
 .chip{font:500 13px/1.2 var(--ui);min-height:36px;padding:0 13px}
 :is(select,button).ctl{font:500 14px/1.2 var(--ui);min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink)}
 /* Hover only where a pointer can leave again: on a touch screen :hover sticks to the last chip tapped and reads as selected. */
-@media(hover:hover){.chip:hover{background:var(--ink);color:var(--bg)}}
+@media(hover:hover){.chip:hover,.chip.on:hover{background:var(--ink);color:var(--bg)}}
 .btn,.action-disclosure>summary,.method>summary,.syntax>summary{font:500 14px/1.2 var(--ui);min-height:44px;padding:0 16px}
 @media(hover:hover){.btn:hover,.action-disclosure>summary:hover,.method>summary:hover,.syntax>summary:hover{background:var(--ink);color:var(--bg)}}
 /* The ONE brand-filled action per surface (Swiss 6b). White fails on the dark
