@@ -1116,7 +1116,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await page.locator('#shortTree .toggle').click();
  assert.match(await page.locator('#shortTree .trial').innerText(),/recalculate/);
  await page.locator('#shortTree').getByText('Compare outcomes',{exact:true}).click();
- await page.locator('#shortTree .scenarios').getByText(/cannot predict/).waitFor();
+ await page.locator('#shortTree .scenarios').getByText(/hold other inputs at their averages/).waitFor();
  assert.equal(await staff.getByRole('button',{name:'Review changes'}).count(),0);
  // Styling is optional. Hidden controls should not cost any work in an
  // ordinary reading session. A style edit is one undoable source change.
