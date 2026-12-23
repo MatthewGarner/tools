@@ -9,7 +9,7 @@ Single-job utilities for energy commercial work under uncertainty — revenue ri
 | Frequency & inertia | [/frequency](https://energy.matthewgarner.me/frequency/) | Trip a generator and watch the grid catch itself — system inertia, RoCoF and the battery's fast frequency response, as a single-bus SFR simulation across the NESO Dynamic services |
 | Merit order | [/merit-order](https://energy.matthewgarner.me/merit-order/) | Play one GB day through the merit order: the hour's offers cheapest first beside each hour's price, the plant that sets it, grid batteries flattening the day, and what a battery earns from the gap. Intraday, once E5, is part of it now; its links open here |
 
-Same rules as the [main series](../README.md): each does one job exceptionally well — no accounts, no tracking, no runtime dependencies or build step, state in the URL so every model is a shareable link. Energy examples use the fictional **Wexcombe 100MW/2h** BESS — no real-project specifics. The accent is ember (`#C05621`), contrast-validated against both themes.
+Same rules as the [main series](../README.md): each does one job exceptionally well — no accounts, page-visit counts only, no runtime dependencies or build step, state in the URL so every model is a shareable link. Energy examples use the fictional **Wexcombe 100MW/2h** BESS — no real-project specifics. The accent is ember (`#C05621`), contrast-validated against both themes.
 
 ## One repository, two origins
 

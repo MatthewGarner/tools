@@ -66,6 +66,8 @@ function adapt(directory){
       let html=readFileSync(path,'utf8');
       for(const [section,url] of Object.entries({explore:'https://tools.matthewgarner.me/',tools:'https://tools.matthewgarner.me/product/',energy:'https://energy.matthewgarner.me/',lab:'/'}))
         html=html.replace(new RegExp('(data-suite-link="'+section+'" href=")[^"]*"','g'),'$1'+url+'"');
+      // The old address counts no visits and has no privacy page of its own.
+      html=html.replace('<script defer src="/assets/visits.js"></script>\n','').replaceAll('href="/privacy/"','href="https://tools.matthewgarner.me/privacy/"');
       writeFileSync(path,html);
     }
   }

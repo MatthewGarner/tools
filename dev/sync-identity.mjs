@@ -33,6 +33,8 @@ const masthead=({tools='/',current=''}={})=>`<div class="mg-masthead" role="bann
 const sites=(here,origin='')=>`<nav class="mg-sites" aria-label="Sites"><a href="${personal}/">Matthew Garner</a>${[
   ['tools',origin+'/','Tools'],['energy','https://energy.matthewgarner.me/','Energy'],['volvelle',origin+'/volvelle/','Volvelle'],['nature',nature,'The Shifting Field'],
 ].map(([key,href,name])=>`<a href="${href}"${key===here?' aria-current="true"':''}>${name}</a>`).join('')}</nav>`;
+// Page-view counts load here and nowhere else. The 404 page is left out: a mangled link can carry someone's work in its address.
+const visits='<script defer src="/assets/visits.js"></script>';
 for(const {page,section,catalogue,file} of SUITE_PAGES){
   const path=join(root,page,file?'':'index.html');
   if(!existsSync(path)){if(check)throw Error('Missing suite page: '+page);continue;}
@@ -47,7 +49,7 @@ for(const {page,section,catalogue,file} of SUITE_PAGES){
 ${masthead({tools:energy?'https://tools.matthewgarner.me/':'/',current:toolsCurrent})}
 <!-- identity:header:end -->`;
   const footer=`<!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo">${sites(energy?'energy':'tools',energy?'https://tools.matthewgarner.me':'')}<button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere">${!catalogue&&!lab?`<a href="${energy?'../':'/explore/'}#recent-work">Your work</a>`:''}<a data-suite-link="backup" href="/backup/">Backup and restore</a>${lab?`<a href="${local}about.html">Model limits</a>`:''}<a href="${personal}/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo">${sites(energy?'energy':'tools',energy?'https://tools.matthewgarner.me':'')}<button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere">${!catalogue&&!lab?`<a href="${energy?'../':'/explore/'}#recent-work">Your work</a>`:''}<a data-suite-link="backup" href="/backup/">Backup and restore</a>${lab?`<a href="${local}about.html">Model limits</a>`:''}<a href="${personal}/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a><a href="/privacy/">Privacy</a></nav></div>${page==='404.html'?'':'\n'+visits}
 <!-- identity:footer:end -->`;
   const head=`<!-- identity:head:start -->
 <script src="/assets/identity/theme-init.js"></script>
@@ -77,7 +79,8 @@ ${masthead({tools:energy?'https://tools.matthewgarner.me/':'/',current:toolsCurr
 for(const {page,decisions} of [...DECISION_PAGES.map(page=>({page,decisions:true})),...VOLVELLE_PAGES.map(page=>({page}))]){
   const path=join(root,page);let html=readFileSync(path,'utf8');
   const blocks=[['footer',`<!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo">${sites(decisions?'tools':'volvelle')}${decisions?'<button type="button" data-mg-theme-reset hidden>Use system appearance</button>':''}</div>
+<div class="mg-footer" role="contentinfo">${sites(decisions?'tools':'volvelle')}${decisions?'<button type="button" data-mg-theme-reset hidden>Use system appearance</button>':''}<nav aria-label="Elsewhere"><a href="/privacy/">Privacy</a></nav></div>
+${visits}
 <!-- identity:footer:end -->`]];
   if(decisions)blocks.push(['header',`<!-- identity:header:start -->
 ${masthead()}

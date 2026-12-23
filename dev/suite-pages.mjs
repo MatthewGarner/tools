@@ -13,6 +13,7 @@ export const SUITE_PAGES = [
   ...LAB_ROUTES.map(page=>({page:'lab/dist/'+page,section:'lab'})),
   {page:'lab/dist/about.html',section:'lab',catalogue:true,file:true},
   {page:'backup',section:'backup',catalogue:true},
+  {page:'privacy',section:'privacy',catalogue:true},
 ];
 /* Pages with their own header that still carry the shared footer. Decisions also carries the shared masthead. */
 export const DECISION_PAGES = ['','launch/','linked/','metrics/','register/','service/'].map(dir=>'decisions/'+dir+'index.html');

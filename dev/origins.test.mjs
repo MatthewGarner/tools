@@ -67,7 +67,7 @@ test('energy tool paths redirect bare → trailing-slash (no-slash asset-404 bug
 });
 
 test('every tools-origin page redirects bare → trailing-slash before relative assets load', () => {
-  assert.deepEqual(toolRedirectSources(), [...TOOL_DIRS.map(name => '/' + name),'/decisions','/decisions/launch','/decisions/service','/decisions/linked','/decisions/metrics','/decisions/register','/explore','/models','/lab','/backup',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES]);
+  assert.deepEqual(toolRedirectSources(), [...TOOL_DIRS.map(name => '/' + name),'/decisions','/decisions/launch','/decisions/service','/decisions/linked','/decisions/metrics','/decisions/register','/explore','/models','/lab','/backup','/privacy',...LAB_ROUTES.map(name=>'/lab/'+name),...EMBED_ROUTES]);
   const inVercel = (vercel.redirects || []).filter(r => toolRedirectSources().includes(r.source));
   const expected = toolRedirectSources().map(source => ({
     source, destination: source + '/', permanent: false,

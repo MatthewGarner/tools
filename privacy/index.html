@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-mg-section="privacy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — Matthew Garner</title>
+<meta name="description" content="What is counted when you visit, what never leaves your browser, and how to switch counting off.">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/page.css">
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon-tools.svg">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#24212c">
+<!-- identity:head:start -->
+<script src="/assets/identity/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/identity/identity.css">
+<link rel="stylesheet" href="/assets/identity-tools.css">
+<script type="module" src="/assets/identity/appearance.js"></script>
+<script type="module" src="/assets/suite-navigation.js"></script>
+<!-- identity:head:end -->
+<link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/backup-ui.css">
+<script type="module" src="/assets/visits-switch.js"></script>
+</head>
+<body class="mg-site privacy-page">
+<!-- identity:header:start -->
+<a class="mg-skip" href="#main">Skip to content</a>
+<div class="mg-masthead" role="banner">
+  <a class="mg-identity" href="https://www.matthewgarner.me/">Matthew Garner</a>
+  <nav class="mg-nav" aria-label="Main navigation"><a href="https://www.matthewgarner.me/writing">Writing</a><a data-suite-link="explore" href="/">Tools</a><a href="https://www.matthewgarner.me/now">Now</a></nav>
+  <button class="mg-appearance" type="button" aria-label="Appearance: toggle light and dark mode"><span class="mg-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM40,128a88.1,88.1,0,0,1,88-88V216A88.1,88.1,0,0,1,40,128Z"/></svg></span></button>
+</div>
+<!-- identity:header:end -->
+<main id="main" class="backup-main" tabindex="-1">
+  <header data-tool-header>
+    <h1>Privacy</h1>
+    <p class="tagline">Your work stays yours. Visits to pages are counted, and nothing more.</p>
+  </header>
+  <section class="backup-section" aria-labelledby="work-heading">
+    <h2 id="work-heading">Your work</h2>
+    <div>
+      <p>What you write and calculate stays in your browser, or in a link you choose to share. It is never part of the visit counts.</p>
+      <p>Live <a href="https://tools.matthewgarner.me/gauge/">group estimates</a> are the one exception. They need a temporary server, and that page explains what it holds and when it is cleared.</p>
+    </div>
+  </section>
+  <section class="backup-section" aria-labelledby="visits-heading">
+    <h2 id="visits-heading">Visit counts</h2>
+    <div>
+      <p>I count visits to see which pages are useful. Vercel, which hosts this site, does the counting for me. Each count holds the page’s address, the site you came from, your country, region and city, and your type of device and browser. Anything in the address after a <b>?</b> or <b>#</b> is removed first, because that is where your work is kept.</p>
+      <p>There are no cookies and no adverts. Vercel tells repeat visits apart for up to 24 hours, then discards that link. <a href="https://vercel.com/docs/analytics/privacy-policy">Read how Vercel handles the counts</a>.</p>
+      <p>Figures inside other sites, the Volvelle package and the Obsidian plugin are not counted.</p>
+    </div>
+  </section>
+  <section class="backup-section" aria-labelledby="choice-heading">
+    <h2 id="choice-heading">Your choice</h2>
+    <div data-visits>
+      <p role="status">Visits are counted only when JavaScript is on.</p>
+      <button type="button" hidden>Don’t count my visits</button>
+      <p class="backup-note">This choice is kept in this browser, for this address only. <a href="https://tools.matthewgarner.me/privacy/">Tools</a>, <a href="https://energy.matthewgarner.me/privacy/">Energy</a>, <a href="https://www.matthewgarner.me/privacy">matthewgarner.me</a> and <a href="https://nature.matthewgarner.me/#visits">The Shifting Field</a> each have their own.</p>
+    </div>
+  </section>
+</main>
+<!-- identity:footer:start -->
+<div class="mg-footer" role="contentinfo"><nav class="mg-sites" aria-label="Sites"><a href="https://www.matthewgarner.me/">Matthew Garner</a><a href="/" aria-current="true">Tools</a><a href="https://energy.matthewgarner.me/">Energy</a><a href="/volvelle/">Volvelle</a><a href="https://nature.matthewgarner.me/">The Shifting Field</a></nav><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a><a href="/privacy/">Privacy</a></nav></div>
+<script defer src="/assets/visits.js"></script>
+<!-- identity:footer:end -->
+</body>
+</html>
