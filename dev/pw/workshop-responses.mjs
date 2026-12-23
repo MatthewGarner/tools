@@ -54,7 +54,7 @@ async function duel(page){
  await page.locator('#loopwrap').getByText(/Private criterion/).waitFor();
  await page.locator('#duelbrief').click();
  return {
-  method:'Pairwise ranking',summary:/tied score.*in a loop/,subject:'Contender · Rotate',
+  method:'Pairwise ranking',summary:/tied score.*in a loop/,subject:'Option · Rotate',
   challenge:'Which trade-off could change the order?',concern:'Service quality may outweigh cost.',
   followUp:'How will you resolve it?',response:'Compare again on service alone.',
   criterion:'Rotation offers better service'

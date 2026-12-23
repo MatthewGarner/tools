@@ -1,5 +1,7 @@
 # Proxy Hunt
 
+Readers see it as "Metric pressure test", and one document is "a test". The code keeps the older word, hunt.
+
 Proxy is a causal-guardrail review of a measure under pressure. The `proxy` is
 a measurement only: it never becomes a causal route, a theory premise, or proof
 of an outcome. An intended theory says how the action is meant to reach the

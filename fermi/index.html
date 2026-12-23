@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fermi estimation — Matthew Garner</title>
-<meta name="description" content="Estimate a quantity from ranges. Each input is a 90% range and the answer is a distribution.">
+<meta name="description" content="Estimate something you can’t look up. Give each input a 90% range and get an answer that shows its own uncertainty.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -306,7 +306,7 @@
 
   <main class="fermi-sheet" id="fermisheet">
   <div class="handoff-strip" id="handoffstrip" data-capability="imports.gauge-receipt" role="status" aria-live="polite" hidden>
-    <p class="handoff-copy"><strong id="handofftitle">Draft from Group estimates</strong><small>This is a separate Fermi model. Adopting, restating or editing a range does not update the source.</small></p>
+    <p class="handoff-copy"><strong id="handofftitle">Draft from Group estimates</strong><small>This is a separate Fermi model. Adopt, restate or edit what you like. Changes here don’t update the source.</small></p>
     <div class="handoff-actions"><a class="btn" id="returnsource" href="/gauge/">Return to Group estimates</a></div>
   </div>
   <section class="model-trace" aria-label="Current model">
@@ -354,8 +354,8 @@
         <button class="btn" id="cfadd">＋ Add period</button>
         <span class="note" id="cftailnote"></span>
       </div>
-      <p class="cftail">Each range is a 90% interval for the net cashflow of that period. t0 is the investment (negative) or the starting cash (positive). Periods after the last row repeat its range. Flows arrive at the end of each period, so t0 is not discounted and t1 is discounted by one period.</p>
-      <p class="cftail">Good and bad years often share a cause, such as price or demand. Money-in periods can move together, and so can money-out periods. A cost overrun does not affect income.</p>
+      <p class="cftail">Each range is a 90% interval for that period’s net cashflow. Start with t0: the investment (negative) or the cash you have (positive). Periods after the last row repeat its range. Flows arrive at the end of each period, so t0 isn’t discounted and t1 is discounted by one period.</p>
+      <p class="cftail">Good and bad years often share a cause, such as price or demand. You can link the money-in periods to each other, and the money-out periods to each other. A cost overrun doesn’t affect income.</p>
       <div id="cfdebtbox" hidden>
         <label class="cfdebttoggle"><input type="checkbox" id="cfdebton"> Size debt against this cashflow<span class="note">: levered and unlevered IRR</span></label>
         <div class="cfmeta" id="cfdebtfields" hidden>
@@ -364,7 +364,7 @@
           <label>Tenor <input id="cften" type="number" min="1" max="60" placeholder="auto" aria-label="Debt tenor in periods"></label>
           <label>Sizing case <select id="cfcase" aria-label="Sizing case"><option value="central">Central (P50)</option><option value="downside">Downside (P90 exceedance)</option></select></label>
         </div>
-        <p class="cftail">Senior debt is sculpted to a target DSCR and fixed at financial close. Then revenue varies against it. This option appears only for an investment (money out, then money in).</p>
+        <p class="cftail">Senior debt is sculpted to a target DSCR (debt service cover ratio) and fixed at financial close. Revenue then varies against it. You’ll only see this for an investment: money out, then money in.</p>
       </div>
     </div>
   </section>
@@ -384,10 +384,10 @@
         <details class="action-disclosure"><summary class="btn">Export</summary><div class="action-menu">
           <button id="cfcopydoc" class="btn" data-capability="presentationExports.cashflow-markdown">Copy as Markdown</button><button id="cfpng" class="btn" data-capability="presentationExports.cashflow-png">Download PNG</button><button id="cfsvg" class="btn" data-capability="presentationExports.cashflow-svg">Download SVG</button>
         </div></details>
-        <details class="method"><summary>Method</summary><p id="cfmethod">Flows arrive at the end of each period, so t0 is not discounted. The tool samples the periods independently. 40,000 runs with a fixed seed. The chart uses the first 10,000 runs.</p></details>
+        <details class="method"><summary>Method</summary><p id="cfmethod">Flows arrive at the end of each period, so t0 is not discounted. The periods are sampled independently. 40,000 runs with a fixed seed. The chart uses the first 10,000 runs.</p></details>
       </div>
     </div>
-    <p class="placeholder" id="ph">Type a formula. Each name in the formula is a variable. Give each variable a range. A range is a 90% interval: you think there is a 90% chance that the true value is inside it.</p>
+    <p class="placeholder" id="ph">Type a formula. Every name in it becomes an input, and each input needs a range. Make it a 90% interval: you think there’s a 90% chance that the true value is inside.</p>
     <p id="estimate-status" class="hint" role="status" hidden></p>
     <div id="results">
       <div class="analysis-main">
@@ -439,7 +439,7 @@
       </div>
       <aside class="result-review" id="resultreview" aria-live="polite" aria-atomic="true">
         <h2 id="resultreviewtitle">Model basis</h2>
-        <p id="resultreviewbody">Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.</p>
+        <p id="resultreviewbody">Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.</p>
         <dl id="resultreviewfacts"></dl>
       </aside>
     </div>
@@ -449,13 +449,24 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Fermi estimation splits a hard question into factors that you can bound. The method is named after Enrico Fermi. Each input is a range. The answer is a distribution, not one number. Each range is a 90% interval: you think there is a 90% chance that the true value is inside it.</p>
-    <p>The tool fits a log-normal distribution to each range. Many quantities are products of other quantities, and a product of uncertain factors is skewed with a long tail. The tool uses a normal fit when a range touches zero or goes below zero.</p>
-    <p>The tool runs the formula 20,000 times and draws the histogram. When the formula has only products, quotients and powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles of the runs are the answer. The tool samples the inputs independently. When you compare variants, an input with the same name, range and shape in A and B is the same unknown, so it takes the same value in both. The inputs you change are drawn separately.</p>
-    <p>Inputs to research uses the value-of-information idea from Douglas Hubbard. Each input has a share of the variance of the answer. For products and quotients, the tool calculates the share. For other formulas, the tool pins the input at its median and runs the formula again.</p>
-    <p>The input with the largest share is the best one to research. It is often not the input that people argue about. The driver tree shows the same shares: the inputs are leaves and each edge shows the share.</p>
-    <p>Cashflow mode uses the same samplers on a range for each period. It runs 40,000 times, and the chart uses the first 10,000 runs. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band are not discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
-    <p>The periods are independent unless you link them. Then good years cancel fewer of the bad ones, so the total range widens while each period keeps its own. <strong>Partly</strong> gives any two linked periods a correlation of 0.5. It is a round number, not an estimate from data. <strong>Fully</strong> uses one draw for each group. The line under the result shows all three answers.</p>
+    <h3>What Fermi estimation is</h3>
+    <p>You can't look up the answer, but you can probably put sensible limits on the pieces. Split the question into factors, give each one a range, and the ranges combine into an answer that shows its own uncertainty. The method is named after Enrico Fermi, who was very good at it.</p>
+    <p>Each range is a 90% interval: you think there's a 90% chance that the true value is inside it. Most people make their ranges too narrow, so if in doubt, go wider.</p>
+    <h3>How the answer is calculated</h3>
+    <p>Each range becomes a log-normal distribution. Many quantities are products of other quantities, and multiplying uncertain factors gives a skewed result with a long tail. If a range touches zero or goes below it, a normal distribution is used instead.</p>
+    <p>The formula runs 20,000 times to draw the histogram. If it only multiplies, divides and takes powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles come from the runs.</p>
+    <p>Inputs are sampled independently. When you compare variants, an input with the same name, range and shape in A and B counts as the same unknown, so it takes the same value in both. The inputs you change are drawn separately.</p>
+    <h3>Which input to research</h3>
+    <p><strong>Inputs to research</strong> uses Douglas Hubbard's idea of the value of information. It gives each input its share of the variance in the answer. For products and quotients the share is calculated. For other formulas, each input is held at its median and the formula runs again.</p>
+    <p>Research the input with the largest share first. It's often not the one people are arguing about. The driver tree shows the same shares: inputs are the leaves, and each edge carries its share.</p>
+    <h3>Cashflow mode</h3>
+    <p>Cashflow mode takes a range for each period and samples it in the same way. It runs 40,000 times, and the chart uses the first 10,000. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band aren't discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
+    <p>Periods are independent unless you link them. Linked good years cancel fewer of the bad ones, so the total range gets wider while each period keeps its own.</p>
+    <ul>
+      <li><strong>Partly</strong> gives any two linked periods a correlation of 0.5. That's a round number, not an estimate from data.</li>
+      <li><strong>Fully</strong> uses one draw for each group.</li>
+    </ul>
+    <p>The line under the result shows all three answers.</p>
     <h3>References</h3>
     <ul>
       <li>Douglas Hubbard, <a href="https://www.howtomeasureanything.com/" target="_blank" rel="noopener">How to Measure Anything</a>: calibrated 90% intervals and the value of information</li>

@@ -106,7 +106,7 @@ test('[fixed] with a range warns and collapses to the earlier date', () => {
   assert.equal(m.items[0].p90, m.items[0].p50);
   assert.equal(m.items[0].single, true);
   assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /fixed date has no range, so the tool uses the earlier date/);
+  assert.match(m.warnings[0], /fixed date has no range, so the earlier date is used/);
 });
 
 test('[fixed] with a REVERSED range keeps the earlier date (swap runs first)', () => {

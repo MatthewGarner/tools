@@ -18,14 +18,14 @@ export function renderDuel(state, pair){
   const exact = n <= 7;
   const pct = Math.max(0, Math.min(100, Math.round(activeCount / total * 100)));
   const card = i => '<button class="pickcard" data-pick="' + i + '">' +
-    '<span class="ckick">Contender</span>' +
+    '<span class="ckick">Option</span>' +
     '<span class="cname">' + esc(state.items[i]) + '</span>' +
     '<span class="cpick">Pick</span></button>';
   return '<p class="framing">' + esc(state.q || 'Which comes first?') + '</p>' +
     '<div class="duelcards">' + card(pair[0]) + '<span class="vs">vs</span>' + card(pair[1]) + '</div>' +
     '<div class="progress"><span class="pnote">Pair ' + (activeCount + 1) + ' of ' +
       (exact ? '' : '~') + total + ' · ' +
-      (exact ? 'each pair meets once' : 'the pairs with most information come first') + '</span>' +
+      (exact ? 'each pair meets once' : 'the most informative pairs come first') + '</span>' +
       '<span class="ppct">' + pct + '% complete</span></div>' +
     '<div class="ptrack"><div class="pfill" style="width:' + pct + '%"></div></div>';
 }
@@ -66,10 +66,10 @@ export function renderLoops(state){
       : '<button class="tagbtn" data-w="' + w + '" data-l="' + l + '">Criterion for ' + esc(state.items[w]) + ' over ' + esc(state.items[l]) + '</button>').join('');
     const distinct = new Set(tags.filter(Boolean).map(t => t.toLowerCase())).size;
     const synth = tags.every(Boolean)
-      ? '<p class="synth">' + (distinct === edges.length ? 'Each of the ' + edges.length + ' duels used a different criterion.' : 'The ' + edges.length + ' duels used ' + distinct + (distinct === 1 ? ' criterion.' : ' criteria.')) + '</p>' : '';
+      ? '<p class="synth">' + (distinct === edges.length ? 'Each of the ' + edges.length + ' comparisons used a different criterion.' : 'The ' + edges.length + ' comparisons used ' + distinct + (distinct === 1 ? ' criterion.' : ' criteria.')) + '</p>' : '';
     return '<div class="loop">' + knot + '<p class="cycle">' + cycle + '</p>' +
       '<div class="edges">' + chips + '</div>' + synth +
-      '<button class="reduel" data-loop="' + li + '">Repeat these duels</button></div>';
+      '<button class="reduel" data-loop="' + li + '">Repeat these comparisons</button></div>';
   }).join('');
 }
 

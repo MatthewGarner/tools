@@ -101,7 +101,7 @@ test('several pre-header lines collapse into one warning', () => {
   const pre = m.warnings.filter(w => w.includes('before any horizon header'));
   assert.equal(pre.length, 1);
   assert.ok(pre[0].includes('lines 1–3'));
-  assert.ok(pre[0].includes('The tool skips them.'));
+  assert.ok(pre[0].includes('They are skipped.'));
 });
 
 test('a single pre-header line keeps the per-line message without a fake ellipsis', () => {

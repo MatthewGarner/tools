@@ -57,7 +57,7 @@ function watch(model,picks){
   const prompt=model.mode==='monitor'?'What might slip past the guardrail?':'Suppose the target looks good.';
   return `<div class="row"><small>${title(model.title)} · rehearsal</small>${picks.size?small('Start over','clear'):''}</div>
     <h2>${prompt}</h2>
-    <p class="intro">Pick the measures you would bring to the review. See which failure theories still lack their paired check. Nothing here changes the hunt.</p>
+    <p class="intro">Pick the measures you would bring to the review. See which failure theories still lack their paired check. Nothing here changes the test.</p>
     <div class="split"><div>
       <small>Already watching</small><h3>${esc(model.proxy||'Missing measure')}</h3>
       ${fact('Action',model.action)}${fact('Desired outcome',model.outcome)}

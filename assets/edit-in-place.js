@@ -79,7 +79,7 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
     missStatus.textContent = '';
     requestAnimationFrame(() => { missStatus.textContent = msg; });
   }
-  function announceMiss(){ announce('The tool cannot open the new item here. Focus stays on the original control.'); }
+  function announceMiss(){ announce('The new item cannot be opened here. Focus stays on the original control.'); }
 
   /* A commit repaints the artefact and the repaint drops focus. Hand it back by identity: the same item (data-key, else
      source line); after a removal the next item, else the previous, else the add control. Never from a reader who moved on. */

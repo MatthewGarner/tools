@@ -34,7 +34,7 @@
 <main id="main" class="backup-main" tabindex="-1">
   <header data-tool-header>
     <h1>Backup and restore</h1>
-    <p class="tagline">Save a recovery copy. Bring your work to another browser.</p>
+    <p class="tagline">Your work saves in this browser only. Download a copy now and then, or move it to another browser.</p>
   </header>
   <p class="backup-origin">This browser · <strong id="origin"></strong></p>
   <p id="status" class="backup-status" role="status" tabindex="-1"></p>
@@ -42,26 +42,34 @@
   <section class="backup-section" aria-labelledby="export-heading">
     <h2 id="export-heading">Download a copy</h2>
     <div>
-      <p id="local-summary">The tool reads your saved work.</p>
-      <p>Includes saved drafts, versions, snapshots and Lab workspaces on this address. Copies marked <b>This tab only</b> stay out until you save them in this browser.</p>
-      <p>Planner keeps history and artwork separately. In <a href="/roadmap/">Roadmap</a> open <b>Planner → File → Planning archives</b> to download its backup.</p>
+      <p id="local-summary">Reading your saved work…</p>
+      <p>The backup includes saved drafts, versions, snapshots and Lab workspaces on this address. Copies marked <b>This tab only</b> are left out until you save them in this browser.</p>
+      <p>Planner keeps its history and artwork separately. To back those up, open <a href="/roadmap/">Roadmap</a> and choose <b>Planner → File → Planning archives</b>.</p>
       <button id="download" type="button">Download saved work</button>
       <details>
-        <summary>Contents of a backup</summary>
-        <p>Each address keeps separate browser storage. Download on the old address first. Then import on the address where you use the tool. Product and Lab work can move to Tools. Energy work stays on the Energy address. You can use a mixed file at both destinations.</p>
-        <p>Decisions and estimates saved in this browser, saved registers and Volvelle snapshots are included alongside earlier experiments and recovery data.</p>
-        <p>Unsaved edits and models that exist only in a page URL need their own share link or tool export. The backup excludes appearance settings, Gauge participant identity and live-session drafts. The tool sends nothing to a server.</p>
-        <p>A backup file holds your work as readable text. Keep it in a safe place. A recovery copy keeps damaged saved data as it is. The tool does not repair it.</p>
+        <summary>What’s in a backup</summary>
+        <h3>Included</h3>
+        <p>Decisions and estimates saved in this browser, saved registers, Volvelle snapshots, earlier experiments and recovery data.</p>
+        <h3>Left out</h3>
+        <ul>
+          <li>Unsaved edits, and models that exist only in a page’s URL. Keep those with a share link or an export.</li>
+          <li>Appearance settings.</li>
+          <li>Who you are in a Group estimates session, and live-session drafts.</li>
+        </ul>
+        <h3>Moving between addresses</h3>
+        <p>Each address has its own storage. Download on the old address first, then import on the one you use now. Product and Lab work can move to Tools. Energy work stays on the Energy address. If a file has both, use it in both places.</p>
+        <h3>Keeping it safe</h3>
+        <p>A backup is readable text, so anyone who has the file can read your work. Nothing is sent to a server. If some saved data is damaged, the backup keeps it exactly as it is and doesn’t try to repair it.</p>
       </details>
     </div>
   </section>
   <section class="backup-section" aria-labelledby="import-heading">
     <h2 id="import-heading">Import a backup</h2>
     <div>
-      <p>Choose a saved-work backup to preview it. The tool keeps existing work by default.</p>
+      <p>Choose a backup file to see what’s in it. Nothing changes until you import, and your existing work is kept unless you choose to replace it.</p>
       <label class="backup-file-label" for="backup-file">Backup file</label>
       <input id="backup-file" type="file" accept=".json,application/json">
-      <p class="backup-note">Close other tool tabs before you import. Reopen them afterwards to load the imported version.</p>
+      <p class="backup-note">Close your other Tools tabs before you import, then reopen them to see the imported work.</p>
     </div>
   </section>
   <section id="other-addresses" class="backup-note" hidden aria-label="Work for another address"></section>
@@ -71,7 +79,7 @@
       <p id="file-summary"></p>
     </header>
     <ul id="import-list" class="backup-list"></ul>
-    <p id="register-note" hidden>The Premortem list and its registers form one library. If you keep existing work, the import skips the incoming library. If you replace it, the import adds the incoming list. Registers that the incoming list does not name can be hidden. The pre-import backup keeps your current library.</p>
+    <p id="register-note" hidden>Your Premortem list and its registers are imported together, as one library. If you keep existing work, the library in the file is skipped. If you replace it, you get the list from the file, and any of your registers that aren’t on that list may be hidden. The pre-import backup keeps your current library.</p>
     <fieldset id="conflict-choice" hidden>
       <legend>Existing work</legend>
       <label><input type="radio" name="conflicts" value="preserve" checked> Keep this browser’s version</label>
@@ -92,7 +100,7 @@
   <section id="recovery-problem" class="backup-recovery" hidden aria-labelledby="recovery-heading">
     <h2 id="recovery-heading">Some items need review</h2>
     <ul id="recovery-list"></ul>
-    <p>The original and pre-import files are your recovery copies. The tool left another tab’s edit in place where it found one.</p>
+    <p>Your recovery copies are the original file and the pre-import backup. If another tab had changed something, that change was left in place.</p>
     <button id="download-failed-recovery" type="button">Download pre-import backup</button>
   </section>
 </main>

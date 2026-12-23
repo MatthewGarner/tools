@@ -112,7 +112,7 @@ function reviewDetail(){
   facts.replaceChildren();
   if(!last){
     title.textContent = 'Model basis';
-    body.textContent = 'Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.';
+    body.textContent = 'Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.';
     return;
   }
   const selected = reviewSelection;
@@ -125,7 +125,7 @@ function reviewDetail(){
   };
   title.textContent = selected ? names[selected] : 'Model basis';
   body.textContent = selected ? explanations[selected] :
-    'Choose P10, P50 or P90 to see one point of the distribution. The answer is a distribution, not one value.';
+    'Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.';
   const resultUnit = $('estimateunit').value.trim();
   const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')], ['Formula', formulaLabel()],
     ['Interval', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
@@ -580,8 +580,8 @@ function lint(){
     const incoming = pendingGaugeNames();
     renderVarRows(incoming);
     showPlaceholder(incoming.length
-      ? 'The room inputs need review. A room range is a source. It is not your own 90% range. Restate or adopt every range. Then write the formula to estimate.'
-      : 'Type a formula. Each name in the formula is a variable. Give each variable a range. A range is a 90% interval: you think there is a 90% chance that the true value is inside it.');
+      ? 'These ranges came from the group, so they aren’t your own 90% ranges yet. Restate or adopt each one, then write the formula.'
+      : 'Type a formula. Every name in it becomes an input, and each input needs a range. Make it a 90% interval: you think there’s a 90% chance that the true value is inside.');
     return;
   }
   let ast, toks;

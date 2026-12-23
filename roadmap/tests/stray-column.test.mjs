@@ -57,7 +57,7 @@ test('a period one character from a column is another period, not a typo of it',
 test('a stray period written as a header is never told to become its neighbour', () => {
   for(const text of ['Q1 2027\nCore: A\nQ1 2028:\nCore: B', 'Q1 2028\nCore: B']){
     const m = parse('horizons: quarterly from Q1 2027 x4\n' + text);
-    assert.match(stray(m)[0], /The tool skips the line\. To make it a column/);
+    assert.match(stray(m)[0], /The line is skipped\. To make it a column/);
     assert.doesNotMatch(m.warnings.join('\n'), /Write "Q1 2027" instead/);
     assert.ok(!m.items.some(i => /2028/.test(i.title)));
   }
@@ -66,8 +66,8 @@ test('a stray period written as a header is never told to become its neighbour',
 test('a generated axis outside 2 to 8 columns says what it draws, and a full axis offers no extra column', () => {
   const long = parse('horizons: quarterly from Q1 2027 x12\nQ1 2027\nCore: A\nQ1 2029\nCore: B');
   assert.equal(long.horizons.length, 8);
-  assert.match(long.warnings[0], /^line 1: horizons: a generated axis has 2–8 columns\. The tool draws 8, Q1 2027 to Q4 2028/);
+  assert.match(long.warnings[0], /^line 1: horizons: a generated axis has 2–8 columns\. Drawing 8, Q1 2027 to Q4 2028/);
   assert.doesNotMatch(stray(long)[0], /To make it a column/);
-  assert.match(parse('horizons: monthly from Sep 2026 x1\nSep 2026\nCore: A').warnings[0], /The tool draws 2, Sep 2026 to Oct 2026/);
+  assert.match(parse('horizons: monthly from Sep 2026 x1\nSep 2026\nCore: A').warnings[0], /Drawing 2, Sep 2026 to Oct 2026/);
   for(const n of [2, 8]) assert.deepEqual(parse('horizons: monthly from Sep 2026 x' + n + '\nSep 2026\nCore: A').warnings, []);
 });

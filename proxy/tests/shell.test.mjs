@@ -17,7 +17,7 @@ test('shell keeps the suite scaffold, local URL model and PWA head', () => {
 });
 
 test('full and scoped exports state their different scope in the interface', () => {
-  assert.match(html, /Full hunt/);
+  assert.match(html, /Full test/);
   assert.match(html, /Selected theory/);
   assert.match(app, /renderHunt\(fullHuntProjection\(model\),/);
   assert.match(app, /renderHuntReceipt/);

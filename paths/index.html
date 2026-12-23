@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conditional plan — Matthew Garner</title>
-<meta name="description" content="Plan work that depends on questions you have not answered yet.">
+<meta name="description" content="Plan work that depends on questions you haven’t answered yet.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛤️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -98,9 +98,9 @@
         <dt><code data-try="">palette: sage</code></dt>
         <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the chart uses the page’s own colours.</dd>
         <dt><code data-try="">accent: #C05621</code></dt>
-        <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+        <dd>Any hex colour. The paper gets a matching tint.</dd>
         <dt><code data-try="">paper: #0F1B2D</code></dt>
-        <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+        <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
       </dl>
       <h4>Decisions</h4>
       <dl>
@@ -123,12 +123,12 @@
         <dt><code data-try="">  when: groups</code></dt>
         <dd>Open this question only when another answer makes it relevant.</dd>
         <dt><code data-try="">  assume: yes 2026-09-16</code></dt>
-        <dd>Set the direction to follow after the deadline while the answer is open.</dd>
+        <dd>What you’ll assume after the deadline if there’s still no answer.</dd>
         <dt><code data-try="">  answer: yes 2026-09-12 -- experiment 42</code></dt>
         <dd>Close the question. A dated receipt is optional.</dd>
       </dl>
       <h4>Learning close-out</h4>
-      <p>Add this nested receipt to a decision that has an answer or reading. It records what the author says can carry forward. It does not certify evidence or cause.</p>
+      <p>Add this to a decision that has an answer or a reading. It records what you say can carry forward. It doesn’t certify the evidence or the cause.</p>
       <dl>
         <dt><code>  close-out:</code></dt>
         <dd>Start the learning receipt for one decision. It does not add a view of the whole plan.</dd>
@@ -165,7 +165,7 @@
   <button class="railtab" id="railtab" aria-label="Show or hide the editor panel">‹</button>
   <section class="stage">
     <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-      <p class="handoff-copy"><strong id="handofftitle">Decision-plan starter from Roadmap</strong><small>This is a separate conditional plan. Edits here do not update Roadmap.</small></p>
+      <p class="handoff-copy"><strong id="handofftitle">Decision-plan starter from Roadmap</strong><small>This is a separate conditional plan. Edits here don’t change your Roadmap.</small></p>
       <div class="handoff-actions"><a class="btn" id="handoffreturn" href="/roadmap/">Return to Roadmap</a></div>
     </div>
     <p class="sr-only" id="summary" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -235,7 +235,8 @@
   <section class="about">
     <h2>Purpose</h2>
     <div class="prose">
-    <p>A conditional plan covers all outcomes. Use it when the work depends on answers you do not have yet. A question can stop work, change its direction or add to it. You can see each possible plan until evidence answers the question.</p>
+    <p>A conditional plan covers all outcomes. Use it when the work depends on answers you don't have yet. An open question can stop work, change its direction or add to it, and you'll see every version of the plan until the evidence settles it.</p>
+    <p>It saves you writing one confident plan and quietly rewriting it later.</p>
     </div>
   </section>
 </div>

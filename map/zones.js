@@ -169,8 +169,8 @@ export function resolve(model){
   const warnings = [];
   const x = model.axes.x || (def ? def.axes.x : {label:'X', low:'low', high:'high'});
   const y = model.axes.y || (def ? def.axes.y : {label:'Y', low:'low', high:'high'});
-  if(!def && !model.axes.x) warnings.push('no x: axis label. The tool uses "X".');
-  if(!def && !model.axes.y) warnings.push('no y: axis label. The tool uses "Y".');
+  if(!def && !model.axes.x) warnings.push('no x: axis label. Using "X".');
+  if(!def && !model.axes.y) warnings.push('no y: axis label. Using "Y".');
   if(def && def.axisHint && !model.axes.x && !model.axes.y) warnings.push(def.axisHint);
 
   const grid = model.grid || (def ? def.grid : null);
@@ -198,7 +198,7 @@ export function resolve(model){
     : (def ? def.ruleZones.map(z => ({...z, srcLine: null})) : []);
   const seen = new Set();
   for(const z of rz){
-    if(seen.has(z.name)) warnings.push('zone "' + z.name + '" is declared twice. The tool uses the first.');
+    if(seen.has(z.name)) warnings.push('zone "' + z.name + '" is declared twice. Using the first.');
     seen.add(z.name);
   }
 

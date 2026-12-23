@@ -7,5 +7,5 @@ export function straySetting(lines, at){
   const bare = l => l.replace(/(^|\s)\/\/.*$/, '');
   const m = !/^\s/.test(lines[at]) && bare(lines[at]).trim().match(OTHER);
   if(!m || /^\s/.test(lines.slice(at + 1).find(l => bare(l).trim()) || '')) return null;
-  return 'this tool has no "' + m.slice(1).find(Boolean).toLowerCase() + ':" setting. The tool ignores the line.';
+  return 'this tool has no "' + m.slice(1).find(Boolean).toLowerCase() + ':" setting. The line is ignored.';
 }

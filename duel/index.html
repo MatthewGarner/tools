@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pairwise ranking — Matthew Garner</title>
-<meta name="description" content="Compare options in pairs and see the order the choices imply. A loop shows where people used different criteria.">
+<meta name="description" content="Compare options two at a time and see the order your choices imply. A loop shows where you used different criteria.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
@@ -72,7 +72,7 @@
     <div class="chips" id="examples"><span class="lead">Try:</span></div>
     <label class="setuplabel" for="question">Question</label>
     <input type="text" id="question" placeholder="Which should we build first?">
-    <label class="setuplabel" for="items">Contenders (3 to 20, one on each line)</label>
+    <label class="setuplabel" for="items">Options (3 to 20, one on each line)</label>
     <textarea id="items" rows="6" placeholder="Resume position&#10;Curated shelves&#10;Reading reminders&#10;Book clubs&#10;Progress cards"></textarea>
     <p class="setupwarn" id="setupwarn" hidden></p>
     <div class="actions"><button class="btn primary" id="start">Start</button></div>
@@ -82,10 +82,10 @@
     <div id="duelwrap"></div>
     <p class="sr-only" id="duelstatus" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button class="btn" id="undo">Undo last duel</button>
+      <button class="btn" id="undo">Undo last comparison</button>
       <button class="btn" id="finish" hidden>Finish</button>
-      <button class="btn" id="keep" data-capability="editing.re-duel-loops" hidden>Add more duels</button>
-      <button class="btn" id="restart">New contenders</button>
+      <button class="btn" id="keep" data-capability="editing.re-duel-loops" hidden>Compare more pairs</button>
+      <button class="btn" id="restart">New list</button>
     </div>
   </div>
 
@@ -98,17 +98,23 @@
     <div class="actions">
       <button class="btn" id="duelbrief" data-handoff-contract="duel-to-case" disabled>Review for a brief</button>
       <button class="btn" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
-      <span class="method">Score: wins minus losses. “Compared” means the item has a duel with each item next to it.</span>
+      <span class="method">Score: wins minus losses. “Compared” means the item has been compared with its neighbours in the order.</span>
     </div>
   </div>
 
   <div class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>The comparisons stay on this device unless you share the page link or a copy. A link carries the full list and comparisons. Review for a brief takes one result into a separate decision record.</p>
-    <p>Scores such as RICE or weighted grids need a number for each option. The numbers look more exact than the judgements behind them. A duel asks one question: which of these two comes first? The tool ranks the contenders by wins minus losses (the Copeland method). It shows the duels that give the most information first, so about 12 duels usually settle 8 contenders.</p>
-    <p>A loop is a set of results such as A beats B, B beats C and C beats A. No consistent order exists for a loop. The duels in a loop probably used different criteria: A is cheaper, B ships sooner and C matters more. The tool finds each loop and asks you to name the criterion for each duel in it.</p>
-    <p>An item marked “Not compared” has no duel with an item next to it in the order. The tool offers those duels next. The result is a record of a priority discussion. It is not an expected-value model, a decision record or a delivery plan. Use <a href="/tree/">Decision tree</a> for quantified choices, <a href="/paths/">Conditional plan</a> for conditional investment and <a href="/roadmap/">Roadmap</a> for delivery commitments.</p>
+    <h3>Why compare in pairs</h3>
+    <p>RICE and weighted grids need a number for every option, and the numbers end up looking more exact than the judgement behind them. Here you only answer one question at a time: which of these two comes first?</p>
+    <p>Options are ranked by wins minus losses (the Copeland method). You get the most informative pairs first, so about 12 comparisons usually settle 8 options.</p>
+    <h3>What a loop means</h3>
+    <p>If A beats B, B beats C and C beats A, you have a loop, and no order can satisfy all three. Nobody has made a mistake. You probably used different criteria: A is cheaper, B ships sooner and C matters more. Name the criterion behind each comparison in the loop and you'll often find the conversation you needed to have.</p>
+    <h3>Reading the order</h3>
+    <p>An item marked “Not compared” is missing a comparison with at least one of its neighbours. You'll be offered those pairs next.</p>
+    <p>The result records a priority discussion. For quantified choices use <a href="/tree/">Decision tree</a>, for conditional investment use <a href="/paths/">Conditional plan</a>, and for delivery commitments use <a href="/roadmap/">Roadmap</a>.</p>
+    <h3>Saving and sharing</h3>
+    <p>Your comparisons stay on this device unless you share the page link or a copy. A link carries the full list and every comparison. <strong>Review for a brief</strong> takes one result into a separate decision record.</p>
     </div>
   </div>
   </main>

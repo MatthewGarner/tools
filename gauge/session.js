@@ -421,7 +421,7 @@ export function initParticipant({model, relay, ctx, onFont, $, id, wireFormEvent
     $('pintro').textContent = locked
       ? 'Round ' + participantRound + ' is revealed and locked. You cannot change answers in this round. Select View results to check for a new round.'
       : data.round === 2 ? 'Round 2 is open. Revise your answers or keep them. Kept answers carry forward.'
-      : 'Answer privately. Nobody sees your answers until the facilitator reveals all answers together. You can edit your answers until then.';
+      : 'Answer privately. Nobody sees your answers until the facilitator reveals them all together, and you can edit them until then.';
   };
 
   const readFields = () => [...$('pform').querySelectorAll('input[data-part]')].map(el => ({

@@ -18,6 +18,6 @@ export function linkFragment(hash = location.hash){
 /* A link that names no document the page can read: say so; the page shows the saved draft if any, else an example. */
 export function unreadableLink(shownDraft){
   if(!linkFragment()) return false;
-  note('The tool cannot read this link, so it shows ' + (shownDraft ? 'your saved draft.' : 'an example.'));
+  note('This link cannot be read, so you are seeing ' + (shownDraft ? 'your saved draft.' : 'an example.'));
   return true;
 }

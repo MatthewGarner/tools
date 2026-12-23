@@ -61,7 +61,7 @@ export function holdWhilePending(buttons, pending, {say} = {}){
       if(btn.dataset.working !== undefined) return;   // one press is already waiting
       btn.dataset.working = '';
       btn.setAttribute('aria-busy', 'true');
-      if(say) say('The tool calculates the final figures. Then this will run.');
+      if(say) say('Still working out the final figures. This will run when they are ready.');
       pending.whenFinal(() => {
         delete btn.dataset.working;
         btn.removeAttribute('aria-busy');

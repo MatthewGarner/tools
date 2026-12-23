@@ -1019,7 +1019,7 @@ function deliverImage(svg,name,png){
 
 function language(tool){
  const f=doc&&current().tool===tool?current():specimen(tool);
- openDialog('DSL guide',`<div class="switch">${ids.map(id=>toggle(tools[id],'guide:'+id,id===tool)).join('')}</div>
+ openDialog('Language guide',`<div class="switch">${ids.map(id=>toggle(tools[id],'guide:'+id,id===tool)).join('')}</div>
  <p>${guide[tool]} <a href="./guide.html#${tool}" target="_blank" rel="noopener">Try a worked example ↗</a></p>
  <pre>${esc(fence(f))}</pre>
  ${row(b(ic('copy')+' Copy block','block:'+tool,'outline'),b('Copy assistant prompt','agent:'+tool,'primary'))}
@@ -1038,7 +1038,7 @@ node volvelle/volvelle.mjs paths --html &lt; figure.dsl &gt; paths.html</pre>`:'
 }
 async function agent(f){
  const response=await fetch('/DSL.md');
- if(!response.ok)throw Error('Could not load the DSL reference.');
+ if(!response.ok)throw Error('Could not load the language reference.');
  const brief=assistantBrief(await response.text(),{tool:f.tool,name:tools[f.tool],url:location.origin+'/'+f.tool+'/'});
  if(!brief)throw Error('Could not find the grammar.');
  const styles=f.tool==='paths'?'Supported style values here are '+Object.keys(views.paths).join(', ')+'.\n':'';

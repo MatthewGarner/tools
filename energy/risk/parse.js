@@ -50,7 +50,7 @@ export function parse(text){
 
     const head = line.match(/^(merchant|floor|toll|insure)\s*:\s*(.*)$/i);
     if(!head){
-      warn('The tool does not read this line. A line must start with merchant: / floor: / toll: / insure: (or //)');
+      warn('This line cannot be read. A line must start with merchant: / floor: / toll: / insure: (or //)');
       continue;
     }
     const kind = head[1].toLowerCase();
@@ -62,7 +62,7 @@ export function parse(text){
        the line is not used and the warning says what was written and what form is read. A k on a
        merchant range is the merchant branch's own ("45k..130k" on a thousands unit is read there). */
     const odd = oddNumber(body, {allowK: kind === 'merchant'});
-    if(odd){ warn(kind + ': ' + notReadSaid(odd) + '. The tool does not use this line'); continue; }
+    if(odd){ warn(kind + ': ' + notReadSaid(odd) + '. This line is not used'); continue; }
 
     if(kind === 'merchant'){
       /* 40..110, £40..£110, 40 to 110, 40–110 — optionally followed by the document's unit (40..110 £k/MW/yr) */
@@ -84,14 +84,14 @@ export function parse(text){
         }
       }
       if(r[3] && unitKey(r[3]) !== unitKey(model.unit)){
-        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + '. The tool does not use this line');
+        warn('merchant is in ' + r[3].trim() + ' but unit: says ' + model.unit + '. This line is not used');
         continue;
       }
       let lo = parseFloat(r[1]), hi = parseFloat(r[2]);
-      if(lo > hi){ warn('merchant range is in the wrong order. The tool swaps the two numbers'); const t = lo; lo = hi; hi = t; }
-      if(lo === hi) warn('the merchant range has no width, which means no uncertainty. Every route is compared with that one figure. The tool does not check where a floor, toll or cover sits in your range');
+      if(lo > hi){ warn('merchant range is in the wrong order. The two numbers have been swapped'); const t = lo; lo = hi; hi = t; }
+      if(lo === hi) warn('the merchant range has no width, which means no uncertainty. Every route is compared with that one figure. Where a floor, toll or cover sits in your range is not checked');
       if(model.merchant){ warn('second merchant line not used. A model has one revenue distribution'); continue; }
-      if(lo <= 0) warn('merchant range reaches zero or below. A lognormal is not possible there, so the tool uses a normal. The tail-shape check is not available');
+      if(lo <= 0) warn('merchant range reaches zero or below. A lognormal is not possible there, so a normal is used. The tail-shape check is not available');
       model.merchant = {lo, hi, srcLine: ln};
       continue;
     }
@@ -109,7 +109,7 @@ export function parse(text){
       const k = m[1].toLowerCase();
       if(!PARAM_KEYS[kind].includes(k)){ warn(k + ' does not apply to ' + kind); continue; }
       params[k] = parseFloat(m[2]);
-      if(m[3] && k !== 'share') warn(k + ' is in the plan’s unit, not percent. The tool reads it as ' + say(params[k]) + ', not ' + say(params[k]) + '%');
+      if(m[3] && k !== 'share') warn(k + ' is in the plan’s unit, not percent. It is read as ' + say(params[k]) + ', not ' + say(params[k]) + '%');
       else if(k === 'share' && !m[3] && params[k] > 0 && params[k] <= 1){
         warn('share ' + m[2] + ' read as a fraction (' + Math.round(params[k] * 100) + '%). Write the percent, for example "share ' + Math.round(params[k] * 100) + '%"');
         params[k] *= 100;
@@ -129,18 +129,18 @@ export function parse(text){
         insure: 'Cover reads "premium P", "attach A" and "limit L"'}[kind];
       /* a wrong unit on a number keeps the line out (the magnitude may be wrong); an unknown word is named and
          ignored while the readable parameters are still drawn, so a half-typed "floor: 70 sha" does not flicker */
-      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '". The tool does not use this line. ' + reads); continue; }
+      if(unitLike){ warn(kind + ': unrecognised unit "' + tok + '". This line is not used. ' + reads); continue; }
       warn(kind + ': unrecognised "' + tok + '", ignored. ' + reads);
     }
 
     if(kind === 'floor'){
       if(!('level' in params)){ warn('floor needs a level, for example "floor: 70"'); continue; }
       if('share' in params){
-        if(params.share > 100){ warn('share is above 100%. The tool uses 100%'); params.share = 100; }
-        if(params.share < 0){ warn('share is negative. The tool uses 0'); params.share = 0; }
+        if(params.share > 100){ warn('share is above 100%. Using 100%'); params.share = 100; }
+        if(params.share < 0){ warn('share is negative. Using 0'); params.share = 0; }
         params.share = params.share / 100;
       } else params.share = 1;
-      if(params.fee < 0) warn('fee is negative. The tool uses 0');
+      if(params.fee < 0) warn('fee is negative. Using 0');
       params.fee = Math.max(0, params.fee || 0);
       if(params.share === 0)
         warn('floor at ' + say(params.level) + ' with a 0% share keeps none of the upside, so it pays a fixed ' +
@@ -148,15 +148,15 @@ export function parse(text){
       delete params.fixed;
     } else if(kind === 'toll'){
       if(!('fixed' in params)){ warn('toll needs a fixed payment, for example "toll: 95"'); continue; }
-      if(params.fee < 0) warn('fee is negative. The tool uses 0');
+      if(params.fee < 0) warn('fee is negative. Using 0');
       params.fee = Math.max(0, params.fee || 0);
     } else {
       if(!('premium' in params) || !('attach' in params)){
         warn('insure needs at least "premium P attach A"'); continue;
       }
-      if(params.premium < 0){ warn('premium is negative. The tool uses 0'); params.premium = 0; }
+      if(params.premium < 0){ warn('premium is negative. Using 0'); params.premium = 0; }
       if(!('limit' in params)) params.limit = Infinity;
-      else if(params.limit < 0){ warn('limit is negative. The tool uses 0'); params.limit = 0; }
+      else if(params.limit < 0){ warn('limit is negative. Using 0'); params.limit = 0; }
       if(params.limit === 0) warn('limit 0 can never pay. The cover costs its premium and returns nothing');
       delete params.fixed;
     }

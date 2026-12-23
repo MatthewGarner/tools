@@ -237,9 +237,9 @@ test('an author-stated verdict is labelled, hunt-level, and never replaces revie
     renderHunt(full, context({width:1180})),
   ]){
     const copy = visibleText(svg);
-    assert.match(copy, /REVIEW STATE.*TOOL-DERIVED/i);
+    assert.match(copy, /REVIEW STATE.*COMPUTED/i);
     assert.match(copy, /Stress-test .low-intent. before you make .Invitation rate. a target/i);
-    assert.match(copy, /AUTHOR-STATED VERDICT.*WHOLE HUNT/i);
+    assert.match(copy, /AUTHOR-STATED VERDICT.*WHOLE TEST/i);
     assert.match(copy, /Proceed with caution for 2 cohorts/i);
     assert.match(copy, /mechanism is a hypothesis. It does not prove a causal effect/i);
   }

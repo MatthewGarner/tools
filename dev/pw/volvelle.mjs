@@ -66,7 +66,7 @@ try{
   await switchTheme();
  }
  await legacy.goto(url);
- await legacy.getByRole('link',{name:'Linked decision · DSL guide',exact:true}).click();
+ await legacy.getByRole('link',{name:'Linked decision · Language guide',exact:true}).click();
  await legacy.locator('#plot article').first().waitFor();
  assert.equal(legacy.url(),url+'guide.html#decision');
  const [calculation]=await Promise.all([legacy.waitForEvent('popup'),legacy.locator('#worked').click()]);

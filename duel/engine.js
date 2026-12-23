@@ -188,16 +188,16 @@ export function nextPair(n, duels, {force = false} = {}){
 export function verdictParts(order, settled, loopsFound, remainingBudget){
   if(loopsFound && loopsFound.length){
     const fig = loopsFound.length + ' loop' + (loopsFound.length === 1 ? '' : 's');
-    return {line: 'No clean order. ' + fig + ': the duels used different criteria.', fig};
+    return {line: 'No clean order. ' + fig + ': the comparisons used different criteria.', fig};
   }
-  if(!order.length) return {line: 'Add contenders.', fig: ''};
+  if(!order.length) return {line: 'Add options.', fig: ''};
   if(settled && settled.length && settled.every(x => x === 'settled'))
     return {line: remainingBudget > 0
-      ? 'All neighbours are compared. ' + remainingBudget + (remainingBudget === 1 ? ' duel remains.' : ' duels remain.')
-      : 'All neighbours are compared. The order follows from these duels.', fig: ''};
+      ? 'All neighbours are compared. ' + remainingBudget + (remainingBudget === 1 ? ' comparison remains.' : ' comparisons remain.')
+      : 'All neighbours are compared. The order follows from these comparisons.', fig: ''};
   const fig = remainingBudget > 0
-    ? remainingBudget + ' more duel' + (remainingBudget === 1 ? '' : 's') : '';
-  const firm = fig ? ' ' + fig + ' can settle it.' : ' More duels can settle it.';
+    ? remainingBudget + ' more comparison' + (remainingBudget === 1 ? '' : 's') : '';
+  const firm = fig ? ' ' + fig + ' can settle it.' : ' More comparisons can settle it.';
   const topSettled = settled && settled[0] === 'settled';
   return {line: (topSettled ? 'The top is settled. The middle is provisional.'
     : 'The order is provisional.') + firm, fig};

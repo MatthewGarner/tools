@@ -91,7 +91,7 @@ export function cashflowMethod(spec, horizon, n, bandN = n){
 const LINK_WORDS = {none: 'independent', partly: 'partly linked', full: 'fully linked'};
 export const linkWords = link => LINK_WORDS[link] || LINK_WORDS.none;
 function linkMethod(link){
-  if(!link) return 'The tool samples the periods independently.';
+  if(!link) return 'The periods are sampled independently.';
   return 'The periods are ' + linkWords(link) + ': money-in periods move together, and so do money-out periods (correlation ' +
     (link === 'full' ? '1' : '0.5') + ').';
 }

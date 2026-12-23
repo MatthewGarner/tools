@@ -97,7 +97,7 @@ export function parse(text){
       x = +posM[1]; y = +posM[2];
       head = head.slice(0, posM.index).trim();
       if(x < 0 || x > 100 || y < 0 || y > 100){
-        warn('position ' + x + ',' + y + ' is outside 0 to 100. The tool moved it to the edge.');
+        warn('position ' + x + ',' + y + ' is outside 0 to 100. It has been moved to the edge.');
         x = Math.min(100, Math.max(0, x));
         y = Math.min(100, Math.max(0, y));
       }
@@ -106,14 +106,14 @@ export function parse(text){
          position, not label text — say so instead of silently traying the item */
       const stray = head.match(/@\s*([^@]*)$/);
       if(stray && (/\d/.test(stray[1]) || stray[1].trim() === ''))
-        warn('"' + stray[0].trim() + '" looks like a position. Use @ x,y with numbers from 0 to 100. The tool kept it in the label.');
+        warn('"' + stray[0].trim() + '" looks like a position. Use @ x,y with numbers from 0 to 100. It stays in the label.');
     }
     const fields = [];
     for(const seg of segs.slice(1)){
       const fm = seg.trim().match(/^([\w-]+)\s*:\s*(.*)$/);
       if(fm) fields.push({key: fm[1].toLowerCase(), val: fm[2].trim(), srcLine: ln});
       else {
-        warn('field "' + seg.trim().slice(0, 24) + '" needs the form key: value. The tool kept it as a note.');
+        warn('field "' + seg.trim().slice(0, 24) + '" needs the form key: value. It is kept as a note.');
         fields.push({key: 'note', val: seg.trim(), srcLine: ln});
       }
     }
@@ -121,7 +121,7 @@ export function parse(text){
     const folded = head.replace(/\s+/g, ' ').toLowerCase();
     if(head !== '(unnamed)'){
       if(firstOf.has(folded)) warn('duplicate label "' + head.replace(/\s+/g, ' ') + '". It is already on line ' + (firstOf.get(folded) + 1) +
-        '. The tool draws and counts both. Rename one if they are different items.');
+        '. Both are drawn and counted. Rename one if they are different items.');
       else firstOf.set(folded, ln);
     }
     model.items.push({label: head, x, y, fields, srcLine: ln});

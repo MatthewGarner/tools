@@ -189,7 +189,7 @@ function parseBet(body, srcLine, warn){
       continue;
     }
     if(key !== 'odds' && val[1] >= 1e15)
-      warn(srcLine, capitalize(key) + ' ' + fmt(val[1]) + ' is past the 999T that the tool writes out. The tool draws it in powers of ten. Check the number of zeros.');
+      warn(srcLine, capitalize(key) + ' ' + fmt(val[1]) + ' is past 999T, so it is drawn in powers of ten. Check the number of zeros.');
     if(key !== 'odds' && read.percent) warn(srcLine, 'A % sign on ' + key + ' is ignored. ' + key + ' is an amount. Only odds take a %.');
     if(key === 'odds' && !read.percent && val[1] <= 1 && val[1] > 0)
       warn(srcLine, 'Odds `' + raw + '` were read as ' + val[0] + '%' + (read.isRange ? '–' + val[1] + '%' : '') +

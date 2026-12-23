@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio of bets — Matthew Garner</title>
-<meta name="description" content="Write a portfolio as bets with a stake, odds, payoff and kill criterion. The tool shows a board with the chance of losing money, an expected value band for each bet, and audits for missing kill criteria.">
+<meta name="description" content="Write your portfolio as bets, each with a stake, odds, a payoff and a kill criterion. See the chance of losing money and which bets have no stopping point.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -92,18 +92,18 @@
           <dt><code data-try="">palette: sage</code></dt>
           <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. The quadrant’s groups take the palette’s accent first. Without a palette or colour, the board uses the page’s own colours.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
         </dl>
         <h4>Bets</h4>
         <dl>
           <dt><code data-try="">Growth bets</code></dt>
-          <dd>A group heading (board lane). Indent 0.</dd>
+          <dd>A group heading, which becomes a lane on the board. Don’t indent it.</dd>
           <dt><code data-try="">Search revamp: stake 120, odds 30-50%, payoff 400-900</code></dt>
-          <dd>A bet. Indent 2. Stake and payoff are a point or a range. Odds are a percentage range (<code>-</code> or <code>–</code>).</dd>
+          <dd>A bet, indented by 2 spaces. Stake and payoff can be one number or a range. Odds are a percentage range (<code>-</code> or <code>–</code>).</dd>
           <dt><code data-try="">kill: CTR flat after 2 sprints by 2026-09-01</code></dt>
-          <dd>The fold criterion. Indent 4. It is free text. An optional <code>by YYYY-MM-DD</code> gives a date.</dd>
+          <dd>When you’d stop, indented by 4 spaces. Write it in your own words, and add <code>by YYYY-MM-DD</code> if there’s a date.</dd>
           <dt><code data-try="">// comment</code></dt>
           <dd>ignored</dd>
         </dl>
@@ -143,7 +143,7 @@
           </div>
         </details>
         <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
-        <details class="method"><summary>Method</summary><p>The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The independent baseline resolves each bet separately. The shared-outcome stress links only the realised outcomes. The tool samples parameter ranges independently.</p></details>
+        <details class="method"><summary>Method</summary><p>The board comes from <span data-runs>40,000</span> paired runs with a fixed seed. The independent baseline settles each bet separately. The shared-outcome stress links only the wins and losses. Stake, odds and payoff ranges are always sampled independently.</p></details>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
     </section>
@@ -151,15 +151,22 @@
 
 <div class="wrap">
   <section class="about">
-    <h2>About bets</h2>
+    <h2>Method</h2>
     <div class="prose">
-    <p>Write each initiative as a bet with a stake, odds, a payoff and a kill criterion.</p>
-    <p>Use <em>Choose funding</em> to compare up to 16 bets under a firm stake budget. Require or exclude bets and add prerequisites. The comparison checks every feasible set and maximises expected net return. It stays separate from the board and its exports. Review the Markdown note to keep the result.</p>
-    <p>An initiative list hides claims. Every line looks equally certain. No line has a price for being wrong. No line ever ends, so the portfolio grows until a re-organisation clears it. A bet states the claim in one sentence: the stake, the odds, the payoff and the point to stop. A line that cannot complete this sentence needs a question.</p>
-    <p>Each stake, odds and payoff is a 90% range (payoff is gross: what comes back on a win, before the stake is taken off). The tool makes <span data-runs>40,000</span> paired runs with a fixed seed. The band for each bet shows whether the bet is sound.</p>
-    <p>The two portfolio readings show a dependence assumption that most plans hide. The <strong>independent baseline</strong> resolves every bet separately. The <strong>shared-outcome stress</strong> links only the realised wins and losses. Stake, odds and payoff ranges stay independent. It is a stress test. It is not a forecast and it is not an estimate of correlation.</p>
-    <p>The <strong>average</strong> covers every run. It can be positive while most runs lose, when a few large payoffs carry the portfolio. The <strong>worst 5% average</strong> covers only the worst runs, one in every 20. It shows a rare large loss that P10 to P90 leaves out.</p>
-    <p>The audits show what slides hide: <strong>NO KILL CRITERION</strong>, <strong>ODDS IMPLY CERTAINTY</strong> and <strong>LOSES AT P50</strong>.</p>
+    <h3>Why write initiatives as bets</h3>
+    <p>A list of initiatives hides its claims. Every line looks equally certain, nobody has priced being wrong, and nothing ever ends, so the list grows until a reorganisation clears it. A bet puts the claim in one sentence: the stake, the odds, the payoff and the point where you'd stop. If you can't finish that sentence for an initiative, you've found your next question.</p>
+    <h3>How the numbers work</h3>
+    <p>Each stake, odds and payoff is a 90% range (payoff is gross: what comes back on a win, before the stake is taken off). The board comes from <span data-runs>40,000</span> paired runs with a fixed seed. The band on each bet shows whether it stands up by itself.</p>
+    <p>The portfolio has two readings, because most plans never say whether their bets win and lose together:</p>
+    <ul>
+      <li><strong>Independent baseline</strong> settles every bet separately.</li>
+      <li><strong>Shared-outcome stress</strong> links the wins and losses, while the stake, odds and payoff ranges stay independent. It's a stress test, not a forecast or an estimate of correlation.</li>
+    </ul>
+    <p>Two averages sit beside them. The <strong>average</strong> covers every run. It can be positive while most runs lose, if a few large payoffs carry the portfolio. The <strong>worst 5% average</strong> covers only the worst run in every 20, so it shows a rare large loss that P10 to P90 leaves out.</p>
+    <h3>What the audits flag</h3>
+    <p><strong>NO KILL CRITERION</strong>, <strong>ODDS IMPLY CERTAINTY</strong> and <strong>LOSES AT P50</strong>: three things a slide is good at hiding.</p>
+    <h3>Choose funding</h3>
+    <p>Use <strong>Choose funding</strong> to compare up to 16 bets under a firm stake budget. You can require bets, exclude them and add prerequisites. It checks every feasible set and picks the one with the highest expected net return. The comparison is separate from the board and its exports, so review the Markdown note if you want to keep the result.</p>
     </div>
   </section>
 </div>

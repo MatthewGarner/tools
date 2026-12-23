@@ -23,7 +23,7 @@ export function verdictMenuRows(authoredRaw){
     {label: 'Edit the line…', opens: 'verdictedit'},
     {label: 'Copy line', commit: {kind: 'verdictcopy', line: -1, oldRaw: '', value: ''}},
   ];
-  if(present) rows.push({label: "Use the tool's line", commit: {kind: 'verdictclear', line: -1, oldRaw: '', value: ''}});
+  if(present) rows.push({label: "Use the generated line", commit: {kind: 'verdictclear', line: -1, oldRaw: '', value: ''}});
   if(!isOff) rows.push({label: 'Off', commit: {kind: 'verdictoff', line: -1, oldRaw: '', value: ''}});
   return rows;
 }

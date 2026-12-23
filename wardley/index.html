@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wardley map — Matthew Garner</title>
-<meta name="description" content="Map a value chain as text. Each component has an evolution position from genesis to commodity. Drag a component to change its position in the text.">
+<meta name="description" content="Map what your users need, what it depends on and how evolved each part is, from genesis to commodity.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -90,11 +90,11 @@
           <dt><code data-try="">palette: ember</code></dt>
           <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. Without a palette or colour, the map uses the page’s own colours.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>Shows no verdict. Any other text replaces the verdict with your line. If you omit the key, the tool writes the verdict.</dd>
+          <dd>Hides the verdict. Any other text replaces it with yours. Leave the key out to get the generated one.</dd>
         </dl>
         <h4>Components & edges</h4>
         <dl>
@@ -105,9 +105,9 @@
           <dt><code data-try="">Catalogue DB @ 0.83</code></dt>
           <dd>A precise position from 0 to 1. Dragging a component writes this.</dd>
           <dt><code data-try="">A -> B -> C</code></dt>
-          <dd>A needs B, and B needs C. A chain can have any length. The tool derives the depth on the map from these lines.</dd>
+          <dd>A needs B, and B needs C. A chain can have any length. These lines set how deep each component sits on the map.</dd>
           <dt><code data-try="">Audiobook player</code></dt>
-          <dd>A component with no position. The map shows it as a ghost until you place or drag it.</dd>
+          <dd>A component with no position. It’s a ghost on the map until you place it.</dd>
         </dl>
       </details>
     </aside>
@@ -146,10 +146,20 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>A Wardley map shows a value chain: what the user needs, what each component needs, and where each component sits from genesis to commodity. The map is a current claim. It is not a forecast, a delivery schedule or a plan. The source is a text file of user needs, dependencies and evolution positions. The picture comes from the text.</p>
-    <p>Horizontal position is the evolution position of a component. Vertical position comes from the dependency chain: user needs are above the things they need. The text has no measured value for visibility. Drag a component along the evolution ruler to write its position back into the text. This is an ordinary edit that you can undo.</p>
-    <p>Use the map to check two things. Check whether you build by hand something that the market sells as a utility. Check whether you treat as settled something that is still new.</p>
-    <p>A snapshot comparison lists moved positions, new and dropped components, and changed dependencies. Use <a href="/roadmap/">Roadmap</a> for delivery commitments. Use <a href="/paths/">Conditional plan</a> when an outcome can stop, change or expand the work.</p>
+    <h3>How to read the map</h3>
+    <p>A Wardley map shows a value chain: what the user needs, what each component needs in turn, and how evolved each one is, from genesis to commodity.</p>
+    <ul>
+      <li><b>Left to right</b> is evolution. Drag a component along the ruler and its position is written back into the text. It's an ordinary edit, so you can undo it.</li>
+      <li><b>Top to bottom</b> is the dependency chain, with user needs above the things they depend on. It comes from the links you write, not from a measured score for visibility.</li>
+    </ul>
+    <h3>Two questions to ask</h3>
+    <ul>
+      <li>Are you lovingly building something by hand that the market sells as a utility?</li>
+      <li>Are you treating something as settled when it's still new?</li>
+    </ul>
+    <h3>Compare over time</h3>
+    <p>Compare with a snapshot to see which components moved, which are new or gone, and which dependencies changed.</p>
+    <p>The map is your view of today, not a forecast or a plan. Use <a href="/roadmap/">Roadmap</a> for delivery commitments, and <a href="/paths/">Conditional plan</a> when an outcome can stop, change or expand the work.</p>
     <h3>References</h3>
     <ul>
       <li>Simon Wardley, mapping work, CC BY-SA</li>

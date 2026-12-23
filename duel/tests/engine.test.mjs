@@ -75,7 +75,7 @@ test('verdictParts: the key figure is the loop count, or the duels still owed', 
   assert.ok(looped.line.includes(looped.fig));
 
   const prov = verdictParts(impliedOrder(4, [d(0,1,0)]), settledness(4, [d(0,1,0)]), [], 5);
-  assert.equal(prov.fig, '5 more duels');
+  assert.equal(prov.fig, '5 more comparisons');
   assert.ok(prov.line.includes(prov.fig));
 
   // no number to quote: an empty line-up, and a fully settled order
@@ -131,7 +131,7 @@ test('re-duel after supersede is served again', () => {
 
 test('checked adjacencies do not settle an unfinished round robin', () => {
   const v = verdictParts([{idx: 2}, {idx: 0}, {idx: 1}], ['settled', 'settled', 'settled'], [], 1);
-  assert.match(v.line, /1 duel remains/);
+  assert.match(v.line, /1 comparison remains/);
   assert.doesNotMatch(v.line, /order is settled/);
 });
 

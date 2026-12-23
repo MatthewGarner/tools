@@ -298,7 +298,7 @@ async function boot(){
   noteUnreadableLink(restored);
   const note = text => { $('note').textContent = text; $('note').hidden = false; };
   const RANGES_NOTE = ' Values beyond the sliders moved to their nearest end.';
-  const upgradeNote = (o, what) => o.unit ? `${what} priced in another unit. This tool works in £k per MW a year, so it opens at its first contract.`
+  const upgradeNote = (o, what) => o.unit ? `${what} priced in another unit. Risk transfer works in £k per MW a year, so it opens at its first contract.`
     : `${what} opens with its merchant range and its first contract${o.pin ? ', with its second pinned to compare' : ''}.` + (o.clamped ? RANGES_NOTE : '');
   if(restored){
     S = {...S, scene: restored.scene, p: restored.p, t: restored.rank, tT: restored.rank, pin: restored.pin};

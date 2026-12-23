@@ -150,6 +150,6 @@ test('the editor and DSL reference state the run count the engine uses', async (
   assert.ok(!/\b10,000\b/.test(html), 'no stale 10,000');
   // Ranged payoffs have analytic means. Ranged probabilities need the
   // average of the clipped and normalised draws, which is an estimate.
-  assert.match(html, /When all probabilities are fixed, the tool calculates exact expected values/);
-  assert.match(html, /For uncertain probabilities, the tool estimates the average weight/);
+  assert.match(html, /When all the probabilities are fixed, expected values are exact/);
+  assert.match(html, /For uncertain probabilities, each outcome gets its average weight/);
 });

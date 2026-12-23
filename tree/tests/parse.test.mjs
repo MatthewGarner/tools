@@ -78,7 +78,7 @@ test('unreadable authored probability remains distinct from a missing probabilit
   assert.equal(missing.pParseValid, null);
   assert.deepEqual(missing.p, {lo:0, hi:0});
   assert.ok(model.warnings.some(warning => /cannot read probability "maybe"/.test(warning)));
-  assert.ok(model.warnings.some(warning => warning.includes('Missing') && warning.includes('uses p=0')));
+  assert.ok(model.warnings.some(warning => warning.includes('Missing') && warning.includes('Using p=0')));
   assert.ok(!model.warnings.some(warning => warning.includes('Invalid') && warning.includes('has no p=')));
 });
 

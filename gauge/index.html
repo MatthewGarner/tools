@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Group estimates — Matthew Garner</title>
-<meta name="description" content="Ask a group estimate questions. Each person answers privately. Reveal all answers together to compare the spread.">
+<meta name="description" content="Ask a group for estimates. Everyone answers privately, then you reveal the answers together and talk about the spread.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌡️</text></svg>">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/page.css">
@@ -91,13 +91,13 @@
           <dt><code data-try="">palette: sage</code></dt>
           <dd>A whole colour scheme: paper, ink and accent. Values: <code>house</code>, <code>sage</code>, <code>ocean</code>, <code>slate</code>, <code>ember</code>, <code>plum</code>, <code>tide</code>, <code>plain</code>. House is the default. In Appearance, set display, body and number typefaces for the question set.</dd>
           <dt><code data-try="">accent: #C05621</code></dt>
-          <dd>Any hex colour. The tool tints a paper to suit it.</dd>
+          <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
-          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Either replaces that colour of the palette. The tool darkens or lightens text that would be hard to read.</dd>
+          <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
           <dt><code>//</code></dt>
           <dd>A comment, on any line.</dd>
           <dt><code data-try="">verdict: off</code></dt>
-          <dd>No verdict line. Any other text replaces the verdict line. Without this key, the tool writes the line.</dd>
+          <dd>Hides the verdict. Any other text replaces it with yours. Leave the key out to get the generated one.</dd>
         </dl>
         <h4>Questions</h4>
         <dl>
@@ -115,7 +115,7 @@
     <button class="railtab" id="railtab" aria-label="Show or hide the editor">‹</button>
     <section class="stage">
       <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
-        <p class="handoff-copy"><strong id="handofftitle">Draft from Assumption map</strong><small>This is a separate group estimate draft. Changes to it do not update the source.</small></p>
+        <p class="handoff-copy"><strong id="handofftitle">Draft from Assumption map</strong><small>This is a separate draft. Changes here don’t update the source.</small></p>
         <div class="handoff-actions"><button class="btn" id="saveimport">Save as new</button><a class="btn" id="returnsource" href="/map/" hidden>Return to Assumption map</a><button class="btn" id="returncurrent">Return to current questions</button></div>
       </div>
       <div class="workshop-state" aria-label="Facilitator · setup">Facilitator · setup</div>
@@ -130,7 +130,7 @@
         <button class="btn primary" id="startbtn" disabled>Start session</button>
       </div>
       </div>
-      <p class="viewhint">Start session sends responses and any enabled names to a temporary server for up to 24 hours after activity. Run offline uses paper and a local summary.</p>
+      <p class="viewhint"><b>Start session</b> sends responses, and names if you enable them, to a temporary server for up to 24 hours after activity. <b>Run offline</b> uses paper and a summary on this device.</p>
       <p class="viewhint" id="viewhint">Sample responses show how the results look.</p>
       <div class="warnsmirror" id="warnsmirror" data-warnings-mirror hidden><p id="warnsmirrorhead"></p><ul id="warnsmirrorlist"></ul></div>
       <div class="preview" id="preview"><p class="placeholder">Type a question or load an example.</p></div>
@@ -159,8 +159,8 @@
 <div id="participant" class="wrap narrow" data-capability="editing.network-participants" hidden>
   <h2 class="stitle" id="ptitle"></h2>
   <p class="workshop-state">Participant · private response</p>
-  <p class="viewhint">Drafts stay in this browser. Submit sends your answers, an ID and any enabled name to the session server. The group can see answers after reveal. The server clears them after 24 hours of inactivity or when the facilitator ends the session.</p>
-  <p class="pintro" id="pintro">Answer privately. Nobody sees your answers until the facilitator reveals all answers together. You can edit your answers until then.</p>
+  <p class="viewhint">Drafts stay in this browser. <b>Submit</b> sends your answers, an ID and your name (if the session asks for one) to the session server. The group can see answers after the reveal. The server clears them after 24 hours of inactivity, or when the facilitator ends the session.</p>
+  <p class="pintro" id="pintro">Answer privately. Nobody sees your answers until the facilitator reveals them all together, and you can edit them until then.</p>
   <div id="pform"></div>
   <p class="errline" id="perr" hidden></p>
   <div class="actions">
@@ -183,7 +183,7 @@
       <button class="btn" id="copylink" disabled>Copy</button>
     </div>
     <p class="export-status" id="linkstatus" role="status" aria-live="polite" hidden></p>
-    <p class="hint">This tab is the facilitator console. Its address is your facilitator link. Bookmark it. A session lasts 24 hours.</p>
+    <p class="hint">This tab is your facilitator console, and its address is the only way back to it. Bookmark it. A session lasts 24 hours.</p>
   </div>
   <p class="statusline" id="ccount" aria-live="polite">No responses yet.</p>
   <ul class="qcounts" id="cquestions"></ul>
@@ -223,12 +223,25 @@
   <section class="about">
     <h2>Method</h2>
     <div class="prose">
-    <p>Group estimates go wrong in a known way. The first number spoken anchors every later number. Disagreeing with the group has a social cost. A crowd gives a good estimate only when its members judge independently. The Delphi method collects estimates before discussion for this reason.</p>
-    <p>The facilitator writes the questions and shares a link. Each person answers privately. The facilitator reveals all answers together, and the spread is the result.</p>
-    <p>If the group splits, the facilitator can open round 2. The group discusses the spread, each person revises, and the tool shows how far the group converged. If all ranges overlap and are about as wide as each other, commit to the overlap. If some are much wider, ask what the surer people know. If the group splits into clusters, discuss the split.</p>
-    <p>A probability question uses a slider from 0 to 100% with labels at 5%, 50% and 95%. A quantity question uses a 90% range. The reveal shows every range, the overlap of all ranges (if any), the medians and the clusters. Each question has one headline.</p>
-    <p>The pooled range runs from the middle low end to the middle high end, so it does not widen as more people answer. A pooled group range is an elicited judgement. It is not a calibrated forecast or evidence. In Fermi estimation, review each range and choose whether to restate or adopt it.</p>
-    <p>Online sessions keep questions in the link. The server stores an answer ID, numbers and any enabled display name for 24 hours after activity. End session deletes the room immediately. Your browser can keep your draft after the session ends.</p>
+    <h3>Why answer privately first</h3>
+    <p>The first number spoken in a meeting anchors every number after it, and disagreeing with the room is awkward. But a crowd only gives a good estimate if its members judge independently. That's why the Delphi method collects estimates before anyone discusses them.</p>
+    <h3>Run a session</h3>
+    <ul>
+      <li><b>Ask.</b> The facilitator writes the questions and shares a link.</li>
+      <li><b>Answer.</b> Everyone answers privately. A probability is a slider from 0 to 100%, labelled at 5%, 50% and 95%. A quantity is a 90% range.</li>
+      <li><b>Reveal.</b> All the answers appear together: every range, the overlap if there is one, the medians and the clusters.</li>
+      <li><b>Try again.</b> If the group splits, the facilitator can open round 2. Discuss the spread, revise, and see how far you converged.</li>
+    </ul>
+    <h3>What to do with the spread</h3>
+    <ul>
+      <li><b>All the ranges overlap and are about as wide as each other:</b> commit to the overlap.</li>
+      <li><b>Some are much wider:</b> ask what the surer people know.</li>
+      <li><b>The answers form clusters:</b> discuss the split. It's probably the most useful part of the meeting.</li>
+    </ul>
+    <h3>Limits</h3>
+    <p>The pooled range runs from the middle low end to the middle high end, so it doesn't widen as more people answer. It records the group's judgement. It isn't a calibrated forecast or evidence. In Fermi estimation, review each range and choose whether to restate or adopt it.</p>
+    <h3>What gets stored</h3>
+    <p>Online sessions keep the questions in the link. The server stores an answer ID, the numbers and any enabled display name for 24 hours after activity. <strong>End session</strong> deletes the room immediately. Your browser can keep your draft after the session ends.</p>
     <h3>References</h3>
     <ul>
       <li>Amos Tversky and Daniel Kahneman, <em>Judgment under Uncertainty</em>, 1974</li>

@@ -71,7 +71,7 @@ export function mountWorkbench(app,makeViews){
     const figure=app.figure?.();
     summary.hidden=views.graphic(mode)||mode==='delivery';
     summary.textContent=figure?`Exports use the authored ${figure}. Rehearsal choices stay here.`:
-      'Exports use the authored hunt. Guardrail selections stay here.';
+      'Exports use the authored test. Guardrail selections stay here.';
     const open=Array.from(body.querySelectorAll('details'),d=>d.open);
     const content=views.render(mode,model);
     if(content===lastContent)return;

@@ -9,7 +9,7 @@ export function mountAssistantItems({tool, editor, pasteHost, loadEditor = () =>
   let copy, paste, unread;
   const unreadLines = linesFromModel && (source => linesFromModel(parse(source)));
   const loadCopy = () => (copy ||= import('./assistant-copy.js')), loadPaste = () => (paste ||= import('./assistant-paste.js'));
-  const failed = () => { document.querySelector('.tool-status').textContent = 'The tool cannot load that. Reload and try again.'; };
+  const failed = () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; };
   document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && (loadCopy().catch(() => {}), loadPaste().catch(() => {})));
   offer({items: {
     'copy-syntax': () => loadCopy().then(m => m.copyBrief(tool), failed),
@@ -47,5 +47,5 @@ function mountCopyOnly(tool){
   let copy;
   const load = () => (copy ||= import('./assistant-copy.js'));
   document.querySelector('[data-shell-file]').addEventListener('toggle', e => e.target.open && load().catch(() => {}));
-  offer({items: {'copy-syntax': () => load().then(m => m.copyBrief(tool), () => { document.querySelector('.tool-status').textContent = 'The tool cannot load that. Reload and try again.'; })}});
+  offer({items: {'copy-syntax': () => load().then(m => m.copyBrief(tool), () => { document.querySelector('.tool-status').textContent = 'Could not load that. Reload and try again.'; })}});
 }

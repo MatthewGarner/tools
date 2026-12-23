@@ -25,7 +25,7 @@ export function parse(text){
   const declare = (name, x, stage, ghost, ln, warn, positionRaw = null) => {
     const k = key(name);
     if(model.components.has(k) || model.anchors.some(a => key(a.name) === k)){
-      warn('duplicate component "' + name + '". The tool uses the first declaration.');
+      warn('duplicate component "' + name + '". Using the first declaration.');
       return;
     }
     model.components.set(k, {name, x, stage, ghost, srcLine: ln, positionRaw});
@@ -44,14 +44,14 @@ export function parse(text){
       if(k === 'anchor'){
         if(!val){ warn('anchor needs a name'); continue; }
         if(model.anchors.some(anchor => key(anchor.name) === key(val)) || model.components.has(key(val))){
-          warn('duplicate anchor "' + val + '". The tool uses the first declaration.');
+          warn('duplicate anchor "' + val + '". Using the first declaration.');
           continue;
         }
         model.anchors.push({name: val, srcLine: ln});
         sawContent = true;
         continue;
       }
-      if(sawContent){ warn('config keys must come before the map. The tool ignores this line.'); continue; }
+      if(sawContent){ warn('config keys must come before the map. This line is ignored.'); continue; }
       if(k === 'title') model.title = val;
       else if(k === 'verdict') readVerdict(model, val);   // assets/verdict-core.js owns what off, auto and empty mean
       else if(k === 'palette'){
@@ -89,7 +89,7 @@ export function parse(text){
       if(stage){ declare(name, stage.mid, stage.name, false, ln, warn); continue; }
       const n = Number(pos);
       if(Number.isFinite(n)){
-        if(n < 0 || n > 1) warn('evolution must be from 0 to 1. The tool moved it to the nearest value.');
+        if(n < 0 || n > 1) warn('evolution must be from 0 to 1. It has been moved to the nearest value.');
         const clamped = Math.min(1, Math.max(0, n));
         declare(name, clamped, null, false, ln, warn, String(clamped));
         continue;
@@ -105,7 +105,7 @@ export function parse(text){
   }
 
   if(!model.anchors.length){
-    model.warnings.push('no anchor: line. The tool added "User need" at the top of the map.');
+    model.warnings.push('no anchor: line. "User need" has been added at the top of the map.');
     model.anchors.push({name: 'User need', srcLine: -1});
   }
 
@@ -116,7 +116,7 @@ export function parse(text){
     for(const [i, k] of [e.from, e.to].entries()){
       if(!known(k)){
         model.warnings.push('line ' + (e.srcLine + 1) + ': undeclared "' + e._names[i] +
-          '". The tool added it as a ghost.');
+          '". It has been added as a ghost.');
         model.components.set(k, {name: e._names[i], x: null, stage: null, ghost: true, srcLine: e.srcLine});
       }
     }

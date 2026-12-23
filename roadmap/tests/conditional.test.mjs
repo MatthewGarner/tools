@@ -389,13 +389,13 @@ test('[bet: x] [bet: x won] on one line — the resolution wins, not first-token
   const m = parse('NOW\nCore: A [bet: x] [bet: x won]');
   assert.deepEqual(m.items[0].bet, {name: 'x', outcome: 'won'});
   assert.equal(m.bets.x.outcome, 'won');
-  assert.ok(m.warnings.some(w => w.includes('[bet: x] and [bet: x won] on one line. The tool uses the resolution')));
+  assert.ok(m.warnings.some(w => w.includes('[bet: x] and [bet: x won] on one line. Using the resolution')));
 });
 
 test('[bet: x lost] [bet: x] on one line — the resolution still wins in reverse order', () => {
   const m = parse('NOW\nCore: A [bet: x lost] [bet: x]');
   assert.deepEqual(m.items[0].bet, {name: 'x', outcome: 'lost'});
-  assert.ok(m.warnings.some(w => w.includes('The tool uses the resolution')));
+  assert.ok(m.warnings.some(w => w.includes('Using the resolution')));
 });
 
 test('[bet: x] [bet: y] on one line (different names) keeps first-wins, existing warning', () => {
@@ -407,7 +407,7 @@ test('[bet: x] [bet: y] on one line (different names) keeps first-wins, existing
 test('[bet: x] [bet: x] on one line (bare duplicate, same name) keeps first-wins, existing warning', () => {
   const m = parse('NOW\nCore: A [bet: x] [bet: x]');
   assert.equal(m.items[0].bet.outcome, null);
-  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] on one line. The tool uses the first one')));
+  assert.ok(m.warnings.some(w => w.includes('duplicate [bet: x] on one line. Using the first one')));
 });
 
 /* Fix 2: duplicate-declaration warnings must fire for every bare/resolved mix

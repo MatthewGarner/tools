@@ -494,7 +494,7 @@ async function initCompose(hash){
     }
     $('handoffstrip').hidden = false;
   }
-  mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. The tool does not save live sessions or responses.'});
+  mountRecentSave({getState:()=>({t:editor.getText(),e:ws.collapsed()?0:1}),note:'Questions only. Live sessions and responses are not saved.'});
   if(hash) ws.restoreRail(hash.e);
   const workURL=new URL(location.href),workId=workURL.searchParams.get('work');
   if(workId){

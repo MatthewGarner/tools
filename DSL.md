@@ -118,7 +118,7 @@ at a whitespace boundary. A bullet is `-` or `*`, with or without a space after 
 | `optimisation-pressure:` | when `mode: monitor` | the target the monitored measure is under |
 | `trade-off:` | no | a named conflict between two protected outcomes |
 | `decision-rule:` | when `trade-off:` is set | how the conflict is settled; empty leaves it undecided |
-| `verdict:` | no | your own hunt-level note (see below) |
+| `verdict:` | no | your own test-level note (see below) |
 | `title:`, `date:` (`YYYY-MM-DD`), `palette:`, `accent:` | no | context and colour |
 
 A key declared twice keeps its first value (`verdict:` keeps its last).
@@ -138,8 +138,8 @@ A key declared twice keeps its first value (`verdict:` keeps its last).
   `population:`, `horizon:`, `comparator:` and `source:`. `outcome:` may be left out only
   when a single outcome is declared. It is context, not evidence of a mechanism.
 
-**One verdict.** The tool writes one verdict for the whole hunt. The page, the live drawing
-and every full-hunt export show the same words, whichever failure theory is selected. It
+**One verdict.** The tool writes one verdict for the whole test. The page, the live drawing
+and every full-test export show the same words, whichever failure theory is selected. It
 reads `Do not optimise “proxy” alone` (or `Monitor “proxy” against “pressure”`) and names
 the paired guardrails once every theory is complete and reasoned; otherwise it says what
 is missing (naming each field and theory) or which concern to stress-test. Selecting a
@@ -149,7 +149,7 @@ verdict and labelled as yours; `verdict: off` hides only the note.
 **Warnings** are soft and carry the line number. The same fault on three or more lines is
 one warning with the line range (for example, 180 protected outcomes past the limit of 20).
 `unknown ... field` lists the accepted fields. `harmed-outcome ... matches no outcome in
-this hunt` lists the outcomes it could mean. `is missing ...` names the field a failure
+this test` lists the outcomes it could mean. `is missing ...` names the field a failure
 theory or the reported pattern lacks. `trade-off is declared without a decision-rule` and
 `monitor mode needs optimisation-pressure` are the two conditional requirements above.
 

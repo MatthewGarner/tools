@@ -6,19 +6,19 @@
 
 Trace [strategic choices](./diagrams.html#cascade), check [capability gaps](./diagrams.html#capability), review [resource commitments](./diagrams.html#allocation) or compare options in a [weighted decision matrix](./diagrams.html#matrix). See the [worked examples and calculations](./diagrams/README.md#strategy-choice-cascade).
 
-[Try every figure in the interactive DSL guide](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [histogram](./diagrams.html#histogram), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
+[Try every figure in the interactive language guide](./guide.html). Explore [standalone diagrams](./diagrams.html), including the [probability distribution](./diagrams.html#distribution), [histogram](./diagrams.html#histogram), [fan chart](./diagrams.html#fan), [regret matrix](./diagrams.html#regret), [calibration plot](./diagrams.html#calibration), [decision boundary](./diagrams.html#boundary), [sensitivity chart](./diagrams.html#sensitivity) and [forecast record](./diagrams.html#forecast), and their [preview grammars](./diagrams/README.md). The versioned core, standalone single-word grammars and linked calculations share the Markdown reader. Each can be used independently.
 
 A [causal graph](./diagrams.html#causal) shows proposed causes, including shared ones. A [sequence](./diagrams.html#sequence) shows ordered messages between actors. Use a [scenario matrix](./diagrams.html#worlds) to plan for four possible futures, or [option windows](./diagrams.html#options) to see which choices could expire before the evidence arrives.
 
 Use [stock and flow](./diagrams.html#stock) for one period or [behaviour over time](./diagrams.html#behaviour) for a sequence of observations. Compare [competing hypotheses](./diagrams.html#hypotheses), trace an [intervention](./diagrams.html#intervention) and check the [critical path](./diagrams.html#critical) before scheduling work. The [trade-off frontier](./diagrams.html#frontier) also has a risk and return example.
 
-[Choose a figure](./) to open its interactive DSL guide. For standalone diagrams, **Style and export** beneath the gallery example opens the palette, type and SVG controls. For figures shared with Tools, **Use in a document** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
+[Choose a figure](./) to open its interactive language guide. For standalone diagrams, **Style and export** beneath the gallery example opens the palette, type and SVG controls. For figures shared with Tools, **Use in a document** starts a document around the example. Try [the Lantern strategy](./#lantern) to see several figures together.
 
 The [host guide](../dev/volvelle-package/HOSTS.md) includes a worked static handbook, host integration patterns, version policy and an offline conformance command.
 
 ## Work with the original tools
 
-In the [DSL guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
+In the [language guide](./guide.html), search by task or figure. On smaller screens choose **Find**. Try a view, edit the example and choose **Open in Tools** when a full editor is available. The new tab gets a separate copy through its URL, including source comments. Changes there stay separate from the lesson. A link labelled **Tools example** opens a related public example with its own inputs.
 
 Choose **File → Use in a Volvelle document** to bring the current source into a document. When working in a document, choose **Edit in …** for the full editor. Choose **← Volvelle** to review changes, apply them to this figure, keep the original or save a new figure. Undo restores the previous source and view. If the original is unavailable or has changed, Volvelle opens a new figure.
 

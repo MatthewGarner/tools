@@ -74,7 +74,7 @@ export function reviseHunt(source,kind,index,fields){
   if(creating){
     const id=fields.id.trim();
     if(!/^[a-z][a-z0-9-]{0,119}$/i.test(id))throw Error('Use a short name with letters, numbers or hyphens. Start with a letter.');
-    if(before.failureTheories.length>=MAX_FAILURE_THEORIES)throw Error('This hunt already has three failure theories.');
+    if(before.failureTheories.length>=MAX_FAILURE_THEORIES)throw Error('This test already has three failure theories.');
     lines.push('',`failure-theory ${id}:`,...insert);
   }else if(pattern&&!block)lines.push('','reported-pattern:',...insert);
   else if(intended&&!block)lines.push('','intended-theory:',...insert);

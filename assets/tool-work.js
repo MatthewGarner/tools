@@ -59,7 +59,7 @@ export function openWork({name, caps, opener, status, section: wanted, workspace
     let records = [], draft = false;
     try{
       const native = readNativeWork(localStorage, {scope, pathname: location.pathname});
-      if(native.unreadable.length) problems.add('The tool cannot list some saved work. Use Backup and restore to recover it.');
+      if(native.unreadable.length) problems.add('Some saved work cannot be listed. Use Backup and restore to recover it.');
       draft = native.records.some(r => r.tool === tool && r.kind === 'draft');
       const recent = store().list().filter(r => r.tool === tool).map(r => {
         const k = `mg:recent:v1:${scope}:${r.id}`;

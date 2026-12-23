@@ -95,10 +95,10 @@ export function parse(text, {today: clock, cache = true} = {}){
       else if(key === 'font'){
         model.font = val.toLowerCase() === 'dm sans' ? 'DM Sans' : 'Chapter';
         if(!FONTS.some(name => name.toLowerCase() === val.toLowerCase()))
-          warn('unknown font "' + val + '". The tool uses Chapter. Options: Chapter, DM Sans');
+          warn('unknown font "' + val + '". Using Chapter. Options: Chapter, DM Sans');
       } else if(key === 'style'){
         model.style = STYLES.includes(val.toLowerCase()) ? val.toLowerCase() : 'field';
-        if(!STYLES.includes(val.toLowerCase())) warn('unknown style "' + val + '". The tool uses field. Options: ' + STYLES.join(', '));
+        if(!STYLES.includes(val.toLowerCase())) warn('unknown style "' + val + '". Using field. Options: ' + STYLES.join(', '));
       } else if(key === 'palette'){
         const p = val.toLowerCase();
         if(PALETTE_NAMES.includes(p)) model.palette = p;
@@ -125,22 +125,22 @@ export function parse(text, {today: clock, cache = true} = {}){
     body = body.replace(/\[([^\]]+)\]/g, (m, t) => {
       const tag = t.trim().toLowerCase();
       if(STATUSES.includes(tag)){
-        if(status) warn('more than one status. The tool uses [' + status + ']');
+        if(status) warn('more than one status. Using [' + status + ']');
         else status = tag;
       } else if(/^started\s*:/i.test(tag)){
         const parsed = parseStarted(tag.slice(tag.indexOf(':') + 1));
         if(parsed === null) warn('actual start wants a full date like [started: 2026-08-24]');
-        else if(started !== null) warn('more than one actual start. The tool uses the first one');
+        else if(started !== null) warn('more than one actual start. Using the first one');
         else started = parsed;
       } else if(/^lead\s*:/i.test(tag)){
         const parsed = parseLead(tag.slice(tag.indexOf(':') + 1));
         if(parsed === null){
           const rawLead = tag.slice(tag.indexOf(':') + 1).trim();
           warn(/^[1-9]\d*\s*[dw]$/i.test(rawLead)
-            ? 'decision lead is over ten years. The tool ignores it. Try [lead: 6w]'
+            ? 'decision lead is over ten years. It is ignored. Try [lead: 6w]'
             : 'decision lead wants a positive duration like [lead: 6w]');
         }
-        else if(leadDays !== null) warn('more than one decision lead. The tool uses the first one');
+        else if(leadDays !== null) warn('more than one decision lead. Using the first one');
         else leadDays = parsed;
       } else if(/^after\s*:/i.test(tag)){
         const ref = t.trim().replace(/^after\s*:\s*/i, '');
@@ -149,7 +149,7 @@ export function parse(text, {today: clock, cache = true} = {}){
       } else if(/^takes\s*:/i.test(tag)){
         const raw = t.trim().replace(/^takes\s*:\s*/i, '');
         const parsed = parseTakes(raw);
-        if(takes !== null || takesBad) warn('more than one [takes:]. The tool uses the first one');
+        if(takes !== null || takesBad) warn('more than one [takes:]. Using the first one');
         else if(!parsed.ok){
           takesBad = true;
           warn(parsed.reason === 'zero' ? '[takes: ' + raw + '] must be longer than zero, so it is ignored'
@@ -157,16 +157,16 @@ export function parse(text, {today: clock, cache = true} = {}){
             : 'takes wants a duration like [takes: 6w..8w] or [takes: 3w] (days or weeks), so it is ignored');
         } else {
           takes = {p50: parsed.p50, p90: parsed.p90, single: parsed.single, raw, written: parsed.written};
-          if(parsed.swapped) warn('[takes: ' + raw + '] was reversed. The tool swaps it so the shorter duration, P50, comes first');
+          if(parsed.swapped) warn('[takes: ' + raw + '] was reversed. It has been swapped so the shorter duration, P50, comes first');
         }
       } else if(/^before\s*:/i.test(tag)){
         const parsed = parseBefore(t.trim().replace(/^before\s*:\s*/i, ''));
-        if(before !== null) warn('more than one [before:]. The tool uses the first one');
+        if(before !== null) warn('more than one [before:]. Using the first one');
         else if(!parsed.ok) warn(parsed.msg);
         else before = parsed;
-      } else if(/^before\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[before: ' + t.trim().replace(/^before\s+/i, '') + ']" instead. The tool ignores it');
-      else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[after: ' + t.trim().replace(/^after\s+/i, '') + ']" instead. The tool ignores it');
-      else if(/^takes\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[takes: ' + t.trim().replace(/^takes\s+/i, '') + ']" instead. The tool ignores it');
+      } else if(/^before\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[before: ' + t.trim().replace(/^before\s+/i, '') + ']" instead. It is ignored');
+      else if(/^after\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[after: ' + t.trim().replace(/^after\s+/i, '') + ']" instead. It is ignored');
+      else if(/^takes\s+\S/i.test(tag)) warn('[' + t.trim() + '] needs a colon: write "[takes: ' + t.trim().replace(/^takes\s+/i, '') + ']" instead. It is ignored');
       else warn('unknown tag [' + t.trim() + ']. Use ' + STATUSES.join(' / ') + ' / lead: 6w / started: YYYY-MM-DD / after: Label / before: Label / takes: 6w..8w');
       return '';
     }).trim();
@@ -227,14 +227,14 @@ export function parse(text, {today: clock, cache = true} = {}){
     let month = {p50: isMonth(dates[0]), p90: dates.length > 1 && p90 !== null ? isMonth(dates[1]) : isMonth(dates[0])};
     if(p50 === null){ warn('couldn’t read the date "' + dates[0] + '"'); continue; }
     if(dates.length > 1 && p90 === null){
-      warn('couldn’t read the second date "' + dates[1] + '". The tool treats it as a single date');
+      warn('couldn’t read the second date "' + dates[1] + '". It is treated as a single date');
     }
-    if(dates.length > 2) warn('more than two dates. The tool uses the first two');
+    if(dates.length > 2) warn('more than two dates. Using the first two');
 
     let single = p90 === null;
     if(single) p90 = p50;
     if(p90 < p50){
-      warn('range reversed. The tool swaps the dates so P50 comes first');
+      warn('range reversed. The dates have been swapped so P50 comes first');
       const t = p50; p50 = p90; p90 = t;
       month = {p50: month.p90, p90: month.p50};            // each end keeps the precision it was written with
     }
@@ -245,8 +245,8 @@ export function parse(text, {today: clock, cache = true} = {}){
       /* "earlier", not "first": the reversed-range swap above already ran, so a
          "2026-12 .. 2026-10" input genuinely keeps the earlier of the two. */
       if(!single) warn('[' + status + '] with a range. ' + (status === 'done'
-        ? 'The milestone happened on a date, so the tool uses the earlier date'
-        : 'A fixed date has no range, so the tool uses the earlier date'));
+        ? 'The milestone happened on a date, so the earlier date is used'
+        : 'A fixed date has no range, so the earlier date is used'));
       p90 = p50;
       single = true;
     } else if(single){
@@ -254,12 +254,12 @@ export function parse(text, {today: clock, cache = true} = {}){
         '. A single date shows no uncertainty. Add ' + (sameDay ? 'a later ".. P90"' : '".. P90"') + ', or mark it [fixed]');
     }
     if(leadDays !== null && status !== 'fixed'){
-      warn('[lead: …] only belongs on a [fixed] external event. The tool ignores it');
+      warn('[lead: …] only belongs on a [fixed] external event. It is ignored');
       leadDays = null;
     }
 
     if(started !== null && status === 'fixed'){
-      warn('[started: …] describes work, not a [fixed] external event. The tool ignores it');
+      warn('[started: …] describes work, not a [fixed] external event. It is ignored');
       started = null;
     }
     if(started !== null && started > p50)
@@ -287,11 +287,11 @@ export function parse(text, {today: clock, cache = true} = {}){
     if(far.length > 2){
       model.warnings.push('line ' + (far[0].srcLine + 1) + ': ' + far.length + ' lines (lines ' + (far[0].srcLine + 1) + ' to ' + (far.at(-1).srcLine + 1) +
         ') have a date more than ' + FAR_YEARS + ' years from today (' + todayIso + '), such as ' + dayToISO(farthest(far.at(-1))) +
-        '. Check the year. The tool still draws them, with fewer labels on the axis.');
+        '. Check the year. They are still drawn, with fewer labels on the axis.');
     } else for(const it of far){
       const day = farthest(it);
       model.warnings.push('line ' + (it.srcLine + 1) + ': ' + dayToISO(day) + ' is ' + years(day) + ' years ' + (day < todayDay ? 'before' : 'after') + ' today (' + todayIso +
-        '). Check the year. The tool still draws it, with fewer labels on the axis. Dates more than ' + FAR_YEARS + ' years from today have this warning.');
+        '). Check the year. It is still drawn, with fewer labels on the axis. Dates more than ' + FAR_YEARS + ' years from today have this warning.');
     }
   }
   // today: is order-free. Validate actual facts after the final config wins.
