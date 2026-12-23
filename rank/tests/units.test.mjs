@@ -665,3 +665,13 @@ test('a fenced comma table keeps the notes outside the fence out, and a plain pa
   const one = parseUnitsPaste('| Initiative | Value | Weeks |\n| A | £1k | 1 |\nnote');
   assert.equal(unitsPasteMessage(one), '1 imported. 1 other line is not a table row. The calculation ignores it.');
 });
+
+test('the medians the method text quotes are the ones the plan uses', async () => {
+  const {readFileSync} = await import('node:fs'), {dist, sample} = await import('../units.js');
+  const text = readFileSync(new URL('../units-app.js', import.meta.url), 'utf8'), d = dist(10, 100);
+  const quoted = /For £10k to £100k the median is about £(\d+)k, while the average is about £(\d+)k/.exec(text);
+  assert.equal(Math.round(d.median), +quoted[1]);
+  let sum = 0, weight = 0;                              // the average, by adding up the bell curve in small steps
+  for(let z = -8; z <= 8; z += .001){ const w = Math.exp(-z * z / 2); sum += w * sample(d, z); weight += w; }
+  assert.equal(Math.round(sum / weight), +quoted[2]);
+});
