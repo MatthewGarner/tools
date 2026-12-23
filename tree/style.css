@@ -136,3 +136,20 @@ body:has(.stage .preview .placeholder[data-boot]) :is(.workspace > *, .workspace
   .workspace.collapsed .stage,.workspace.focus-artefact .stage{padding-top:62px}
 }
 .workspace .metrics .model{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+
+/* what is worth finding out: a ruled list on the paper, under the picture it is about */
+.findout{margin:28px 0 0;max-width:640px}.findout[hidden]{display:none}
+.findout h2{margin:0 0 6px;font:600 24px/1.2 var(--mg-display)}
+.findout p{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--muted)}
+.findout ol{list-style:none;margin:0 0 10px;padding:0;border-top:1px solid var(--border)}
+.findout li{margin:0;border-bottom:1px solid var(--border)}
+.findout li>*{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;box-sizing:border-box;width:100%;min-height:44px;padding:10px 0;
+  border:0;background:none;color:var(--ink);font:400 16px/1.35 var(--ui);text-align:left}
+.findout button{cursor:pointer}
+@media(hover:hover){.findout button:hover .fo-name{text-decoration:underline;text-underline-offset:.2em}}
+.findout button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fo-name{overflow-wrap:anywhere}.fo-name i{font-style:normal;color:var(--muted)}
+.findout b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.fo-bar{align-self:center;height:4px;background:var(--track)}.fo-bar i{display:block;height:100%;background:var(--accent)}
+.fo-odds{font-size:13px;color:var(--muted)}
+@media(max-width:539px){.fo-bar,.fo-odds{grid-column:1/-1}}

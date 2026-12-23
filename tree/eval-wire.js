@@ -3,8 +3,10 @@
    given back its keys by walking the page's own tree the same way. Pure: the worker, the inline fallback and the tests all use it.
    The numbers are the engine's own, untouched: this only renames keys.
    The load-bearing numbers (which ones the page marks as worth a slider) are a function of the tree alone and cost as much as a
-   frame on a large one, so they travel with the evaluation: `hot` is the list of 'kind:line' keys the page marks. */
+   frame on a large one, so they travel with the evaluation: `hot` is the list of 'kind:line' keys the page marks. So does `worth`, what
+   each input is worth finding out (tree/worth.js). */
 import {evaluate, loadBearing} from './engine.js';
+import {worthFinding} from './worth.js';
 
 export function preorder(root){
   const nodes = [];
@@ -16,7 +18,7 @@ export function preorder(root){
 export const hotKeys = model => loadBearing(model).map(({ref}) => ref.kind + ':' + ref.line);
 
 /* what the worker answers with: evaluate({root}) made plain */
-export function encodeResults(root, results, hot){
+export function encodeResults(root, results, hot, worth){
   const at = new Map(preorder(root).map((n, i) => [n, i]));
   const pairs = (map, value = v => v) => [...map].map(([k, v]) => [at.get(k), value(v)]);
   return {
@@ -25,7 +27,7 @@ export function encodeResults(root, results, hot){
     noOutcome: pairs(results.noOutcome),
     effectiveProbability: pairs(results.effectiveProbability),
     headToHead: results.headToHead.map(h => ({...h, aNode: at.get(h.aNode), bNode: at.get(h.bNode)})),
-    flips: results.flips, warnings: results.warnings, worlds: results.worlds, hot,
+    flips: results.flips, warnings: results.warnings, worlds: results.worlds, hot, worth,
   };
 }
 
@@ -40,12 +42,12 @@ export function decodeResults(root, wire){
     flips: wire.flips, warnings: wire.warnings,
     noOutcome: pairs(wire.noOutcome),
     effectiveProbability: pairs(wire.effectiveProbability),
-    worlds: wire.worlds, hot: wire.hot,
+    worlds: wire.worlds, hot: wire.hot, worth: wire.worth,
   };
 }
 
 /* the job both the worker and the inline fallback run: payload {root, min} in, wire results out */
 export function runEvaluation({root, min}, run = evaluate){
   const results = run({root, min});
-  return encodeResults(root, results, hotKeys({root, min}));
+  return encodeResults(root, results, hotKeys({root, min}), worthFinding({root, min}));
 }

@@ -512,6 +512,25 @@ if(scope.wants('tree')){
     await page.close();
   }
 
+  /* The list under the picture: ranked, each row opens that input's slider, and it follows an edit and goes when nothing is a range */
+  {
+    const {page, errs} = await open('title: Worth check\nR\n  Launch: -150\n    Demand\n      Strong (p=20%-60%): 10-1000\n      Weak (p=rest): 0\n  Do nothing: 0');
+    const rows = page.locator('#findout button');
+    check('tree: what is worth finding out is listed, the most valuable first', await until(async () => {
+      const text = await rows.allInnerTexts();
+      return text.length === 2 && /Strong · Launch payoff/.test(text[0]) && /Strong · Launch odds/.test(text[1]);
+    }));
+    await rows.nth(1).click();
+    check('tree: a row opens the slider for its own input', await until(async () => (await page.locator('#exploreLabel').innerText()) === 'Strong: odds'));
+    await page.locator('#exploreClose').click();
+    const fixed = await open('title: Fixed check\nR\n  A: 90\n  B: 10');
+    check('tree: a tree with no ranges has no list', await fixed.page.locator('#findout').isHidden());
+    const bare = await open('title: Names only\nR\n  A\n    X (p=0.2-0.4)\n    Y (p=rest)\n  B');
+    check('tree: a tree with no payoffs yet has no list', await bare.page.locator('#findout').isHidden());
+    check('tree: worth finding out leaves no console/page errors', errs.length + fixed.errs.length + bare.errs.length === 0);
+    await fixed.page.close(); await bare.page.close(); await page.close();
+  }
+
   /* TR-5: the pick at average values and the simulation disagree (odds that do not sum to one are scaled in every run): the
      page says so, and so does the exported picture, whose flip list says it stands on average values */
   {
