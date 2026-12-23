@@ -127,7 +127,7 @@ test('no flip reported when none exists in range', () => {
 });
 
 test('payoff range flip: pinning an end changes the recommendation', () => {
-  // A: 0 to 300 (midpoint ~123 lognormal? use "0 to 300" → normal, mid 150) vs B: 120.
+  // A: 0 to 300 (normal, because it starts at zero: average 150) vs B: 120.
   // Pin A low → 0 < 120 flips to B; pin high → stays A.
   const m = parse('Root\n  A: 0 to 300\n  B: 120');
   const r = evaluate(m);
@@ -142,7 +142,7 @@ test('degenerate: single leaf root', () => {
   assert.equal(r.flips.length, 0);
 });
 
-test('evalDet (extracted pure export): max-midpoint root option + per-option values + override flips it', () => {
+test('evalDet (extracted pure export): root option with the best average + per-option values + override flips it', () => {
   const m = parse('Root\n  Bid: -150k\n    Outcome\n      Win (p=0.6): 2M\n      Lose (p=rest): 0\n  No bid: 0');
   const r = evalDet(m);
   assert.equal(r.rec, m.root.children[0]);            // Bid (EV 1.05M) > No bid (0)

@@ -42,7 +42,7 @@
 .preview svg [data-opt].live-on > rect{stroke:var(--accent);stroke-width:2}
 .preview svg [data-opt].live-off{opacity:1}
 .preview svg [data-opt].live-off > rect{stroke-dasharray:4 3}
-/* the MC verdict/EV readouts take a certainty-fade while the live midpoint
+/* the MC verdict/EV readouts take a certainty-fade while the live average
    layer is being dragged — they're stale until release re-runs the full
    10k-sim evaluate (the honesty crux, C4). */
 .preview svg [data-mc],.preview svg [data-verdict]{transition:opacity var(--dur-fast) var(--ease-out)}
@@ -107,7 +107,7 @@
 }
 
 /* the at-rest honesty seam (I-6): persistent, not just mid-drag — shown
-   whenever the midpoint story's winner disagrees with the settled MC policy. */
+   whenever the pick at average values disagrees with the settled MC policy. */
 .seam{margin:2px 0 0;font-size:12.5px;color:var(--muted);font-style:italic}
 /* the same for a phone's outline (about 1040px for the example) */
 @media (max-width:539px){.stage .preview .placeholder[data-boot]{aspect-ratio:auto;min-height:1037px;max-height:none;align-items:flex-start}}

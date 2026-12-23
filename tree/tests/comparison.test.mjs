@@ -42,11 +42,11 @@ test('closest flip says whether its threshold is inside the authored 90% range',
   assert.equal(decisionComparisonProjection(inside, evaluate(inside)).closestFlip.insideAuthoredRange, true);
 });
 
-test('midpoint sensitivity is explicitly separate when midpoint and Monte Carlo recommendations disagree', () => {
-  const model = parse('Root\n  Risky\n    Big (p=0.5): 10M to 40M\n    Bust (p=rest): -5M\n  Safe: 9M');
+test('sensitivity is explicitly separate when the pick at average values and the Monte Carlo recommendation disagree', () => {
+  const model = parse('Root\n  Risky\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k');
   const projection = decisionComparisonProjection(model, evaluate(model));
   assert.equal(projection.recommendation.label, 'Safe');
-  assert.equal(projection.midpointRecommendation.label, 'Risky');
+  assert.equal(projection.averageRecommendation.label, 'Risky');
   assert.equal(projection.modelDisagreement, true);
-  assert.equal(projection.closestFlip.story, 'midpoint');
+  assert.equal(projection.closestFlip.story, 'average');
 });

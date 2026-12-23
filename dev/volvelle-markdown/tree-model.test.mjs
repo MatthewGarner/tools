@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {decision,control,move,working,styled} from './tree-model.js';
+import {probabilityMean,rangeMean} from '../../tree/engine.js';
 import {compare} from './tree-compare.js';
 
 test('style changes use the portable settings without touching like-named outcomes or pricing',()=>{
@@ -32,9 +33,11 @@ test('range exploration retains the spread, remainder and calculation method',()
  const s='Risk?\n  Try\n    A (p=0.4-0.6): 100 to 200\n    B (p=rest): 50\n  Wait: 2';
  const r=decision(s);
  assert.equal(r.ranged,true);
- assert.equal(control(r,0).text(.75),'65% to 85%');
- assert.equal(move(s,r,0,.75),s.replace('0.4-0.6','0.65 to 0.85'));
- assert.equal(move(s,r,1,200),s.replace('100 to 200','150 to 250'));
+ assert.equal(control(r,0).text(.75),'65.42% to 85.42%');
+ const odds=decision(move(s,r,0,.75)).fields[0].node.p;
+ assert.ok(Math.abs(odds.hi-odds.lo-.2)<1e-5&&Math.abs(probabilityMean(odds)-.75)<1e-5);
+ const pay=decision(move(s,r,1,200)).fields[1].node.value;
+ assert.ok(Math.abs(pay.hi/pay.lo-2)<1e-5&&Math.abs(rangeMean(pay)-200)<1e-3);
  assert.equal(r.fields.filter(f=>f.kind==='prob').length,1);
  assert.match(working(r).at(-1),/60,000 runs/);
 });
@@ -86,7 +89,7 @@ test('no switch is promised for tied endpoints, flat inputs, ranged or incomplet
  assert.match(comparison(s.replace('Wait: 5','Wait: 10')).heading,/tie at 100%/);
  assert.match(comparison(s.replace('Wait: 5','Wait: 11')).heading,/Wait leads throughout/);
  assert.match(comparison(s.replace('rest): 0','rest): 10')).heading,/Go leads throughout/);
- assert.match(comparison(s.replace('40%','30-50%')).reason,/midpoints/);
+ assert.match(comparison(s.replace('40%','30-50%')).reason,/averages/);
  assert.match(comparison(s.replace('Wait: 5','Wait')).reason,/source warnings/);
  assert.match(comparison(s.replace('rest','0%').replace('40%','100%')).reason,/positive probability/);
  assert.match(comparison(s.replace('  Wait:','    C (p=10%): 2\n  Wait:')).reason,/single remainder/);

@@ -152,8 +152,8 @@ function card(item, model, results, ctx, C, layout, v, tops){
   out.push('</g>'); return out.join('');
 }
 
-/* The flip list is computed on the midpoint story (evalDet). When that story and the simulated
-   policy name different options, the list is labelled as the midpoint call and — wherever the page's
+/* The flip list is computed at the average of every range (evalDet). When that story and the simulated
+   policy name different options, the list is labelled as the call at average values and — wherever the page's
    own #seam line is not already beside it (ctx.edit) — carries the sentence that says so, so every
    export says what the page says (TR-5). */
 function seamLine(model,results){
@@ -165,7 +165,7 @@ function flips(results,v,C,x,y,w,measure,seam='',showSeam=true){
   /* a flip that is not a possible probability (above 1, below 0) is not printed */
   const rows=(results.flips||[]).map(f=>f.kind==='prob'?flipCopy(f):f.label+': the recommendation changes inside its '+v.range({lo:f.lo,hi:f.hi})+' range').filter(Boolean);
   if(!rows.length) return {svg:'',h:0};
-  const out=['<text x="'+x+'" y="'+y+'" font-size="12" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'MIDPOINT FLIP POINTS':'FLIP POINTS')+'</text>']; let cy=y+24;
+  const out=['<text x="'+x+'" y="'+y+'" font-size="12" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'FLIP POINTS AT AVERAGE VALUES':'FLIP POINTS')+'</text>']; let cy=y+24;
   if(seam&&showSeam){ wrapText(seam,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="12" font-style="italic" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); cy+=4; }
   rows.forEach(msg=>{ wrapText('– '+msg,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+(x+8)+'" y="'+cy+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); });
   return {svg:out.join(''),h:cy-y};
@@ -243,12 +243,12 @@ function presentation(model,results,ctx,C,layout,verdictParts){
   }
   let sensitivityAbbreviated=false;
   if(seam){
-    const left=clippedLines('With midpoint values, '+comparison.midpointRecommendation.label+' is ahead',
+    const left=clippedLines('At average values, '+comparison.averageRecommendation.label+' is ahead',
       '650 16px '+SANS,820,ctx.measure,1);
     const right=clippedLines('Across the full ranges, the model recommends '+comparison.recommendation.label,
       '650 13px '+SANS,820,ctx.measure,1);
     sensitivityAbbreviated=left.clipped||right.clipped;
-    out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',
+    out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">SENSITIVITY AT AVERAGE VALUES · '+e(left.lines[0])+'</text></g>',
       '<g data-sensitivity-column="right"><text x="1848" y="'+(sectionY+28)+'" text-anchor="end" font-size="13" font-weight="650" fill="'+C.muted+'">'+e(right.lines[0])+'</text></g>');
   }else if(flip){
     const {lo,hi}=flip.authored;
@@ -262,7 +262,7 @@ function presentation(model,results,ctx,C,layout,verdictParts){
       '650 16px '+SANS,820,ctx.measure,1);
     const right=clippedLines(rangeState+' · YOUR RANGE '+authored,'650 13px '+SANS,820,ctx.measure,1);
     sensitivityAbbreviated=left.clipped||right.clipped;
-    out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">MIDPOINT SENSITIVITY · '+e(left.lines[0])+'</text></g>',
+    out.push('<g data-sensitivity-column="left"><text x="72" y="'+(sectionY+28)+'" font-size="16" font-weight="650" fill="'+C.ink+'">SENSITIVITY AT AVERAGE VALUES · '+e(left.lines[0])+'</text></g>',
       '<g data-sensitivity-column="right"><text x="1848" y="'+(sectionY+28)+'" text-anchor="end" font-size="13" font-weight="650" fill="'+(flip.insideAuthoredRange?C.accent:C.muted)+'">'+e(right.lines[0])+'</text></g>');
   }else if(!ctx.neutral){
     out.push('<text x="72" y="'+(sectionY+28)+'" font-size="16" fill="'+C.muted+'">CLOSEST DECISION FLIP · No threshold found in the explored ranges</text>');

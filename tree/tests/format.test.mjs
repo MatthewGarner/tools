@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {formatMoney, formatP, formatRange, shiftRange, pricedCopy, seamCopy} from '../format.js';
 import {parseMoney} from '../parse.js';
+import {probabilityMean} from '../engine.js';
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
@@ -32,12 +33,14 @@ test('formatRange emits a point as one number, a range as "lo to hi", both re-pa
   assert.ok(r && near(r.lo, -1e6, 10) && near(r.hi, -0.5e6, 10), JSON.stringify(r));
 });
 
-test('shiftRange preserves width and re-parses to the intended interval (C2)', () => {
-  // money range: width preserved around the new midpoint
-  const a = shiftRange({lo: 1e6, hi: 3e6}, 5e6);   // width 2M, mid→5M
-  assert.ok(near(a.lo, 4e6, 1) && near(a.hi, 6e6, 1), JSON.stringify(a));
+test('shiftRange keeps the spread and re-parses to the intended interval (C2)', () => {
+  // an amount above zero: averages √3 M × e^(σ²÷2) with σ = ln 3 ÷ 3.2897, so 1.8314M; to 3.6628M is twice it
+  const a = shiftRange({lo: 1e6, hi: 3e6}, 2 * 1.8314e6);
+  assert.ok(near(a.lo, 2e6, 100) && near(a.hi, 6e6, 300), JSON.stringify(a));
+  // an amount that can be negative slides at its own width
+  assert.deepEqual(shiftRange({lo: -300, hi: -100}, -50), {lo: -150, hi: 50});
   const back = parseMoney(formatRange(a));
-  assert.ok(near(back.lo, 4e6, 100) && near(back.hi, 6e6, 100), 'round-trips');
+  assert.ok(near(back.lo, 2e6, 200) && near(back.hi, 6e6, 400), 'round-trips');
 
   // point stays a point
   const p = shiftRange({lo: 2e6, hi: 2e6}, 2.5e6);
@@ -46,20 +49,20 @@ test('shiftRange preserves width and re-parses to the intended interval (C2)', (
 
   // probability: width preserved when it fits
   const q = shiftRange({lo: 0.5, hi: 0.7}, 0.3, true);
-  assert.ok(near(q.lo, 0.2, 1e-9) && near(q.hi, 0.4, 1e-9), JSON.stringify(q));
+  assert.ok(near(q.hi - q.lo, 0.2, 1e-9) && near(probabilityMean(q), 0.3, 1e-9), JSON.stringify(q));
 
   // probability clamps (shrinks) against a bound rather than exceeding it
   const c = shiftRange({lo: 0.5, hi: 0.7}, 0.95, true);   // half-width .1 → would be [.85,1.05]
   assert.ok(c.hi <= 1 && c.lo >= 0 && near(c.hi, 1, 1e-9), JSON.stringify(c));
 });
 
-test('shiftRange (prob) PRESERVES the midpoint against a bound — never un-flips the drag (Fable C-1)', () => {
-  // the slider's variable IS the midpoint; committing near a bound must keep it there (shrinking
-  // width), not clamp lo/hi independently (which moved the midpoint 0.02 → 0.0475 and could commit
+test('shiftRange (prob) lands on the average against a bound — never un-flips the drag (Fable C-1)', () => {
+  // the slider's variable IS the average; committing near a bound must keep it there (shrinking
+  // width), not clamp lo/hi independently (which moved it 0.02 → 0.0475 and could commit
   // BACK across a flip the drag had just crossed).
   for(const [range, mid] of [[{lo: 0.3, hi: 0.45}, 0.02], [{lo: 0.3, hi: 0.45}, 0.95], [{lo: 0.5, hi: 0.7}, 0.6]]){
     const r = shiftRange(range, mid, true);
-    assert.ok(near((r.lo + r.hi) / 2, mid, 1e-9), `committed midpoint = released ${mid}, got ${(r.lo + r.hi) / 2}`);
+    assert.ok(near(probabilityMean(r), mid, 1e-9), `committed average = released ${mid}, got ${probabilityMean(r)}`);
     assert.ok(r.lo >= 0 && r.hi <= 1, `within [0,1]: ${JSON.stringify(r)}`);
   }
 });
@@ -96,9 +99,9 @@ test('pricedCopy: a flip exists only beyond the clamped track (I4 case 2) — ci
   assert.ok(!/does not depend/.test(above), 'never claims a hinging input doesn\'t hinge');
 });
 
-test('seamCopy: the at-rest honesty seam (I-6) — only when midpoint and MC winners disagree, never claims a flip', () => {
+test('seamCopy: the at-rest honesty seam (I-6) — only when average values and MC winners disagree, never claims a flip', () => {
   const seam = seamCopy('Risky', 'Safe');
-  assert.equal(seam, 'With midpoint values, Risky is ahead. Across the full ranges, Safe is ahead.');
+  assert.equal(seam, 'At average values, Risky is ahead. Across the full ranges, Safe is ahead.');
   assert.ok(!/flip/i.test(seam), 'copy never uses the word flip — it never claims the MC verdict flipped');
   assert.equal(seamCopy('Safe', 'Safe'), '', 'agreement ⇒ nothing to show');
   assert.equal(seamCopy(null, 'Safe'), '');

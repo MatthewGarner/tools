@@ -501,14 +501,11 @@ const pageText = r => {          // renderResults(): the spread line, the hint a
 {
   // A and B differ only by a constant factor 1.1; with common random numbers B exceeds A in 100 % of draws.
   const mA = build('x * y', {x: [10, 40], y: [2, 8]}), mB = build('x * y * 1.1', {x: [10, 40], y: [2, 8]});
-  const A = simulateModel(mA, {seed: 0x5EED, n: 20000}).raw, B = simulateModel(mB, {seed: 0x0B5EED, n: 20000}).raw;
-  let c = 0; for(let i = 0; i < 20000; i++) if(B[i] > A[i]) c++;
-  const Bc = simulateModel(mB, {seed: 0x5EED, n: 20000}).raw; let cc = 0; for(let i = 0; i < 20000; i++) if(Bc[i] > A[i]) cc++;
-  check('CP1 identical inputs, B = A x 1.1: the page prints "B exceeds A in" the independent-draw figure (~' + (100 * c / 20000).toFixed(0) + ' %); with shared inputs it is ' + (100 * cc / 20000).toFixed(0) + ' %', cc / 20000 === 1 && c / 20000 < 0.6,
-    `independent ${(100 * c / 20000).toFixed(1)} % vs common-input ${(100 * cc / 20000).toFixed(1)} % (the page discloses "independently sampled inputs"; recorded as modelling question FM-Q2)`);
-  // a model compared with itself
-  const A2 = simulateModel(mA, {seed: 0x5EED, n: 20000}).raw, B2 = simulateModel(mA, {seed: 0x0B5EED, n: 20000}).raw; let c2 = 0; for(let i = 0; i < 20000; i++) if(B2[i] > A2[i]) c2++;
-  check('CP2 a model compared with an identical copy of itself prints a figure within 1 point of 50 %', Math.abs(c2 / 20000 - .5) < 0.01, `${(100 * c2 / 20000).toFixed(2)} %`);
+  const A = simulateModel(mA, {seed: 0x5EED, n: 20000}).raw, Bc = simulateModel(mB, {seed: 0x5EED, n: 20000}).raw;
+  let cc = 0; for(let i = 0; i < 20000; i++) if(Bc[i] > A[i]) cc++;
+  const pair = {seeds: {A: 0x5EED, B: 0x0B5EED}, n: 20000}, always = E.compareEstimates(mA, mB, pair), copy = E.compareEstimates(mA, mA, pair);
+  check('CP1 identical inputs, B = A x 1.1: unchanged inputs are one unknown, so B exceeds A in every run', cc / 20000 === 1 && always.above === 1, JSON.stringify(always));
+  check('CP2 a model compared with an identical copy of itself is a tie, not 50 %', copy.equal === 1 && copy.above === 0, JSON.stringify(copy));
 }
 
 // ---------- 11. "What would have to be true" solver ----------------------------------------------

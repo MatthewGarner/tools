@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
 import {evaluate} from '../engine.js';
-import {assumptions, midpoints, trialTree, solve, summary} from '../scenario.js';
+import {assumptions, averages, trialTree, solve, summary} from '../scenario.js';
 
 const staffing=`Hire?
   Book cover: -500
@@ -18,9 +18,9 @@ test('solve the staffing break-even and a simultaneous odds and cost target, wit
   const model=parse(staffing), saved=JSON.stringify(model);
   const fields=assumptions(model),busy=named(fields,'Busy',true), cost=named(fields,'Book cover');
   const trial=new Map([[busy,.25],[cost,-100]]);
-  assert.deepEqual(midpoints(model),[740,100,250]);
+  assert.deepEqual(averages(model),[740,100,250]);
   near(solve(model,new Map(),busy,250).x,(250+500-100)/(2000-100));
-  assert.deepEqual(midpoints(trialTree(model,trial)),[475,100,250]);
+  assert.deepEqual(averages(trialTree(model,trial)),[475,100,250]);
   near(solve(model,trial,cost,650).x,650-(.25*2000+.75*100));
   near(solve(model,trial,busy,650).x,650/1900);
   near(solve(model,trial,named(fields,'Busy'),650).x,(650+100-.75*100)/.25);
@@ -38,7 +38,7 @@ test('the target can depend on costs shared by all options or a falling payoff a
   near(found.x,.3);
   assert.deepEqual(solve(model,new Map(),odds,200),{unreachable:true,low:180,high:-620,span:1});
   const trial=trialTree(model,new Map([[odds,.3]]));
-  assert.deepEqual(midpoints(trial),[-60,-10]);
+  assert.deepEqual(averages(trial),[-60,-10]);
   const projected=summary(trial,evaluate(trial));
   assert.deepEqual(projected.values,[-60,-10]);
   assert.deepEqual([projected.p10,projected.p90],[-10,-10]);
@@ -60,7 +60,7 @@ test('one fixed split respects explicit siblings and the remainder',()=>{
   const exact=parse(source.replace('p=rest','p=0.6')), [pin]=assumptions(exact);
   const trial=trialTree(exact,new Map([[pin,.4]]));
   // Full receives .4 and the other two share .6 in their original 1:2 ratio.
-  near(midpoints(trial)[0],.4*500+.2*200);
+  near(averages(trial)[0],.4*500+.2*200);
   near(solve(exact,new Map(),pin,240).x,.4);
 });
 
@@ -72,7 +72,7 @@ test('ranged calculations keep unedited ranges and use the original seeded engin
   const run=summary(trial,evaluate(trial));
   const logMean=Math.exp(Math.log(2000)+.5*(Math.log(2)/1.6448536)**2);
   near(run.values[0],.5*(logMean+100)-500);
-  near(midpoints(trial)[0],.5*(2500+100)-500);
+  near(averages(trial)[0],.5*(logMean+100)-500);   // the instant view and the runs agree
   assert.equal(run.ranged,true);
   assert.ok(run.p90>run.p10);
   assert.ok(original.values[0]>run.values[0]);
@@ -87,7 +87,7 @@ test('a later choice, zero impact and incomplete trees cannot produce a spurious
   Wait: 50`);
   const build=assumptions(model)[0];
   assert.throws(()=>solve(model,new Map(),build,80),/later decision/);
-  assert.deepEqual(midpoints(trialTree(model,new Map([[build,20]]))),[40,50]);
+  assert.deepEqual(averages(trialTree(model,new Map([[build,20]]))),[40,50]);
   const tied=parse(staffing.replace('2000','100'));
   assert.throws(()=>solve(tied,new Map(),assumptions(tied)[0],0),/no measurable effect/);
   assert.throws(()=>assumptions(parse('Go?')),/at least two/);

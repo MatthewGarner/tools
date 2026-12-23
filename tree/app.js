@@ -3,7 +3,7 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {mountModelLink, SHARE_MAX} from '../assets/model-link.js';
 /* State, refresh loop, saved trees, exports, boot. */
 import {parse, isConfigLine} from './parse.js';
-import {evalDet, findByLine, probabilityActionState, refMid, sliderExtent, loadBearing, hingesBeyondTrack} from './engine.js';
+import {evalDet, findByLine, probabilityActionState, refAverage, sliderExtent, loadBearing, hingesBeyondTrack} from './engine.js';
 import {amountIn, pricedCopy, seamCopy} from './format.js';
 import {unvalued} from './comparison.js';
 import {render, treeVerdictParts} from './render.js';
@@ -285,7 +285,7 @@ watchNarrowBucket(preview, () => { lastSvg = ''; paint.reset(); refresh(); }, {s
 /* ---------- priced-insistence walk (B3) ----------
    Tap (or Enter/Space) a load-bearing number → the ONE persistent slider (outside #preview,
    created once, never recreated) binds to it → drag re-routes the recommendation on the
-   MIDPOINT story (evalDet) with a live priced readout → release commits a width-preserving
+   average of every range (evalDet) with a live priced readout → release commits a spread-preserving
    shift (shiftRange via edit-targets.js's applyExplore) as one undoable text edit, then settles
    with a direct (non-debounced) refresh so the full 10k-sim MC catches up immediately (M-3). */
 const exploreBar = $('explorebar'), exploreLabel = $('exploreLabel'), exploreClose = $('exploreClose'),
@@ -440,7 +440,7 @@ function engageSlider(ref){
   if(!model || !model.root) return;
   const node = findByLine(model, ref.line);
   if(!node) return;
-  const cur = refMid(model, ref);
+  const cur = refAverage(model, ref);
   if(cur === null) return;   // the field doesn't actually exist on this node (e.g. a stale menu row)
   const ext = sliderExtent(ref, model);
   focus = {kind: ref.kind, line: ref.line, label: node.label,
@@ -481,7 +481,7 @@ function rebindFocus(){
 function resyncFocusUI(){
   if(!focus) return;
   const ref = {kind: focus.kind, line: focus.line};
-  const cur = refMid(model, ref);
+  const cur = refAverage(model, ref);
   if(cur === null){ dismissFocus(); return; }
   // Keep the BIND-TIME extent stable while this number stays focused. Recomputing sliderExtent on
   // every commit rescaled the whole track (min/max), so the band, notch and thumb lurched under
@@ -497,8 +497,8 @@ function resyncFocusUI(){
   reapplyActiveMark();
 }
 
-/* I-6: the honesty seam. evalDet's midpoint story and the settled MC policy can legitimately
-   disagree AT REST (a lognormal mean isn't its midpoint) — this is a PERSISTENT line, not just a
+/* I-6: the honesty seam. evalDet's pick at average values and the settled MC policy can still
+   disagree AT REST (ranged probabilities scaled to sum to one) — this is a PERSISTENT line, not just a
    mid-drag label, and the copy (tree/format.js's seamCopy) never claims the MC verdict flipped. */
 function updateSeam(){
   if(!model || !model.root || model.root.kind !== 'decision' || !results || unvalued(model)){
@@ -652,7 +652,7 @@ exploreRange.addEventListener('keydown', e => {
    is a harmless no-op whenever a real commit follows. */
 // 'change' fires iff the release value differs from the value the control had when the drag
 // STARTED (pointerdown), so compare against that — NOT focus.focusValue, which is the unsnapped
-// midpoint the range input rounds to its step (they never match, so the reconcile never fired).
+// average the range input rounds to its step (they never match, so the reconcile never fired).
 // Both are the slider's own snapped string values ⇒ an exact, snap-consistent comparison.
 let dragStartVal = null;
 exploreRange.addEventListener('pointerdown', () => { dragStartVal = exploreRange.value; });

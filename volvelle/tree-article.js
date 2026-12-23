@@ -169,12 +169,12 @@ export function articleTree(m,results,ctx){
    y=block(p,y+5,range,span,{size:13,face:number,fill:muted});description.push(range);
   }
  }
- // These refer to midpoint inputs, which can prefer a different option
+ // These refer to average inputs, which can prefer a different option
  // from the mean. Keep them visible across layout changes.
  if(m.verdict==null&&!noValues){
   const {seam,flips}=flipPoints(m,results);
   if(flips.length){
-   const title=seam?'Midpoint flip points':'Flip points';
+   const title=seam?'Flip points at average values':'Flip points';
    y=block(p,y+14,title,span,{size:14,weight:650});
    for(const row of [seam,...flips].filter(Boolean))y=block(p,y+4,row,span,{size:13,fill:muted});
    description.push(title,seam,...flips);

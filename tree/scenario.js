@@ -1,6 +1,5 @@
-import {evalDet, rangeMean} from './engine.js';
+import {evalDet, probabilityMean, rangeMean} from './engine.js';
 
-const mid = r => (r.lo + r.hi) / 2;
 const point = x => ({lo:x, hi:x});
 const check = n => {
   if(!Number.isFinite(n)) throw Error('Use smaller amounts to compare these options.');
@@ -18,14 +17,14 @@ export function assumptions({root,warnings}){
     if(parent.kind==='chance' && node.p!=='rest'){
       const others=parent.children.filter(c=>c!==node);
       const rest=others.some(c=>c.p==='rest');
-      const sum=others.reduce((s,c)=>s+(c.p==='rest'?0:mid(c.p)),0);
-      const total=sum+mid(node.p);
+      const sum=others.reduce((s,c)=>s+(c.p==='rest'?0:probabilityMean(c.p)),0);
+      const total=sum+probabilityMean(node.p);
       // Match the slider. An explicit group with no remainder divides
       // unused mass proportionally. All-zero alternatives have no ratio.
       if(rest || sum>0)fields.push({...common,name:name+' · probability',prob:true,
-        start:rest?mid(node.p):mid(node.p)/total,max:rest?Math.max(0,1-sum):1,rest,sum});
+        start:rest?probabilityMean(node.p):probabilityMean(node.p)/total,max:rest?Math.max(0,1-sum):1,rest,sum});
     }
-    if(node.value)fields.push({...common,name:name+' · payoff',start:mid(node.value)});
+    if(node.value)fields.push({...common,name:name+' · payoff',start:rangeMean(node.value)});
     const branch=nested || (node.kind==='decision' && node.children.length>1);
     for(const child of node.children)visit(child,node,i,branch);
   }
@@ -34,7 +33,7 @@ export function assumptions({root,warnings}){
 }
 
 // Setting a probability pins the whole local split. The same split then
-// applies in both the midpoint preview and the optional range calculation.
+// applies in both the instant preview and the optional range calculation.
 export function trialTree(model, changes){
   const amounts=new Map(), probabilities=new Map(), groups=new Set();
   for(const [field,x] of changes){
@@ -46,7 +45,7 @@ export function trialTree(model, changes){
     groups.add(parent);
     for(const c of parent.children){
       if(c.p==='rest')continue;
-      probabilities.set(c, c===node?x : rest?mid(c.p):mid(c.p)*(1-x)/sum);
+      probabilities.set(c, c===node?x : rest?probabilityMean(c.p):probabilityMean(c.p)*(1-x)/sum);
     }
   }
   function copy(n){
@@ -57,7 +56,7 @@ export function trialTree(model, changes){
   return {root:copy(model.root),...(model.min&&{min:true})};
 }
 
-export function midpoints(model){
+export function averages(model){
   return evalDet(model).values.map(check);
 }
 
@@ -69,7 +68,7 @@ export function solve(model, changes, field, target){
   const pins=new Map(changes);
   const at=x=>{
     pins.set(field,x);
-    return midpoints(trialTree(model,pins))[field.i];
+    return averages(trialTree(model,pins))[field.i];
   };
   const low=at(0);
   const span=field.prob?field.max:Math.max(1,Math.abs(target),Math.abs(low),Math.abs(field.start));

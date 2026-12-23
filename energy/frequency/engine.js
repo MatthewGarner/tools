@@ -24,12 +24,13 @@ export const DR = {fs: 0.2, fa: null, ra: 0, delay: 2.0, tau: 2.7};
 export const DM = {fs: 0.2, fa: 0.1, ra: 0.05, delay: 0.5, tau: 0.2};
 export const DC = {fs: 0.5, fa: 0.2, ra: 0.05, delay: 0.5, tau: 0.2};
 
-/* GB LFDD, illustrative staging: first stage 48.8 Hz @ ~5%; sums to 0.60 over
-   9 stages (the scheme sheds up to ~60% of demand). */
+/* Low frequency demand disconnection: the Grid Code, Connection Conditions, Table CC.A.5.5.1a (Issue 6 Revision 32,
+   19 May 2025; ECC.A.5.5.1a is the same). The NGET column, England and Wales: shares of that area's demand, 60% in all.
+   The Scottish areas cut 40% in four stages from 48.6 or 48.5 Hz; this one-frequency model applies the NGET column to all demand. */
 export const UFLS_STAGES = [
-  {f: 48.8, shed: 0.05}, {f: 48.75, shed: 0.05}, {f: 48.7, shed: 0.05},
-  {f: 48.6, shed: 0.10}, {f: 48.5, shed: 0.10}, {f: 48.4, shed: 0.05},
-  {f: 48.2, shed: 0.05}, {f: 48.0, shed: 0.10}, {f: 47.8, shed: 0.05},
+  {f: 48.8, shed: 0.05}, {f: 48.75, shed: 0.05}, {f: 48.7, shed: 0.10},
+  {f: 48.6, shed: 0.075}, {f: 48.5, shed: 0.075}, {f: 48.4, shed: 0.075},
+  {f: 48.2, shed: 0.075}, {f: 48.0, shed: 0.05}, {f: 47.8, shed: 0.05},
 ];
 
 /* Ofgem, "Frequency Risk and Control Report 2025 Authority Decision" (28 May 2026): secure all BMU-only

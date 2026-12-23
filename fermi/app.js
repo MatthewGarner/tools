@@ -4,7 +4,7 @@ import {setFaces} from './face.js';
 /* Formula parsing + Monte Carlo + sensitivity live in ./engine.js (pure, tested);
    this script owns the DOM. */
 import {parseNum, tokenize, parse, collectVars, evalNode,
-  distMedian, effDist, Z90, summariseEstimate, divisorCrossings, probExceeds, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
+  distMedian, effDist, Z90, summariseEstimate, divisorCrossings, compareEstimates, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
 import {readHashState, writeHashState, encodeHash} from '../assets/series.js';
 import {renderDriverTree} from './render-driver.js';
 import {SANS, MONO_FONT, useHouseLive} from './face.js';
@@ -16,7 +16,7 @@ import {confess, asciiNum, CAP} from './solve.js';
 import {SEEDS, N, POUR_GRAINS, CF_SEED, CF_N} from './seeds.js';
 import {stretchLabel, shapeLabel, leverHint, leverLine, verdictSentence, divisorCaution, cautionLines, p50Name, probText, evenOdds, invalidNote,
   unmeasuredNote, underflowNote, arithmeticSentence, waitingMessage, suffixWarnings, distOverrideNotes,
-  estimateMethod, rangeAria, nothingPlausible, cashflowMethod, linkLine, pctProb} from './words.js';
+  estimateMethod, rangeAria, nothingPlausible, cashflowMethod, linkLine, pctProb, comparePct, compareSentence, COMPARE_NOTE} from './words.js';
 import {simulateCashflow, linkReading, linkOf} from './cashflow.js';
 import {renderCashflow, cashflowMarkdown} from './render-cashflow.js';
 import {measure, download, onThemeChange} from '../assets/app-common.js';
@@ -273,20 +273,23 @@ function computeScenario(snap, scen){
     }
     const sum = summariseEstimate({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen], n: N});
     if(sum.raw.length < N * 0.5) return null;
-    sum.caution = divisorCaution(divisorCrossings({ast, varNames: names, ranges, dists}, {seed: SEEDS[scen]}));
+    sum.model = {ast, varNames: names, ranges, dists};
+    sum.caution = divisorCaution(divisorCrossings(sum.model, {seed: SEEDS[scen]}));
     return sum;
   }catch(e){ return null; }
 }
-function pBeatsStr(){
-  const A = lastBy.A, B = lastBy.B;
-  if(!A || !B) return null;
-  const p = probExceeds(B, A);
-  return p === null ? null : pctProb(p, A.exact && B.exact ? 'tenths' : 'whole');   // tenths only from the closed form
+/* worked out once per pair of summaries: the page, the copy and the picture all read it */
+let compared = {};
+function comparison(){
+  const {A, B} = lastBy;
+  if(!compareOn || !A || !B) return null;
+  if(compared.A !== A || compared.B !== B) compared = {A, B, result: compareEstimates(A.model, B.model, {seeds: SEEDS, n: N})};
+  return compared.result;
 }
 function renderCompare(){
   const el = $('cmp');
-  const p = compareOn ? pBeatsStr() : null;
-  if(p === null){ el.style.display = 'none'; return; }
+  const c = comparison();
+  if(!c){ el.style.display = 'none'; return; }
   el.style.display = 'flex';
   el.textContent = '';
   const mk = (cls, label, p50) => {
@@ -300,13 +303,15 @@ function renderCompare(){
   el.appendChild(mk('swA', 'A', lastBy.A.p50));
   el.appendChild(mk('swB', 'B', lastBy.B.p50));
   const pb = document.createElement('span');
-  pb.append(document.createTextNode('B exceeds A in '));
-  const b = document.createElement('b'); b.textContent = p;
-  pb.appendChild(b);
+  const pct = comparePct(c);
+  if(pct){
+    const b = document.createElement('b'); b.textContent = pct;
+    pb.append('B exceeds A in ', b, ' of runs');
+  }else pb.textContent = compareSentence(c);
   el.appendChild(pb);
   const note = document.createElement('span');
   note.className = 'note';
-  note.textContent = 'The variants use independent samples. Chart ' + active +
+  note.textContent = COMPARE_NOTE + ' Chart ' + active +
     ' is filled and chart ' + (active === 'A' ? 'B' : 'A') + ' is outlined.';
   el.appendChild(note);
 }
@@ -651,6 +656,7 @@ function lint(){
   const baseFinite = isFinite(evalNode(ast, meds));
   $('replay').disabled = !sens.length || !baseFinite;
   $('replay').title = (sens.length && !baseFinite) ? 'This model has no finite point estimate to start from.' : '';
+  main.model = {ast, varNames, ranges, dists};
   lastBy[active] = main;
   if(compareOn){
     const other = active === 'A' ? 'B' : 'A';
@@ -741,8 +747,8 @@ function renderResults(){
 
   const sens = r.sens;
   const sensSig = sens.map(s => s.name + ':' + s.share.toFixed(4) + ':' + s.label).join(',');
-  const cmpP = compareOn ? pBeatsStr() : null;
-  const cmpSig = cmpP === null ? 'off' : cmpP + '|' + fmt(lastBy.A.p50) + '|' + fmt(lastBy.B.p50) + '|' + active;
+  const cmp = comparison();
+  const cmpSig = !cmp ? 'off' : compareSentence(cmp) + '|' + fmt(lastBy.A.p50) + '|' + fmt(lastBy.B.p50) + '|' + active;
   const threshPct = threshPctText();
 
   // signature over everything the panel shows: percentiles, sensitivity
@@ -1356,7 +1362,7 @@ $('copydoc').addEventListener('click', async () => {
   ensureFreshEstimate();
   if(!last) return;
   await flushEstimateHash();
-  const t = threshValue(), pcmp = compareOn ? pBeatsStr() : null;
+  const t = threshValue(), cmp = comparison();
   const txt = estimateMarkdown({
     question: $('estimatequestion').value.trim(), unit: $('estimateunit').value.trim(), formula: $('formula').value.trim(),
     p10: fmt(last.p10), p50: fmt(last.p50), p90: fmt(last.p90), ratio: last.p10 > 0 ? ratioStr(last.p90 / last.p10) : '',
@@ -1365,7 +1371,7 @@ $('copydoc').addEventListener('click', async () => {
     lever: last.sens.length > 1 ? leverLine(last.sens, isFinite(last.fullRatio) ? '×' + ratioStr(last.fullRatio) : fmt(last.p10) + ' – ' + fmt(last.p90)) : '',
     pour: pourVerdictText, caution: cautionsForCopy().join(' '),
     confession: lastConfess ? $('confessverdict').textContent.replace(/\s*(Adopt|Undo)$/, '').trim() : '',
-    compare: pcmp !== null ? {a: fmt(lastBy.A.p50), b: fmt(lastBy.B.p50), pct: pcmp} : null,
+    compare: cmp ? {a: fmt(lastBy.A.p50), b: fmt(lastBy.B.p50), sentence: compareSentence(cmp), note: COMPARE_NOTE} : null,
     method: estimateMethod(last.varNames, last.ranges, last.dists, N, !!last.exact), link: location.href});
   try{
     await navigator.clipboard.writeText(txt);
@@ -1395,7 +1401,7 @@ function distExport(embed = true){
   const C = themeColors(), tv = threshValue(), L = histLayout(r.sorted, {width: RESULT_CW, threshold: tv});
   const own = active === 'A' ? C.accent : C.accent2, otherLetter = active === 'A' ? 'B' : 'A', other = compareOn ? lastBy[otherLetter] : null;
   const variantOf = (name, res, snap) => ({name, formula: (snap?.f || '').trim(), p10: fmt(res.p10), p50: fmt(res.p50), p90: fmt(res.p90)});
-  const cmpP = compareOn ? pBeatsStr() : null;
+  const cmp = comparison();
   return (embed ? embedHouseFont : svg => svg)(renderResultCard({
     question: $('estimatequestion').value.trim(), unit: $('estimateunit').value.trim(), formula: $('formula').value.trim(),
     p10: r.p10, p50: r.p50, p90: r.p90, p10Text: fmt(r.p10), p50Text: fmt(r.p50), p90Text: fmt(r.p90),
@@ -1406,7 +1412,7 @@ function distExport(embed = true){
     compare: compareOn ? {active, other: other ? otherLetter : ''} : null,
     variants: compareOn && other ? [variantOf('A', lastBy.A, active === 'A' ? snapshot() : scenStore.A), variantOf('B', lastBy.B, active === 'B' ? snapshot() : scenStore.B)] : null,
     cautions: other ? cautionLines(other.caution, otherLetter) : [],
-    compareText: cmpP ? 'B exceeds A in ' + cmpP + ' (independently sampled; sensitivity, not a chance state).' : '',
+    compareText: cmp ? compareSentence(cmp) + ' ' + COMPARE_NOTE + ' This is sensitivity, not a chance state.' : '',
   }, {colors: C, measure, intent: 'native'}));
 }
 wireExports({buttons: {dlsvg: $('distsvg'), dlpng: $('png'), copypng: $('distcopypng')}, getSvg: fontsReadyFor(distExport),

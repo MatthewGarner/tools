@@ -1,5 +1,5 @@
 import {applyFigureType} from '../assets/palette-wiring.js';
-import {assumptions, midpoints, trialTree, solve, summary} from './scenario.js';
+import {assumptions, averages, trialTree, solve, summary} from './scenario.js';
 import {WORLDS} from './engine.js';
 import {parseMoney} from './parse.js';
 import {amountIn} from './format.js';
@@ -77,7 +77,7 @@ const markup=`<style>`+css+`</style>
   <p class="information-error" role="alert"></p>
   <details><summary>How to read the comparison</summary>
     <p>Both columns include shared costs. A decision takes the largest expected value. A chance weights each outcome by its probability. The line joins the original value to the trial on a common scale. The small vertical mark is zero.</p>
-    <p>The instant view uses the arithmetic midpoint of every range. A trial amount fixes that input. A trial probability fixes that split, leaving other splits independent.</p>
+    <p>The instant view uses the average of every range, as the tree does. For a range above zero the average is below the middle: 10 to 1,000 averages 266. A trial amount fixes that input. A trial probability fixes that split, leaving other splits independent.</p>
     <p class="method"></p>
   </details>
 </section>
@@ -117,7 +117,7 @@ export function compareScenarios(model,results,focus){
   const fields=assumptions(model);
   const names=model.root.children.map((node,i,all)=>
     all.some(o=>o!==node&&o.label===node.label)?node.label+' (line '+(node.srcLine+1)+')':node.label);
-  const baseline=midpoints(model), actual=summary(model,results);
+  const baseline=averages(model), actual=summary(model,results);
   const money=amountIn(model.currency,n=>n.toLocaleString('en-GB',
     n<1?{maximumSignificantDigits:4}:{maximumFractionDigits:n<1000?2:0}));
   // Less is better when the tree minimises, so the leader is the lowest.
@@ -164,7 +164,7 @@ export function compareScenarios(model,results,focus){
   fields.forEach(f=>menu.add(new Option(f.name)));
   const active=fields.find(f=>f.node.srcLine===focus?.line && (f.prob?'prob':'value')===focus.kind);
   const worlds=WORLDS.toLocaleString('en-GB');
-  say('.method','Figures are rounded. Targets use midpoints. With ranges, the tree uses '+worlds+' runs and a fixed seed. Ranges are central 90% intervals. Positive lower bounds give log-normal draws, others normal. Probabilities are clamped and normalised among siblings. Ranged probabilities use sampled average weights. Payoff means are exact. P10 to P90 covers the central 80% of expected values under the chosen policy. It describes uncertainty in the inputs. The simulation does not draw actual payouts.');
+  say('.method','Figures are rounded. Targets use the average of each range. With ranges, the tree uses '+worlds+' runs and a fixed seed. Ranges are central 90% intervals. Positive lower bounds give log-normal draws, others normal. Probabilities are clamped and normalised among siblings. Ranged probabilities use sampled average weights. Payoff means are exact. P10 to P90 covers the central 80% of expected values under the chosen policy. It describes uncertainty in the inputs. The simulation does not draw actual payouts.');
   function stop(){
     worker?.terminate();worker=null;
     sample.disabled=false;
@@ -175,7 +175,7 @@ export function compareScenarios(model,results,focus){
     const [leader,next]=order, gap=way*(after[leader]-after[next]);
     const prior=first(before);
     const tied=gap<=Number.EPSILON*8*Math.max(1,Math.abs(after[leader]));
-    say('.eyebrow',run?'With ranges':actual.ranged?'At range midpoints':'Expected values');
+    say('.eyebrow',run?'With ranges':actual.ranged?'At average values':'Expected values');
     say('.win',tied?'A tie for first place':names[leader]+' leads by '+money(gap));
     say('.change',before.filter(v=>v===before[prior]).length>1?'The original has a tie.':
       prior!==leader||tied?'Original leader · '+names[prior]:'');
@@ -201,14 +201,14 @@ export function compareScenarios(model,results,focus){
       actual.ranged?'With full ranges the original tree picks '+names[fullLeader]+(fullLeader===prior?'.':' instead.'):'');
     say('.warning',[...new Set([...actual.warnings,...(run?.warnings||[])])].join(' '));
     sample.hidden=!actual.ranged;
-    sample.textContent=run?'Return to midpoints':'Compare with ranges';
+    sample.textContent=run?'Return to averages':'Compare with ranges';
     sample.onclick=run?refresh:simulate;
   }
   function simulate(){
     if(!changes.size){show(actual.values,actual.values,actual);return;}
     sample.disabled=true;sample.textContent='Calculating…';
     const fail=()=>{
-      stop();say('.warning','Could not calculate the ranges. The midpoint comparison is still available.');
+      stop();say('.warning','Could not calculate the ranges. The comparison at average values is still available.');
     };
     try{
       const job=worker=new Worker(new URL('./scenario-worker.js',import.meta.url),{type:'module'});
@@ -226,7 +226,7 @@ export function compareScenarios(model,results,focus){
     const others=values.map((_,i)=>i).filter(i=>i!==field.i);
     const rival=others.reduce((i,j)=>way*(values[j]-values[i])>0?j:i);
     target.placeholder=money(values[rival]);
-    say('.match','Set a target for '+names[field.i]+(actual.ranged?' at midpoints.':'.')+' Leave blank to match '+names[rival]+' at '+target.placeholder+'.');
+    say('.match','Set a target for '+names[field.i]+(actual.ranged?' at average values.':'.')+' Leave blank to match '+names[rival]+' at '+target.placeholder+'.');
     use.hidden=true;
     try{
       const aim=target.value.trim()?read(target.value):values[rival];
@@ -239,7 +239,7 @@ export function compareScenarios(model,results,focus){
       const value=fmt(field,x);
       const explanation=field.prob?'At 0% this option is worth '+money(low)+'. At '+percent(span)+' it is worth '+money(high)+'.':
         'At zero payoff this option is worth '+money(low)+'. Each unit of payoff adds '+precise((high-low)/span)+' to its value.';
-      say('.answer',(actual.ranged?'At midpoints, set ':'Set ')+field.node.label+' to about '+value+' to reach '+money(aim)+'. '+explanation);
+      say('.answer',(actual.ranged?'At average values, set ':'Set ')+field.node.label+' to about '+value+' to reach '+money(aim)+'. '+explanation);
       solution=x;
       use.textContent='Try '+value;
       use.hidden=false;
@@ -265,7 +265,7 @@ export function compareScenarios(model,results,focus){
     redrawPins();
     try{
       scenario=trialTree(model,changes);
-      values=midpoints(scenario);
+      values=averages(scenario);
       show(baseline,values);
       goal(values);
     }catch(e){invalid(e)}
@@ -287,7 +287,7 @@ export function compareScenarios(model,results,focus){
     amount.placeholder=inputText(f,f.start);
     amount.inputMode=f.prob?'decimal':'text';
     say('.unit',f.prob?'Trial probability (%)':'Trial payoff ('+model.currency+')');
-    const split=f.prob?(f.rest?'The remainder absorbs the change. Other explicit odds use their midpoints.':'Other outcomes split the rest in proportion to their midpoint weights.'):'';
+    const split=f.prob?(f.rest?'The remainder absorbs the change. Other explicit odds use their averages.':'Other outcomes split the rest in proportion to their average weights.'):'';
     const raw=f.prob?f.node.p:f.node.value;
     say('.original','Original '+fmt(f,raw.lo)+(raw.lo===raw.hi?'':' to '+fmt(f,raw.hi))+'. '+split);
     refresh();

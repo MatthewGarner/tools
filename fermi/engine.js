@@ -506,16 +506,48 @@ export function probAbove(s, t){
   if(!(t > 0)) return 1;
   return normSurvival((Math.log(t) - s.exact.mu) / s.exact.sigma);
 }
-/* P(B > A) for independently sampled variants: closed form when both are exact, else counted over
-   the paired draws */
-export function probExceeds(B, A){
-  if(A.exact && B.exact)
-    return normCdf((B.exact.mu - A.exact.mu) / Math.sqrt(A.exact.sigma ** 2 + B.exact.sigma ** 2));
-  const n = Math.min(A.raw.length, B.raw.length);
-  if(!n) return null;
-  let c = 0;
-  for(let i = 0; i < n; i++) if(B.raw[i] > A.raw[i]) c++;
-  return c / n;
+/* How often variant B exceeds variant A: {above, equal, exact}, shares of all runs, or null with nothing to compare.
+   An input with the same name, range and shape in both is ONE unknown: both variants see the same draw of it. Every other
+   input is drawn separately for each. (Drawn twice, an unchanged input is noise in the comparison: with users at 1,000 to
+   10,000 and a price 10% higher, it gave 54% where the answer is 63%.)
+   Closed form when both answers are exactly log-normal: the shared inputs' exponents subtract before they are squared.
+   `seeds` = {A, B}: A draws its own inputs and the shared ones, B the inputs that are only its own. */
+export function compareEstimates(A, B, {seeds, n}){
+  const spec = (m, name) => {
+    const r = m.ranges[name], lo = Math.min(r[0], r[1]), hi = Math.max(r[0], r[1]);
+    return lo + '|' + hi + '|' + (lo === hi ? 'point' : effDist(m.dists[name], lo));
+  };
+  const shared = new Set(B.varNames.filter(name => A.varNames.includes(name) && spec(A, name) === spec(B, name)));
+  const a = exactLogNormal(A), b = exactLogNormal(B);
+  if(a && b){
+    const own = new Map(a.terms.map(t => [t.name, t]));
+    let v = 0;
+    for(const t of b.terms){
+      if(!shared.has(t.name)){ v += (t.e * t.sigma) ** 2; continue; }
+      v += ((t.e - (own.get(t.name)?.e ?? 0)) * t.sigma) ** 2; own.delete(t.name);
+    }
+    for(const t of own.values()) v += (t.e * t.sigma) ** 2;
+    const gap = b.mu - a.mu;
+    if(v > 1e-18){ return {above: normCdf(gap / Math.sqrt(v)), equal: 0, exact: true}; }
+    const same = Math.abs(gap) <= 1e-9;   // every unknown cancels: the same side wins every time
+    return {above: same || gap < 0 ? 0 : 1, equal: same ? 1 : 0, exact: true};
+  }
+  const drawer = (m, seed, names) => {
+    const rand = mulberry32(seed), gauss = gaussian(rand);
+    return names.map(name => [name, samplerFor(m.ranges[name][0], m.ranges[name][1], m.dists[name], rand, gauss)]);
+  };
+  const forA = drawer(A, seeds.A, A.varNames), forB = drawer(B, seeds.B, B.varNames.filter(name => !shared.has(name)));
+  const envA = Object.create(null), envB = Object.create(null);
+  let count = 0, above = 0, equal = 0;
+  for(let i = 0; i < n; i++){
+    for(const [name, draw] of forA){ envA[name] = draw(); if(shared.has(name)) envB[name] = envA[name]; }
+    for(const [name, draw] of forB) envB[name] = draw();
+    const x = evalNode(A.ast, envA), y = evalNode(B.ast, envB);
+    if(!isFinite(x) || !isFinite(y)) continue;
+    count++;
+    if(Math.abs(y - x) <= 1e-12 * Math.max(Math.abs(x), Math.abs(y))) equal++; else if(y > x) above++;
+  }
+  return count ? {above: above / count, equal: equal / count, exact: false} : null;
 }
 
 /* Driver shares, as shares of variance (audit FM-5, FM-8).

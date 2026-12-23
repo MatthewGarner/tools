@@ -4,7 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {check, done, rng} from './lib.mjs';
 import {parse, parseMoney} from '../../../tree/parse.js';
-import {evaluate, evalDet, loadBearing, sliderExtent, flipAlong, refMid} from '../../../tree/engine.js';
+import {evaluate, evalDet, loadBearing, sliderExtent, flipAlong, refAverage} from '../../../tree/engine.js';
 import {render, treeVerdictParts} from '../../../tree/render.js';
 import '../../../tree/face-house.js'; // the page's export path supplies the house face
 import {decisionComparisonProjection} from '../../../tree/comparison.js';

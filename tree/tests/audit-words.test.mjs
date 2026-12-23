@@ -9,27 +9,28 @@ import {sharePct} from '../format.js';
 const CTX = {colors: {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#08c', bg: '#f7f8f6', err: '#b33', brandText: '#D62015'},
   measure: t => String(t).length * 7, today: '2026-11-13'};
 const texts = svg => [...svg.matchAll(/>([^<>]+)</g)].map(x => x[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).join(' | ');
-const SEAM = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
-const BOLD = 'R\n  Bold: 10k to 1M\n  Safe: 450k';
+const SEAM = 'At average values, Bold is ahead. Across the full ranges, Safe is ahead.';
+/* the odds do not sum to one, so each run scales them: the average of the scaled share is below the scaled average */
+const BOLD = 'R\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k';
 
 /* ---------- TR-5: the exported picture says what the page says ---------- */
-test('TR-5: when the midpoint story and the simulation differ, the exported flip list carries the seam line and labels itself as the midpoint call', () => {
+test('TR-5: when the pick at average values and the simulation differ, the exported flip list carries the seam line and says what it stands on', () => {
   const m = parse(BOLD), r = evaluate(m);
   for(const intent of ['native']){
     const t = texts(render(m, r, {...CTX, intent}));
-    assert.match(t, /MIDPOINT FLIP POINTS/);
+    assert.match(t, /FLIP POINTS AT AVERAGE VALUES/);
     const flat = t.replace(/ \| /g, ' ');   // the picture is sized to its content, so a long sentence may wrap
     assert.ok(flat.includes(SEAM), intent + ': ' + t.slice(t.indexOf('FLIP POINTS')));
-    assert.ok(flat.indexOf(SEAM) < flat.indexOf('Bold: the recommendation changes'), 'the explanation comes before the list it explains');
+    assert.ok(flat.indexOf(SEAM) < flat.indexOf('flips if p(Hit)'), 'the explanation comes before the list it explains');
   }
   const narrow = texts(render(m, r, {...CTX, intent: 'live-narrow', width: 390}));
-  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /MIDPOINT FLIP POINTS/.test(narrow), 'the export-shaped narrow picture too');
+  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /FLIP POINTS AT AVERAGE VALUES/.test(narrow), 'the export-shaped narrow picture too');
 });
 
 test('TR-5: the live page already has its own seam line, so the live picture only labels the list', () => {
   const m = parse(BOLD), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'live-wide', edit: true}));
-  assert.match(t, /MIDPOINT FLIP POINTS/);
+  assert.match(t, /FLIP POINTS AT AVERAGE VALUES/);
   assert.ok(!t.includes(SEAM));
 });
 
@@ -37,7 +38,7 @@ test('TR-5: when both stories agree the list is unlabelled and carries no seam',
   const m = parse('Bid\n  Submit bid: -150k\n    Outcome\n      Win (p=0.3-0.45): 2M to 5M\n      Lose (p=rest): 0\n  No bid: 0'), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'native'}));
   assert.match(t, /FLIP POINTS \|/);
-  assert.ok(!/MIDPOINT/.test(t) && !/edges ahead/.test(t));
+  assert.ok(!/AVERAGE VALUES/.test(t) && !/edges ahead/.test(t));
 });
 
 test('TR-5: the slide still carries the disagreement, and every flip is printed in words with all its boundaries', () => {

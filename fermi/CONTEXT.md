@@ -33,7 +33,9 @@ It applies to Cashflow only: a formula's inputs stay independent. _Avoid_: readi
 
 **Model variant**:
 Fermi's A/B comparison of two input configurations. It is sensitivity analysis,
-not mutually exclusive future states or a decision recommendation.
+not mutually exclusive future states or a decision recommendation. An input with
+the same name, range and shape in both variants is one unknown and takes the same
+value in both. _Avoid_: reading "B exceeds A" as two unrelated estimates.
 
 **Chance state**:
 A mutually exclusive external state at decision time. Tree owns chance states;

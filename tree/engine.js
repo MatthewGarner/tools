@@ -23,6 +23,25 @@ export function rangeMean(range){
   return (range.lo + range.hi) / 2;
 }
 
+/* The normal distribution function (Abramowitz and Stegun 7.1.26, within 1.5e-7). */
+function normCdf(z){
+  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + .3275911 * x);
+  const tail = t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x) / 2;
+  return z < 0 ? tail : 1 - tail;
+}
+/* the mean of an authored probability under the same law, with every draw limited to 0–1 as evaluate() limits it */
+export function probabilityMean({lo, hi}){
+  const clamp = x => Math.min(1, Math.max(0, x));
+  if(lo === hi) return clamp(lo);
+  if(lo > 0){
+    const mu = (Math.log(lo) + Math.log(hi)) / 2, sg = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
+    return clamp(Math.exp(mu + sg * sg / 2) * normCdf(-mu / sg - sg) + normCdf(mu / sg));
+  }
+  const mu = (lo + hi) / 2, sg = (hi - lo) / (2 * Z90), a = -mu / sg, b = (1 - mu) / sg;
+  const density = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+  return clamp(mu * (normCdf(b) - normCdf(a)) - sg * (density(b) - density(a)) + 1 - normCdf(b));
+}
+
 /* A leaf's own spread is a known law, so its P10/P50/P90 are exact too (no sampling noise for a lone range);
    only mixtures — the nodes above leaves — are sampled. */
 const Z10 = 1.2815515655446004;
@@ -370,7 +389,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
       }
       /* direction of the first boundary: which side abandons the base recommendation */
       const direction = recAt(boundaries[0] / 2) === baseRec ? '>' : '<';
-      flips.push({kind: 'prob', label: c.label, threshold: boundaries[0], direction, base: mid(c.p), boundaries, regions});
+      flips.push({kind: 'prob', label: c.label, threshold: boundaries[0], direction, base: probabilityMean(c.p), boundaries, regions});
     }
 
     /* payoff flips: pin each ranged value at either end */
@@ -388,21 +407,21 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
   return {policy, stats, headToHead, flips, warnings, noOutcome, effectiveProbability, worlds};
 }
 
-/* Deterministic midpoint rollback with optional per-node parameter OVERRIDES — the pure primitive
+/* Deterministic rollback on the average of every range, with optional per-node parameter OVERRIDES — the pure primitive
    the flip search (above) uses, and the /tree priced-insistence walk (flipAlong/loadBearing) will.
    Returns {rec, values}: the recommended root option AND the per-root-option deterministic values
-   (so callers have margins). evalDet only ever mids real ranges here (rest is filtered), so a plain
-   midpoint suffices. Extracted from `evaluate` (B0) — behaviour-preserving: `flips` identical + goldens IDENTICAL. */
+   (so callers have margins). The averages are the ones the recommendation uses (rangeMean, probabilityMean), so a
+   flip found here is a flip of the recommendation. A middle-of-the-range figure would not be: 10 to 1,000 averages 266,
+   not 505. One gap remains: where ranged probabilities are scaled to sum to one, evaluate() averages the scaled
+   shares over its runs and this scales the averages. seamCopy says so if the two ever pick different options. */
 export function evalDet(model, pOver = new Map(), vOver = new Map(), known = null){
-  const mid = r => (r.lo + r.hi) / 2;
-  const pmid = r => Math.min(1, Math.max(0, mid(r)));   // a probability, clamped as every simulated draw is (TR-9)
   function walk(node){
-    const own = vOver.has(node) ? vOver.get(node) : (node.value ? mid(node.value) : 0);
+    const own = vOver.has(node) ? vOver.get(node) : (node.value ? rangeMean(node.value) : 0);
     if(node.kind === 'leaf') return own;
     if(node.kind === 'decision') return own + (model.min ? Math.min : Math.max)(...node.children.map(walk));
     const explicit = node.children.filter(c => c.p !== 'rest');
     const restChild = node.children.find(c => c.p === 'rest');
-    const ps = new Map(explicit.map(c => [c, pOver.has(c) ? Math.min(1, Math.max(0, pOver.get(c))) : pmid(c.p)]));
+    const ps = new Map(explicit.map(c => [c, pOver.has(c) ? Math.min(1, Math.max(0, pOver.get(c))) : probabilityMean(c.p)]));
     let sum = [...ps.values()].reduce((a, b) => a + b, 0);
     const pinned = explicit.filter(c => pOver.has(c)), loose = explicit.filter(c => !pOver.has(c));
     if(restChild){
@@ -423,7 +442,7 @@ export function evalDet(model, pOver = new Map(), vOver = new Map(), known = nul
     return total;
   }
   if(model.root.kind !== 'decision') return {rec: null, values: []};
-  const base = model.root.value ? mid(model.root.value) : 0;
+  const base = model.root.value ? rangeMean(model.root.value) : 0;
   /* `known` = {values, owner}: an override changes only the options that contain an overridden node, so only those are walked again */
   const touched = known && new Set([...pOver.keys(), ...vOver.keys()].map(node => known.owner.get(node)));
   const values = model.root.children.map((c, i) => touched && !touched.has(i) ? known.values[i] : base + walk(c));
@@ -435,8 +454,8 @@ export function evalDet(model, pOver = new Map(), vOver = new Map(), known = nul
 /* ---------- priced-insistence walk (B1): where the decision actually hinges ----------
    An inputRef names one number in the DSL by kind + source line:
      {kind:'prob'|'value', line}  — a chance-child probability, or a node's payoff.
-   These ride evalDet's midpoint rollback with a single override, so they never invent
-   RNG and never run the 10k-sim MC per frame — the live layer is the honest midpoint story. */
+   These ride evalDet's rollback with a single override, so they never invent
+   RNG and never run the simulation per frame. */
 
 export function findByLine(model, line){
   let found = null;
@@ -454,20 +473,20 @@ export function probabilityActionState(node){
   return {editable, explorable: editable && node.pParseValid !== false && inDomain};
 }
 
-/* the ref's current midpoint (what evalDet uses by default). A probability with no rest sibling
+/* the ref's current average (what evalDet uses by default). A probability with no rest sibling
    is read as the share it actually carries once its siblings are normalised to one (TR-4), so the
    slider starts where the call is; a set that already sums to one is read exactly as written. */
-export function refMid(model, ref){
+export function refAverage(model, ref){
   const n = findByLine(model, ref.line);
   if(!n) return null;
   if(ref.kind === 'prob'){
     if(!probabilityActionState(n).explorable) return null;
-    const own = (n.p.lo + n.p.hi) / 2, parent = parentOf(model.root, n);
+    const own = probabilityMean(n.p), parent = parentOf(model.root, n);
     if(!parent || parent.kind !== 'chance' || parent.children.some(c => c.p === 'rest')) return own;
-    const sum = parent.children.reduce((a, c) => a + (c.p ? Math.min(1, Math.max(0, (c.p.lo + c.p.hi) / 2)) : 0), 0);
-    return sum > 1e-12 && Math.abs(sum - 1) > 1e-9 ? Math.min(1, Math.max(0, own)) / sum : own;
+    const sum = parent.children.reduce((a, c) => a + (c.p ? probabilityMean(c.p) : 0), 0);
+    return sum > 1e-12 && Math.abs(sum - 1) > 1e-9 ? own / sum : own;
   }
-  return n.value ? (n.value.lo + n.value.hi) / 2 : null;
+  return n.value ? rangeMean(n.value) : null;
 }
 
 export function parentOf(root, node){
@@ -504,10 +523,10 @@ function scanBoundaries(at, lo, hi){
 /* TWO-SIDED scan-then-bisect (I1): the affected option's value is piecewise-affine under a
    downstream inner max, so the base's holding region need not be one interval and a flip can
    hide from pure bisection. COARSE scan the extent, bisect each rec sign-change, report the
-   nearest boundary below and above the current midpoint plus the extreme winners. */
+   nearest boundary below and above the current average plus the extreme winners. */
 export function flipAlong(model, ref, extent){
   const node = findByLine(model, ref.line);
-  const cur = refMid(model, ref);
+  const cur = refAverage(model, ref);
   const {lo, hi} = extent;
   if(!node || cur === null || !(hi > lo)) return {below: null, above: null, winnerAtLo: null, winnerAtHi: null, boundaries: []};
   const at = x => recAt(model, node, ref, x);
@@ -544,7 +563,7 @@ export function sliderExtent(ref, model){
 }
 function extentFor(ref, model, wholeScale){
   const node = findByLine(model, ref.line);
-  const cur = refMid(model, ref);
+  const cur = refAverage(model, ref);
   if(node === null || cur === null) return {...NO_EXTENT};   // resolution failure must never throw (C-1)
   if(ref.kind === 'prob'){
     return {lo: 0, hi: 1, flips: flipAlong(model, ref, {lo: 0, hi: 1})};
@@ -606,7 +625,7 @@ export function loadBearing(model){
   for(const entry of refs){
     const {ref, scope} = entry;
     const ext = entry.ext = extentFor(ref, scope, scale);
-    const cur = refMid(scope, ref);
+    const cur = refAverage(scope, ref);
     const nf = nearestBoundary(ext.flips, cur);
     if(nf !== null){
       const width = ext.hi - ext.lo;
@@ -654,7 +673,7 @@ export function loadBearing(model){
 export function hingesBeyondTrack(model, ref, ext){
   if(ref.kind === 'prob') return null;   // [0,1] IS the full domain already; sliderExtent covers it
   const node = findByLine(model, ref.line);
-  const cur = refMid(model, ref);
+  const cur = refAverage(model, ref);
   if(!node || !node.value || cur === null) return null;
   const span = Math.max(ext.hi - ext.lo, 1);
   const wide = flipAlong(model, ref, {lo: ext.lo - 10 * span, hi: ext.hi + 10 * span});

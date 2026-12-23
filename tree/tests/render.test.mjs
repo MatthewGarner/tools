@@ -328,11 +328,11 @@ test('Decision comparison qualifies its closest flip against the authored range'
   assert.ok(slide.includes('Win'));
 });
 
-test('Decision comparison preserves the midpoint/Monte Carlo honesty seam', () => {
-  const m=parse('Root\n  Risky\n    Big (p=0.5): 10M to 40M\n    Bust (p=rest): -5M\n  Safe: 9M');
+test('Decision comparison says when average values and the Monte Carlo pick differ', () => {
+  const m=parse('Root\n  Risky\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k');
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
-  assert.ok(slide.includes('MIDPOINT SENSITIVITY'));
-  assert.ok(slide.includes('With midpoint values, Risky is ahead'));
+  assert.ok(slide.includes('SENSITIVITY AT AVERAGE VALUES'));
+  assert.ok(slide.includes('At average values, Risky is ahead'));
   assert.ok(slide.includes('Across the full ranges, the model recommends Safe'));
   assert.ok(!slide.includes('CLOSEST DECISION FLIP'));
 });
@@ -382,7 +382,7 @@ test('one-option root is not misrepresented as a comparison', () => {
 test('long sensitivity labels stay in separate bounded columns and disclose abbreviation', () => {
   const risky='Risky option with a very long distinguishing label '.repeat(7)+'RISKY-END';
   const safe='Safe option with a very long distinguishing label '.repeat(7)+'SAFE-END';
-  const m=parse('Root\n  '+risky+'\n    Big (p=0.5): 10M to 40M\n    Bust (p=rest): -5M\n  '+safe+': 9M');
+  const m=parse('Root\n  '+risky+'\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  '+safe+': 340k');
   const slide=render(m,evaluate(m),ctx({intent:'presentation'}));
   assert.ok(slide.includes('SENSITIVITY LABELS SHORTENED'));
   const ribbons=[...slide.matchAll(/data-sensitivity-column="(left|right)"[^>]*>[\s\S]*?<text[^>]*x="([\d.]+)"[^>]*>([^<]+)<\/text>/g)];

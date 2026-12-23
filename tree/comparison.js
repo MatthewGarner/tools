@@ -84,17 +84,17 @@ function closestFlip(model){
     threshold,
     authored:{lo:authored.lo, hi:authored.hi},
     insideAuthoredRange:threshold >= authored.lo && threshold <= authored.hi,
-    story:'midpoint',
+    story:'average',
   };
 }
 
 export function decisionComparisonProjection(model, results){
   if(!model?.root || model.root.kind !== 'decision'){
-    return {options:[], recommendation:null, midpointRecommendation:null,
+    return {options:[], recommendation:null, averageRecommendation:null,
       modelDisagreement:false, closestFlip:null};
   }
   const recommendation = results.policy.get(model.root) || null;
-  const midpointRecommendation = evalDet(model).rec;
+  const averageRecommendation = evalDet(model).rec;
   const options = model.root.children.map(node => ({
     node,
     label:node.label,
@@ -104,7 +104,7 @@ export function decisionComparisonProjection(model, results){
     winRateCertain:!!recommendation && node !== recommendation && pairCertain(results, node, recommendation),
     chanceInputs:chanceInputs(node),
   }));
-  return {options, recommendation, midpointRecommendation,
-    modelDisagreement:!!recommendation && !!midpointRecommendation && recommendation !== midpointRecommendation,
+  return {options, recommendation, averageRecommendation,
+    modelDisagreement:!!recommendation && !!averageRecommendation && recommendation !== averageRecommendation,
     closestFlip:closestFlip(model)};
 }
