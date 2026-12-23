@@ -81,6 +81,12 @@ runs). It is unrelated to the weight probe above.
 run's weeks, is within the capacity. The plan never chooses a set that
 overflows at the medians, so this is the plan's risk, not a second ranking.
 
+**Medians, not averages.** The central plan uses the median of each range. Tree and
+Bets use averages. In December 2026 averages were tried here on 1,200 random tables:
+for value alone they finished at most 0.4% more value by the deadline, and for value
+and weeks between nothing and 3% less, though those plans fitted more often (70% of
+runs against 53% to 63%). So medians stay, and the method text says what they mean.
+
 **Value per week** is the rate used to order the plan's rows: an item taken with unfinished
 needs counts them in both value and weeks; a prerequisite pulled in for someone
 else shows its own (often £0). It is not always value divided by weeks.
