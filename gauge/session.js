@@ -5,7 +5,7 @@ import {fermiHandoff, fermiHandoffIssue} from './handoff.js';
 import {handoffHref, handoffMeta} from '../assets/handoff.js';
 import {renderForm, collectValues} from './render-form.js';
 import {renderOverlay} from './render-overlay.js';
-import {startPoll, randomHex} from './relay-client.js';
+import {startPoll, readable, randomHex} from './relay-client.js';
 import {wireExports, announceExport} from '../assets/exports.js';
 import {onThemeChange} from '../assets/app-common.js';
 import {paintMetrics} from '../assets/verdict.js';
@@ -215,11 +215,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
   }
 
   const mkPoll = () => startPoll({
-    tick: async () => {
-      const r = await relay.status(id);
-      if(r.status === 0 || r.status >= 500) throw new Error('poll failed');
-      return r;
-    },
+    tick: async () => readable(await relay.status(id)),
     onUpdate(r){
       if(r.status === 404){
         $('ccount').textContent = ENDED;

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createSession, putResponse, getSession, reveal, endSession, sha256hex,
-  clientIp, validValues, TTL_SECONDS, RATE_LIMIT_PER_MIN} from '../../api/gauge/_lib.js';
+  clientIp, validValues, TTL_SECONDS, RATE_LIMIT_PER_MIN, MAX_ENTRIES} from '../../api/gauge/_lib.js';
 import {memoryKv} from '../../api/gauge/_kv.js';
 
 const ID = 'a'.repeat(32), KEY = 'b'.repeat(32), PID = 'c'.repeat(16);
@@ -199,4 +199,16 @@ test('rank answers round-trip through the relay as bare numbers', async () => {
   assert.equal(r.status, 200);
   const bad = await putResponse(kv, ID, {participantId: 'd'.repeat(16), values: [[1, 1, 3]]}, 'ip');
   assert.equal(bad.status, 400);
+});
+
+test('a full session refuses newcomers but still lets people edit their answers', async () => {
+  const kv = await mk();
+  const who = i => i.toString(16).padStart(16, '0');
+  await kv.pipeline([['HSET', 'gauge:' + ID, 'round', '1', 'revealed2', '0',
+    ...Array.from({length: MAX_ENTRIES - 1}, (_, i) => ['r:' + who(i), '{"values":[1]}']).flat()]]);
+  const put = (pid, v, ip) => putResponse(kv, ID, {participantId: pid, values: [v]}, ip);
+  assert.equal((await put(PID, 5, 'a')).status, 200);   // the last place
+  assert.equal((await put('d'.repeat(16), 5, 'b')).status, 403);
+  assert.equal((await put(PID, 9, 'c')).status, 200);
+  assert.equal((await getSession(kv, ID)).body.count, MAX_ENTRIES);
 });

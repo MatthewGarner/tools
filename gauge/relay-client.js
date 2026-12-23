@@ -26,6 +26,13 @@ export function createRelay({base = '/api/gauge', fetchFn} = {}){
   };
 }
 
+/* A poll has an answer only when the session was read or is gone. Anything else, a
+   rate limit included, carries no counts: throw so the loop backs off and retries. */
+export function readable(r){
+  if(!r.ok && r.status !== 404) throw new Error('poll failed');
+  return r;
+}
+
 /* 5s base, ±20% jitter, exponential backoff on failures, capped at 60s. */
 export function pollDelay(baseMs, failures, rand = Math.random){
   const backed = Math.min(baseMs * Math.pow(2, failures), 60000);

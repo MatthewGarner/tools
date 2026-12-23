@@ -56,6 +56,14 @@ export function memoryKv(now = Date.now){
         const e = live(key);
         return e && e.fields.has(args[0]) ? e.fields.get(args[0]) : null;
       }
+      case 'HLEN': {
+        const e = live(key);
+        return e ? e.fields.size : 0;
+      }
+      case 'HEXISTS': {
+        const e = live(key);
+        return e && e.fields.has(args[0]) ? 1 : 0;
+      }
       case 'HGETALL': {
         const e = live(key);
         const flat = [];
