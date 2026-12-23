@@ -90,6 +90,8 @@ function pageLoad(page, skip = LAZY){
       if(!/^(?:https?:|data:)/.test(match[1])) files.add(resolveRef(file.split('/').slice(0,-1).join('/'),match[1]));
     }
   }
+  // volvelle/headings.css declares the same Newsreader face later, so browsers fetch only its full font.
+  if(files.has('volvelle/headings.css')) files.delete('assets/identity/fonts/newsreader-latin-standard-normal.woff2');
   // Chapter eagerly fetches its local registry before measuring live or export text.
   if(files.has('assets/chapter-font-loader.js'))
     for(const face of FONT_FACES) files.add('assets/fonts/' + face.file);
@@ -143,7 +145,9 @@ for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_
 function effectiveLimit(page, files){
   const directory = ['home/index.html', 'energy/index.html', 'explore/index.html'].includes(page);
   const allowances = [
-    ['assets/identity/identity.css', 180_000],
+    // 2026-12: Newsreader cut to reading sizes (132k to 52k); pages with large serif headings keep the full font.
+    ['assets/identity/identity.css', 100_500],
+    ['volvelle/headings.css', 80_500],
     ['assets/recent-ui.js', directory ? 23_000 : 15_000],
     ['assets/work-metadata.js', 8_000],
     ['assets/template-ui.js', 10_000],
