@@ -5,7 +5,8 @@ import {decodeState, isIntradayState} from '../../energy/merit-order/state.js';
 import {base, object, num, int, choice, range, select, context, fullTool} from './classic-shared.js';
 
 /* The article view is the page's own resting picture: one complete parameter set, one hour. */
-const params = object(Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, num(RANGES[k][0], RANGES[k][1])])));
+const params = object(Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, num(RANGES[k][0], RANGES[k][1])])),
+  Object.keys(DEFAULTS).filter(k => k !== 'exp'));               // articles saved before exports have none
 const full = ({s, p, h}) => ({v: 3, s, p: normalise(p, sceneOf(s).p), h});
 const hex = s => /^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : null;
 const mix = (a, b, t) => { const x = hex(a), y = hex(b); return x && y ? '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') : a; };

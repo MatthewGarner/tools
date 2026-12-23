@@ -509,6 +509,7 @@ if(selected('merit-order')){
   variants['merit-order-windy-04'] = day('windy', 4);
   variants['merit-order-may-13'] = day('may', 13);
   variants['merit-order-2035-ht'] = day('ht', 18);
+  variants['merit-order-2022-03'] = day('crisis', 3);
 }
 
 /* /case fixtures (typographic cover → deterministic) */

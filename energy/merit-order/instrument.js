@@ -4,7 +4,7 @@ import {sceneFace} from '../../assets/instrument-scene.js';
    frames and scenes are plain data. The page paints a scene on a canvas every frame
    (paintCanvas); exports and article views serialise the same scene to SVG (toSVG), so
    live and exported pictures cannot drift apart. */
-import {SHORTAGE, weatherAt, stackWith, setter, label} from './day.js';
+import {SHORTAGE, weatherAt, stackWith, setter, exportsAt, label} from './day.js';
 /* The family hues (carried over from the earlier stack chart, validated in both themes); thermal is the gas ramp, then CCS and hydrogen. */
 const MERIT_PALETTE = {
   light: {wind: '#3a6db0', solar: '#d49a0e', nuclear: '#6a4a9c', biomass: '#85941f', storage: '#00909a', imports: '#c0679f', other: '#a08f78',
@@ -24,7 +24,7 @@ export const priceText = v => v >= SHORTAGE ? '£1,000+' : gbp(v);
    is this page's own muted slate. */
 export function palette(dark){
   const m = MERIT_PALETTE[dark ? 'dark' : 'light'], t = m.thermal;
-  return {...m, g0: t[0], g1: t[1], g2: t[2], g3: t[3], g4: t[4], ccs: t[5], h2: t[6], dsr: dark ? '#8fa7b2' : '#6d8793', storageInk: dark ? '#4cc3bb' : '#00747c'};
+  return {...m, g0: t[0], g1: t[1], g2: t[2], g3: t[3], g4: t[4], ccs: t[5], h2: t[6], dsr: dark ? '#8fa7b2' : '#6d8793', storageInk: dark ? '#4cc3bb' : '#00747c', importsInk: dark ? '#d47cb6' : '#99467c'};
 }
 
 /* The day's fixed scales: the price axis and the GW axis never rescale while the hour moves. */
@@ -33,7 +33,7 @@ export function scales(day){
   const vis = [...day.prices, ...day.rawPrices].filter(v => v < SHORTAGE - 1);
   const top = Math.max(50, ...vis) * 1.12, low = Math.min(0, ...vis);
   return {hi: UP.find(x => x >= top) ?? 1000, lo: low >= 0 ? 0 : low >= -50 ? -50 : -100,
-    xm: Math.max(40, Math.ceil(Math.max(...day.raw, ...day.net) * 1.18 / 10) * 10)};
+    xm: Math.max(40, Math.ceil(Math.max(...day.raw, ...day.net.map((n, h) => n + day.exported[h])) * 1.18 / 10) * 10)};
 }
 
 const lerp = (a, b, f) => a + (b - a) * f;
@@ -41,15 +41,16 @@ const lerp = (a, b, f) => a + (b - a) * f;
 export function frameAt(day, t, xm = scales(day).xm){
   const p = day.p, h0 = Math.max(0, Math.min(23, Math.floor(t))), h1 = Math.min(23, h0 + 1), f = Math.max(0, Math.min(1, t - h0));
   const w = weatherAt(t, p), stack = stackWith(w.wind, w.sun, p, day.firm);
-  const demand = lerp(day.net[h0], day.net[h1], f), raw = lerp(day.raw[h0], day.raw[h1], f), set = setter(stack, demand);
+  const demand = lerp(day.net[h0], day.net[h1], f), raw = lerp(day.raw[h0], day.raw[h1], f), set = setter(stack, demand), exported = exportsAt(stack, demand);
+  const offers = stack.offers.filter(o => !o.exported);          // the picture shows what is sold here, and exports as demand
   const curve = new Float64Array(SAMPLES), fam = new Array(SAMPLES), name = new Array(SAMPLES);
   for(let k = 0, i = 0, c = 0; k < SAMPLES; k++){
     const x = (k + .5) / SAMPLES * xm;
-    while(i < stack.offers.length && c + stack.offers[i].cap < x){ c += stack.offers[i].cap; i++; }
-    const o = stack.offers[i];
+    while(i < offers.length && c + offers[i].cap < x){ c += offers[i].cap; i++; }
+    const o = offers[i];
     curve[k] = o ? o.cost : NaN; fam[k] = o ? o.family : null; name[k] = o ? o.name : '';
   }
-  return {t, demand, raw, set, price: set.cost, curve, fam, name};
+  return {t, demand, raw, exported, set, price: set.cost, curve, fam, name};
 }
 
 /* The resting picture: what an export, an article or a reduced-motion reader sees. */
@@ -71,7 +72,9 @@ export const hourAtX = (g, x) => Math.max(0, Math.min(23, (x - g.dx0) / g.bw - .
    or restingView's). C: {ink, muted, bg, line, hair, accent, accentInk}; P: palette(); measure(text, font). */
 export function scene(day, view, {width, height, C, P, measure, font = 'sans-serif', numberFont = font}){
   const face = sceneFace(font, numberFont);
-  const g = geometry(width, height), {l, top, sw, dx0, dw, bw, ih} = g, {hi, lo, xm, frame} = view, items = [];
+  const g = geometry(width, height), sells = day.p.exp > 0;
+  if(sells){ g.top += 16; g.ih -= 16; }                          // one more line of labels
+  const row = g.top - (sells ? 46 : 30), {l, top, sw, dx0, dw, bw, ih} = g, {hi, lo, xm, frame} = view, items = [];
   const y = v => top + ih * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo), z = y(0), base = top + ih;
   const fontOf = (s, size, weight) => `${weight} ${size}px ${face(s)}`;
   const text = (s, x, yy, {size = 13, weight = 400, fill = C.muted, align = 'left', halo = false} = {}) => {
@@ -88,10 +91,10 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
     line(l, yy, l + sw, yy, v === 0 ? C.line : C.hair); line(dx0, yy, dx0 + dw, yy, v === 0 ? C.line : C.hair);
     text(gbp(v), l - 6, yy + 4, {align: 'right'});
   }
-  text('£/MWh', 2, top - 44);
+  text('£/MWh', 2, row - 14);
 
   /* the offers, one filled outline per run of a family; what demand does not reach is pale */
-  const cw = sw / SAMPLES, D = frame.demand, xs = v => l + Math.min(v, xm) / xm * sw, xd = xs(D);
+  const cw = sw / SAMPLES, D = frame.demand + frame.exported, xs = v => l + Math.min(v, xm) / xm * sw, xd = xs(D);
   const used = k => (k + .5) / SAMPLES * xm <= D;
   for(let k0 = 0; k0 < SAMPLES;){
     if(Number.isNaN(view.curve[k0])){ k0++; continue; }
@@ -120,17 +123,20 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
   text(axisGW, l + sw, base + 44, {align: 'right'});
 
   /* grid batteries move demand: the band between the day's demand and what plants must meet */
-  const xr = xs(frame.raw), shifted = Math.abs(xr - xd) > 1.5;
+  const xr = xs(frame.raw), xn = xs(frame.demand), shifted = Math.abs(xr - xn) > 1.5, away = xd - xn > 1.5;
   if(shifted){
-    items.push({k: 'rect', x: Math.min(xr, xd), y: top - 4, w: Math.abs(xr - xd), h: base - top + 4, fill: P.storage, alpha: .16});
+    items.push({k: 'rect', x: Math.min(xr, xn), y: top - 4, w: Math.abs(xr - xn), h: base - top + 4, fill: P.storage, alpha: .16});
     line(xr, top - 4, xr, base, P.storage, 1.25, [2, 3]);
   }
+  /* and neighbours buying: the band from what Britain takes to what plants must meet */
+  if(away) items.push({k: 'rect', x: xn, y: top - 4, w: xd - xn, h: base - top + 4, fill: P.imports, alpha: .2});
   line(xd, top - 4, xd, base, C.ink, 1.5, [5, 4]);
   const right = xd > l + sw * .55, ax = right ? Math.max(xd, xr) : Math.min(xd, xr), al = right ? 'right' : 'left';
-  const head = shifted ? gw(D) + ' from plants' : 'Demand ' + gw(D);
-  text(head, ax, top - 30, {align: al, fill: C.ink, weight: 600});
+  const head = shifted || away ? gw(D) + ' from plants' : 'Demand ' + gw(D);
+  text(head, ax, row, {align: al, fill: C.ink, weight: 600});
   const headEnd = right ? ax : ax + measure(head, fontOf(head, 13, 600));   // the hour's label keeps clear of this one
-  if(shifted){ const fl = frame.raw - D; text(`${gw(Math.abs(fl))} ${fl > 0 ? 'from' : 'into'} batteries`, ax, top - 14, {align: al, fill: P.storageInk ?? P.storage, weight: 600}); }
+  if(shifted){ const fl = frame.raw - frame.demand; text(`${gw(Math.abs(fl))} ${fl > 0 ? 'from' : 'into'} batteries`, ax, row + 16, {align: al, fill: P.storageInk ?? P.storage, weight: 600}); }
+  if(away) text(gw(frame.exported) + ' exported', ax, row + (shifted ? 32 : 16), {align: al, fill: P.importsInk ?? P.imports, weight: 600});
 
   /* the day: one bar per hour on the same price axis, coloured by the offer that set it */
   const xh = h => dx0 + h * bw, r = Math.min(2.5, bw / 5);
@@ -177,8 +183,8 @@ export function scene(day, view, {width, height, C, P, measure, font = 'sans-ser
   line(xt + .5, top - 24, xt + .5, base + 4, C.ink, 1);
   const ha = xt > dx0 + dw - 30 ? 'right' : xt < dx0 + 30 ? 'left' : 'center', hw = measure(hr(view.t), fontOf(hr(view.t), 13, 600));
   const hx0 = ha === 'right' ? xt - hw : ha === 'center' ? xt - hw / 2 : xt;
-  if(hx0 < headEnd + 8) text(hr(view.t), headEnd + 8, top - 30, {align: 'left', fill: C.ink, weight: 600});
-  else text(hr(view.t), xt, top - 30, {align: ha, fill: C.ink, weight: 600});
+  if(hx0 < headEnd + 8) text(hr(view.t), headEnd + 8, row, {align: 'left', fill: C.ink, weight: 600});
+  else text(hr(view.t), xt, row, {align: ha, fill: C.ink, weight: 600});
   for(const cx of [xd, xt]) items.push({k: 'dot', cx, cy: yp, r: 5, fill: C.accent, ring: C.bg});
   /* the price and its setter sit beside the demand line, on the side with room, never over the price axis */
   const pw = Math.max(measure(priceText(frame.price), fontOf(priceText(frame.price), 16, 600)), measure(label(frame.set), fontOf(label(frame.set), 13, 400)));
@@ -195,7 +201,7 @@ export const toSVG = (sc, options) => exportScene(sc, {title: 'Merit order', ...
 /* One plain sentence of what the picture says at hour t. */
 export function summary(day, t){
   const h = Math.max(0, Math.min(23, Math.round(t))), you = day.you, p = day.p;
-  const first = `At ${hr(h)} ${label(day.set[h])} sets the price at ${priceText(day.prices[h])}/MWh.`;
+  const first = `At ${hr(h)} ${label(day.set[h])} sets the price at ${priceText(day.prices[h])}/MWh${day.exported[h] > .05 ? ' and ' + gw(day.exported[h]) + ' is exported' : ''}.`;
   if(!you.buy.length) return `${first} Prices barely move today, so your ${fmt(p.myMW)} MW battery earns nothing.`;
   return `${first} Your ${fmt(p.myMW)} MW, ${p.myH}-hour battery buys at ${gbp(you.buyAt)} and sells at ${gbp(you.sellAt)}, earning ${gbp(you.earn)} today (${gbp(you.perMW)} per MW).`;
 }
@@ -207,17 +213,18 @@ export function receipt(day, sceneLabel){
     .filter(([k]) => p[k] > 0).map(([k, n]) => `${n} ${g(p[k])} GW`);
   return [
     `${sceneLabel}: demand ×${fmt(p.dem, 2)} with the evening peak ×${fmt(p.swing, 2)}, wind ×${fmt(p.wind, 2)}, sun ×${fmt(p.sun, 1)} over ${fmt(p.light, 1)} hours of daylight; gas ${fmt(p.gas)}p/therm, carbon £${fmt(p.carbon)}/t; wind offers at ${gbp(p.windBid)}/MWh.`,
-    `Plants: wind ${g(p.windCap)} GW, solar ${g(p.solarCap)} GW, ${firm.join(', ')}${firm.length ? ', ' : ''}imports ${g(p.imp)} GW at £${p.impLo}–${p.impHi}, CCGT ${g(p.ccgt)} GW at ${p.ccLo}–${p.ccHi}%, OCGT ${g(p.ocgt)} GW at ${p.ocLo}–${p.ocHi}%.`,
+    `Plants: wind ${g(p.windCap)} GW, solar ${g(p.solarCap)} GW, ${firm.join(', ')}${firm.length ? ', ' : ''}imports ${g(p.imp)} GW${p.exp ? ` and exports up to ${g(p.exp)} GW` : ''} at £${p.impLo}–${p.impHi}, CCGT ${g(p.ccgt)} GW at ${p.ccLo}–${p.ccHi}%, OCGT ${g(p.ocgt)} GW at ${p.ocLo}–${p.ocHi}%.`,
     `Grid batteries ${g(p.fleet)} GW for ${p.fleetH} h. Your battery ${fmt(p.myMW)} MW for ${p.myH} h at ${p.myRTE}% round trip.`,
   ];
 }
 
 /* The day as a Markdown table, for pasting. */
 export function markdown(day, t, sceneLabel){
+  const sells = day.p.exp > 0;
   const rows = day.prices.map((v, h) => {
     const act = day.you.buy.includes(h) ? 'buy' : day.you.sell.includes(h) ? 'sell' : '';
     const fl = day.discharge[h] - day.charge[h];
-    return `| ${hr(h)} | ${priceText(v)} | ${label(day.set[h])} | ${gw(day.raw[h])} | ${Math.abs(fl) > .05 ? (fl > 0 ? '−' : '+') + gw(Math.abs(fl)) : ''} | ${act} |`;
+    return `| ${hr(h)} | ${priceText(v)} | ${label(day.set[h])} | ${gw(day.raw[h])} | ${Math.abs(fl) > .05 ? (fl > 0 ? '−' : '+') + gw(Math.abs(fl)) : ''} | ${sells ? (day.exported[h] > .05 ? gw(day.exported[h]) : '') + ' | ' : ''}${act} |`;
   });
-  return `**Merit order**: ${summary(day, t)}\n\n| Hour | Price/MWh | Set by | Demand | Grid batteries | Your battery |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n${receipt(day, sceneLabel).join('\n')}`;
+  return `**Merit order**: ${summary(day, t)}\n\n| Hour | Price/MWh | Set by | Demand | Grid batteries | ${sells ? 'Exports | ' : ''}Your battery |\n|---|---|---|---|---|---|${sells ? '---|' : ''}\n${rows.join('\n')}\n\n${receipt(day, sceneLabel).join('\n')}`;
 }

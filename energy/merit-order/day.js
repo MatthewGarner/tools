@@ -5,7 +5,8 @@
    cheapest hours and discharges in the dearest, a slice at a time, choosing each hour by
    the price it would leave behind, until the gap no longer covers its loss. Competing
    batteries flatten the peaks that way. "Your battery" is a price taker that trades one
-   cycle against the prices the fleet leaves. Offer prices use stack.js's fuel and carbon arithmetic;
+   cycle against the prices the fleet leaves. Interconnectors run both ways: neighbours sell to
+   Britain when its price is above theirs and buy from it when its price is below. Offer prices use stack.js's fuel and carbon arithmetic;
    plants of one type span a range of costs, so the stack is a slope, not a few steps. */
 import {gasLHV, srmc, ccsBid} from './stack.js';
 
@@ -22,15 +23,15 @@ const PIECE = 0.5;                    // GW: one plant within a type's range of 
 
 export const DEFAULTS = {
   wind: 1, sun: 1, light: 8, dem: 1, swing: 1, gas: 100, carbon: 50, windBid: 0,
-  windCap: 32, solarCap: 22, nuclear: 6, biomass: 4, imp: 3, impLo: 40, impHi: 90,
+  windCap: 32, solarCap: 22, nuclear: 6, biomass: 4, imp: 3, exp: 0, impLo: 40, impHi: 90,
   ccgt: 31, ccLo: 47, ccHi: 60, ocgt: 2.5, ocLo: 34, ocHi: 42, ccs: 0, h2: 0, dsr: 0,
   fleet: 5, fleetH: 2, myMW: 50, myH: 2, myRTE: 85,
 };
 /* Each control's range and step: the sliders, the link decoder and the embed schema all read this. */
 export const RANGES = {
   wind: [0, 7, .05], sun: [0, 8, .1], light: [7, 17, .5], dem: [.6, 1.8, .01], swing: [0, 2, .05], gas: [20, 400, 5], carbon: [0, 200, 5], windBid: [-80, 0, 5],
-  windCap: [0, 150, 1], solarCap: [0, 100, 1], nuclear: [0, 15, .1], biomass: [0, 10, .1], imp: [0, 20, .5],
-  impLo: [0, 150, 5], impHi: [0, 150, 5], ccgt: [0, 50, .5], ccLo: [30, 62, 1], ccHi: [30, 62, 1],
+  windCap: [0, 150, 1], solarCap: [0, 100, 1], nuclear: [0, 15, .1], biomass: [0, 10, .1], imp: [0, 20, .5], exp: [0, 20, .5],
+  impLo: [0, 400, 5], impHi: [0, 400, 5], ccgt: [0, 50, .5], ccLo: [30, 62, 1], ccHi: [30, 62, 1],
   ocgt: [0, 20, .5], ocLo: [25, 45, 1], ocHi: [25, 45, 1], ccs: [0, 20, .5], h2: [0, 15, .5], dsr: [0, 10, .5],
   fleet: [0, 60, .5], fleetH: [1, 8, 1], myMW: [10, 500, 10], myH: [1, 8, 1], myRTE: [60, 95, 1],
 };
@@ -38,11 +39,13 @@ export const RANGES = {
 export const PAIRS = [['impLo', 'impHi'], ['ccLo', 'ccHi'], ['ocLo', 'ocHi']];
 
 /* Starting days. 2035 fleets are NESO FES 2025 at 2035 (technologies.js) with today's
-   hydro and waste; the battery fleet and demand are the page's own illustrative choices. */
+   hydro and waste; the battery fleet and demand are the page's own illustrative choices. In 2022
+   many French nuclear plants were shut for repairs: French day-ahead power averaged about €276/MWh, dearer
+   than Britain's, and Britain exported more than it imported. So that day has dear neighbours who buy. */
 export const SCENES = [
   {key: 'jan', label: 'Still January day', p: {}},
   {key: 'windy', label: 'Windy night', p: {wind: 2.6, windBid: -30}},
-  {key: 'crisis', label: '2022 gas crisis', p: {gas: 350, carbon: 80, fleet: 2}},
+  {key: 'crisis', label: '2022 gas crisis', p: {gas: 350, carbon: 80, fleet: 2, exp: 4, impLo: 150, impHi: 350}},
   {key: 'may', label: 'Sunny May Sunday', p: {wind: 1.3, sun: 6, light: 15.5, dem: .7, swing: .9, windBid: -10}},
   {key: 'ht', label: '2035, net zero', p: {windCap: 124, solarCap: 62, nuclear: 5, biomass: 3.7, imp: 8, ccgt: 11.5, ocgt: 3.2, ccs: 8.1, h2: 2.6, fleet: 40, dem: 1.25, carbon: 100}},
   {key: 'fb', label: '2035, falling behind', p: {windCap: 87, solarCap: 41, nuclear: 4.6, biomass: 5.1, imp: 8, ccgt: 33.1, ocgt: 14.9, ccs: 3.2, fleet: 26, dem: 1.75}},
@@ -73,7 +76,10 @@ export function firmOffers(p){
   spread(o, 'Nuclear', 'nuclear', p.nuclear, () => ({cost: p.windBid, mustRun: true}));
   spread(o, 'Waste', 'other', 4.5, t => ({cost: 14 + 12 * t}));
   spread(o, 'Biomass', 'biomass', p.biomass, t => ({cost: 68 + 14 * t}));
-  spread(o, 'Imports', 'imports', p.imp, t => ({cost: p.impLo + (p.impHi - p.impLo) * t}));
+  const abroad = t => ({cost: p.impLo + (p.impHi - p.impLo) * t});
+  spread(o, 'Imports', 'imports', p.imp, abroad);
+  /* what neighbours stop buying once the price here reaches theirs: see stackWith */
+  spread(o, 'Exports', 'imports', p.exp, t => ({...abroad(t), exported: true}));
   const cc = t => (p.ccHi - (p.ccHi - p.ccLo) * t) / 100, oc = t => (p.ocHi - (p.ocHi - p.ocLo) * t) / 100;
   spread(o, 'CCGT', t => t < 1 / 3 ? 'g0' : t < 2 / 3 ? 'g1' : 'g2', p.ccgt, t => ({cost: srmc(cc(t), p.gas, p.carbon, 3), eff: cc(t)}));
   spread(o, 'OCGT', t => t < .5 ? 'g3' : 'g4', p.ocgt, t => ({cost: srmc(oc(t), p.gas, p.carbon, 6), eff: oc(t)}));
@@ -103,26 +109,36 @@ export function weatherAt(t, p){
 }
 
 /* One hour's stack: nuclear, which must run, then wind and solar (at wind's offer and £0), then the
-   other firm offers, with running totals for clearing. */
+   other firm offers, with running totals for clearing. Neighbours' buying is counted as demand that
+   gives way: `exports` GW are added to what the stack must meet, and each slice of them is also an offer
+   at that neighbour's price. When that offer is needed, the slice stays here. */
 export function stackWith(wind, sun, p, firm){
   const vre = [];
   if(wind > 1e-9) vre.push({name: 'Wind', family: 'wind', cap: wind, cost: p.windBid});
   if(sun > 1e-9) vre.push({name: 'Solar', family: 'solar', cap: sun, cost: 0});
   const offers = firm.filter(o => o.mustRun).concat(vre.sort((a, b) => a.cost - b.cost), firm.filter(o => !o.mustRun));
   let c = 0; const top = offers.map(o => (c += o.cap));
-  return {offers, top, total: c};
+  return {offers, top, total: c, exports: firm.reduce((a, o) => a + (o.exported ? o.cap : 0), 0)};
 }
 const SHORT = {name: 'Shortage', family: 'short', cap: 0, cost: SHORTAGE};
 /* The offer that sets the price: the last one needed. Demand on a step's edge belongs to
    the cheaper offer (as engine.js's dispatch reads it). */
 export function setter(stack, demand){
+  demand += stack.exports ?? 0;
   if(demand <= 1e-9) return stack.offers[0] ?? SHORT;
   let lo = 0, hi = stack.top.length - 1;
   if(hi < 0 || stack.top[hi] < demand - 1e-9) return SHORT;
   while(lo < hi){ const m = (lo + hi) >> 1; if(stack.top[m] >= demand - 1e-9) hi = m; else lo = m + 1; }
   return stack.offers[lo];
 }
-export const label = o => o.name === 'Shortage' ? 'Shortage' : o.eff ? `${o.name} ${Math.round(o.eff * 100)}%` : o.name;
+/* GW sent abroad in an hour: what neighbours would buy, less the slices the stack had to keep. */
+export function exportsAt(stack, demand){
+  if(!stack.exports) return 0;
+  let left = demand + stack.exports, out = stack.exports;
+  for(const o of stack.offers){ if(left <= 1e-9) break; if(o.exported) out -= Math.min(o.cap, left); left -= o.cap; }
+  return Math.max(0, out);
+}
+export const label = o => o.name === 'Shortage' ? 'Shortage' : o.exported ? 'Export demand' : o.eff ? `${o.name} ${Math.round(o.eff * 100)}%` : o.name;
 
 /* Your battery: a price taker too small to move the price. One cycle a day: myH hours charging
    at full power and myH discharging, losing (100 − myRTE)% of what it stores. Because days
@@ -173,8 +189,9 @@ export function runDay(input){
   const raw = DEMAND.map((_, h) => demandAt(h, p));
   const rawSet = raw.map((d, h) => setter(stacks[h], d));
   const {net, charge, discharge} = settleFleet(raw, stacks, p.fleet, p.fleetH);
+  const exported = net.map((d, h) => exportsAt(stacks[h], d));
   const set = net.map((d, h) => setter(stacks[h], d)), prices = set.map(o => o.cost);
   const you = yourBattery(prices, p, net);
-  return {p, firm, stacks, raw, net, set, prices, rawSet, rawPrices: rawSet.map(o => o.cost), charge, discharge, you,
+  return {p, firm, stacks, raw, net, exported, set, prices, rawSet, rawPrices: rawSet.map(o => o.cost), charge, discharge, you,
     spread: Math.max(...prices) - Math.min(...prices)};
 }
