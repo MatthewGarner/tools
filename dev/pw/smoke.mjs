@@ -799,10 +799,10 @@ for(const theme of FLOW_THEMES){
   check('alarm(' + theme + '): gate canvas painted', await page.locator('#gate').evaluate(c => c.width > 100));
   const before = (await page.locator('#verdictAlarm').innerText()).trim();
   check('alarm(' + theme + '): verdict quotes an alarm fraction',
-    /in \d+ alarms|No alarms|Every alarm/.test(before));
-  check('alarm(' + theme + '): labels model expectation separately from the seeded observation',
-    /Model expectation/i.test(await page.locator('#verdictFine').innerText()) &&
-    /1,000 cases, fixed seed/i.test(await page.locator('#boxwrap').innerText()));
+    /in [\d,]+ (alarms|cases)/.test(before));
+  check('alarm(' + theme + '): counts, percentages and dots are labelled as the average, not one sample',
+    /precision/i.test(await page.locator('#boxwrap').innerText()) &&
+    /1,000 cases, on average/i.test(await page.locator('#boxwrap').innerText()));
   await page.locator('#threshold').evaluate(e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await page.waitForTimeout(300);
   const after = (await page.locator('#verdictAlarm').innerText()).trim();

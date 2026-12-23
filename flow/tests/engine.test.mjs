@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {simulate, wipSweep, kneeWip, WEEK} from '../engine.js';
+import {quantile} from '../../assets/series.js';
 
 const healthy = {demandPerWeek: 3, itemDays: 4, team: 4, wipLimit: 4, cov: 0.5};
 const overloaded = {demandPerWeek: 6, itemDays: 4, team: 4, wipLimit: 4, cov: 0.5};
@@ -45,7 +46,7 @@ test('waitShare + work/wait days decompose the lead mean', () => {
 });
 
 test('trace events are ordered and balanced', () => {
-  const {events, completed} = simulate(healthy, {trace: true});
+  const {events, completed} = simulate(healthy, {trace: true, runs: 1});   // the replay is one run
   assert.ok(events.length > 0);
   for(let i = 1; i < events.length; i++) assert.ok(events[i].t >= events[i - 1].t);
   assert.ok(events.filter(e => e.kind === 'done').length >= completed);
@@ -67,8 +68,43 @@ test('cov accepts named levels', () => {
   assert.ok(r.cycle.p95 > r.cycle.p50);
 });
 
-test('leadSamples are sorted post-warm lead times matching completed', () => {
+test('leadSamples are the post-warm lead times the figures come from', () => {
   const r = simulate(healthy);
   assert.equal(r.leadSamples.length, r.completed);
-  for(let i = 1; i < r.leadSamples.length; i++) assert.ok(r.leadSamples[i] >= r.leadSamples[i - 1]);
+  const sorted = [...r.leadSamples].sort((a, b) => a - b);
+  assert.equal(quantile(sorted, .85), r.lead.p85);
+  assert.equal(quantile(sorted, .5), r.lead.p50);
+});
+
+/* ---- against queueing theory: two settings of this model have an exact mean ---- */
+test('one person, one item at a time: the mean lead time is the Pollaczek-Khinchine one', () => {
+  for(const cov of [.25, .5, 1]) for(const load of [.4, .6]){
+    const s = 4, perDay = load / s, exact = s + perDay * s * s * (1 + cov * cov) / (2 * (1 - load));
+    const got = simulate({demandPerWeek: perDay * WEEK, itemDays: s, team: 1, wipLimit: 1, cov}).lead.mean;
+    assert.ok(Math.abs(got / exact - 1) < .04, 'load ' + load + ' cov ' + cov + ': ' + got.toFixed(2) + ' against ' + exact.toFixed(2));
+  }
+});
+test('one person sharing time across everything: the mean lead time is size / (1 - load), whatever the variability', () => {
+  for(const cov of [.25, 1]){
+    const got = simulate({demandPerWeek: .625, itemDays: 4, team: 1, wipLimit: 40, cov}).lead.mean;
+    assert.ok(Math.abs(got / 8 - 1) < .04, 'cov ' + cov + ': ' + got.toFixed(2) + ' against 8');
+  }
+});
+
+/* ---- one run is not an answer ---- */
+test('another seed gives nearly the same P85 lead time and the same suggested limit', () => {
+  const p = {demandPerWeek: 4.5, itemDays: 4, team: 4, wipLimit: 4, cov: 'high'};      // the page's opening settings
+  const p85 = [], limits = [];
+  for(const seed of [11, 222, 3333, 44444, 555555, 6666666]){
+    p85.push(simulate(p, {seed}).lead.p85);
+    limits.push(kneeWip(wipSweep(p, {seed})));
+  }
+  assert.ok(Math.max(...p85) / Math.min(...p85) < 1.25, p85.map(v => v.toFixed(1)).join(', '));
+  assert.deepEqual([...new Set(limits)], [4]);
+});
+test('the sweep, the headline and the triage base agree at the same limit', () => {
+  const at = wipSweep(healthy)[healthy.wipLimit - 1], r = simulate(healthy);
+  assert.equal(at.leadP85, r.lead.p85);
+  assert.equal(at.cycleP85, r.cycle.p85);
+  assert.equal(at.throughputPerWeek, r.throughputPerWeek);
 });
