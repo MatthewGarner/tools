@@ -1531,7 +1531,7 @@ for(const theme of FLOW_THEMES){
   check('why(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('why(' + theme + '): snapshot compare renders the narrative + NEW badge', await (async () => {
     await page.locator('#viewost').click();
-    await page.getByText('History', {exact: true}).click();
+    await page.locator('#workspace summary').getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+End');
@@ -1539,7 +1539,7 @@ for(const theme of FLOW_THEMES){
     await page.keyboard.type('outcome: Snap ' + theme);
     await page.waitForTimeout(500);
     const n = await page.locator('#snapsel option').count();
-    if(!(await page.locator('#snapsel').isVisible())) await page.getByText('History', {exact: true}).click();   // a press elsewhere closes the menu
+    if(!(await page.locator('#snapsel').isVisible())) await page.locator('#workspace summary').getByText('History', {exact: true}).click();   // a press elsewhere closes the menu
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
@@ -1605,7 +1605,7 @@ for(const theme of FLOW_THEMES){
   check('map(' + theme + '): snapshot compare shows drift', await (async () => {
     await openExamples(page); await page.getByRole('button', {name: 'Assumption map'}).click();
     await page.waitForTimeout(400);
-    await page.getByText('History', {exact: true}).click();
+    await page.locator('#workspace summary').getByText('History', {exact: true}).click();
     await page.locator('#snap').click();
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+End');
@@ -1613,7 +1613,7 @@ for(const theme of FLOW_THEMES){
     await page.keyboard.type('Drift ' + theme + ' @ 90,10');
     await page.waitForTimeout(500);
     const n = await page.locator('#snapsel option').count();
-    if(!(await page.locator('#snapsel').isVisible())) await page.getByText('History', {exact: true}).click();   // a press elsewhere closes the menu
+    if(!(await page.locator('#snapsel').isVisible())) await page.locator('#workspace summary').getByText('History', {exact: true}).click();   // a press elsewhere closes the menu
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
@@ -1935,7 +1935,7 @@ for(const theme of FLOW_THEMES){
     await page.keyboard.type('Ops: Snap ' + theme + ' 2027-03 .. 2027-05');
     await page.waitForTimeout(500);
     /* clicking the editor closed the History menu (a press elsewhere closes a disclosure): open it again to pick the baseline */
-    if(!(await page.locator('#snapsel').isVisible())) await page.getByText('History', {exact: true}).click();
+    if(!(await page.locator('#snapsel').isVisible())) await page.locator('#workspace summary').getByText('History', {exact: true}).click();
     const n = await page.locator('#snapsel option').count();
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
