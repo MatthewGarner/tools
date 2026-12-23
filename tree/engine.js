@@ -6,7 +6,7 @@
    first on ties). Freeze that policy for spreads and pairwise wins. */
 import {isWideRange, wideRangeSentence} from './parse.js';
 
-const Z90 = 1.6448536;
+export const Z90 = 1.6448536;
 // Coarse scan brackets flips for bisection.
 const COARSE = 30;
 
@@ -24,7 +24,7 @@ export function rangeMean(range){
 }
 
 /* The normal distribution function (Abramowitz and Stegun 7.1.26, within 1.5e-7). */
-function normCdf(z){
+export function normCdf(z){
   const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + .3275911 * x);
   const tail = t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x) / 2;
   return z < 0 ? tail : 1 - tail;
@@ -414,11 +414,17 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
    flip found here is a flip of the recommendation. A middle-of-the-range figure would not be: 10 to 1,000 averages 266,
    not 505. One gap remains: where ranged probabilities are scaled to sum to one, evaluate() averages the scaled
    shares over its runs and this scales the averages. seamCopy says so if the two ever pick different options. */
-export function evalDet(model, pOver = new Map(), vOver = new Map(), known = null){
+export function evalDet(model, pOver = new Map(), vOver = new Map(), known = null, {record, held} = {}){
+  /* `record`, a Map, is given what each later decision picks; `held`, one recorded earlier, makes those choices stay */
   function walk(node){
     const own = vOver.has(node) ? vOver.get(node) : (node.value ? rangeMean(node.value) : 0);
     if(node.kind === 'leaf') return own;
-    if(node.kind === 'decision') return own + (model.min ? Math.min : Math.max)(...node.children.map(walk));
+    if(node.kind === 'decision'){
+      if(held?.has(node)) return own + walk(held.get(node));
+      const values = node.children.map(walk), best = (model.min ? Math.min : Math.max)(...values);
+      record?.set(node, node.children[values.indexOf(best)]);
+      return own + best;
+    }
     const explicit = node.children.filter(c => c.p !== 'rest');
     const restChild = node.children.find(c => c.p === 'rest');
     const ps = new Map(explicit.map(c => [c, pOver.has(c) ? Math.min(1, Math.max(0, pOver.get(c))) : probabilityMean(c.p)]));
