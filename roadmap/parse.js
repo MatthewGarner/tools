@@ -291,7 +291,7 @@ export function roadmapMetrics(model){
     plural(model.horizons.length, 'horizon'),
     lanes ? plural(lanes, 'lane') : null,
     nBets ? plural(nBets, 'bet') : null,
-    model.wip > 0 ? 'Wip limit ' + model.wip : null,
+    model.wip > 0 ? 'WIP limit ' + model.wip : null,
     range ? (range.lo === range.hi ? range.lo + ' in play' : 'between ' + range.lo + ' and ' + range.hi + ' in play') : null,
   ].filter(Boolean);
 }

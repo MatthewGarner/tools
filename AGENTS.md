@@ -72,6 +72,7 @@ mutable inventories here. A parallel red needs the failed suite re-run serially 
 |---|---|---|
 | Tool semantics, parser, or engine | that tool's `CONTEXT.md` when present; `ARCHITECTURE.md` | focused Node tests; golden verification when output changes |
 | Visual or interaction work | `docs/agent/VISUAL.md` | inspected desktop and phone renders in both themes |
+| Any text a person reads | `docs/agent/WRITING.md` | the changed text read in place on the page |
 | Tests or Playwright harness | `docs/agent/TESTING.md` | focused passing result; regression tests detect the bug |
 | Volvelle figures, views or navigation | `ARCHITECTURE.md` and `docs/agent/TESTING.md` | gallery and guide coverage, source round trip, reader previews and reset |
 | Article embeds or example posters | `embed/README.md`; `docs/agent/VISUAL.md` | matching figure/model; `dev/embed-interface.test.mjs` and focused Node tests; real article preview |

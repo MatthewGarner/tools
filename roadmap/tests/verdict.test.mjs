@@ -199,7 +199,7 @@ NOW
 Core: A
 Growth: B
 NEXT
-Core: C`)), ['3 items', '3 horizons', '2 lanes', 'Wip limit 3']);
+Core: C`)), ['3 items', '3 horizons', '2 lanes', 'WIP limit 3']);
 });
 
 test('metrics — no named lanes, no lane segment; wip off drops its own', () => {
