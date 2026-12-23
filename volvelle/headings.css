@@ -1,0 +1,3 @@
+/* Volvelle and Decisions set Newsreader up to 72px. They keep the full font, whose shapes adapt to size; the shared
+   identity carries a cut-down copy made for reading sizes. Same family and range, declared later, so only this one loads. */
+@font-face{font-family:'Newsreader Variable';font-style:normal;font-weight:200 800;font-display:swap;src:url('./fonts/newsreader-headings.woff2') format('woff2')}

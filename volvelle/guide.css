@@ -155,3 +155,7 @@ footer{border-top:1px solid var(--rule);flex-wrap:wrap;padding:12px 0 22px;gap:2
 
 @media(max-width:420px){.wordmark svg{display:none}.wordmark{font-size:24px}}
 @media(max-width:355px){header{gap:4px}.notes{font-size:13px}}
+/* Hold a line for the question and the hint until the script fills them */
+:is(#question,#effect):empty::before{content:'\00a0'}
+/* and room for the figure, so what follows is not pushed down when it is drawn */
+#plot:is(:empty,:has(>[data-drawing])){min-height:70vh}

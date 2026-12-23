@@ -13,3 +13,5 @@ header .suite-trail .suite-home{display:inline-flex;align-items:center;gap:inher
   .suite-trail{position:relative;padding-top:30px}
   .suite-trail .suite-by{position:absolute;left:0;top:-10px;font-size:16px}
 }
+/* The gallery is drawn by script. Hold a screen for it so the footer does not show first and jump. */
+#page:empty{min-height:100vh}

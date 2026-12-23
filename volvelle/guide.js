@@ -438,7 +438,7 @@ async function open(tool){
  editor.value=current.figure.source;editor.scrollTop=0;
  editor.rows=Math.max(9,Math.min(18,current.figure.source.split('\n').length+2));
  $('#viewLabel').hidden=true;$('#fields').replaceChildren();
- plot.replaceChildren();add(plot,'p','Drawing '+entry.name.toLowerCase()+'…');
+ plot.replaceChildren();add(plot,'p','Drawing '+entry.name.toLowerCase()+'…').dataset.drawing='';
  diagnostics([]);authorNotes();clearStatus();controls();
  try{
   const [loaded]=await Promise.all([loadGuide(tool),loadChapterFonts()]);
