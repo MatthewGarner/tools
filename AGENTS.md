@@ -1,7 +1,7 @@
 # Tools agent guide
 
 Tools for product work, energy and exploring uncertain situations. The consolidation plan and delivery evidence live in `CONSOLIDATION.md`. Each does one job
-exceptionally well: no accounts, no tracking, and static browser code without a
+exceptionally well: no accounts, page-visit counts only, and static browser code without a
 build step. Shareable models belong in the URL; local persistence and Gauge’s
 ephemeral relay have explicit boundaries in `ARCHITECTURE.md`. This guide adds repository constraints to the user-level
 working standards.

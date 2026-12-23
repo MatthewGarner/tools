@@ -165,6 +165,7 @@
         <span class="method">Fixed inputs give exact values. Ranges use 60,000 runs with a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
+      <section class="findout" id="findout" aria-label="Worth finding out" hidden></section>
       <section id="notes" hidden></section>
     </section>
 </div>
@@ -183,6 +184,7 @@
     <p>A lead that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability at which the recommendation changes, found by bisection, and each payoff range wide enough to change it.</p>
     <p>While one input moves, the others stay at their averages. For a range above zero the average is below the middle: 10 to 1,000 averages 266. Moving a payoff with the slider keeps its low and high in proportion.</p>
     <h3>What more information is worth</h3>
+    <p>“Worth finding out” takes each range in turn. It works out how much better the decision would do on average if you knew that figure exactly before choosing, with every other input at its average. This is the most it is worth paying to find out. Real research is rarely exact, so it is worth less. Two figures learned together can be worth more than the two amounts added up.</p>
     <p>In <em>Compare scenarios</em>, open <em>Value of information</em> to see what you could pay to learn more before deciding. It compares one option with two possible outcomes against a certain alternative. Use fixed inputs or try the reading club example.</p>
     <h3>References</h3>
     <ul>
@@ -199,7 +201,8 @@
 </div>
 <script type="module" src="app.js"></script>
 <!-- identity:footer:start -->
-<div class="mg-footer" role="contentinfo"><nav class="mg-sites" aria-label="Sites"><a href="https://www.matthewgarner.me/">Matthew Garner</a><a href="/" aria-current="true">Tools</a><a href="https://energy.matthewgarner.me/">Energy</a><a href="/volvelle/">Volvelle</a><a href="https://nature.matthewgarner.me/">The Shifting Field</a></nav><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a></nav></div>
+<div class="mg-footer" role="contentinfo"><nav class="mg-sites" aria-label="Sites"><a href="https://www.matthewgarner.me/">Matthew Garner</a><a href="/" aria-current="true">Tools</a><a href="https://energy.matthewgarner.me/">Energy</a><a href="/volvelle/">Volvelle</a><a href="https://nature.matthewgarner.me/">The Shifting Field</a></nav><button type="button" data-mg-theme-reset hidden>Use system appearance</button><nav aria-label="Elsewhere"><a href="/explore/#recent-work">Your work</a><a data-suite-link="backup" href="/backup/">Backup and restore</a><a href="https://www.matthewgarner.me/about">About</a><a href="https://github.com/MatthewGarner/tools">Source on GitHub</a><a href="/privacy/">Privacy</a></nav></div>
+<script defer src="/assets/visits.js"></script>
 <!-- identity:footer:end -->
 </body>
 </html>

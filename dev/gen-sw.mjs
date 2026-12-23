@@ -22,8 +22,8 @@ function walk(dir, out = []){
 
 export function workers(){
   return [
-    {file: 'home/sw.js', prefix: 'tools', dirs: [...TOOL_DIRS, 'volvelle', 'decisions', 'assets', 'explore', 'models', 'backup'], map: u => u, repo: toToolsPath},
-    {file: 'energy/sw.js', prefix: 'energy', dirs: ['energy', 'assets', 'backup', 'roadmap/vendor'], map: toOriginUrl, repo: toRepoPath},
+    {file: 'home/sw.js', prefix: 'tools', dirs: [...TOOL_DIRS, 'volvelle', 'decisions', 'assets', 'explore', 'models', 'backup', 'privacy'], map: u => u, repo: toToolsPath},
+    {file: 'energy/sw.js', prefix: 'energy', dirs: ['energy', 'assets', 'backup', 'privacy', 'roadmap/vendor'], map: toOriginUrl, repo: toRepoPath},
   ].map(({file, prefix, dirs, map, repo}) => {
     /* DSL.md is served at the root of both origins: File > Copy syntax for an assistant works offline */
     const urls = [...new Set(['/', '/manifest.webmanifest', '/DSL.md', ...dirs.flatMap(d => walk(d))

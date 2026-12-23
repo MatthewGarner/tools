@@ -110,6 +110,7 @@ const PAGES = {
   'embed/v1/flow/index.html': 40_000,
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
+  'privacy/index.html': 75_000,
   'home/index.html': 55_000,
   'decisions/index.html': 48_000,
   'models/index.html': 88_000,
@@ -123,7 +124,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 702_000, // +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
+  'tree/index.html': 713_500, // +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
@@ -168,6 +169,7 @@ function effectiveLimit(page, files){
     ['assets/typography.js', 5_000],
     ['assets/visual-type.js', 6_000],
     ['assets/schemes.js', 6_000],
+    ['assets/visits.js', 1_200],   // 2026-12: the page-visit count, its script tag and the Privacy link
   ];
   return allowances.reduce((total, [file, bytes]) => total + (files.has(file) ? bytes : 0), PAGES[page]);
 }
@@ -466,7 +468,7 @@ test('no orphaned shipped modules', () => {
   for(const entry of STANDARD_REGISTRY)moduleGraph(entry.file,reachable);
   for(const file of ['embed/core/legacy.js','embed/portable/definition.js','embed/portable/legacy.js'])moduleGraph(file,reachable);
   const orphans = [];
-  const DIRS = [...TOOL_DIRS, 'energy', 'home', 'explore', 'backup', 'assets', 'embed'];
+  const DIRS = [...TOOL_DIRS, 'energy', 'home', 'explore', 'backup', 'privacy', 'assets', 'embed'];
   for(const d of DIRS){
     (function walk(dir){
       for(const f of readdirSync(join(ROOT, dir))){
