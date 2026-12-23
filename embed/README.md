@@ -35,7 +35,7 @@ caption: Change the value weight and watch which priorities remain settled.
 ```
 ````
 
-`mode: figure` shows the static illustration and full-tool link. Otherwise the reader chooses Explore to load an isolated iframe. Keep unfinished articles as drafts. The [website guide](https://github.com/MatthewGarner/website/blob/v5/site/TOOL-ARTICLES.md) owns frontmatter, asset handling, validation and publishing commands. Obsidian is a planning vault, not an automatic publishing source.
+`mode: figure` shows the static illustration and full-tool link. Otherwise the reader chooses Explore to load an isolated iframe. Keep unfinished articles as drafts. The [website guide](https://github.com/MatthewGarner/website/blob/main/site/TOOL-ARTICLES.md) owns frontmatter, asset handling, validation and publishing commands. Obsidian is a planning vault, not an automatic publishing source.
 
 ## Add a tool or a focused view
 

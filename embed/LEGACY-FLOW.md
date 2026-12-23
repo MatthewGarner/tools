@@ -11,7 +11,7 @@ service-worker registration. Embed routes are network-only, outside the PWA prec
 
 ## Add an article example
 
-The [website authoring guide](https://github.com/MatthewGarner/website/blob/v5/site/TOOL-ARTICLES.md)
+The [website authoring guide](https://github.com/MatthewGarner/website/blob/main/site/TOOL-ARTICLES.md)
 owns article frontmatter, Obsidian publishing, Markdown syntax and local preview.
 From the Tools checkout:
 
