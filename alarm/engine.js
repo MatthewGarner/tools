@@ -1,7 +1,7 @@
 /* Signal-detection engine for /alarm. Pure — no DOM.
    One normal "score" per case (benign centred 0, real centred d′); a threshold t
    splits alarm from quiet. Everything the page quotes — sensitivity, FPR, the
-   1,000-dot classification, the natural-frequency verdict — is defined here. */
+   expected outcome of 1,000 cases, the natural-frequency verdict — is defined here. */
 import {mulberry32, gaussian} from '../assets/series.js';
 
 export const SEED = 0xA1A2;
@@ -52,14 +52,16 @@ export function derived({dprime, t}){
   return {sensitivity, fpr, specificity: 1 - fpr, auc: phi(dprime / Math.SQRT2)};
 }
 
+/* As far as the controls go. A 99.9% / 99.9% claim, the strongest the page takes, needs d′ 6.18. */
+export const LIMITS = {dprime: 6.2, tMin: -3, tMax: 6};
+
 /* A vendor's "99% sensitive, 99% specific" claim → the (d′, t) that produces it. */
 export function fromClaim(sens, spec){
   return {dprime: probit(sens) + probit(spec), t: probit(spec)};
 }
 
-/* One seeded init of per-dot (u, g) — uniform for the class draw, gaussian for the
-   score. Call order fixed (u then g) so results are stable; classify() re-derives
-   from these without resampling, so dragging a slider flips dots, never reshuffles. */
+/* 1,000 dots that never reshuffle: u decides who is real, g is the score. A dot changes side only when a
+   slider moves past it. */
 export function population(seed = SEED, n = N){
   const rand = mulberry32(seed);
   const gauss = gaussian(rand);
@@ -72,18 +74,23 @@ export function population(seed = SEED, n = N){
   return out;
 }
 
-export function classify(pop, {baseRate, dprime, t}){
-  const dots = pop.map((p, i) => {
-    const real = p.u < baseRate;
-    const score = p.g + (real ? dprime : 0);
-    return {i, real, score, alarm: score > t};
-  });
-  const counts = {tp: 0, fp: 0, tn: 0, fn: 0};
-  for(const dt of dots){
-    if(dt.real) counts[dt.alarm ? 'tp' : 'fn']++;
-    else counts[dt.alarm ? 'fp' : 'tn']++;
-  }
-  return {dots, counts};
+/* The expected outcome of the cases, in whole cases. One random 1,000 would hold a handful of real issues,
+   and its luck would show: 3 in 5 alarms false where the detector gives 1 in 2. */
+export function expected({baseRate, dprime, t}, n = N){
+  const {sensitivity, fpr} = derived({dprime, t});
+  const reals = Math.round(n * baseRate);
+  const tp = Math.min(reals, Math.round(n * baseRate * sensitivity)), fp = Math.min(n - reals, Math.round(n * (1 - baseRate) * fpr));
+  return {tp, fp, tn: n - reals - fp, fn: reals - tp};
+}
+
+/* Deal those counts to the dots: the lowest u are real, and in each class the highest scores set off the alarm. */
+export function classify(pop, params){
+  const counts = expected(params, pop.length);
+  const byU = pop.map((p, i) => i).sort((a, b) => pop[a].u - pop[b].u);
+  const real = new Set(byU.slice(0, counts.tp + counts.fn));
+  const top = (isReal, k) => byU.filter(i => real.has(i) === isReal).sort((a, b) => pop[b].g - pop[a].g).slice(0, k);
+  const alarm = new Set([...top(true, counts.tp), ...top(false, counts.fp)]);
+  return {dots: pop.map((p, i) => ({i, real: real.has(i), alarm: alarm.has(i)})), counts};
 }
 
 /* Smallest honest small-integer fraction: first denominator whose nearest k/d lands within 0.02 of
@@ -105,58 +112,44 @@ export function inN(frac){
   return say(frac < 0.5 ? 1 : d - 1, d);
 }
 
-/* The quotable lines. alarm = share of alarms that are false (the headline);
-   miss = share of real issues that sail through; fine = the expected-value fine print.
+/* A share in words. Past 1 in 1,000 the exact figure says more than the model knows. */
+function share(frac){
+  if(frac < 0.001 - 1e-9) return 'Fewer than 1 in 1,000';
+  if(frac > 0.999 + 1e-9) return 'More than 999 in 1,000';
+  return inN(frac).text;
+}
+
+/* The quotable lines, from the model's rates. alarm = share of alarms that are false (the headline);
+   miss = share of real issues that sail through.
    `alarmFig` is the ONE load-bearing run inside `alarm` — the Swiss 6b verdict block
    inks exactly that substring in brand red, so the engine names it rather than the
    app re-deriving it with a regex. It always appears verbatim in `alarm`. */
-export function verdicts(counts, params){
-  const {tp, fp, tn, fn} = counts;
-  const alarms = tp + fp, reals = tp + fn;
-  let alarm, alarmFig;
-  if(alarms === 0){
-    alarm = 'No alarms at this threshold. ' + reals +
-      (reals === 1 ? ' real issue is' : ' real issues are') + ' missed.';
-    alarmFig = String(reals);
-  } else if(fp === 0){
-    alarm = 'Every alarm at this threshold is real. There are no false alarms.';
-    alarmFig = 'Every alarm';              // no number to quote: the claim itself is the figure
-  } else {
-    alarmFig = inN(fp / alarms).text;
-    alarm = alarmFig + ' alarms at this threshold are false.';
-  }
-
-  let miss;
-  if(reals === 0) miss = 'There are no real issues at this base rate.';
-  else if(fn === 0) miss = 'Every real issue sets off an alarm.';
-  else miss = inN(fn / reals).text + ' real issues are missed.';
-
-  const pct = x => Math.round(x * 100);
-  // the "Expected:" line is ANALYTIC: sensitivity/specificity are detector
-  // properties (base-rate-independent), so reading them off the 1,000-dot sample
-  // prints noise at the base-rate floor (0–1 real dots → "0%") — strictly more
-  // misleading than the observed 2×2 box beside it, which honestly shows "—".
-  const {sensitivity, fpr, specificity} = derived({dprime: params.dprime, t: params.t});
-  const br = params.baseRate;
-  const den = br * sensitivity + (1 - br) * fpr;             // Bayes precision, guarded
-  const precision = den ? (br * sensitivity) / den : 0;
-  const fine = 'Expected: precision ' + pct(precision) + '%, sensitivity ' + pct(sensitivity) +
-    '%, specificity ' + pct(specificity) + '%.';
-  return {alarm, alarmFig, miss, fine};
+export function verdicts(params){
+  const {sensitivity, fpr, specificity} = derived(params), b = params.baseRate;
+  const alarms = b * sensitivity + (1 - b) * fpr, precision = alarms ? b * sensitivity / alarms : 0;
+  const quiet = alarms < 0.001;
+  const alarmFig = quiet ? 'Fewer than 1 in 1,000' : share(1 - precision);
+  const alarm = alarmFig + (quiet ? ' cases set off the alarm at this threshold.' : ' alarms at this threshold are false.');
+  const miss = share(1 - sensitivity) + ' real issues are missed.';
+  return {alarm, alarmFig, miss, rates: {precision, sensitivity, specificity}};
 }
 
+/* A rate as a percentage that never rounds to a false 0% or 100%. */
+export const ratePct = x => x > 0 && x < 0.005 ? '<1%' : x < 1 && x >= 0.995 ? '>99%' : Math.round(x * 100) + '%';
+export const ratesLine = ({precision, sensitivity, specificity}) =>
+  'Precision ' + ratePct(precision) + ', sensitivity ' + ratePct(sensitivity) + ', specificity ' + ratePct(specificity) + '.';
+
 /* Copy-for-doc markdown: the picture as a paste-able paragraph. */
-export function markdown(params, d, counts, v, href){
-  const pct = x => Math.round(x * 100);
+export function markdown(params, counts, v, href){
   const lines = [
-    '**Alarm:** base rate ' + pct(params.baseRate) + '%, d′ ' + params.dprime.toFixed(2) +
+    '**Alarm:** base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '%, d′ ' + params.dprime.toFixed(2) +
       ', threshold ' + params.t.toFixed(2) + '.',
     '',
     '- ' + v.alarm,
-    '- ' + v.miss.replace(/^…/, '') ,
-    '- In 1,000 cases: ' + counts.tp + ' true alarms, ' + counts.fp + ' false alarms, ' +
+    '- ' + v.miss,
+    '- In 1,000 cases, on average: ' + counts.tp + ' true alarms, ' + counts.fp + ' false alarms, ' +
       counts.fn + ' missed, ' + counts.tn + ' correctly quiet.',
-    '- ' + v.fine,
+    '- ' + ratesLine(v.rates),
   ];
   if(href) lines.push('', '[Open this model](' + href + ')');
   return lines.join('\n') + '\n';

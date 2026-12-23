@@ -6,9 +6,10 @@
    overlap/threshold trade-off (the standard signal-detection picture). */
 import {esc} from '../assets/svg.js';
 import {SANS, SERIF, FIG, txt, useFace} from './face.js';
+import {LIMITS, ratePct, ratesLine} from './engine.js';
 
 /* score axis + plot margins, shared so app.js can invert a drag's clientX → t */
-export const AXIS = {X0: -3, X1: 6, ML: 16, MR: 16};
+export const AXIS = {X0: -3, X1: 8, ML: 16, MR: 16};
 const {X0, X1} = AXIS;
 const pdf = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
 const PEAK = pdf(0);
@@ -17,7 +18,7 @@ const r1 = n => (Math.round(n * 10) / 10).toString();
 
 /* invert the x-map: a pointer x within the SVG's own coordinate space → threshold */
 export function tFromSvgX(svgX, w){
-  return clamp(X0 + (svgX - AXIS.ML) / (w - AXIS.ML - AXIS.MR) * (X1 - X0), X0, X1);
+  return clamp(X0 + (svgX - AXIS.ML) / (w - AXIS.ML - AXIS.MR) * (X1 - X0), LIMITS.tMin, LIMITS.tMax);
 }
 
 export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
@@ -88,28 +89,27 @@ export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
 }
 
 /* HTML natural-frequency box of 1,000 + precision/sensitivity/specificity chips. */
-export function renderBox(counts, c){
+export function renderBox(counts, rates){
   const {tp, fp, tn, fn} = counts;
-  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
   const cell = (n, label, kind) =>
     '<div class="fq-cell fq-' + kind + '"><b>' + n + '</b><span>' + esc(label) + '</span></div>';
   const chip = (label, val) => '<span class="cap"><i>' + esc(label) + '</i> ' + val + '</span>';
   return '<div class="fqbox">' +
-    '<p class="fq-label">1,000 cases, fixed seed</p>' +
+    '<p class="fq-label">1,000 cases, on average</p>' +
     '<div class="fq-grid" role="table" aria-label="Outcomes per 1,000">' +
       cell(tp, 'true alarms', 'tp') + cell(fn, 'missed', 'fn') +
       cell(fp, 'false alarms', 'fp') + cell(tn, 'correctly quiet', 'tn') +
     '</div>' +
     '<div class="fq-chips">' +
-      chip('precision', pct(tp, tp + fp)) +
-      chip('sensitivity', pct(tp, tp + fn)) +
-      chip('specificity', pct(tn, tn + fp)) +
+      chip('precision', esc(ratePct(rates.precision))) +
+      chip('sensitivity', esc(ratePct(rates.sensitivity))) +
+      chip('specificity', esc(ratePct(rates.specificity))) +
     '</div></div>';
 }
 
 /* A recipient needs the base-rate argument, not just the detector curves.
-   Export from the same seeded classification as the live natural frequencies. */
-export function renderArtefact(params, counts, reading, rates, c, href = '', intent){
+   Export the same expected counts as the live natural frequencies. */
+export function renderArtefact(params, counts, reading, c, href = '', intent){
   useFace(intent);
   const W = 900, P = 32, s = [];
   let y = 36;
@@ -122,13 +122,13 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
   y += 12; line(reading.alarm, 26, c.ink, 400);
   line(reading.miss, 14); y += 8;
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
-  line(reading.fine, 13, c.muted);
+  line(ratesLine(reading.rates), 13, c.muted);
   y += 18;
   const plot = renderDistributions(params, c, {w: W - P * 2, h: 220, intent})
     .replace('class="dists"', 'x="' + P + '" y="' + y + '"')
     .replace('The dots below show the base rate.', 'The population below shows the base rate.');
   s.push(plot); y += 246;
-  line('1,000 CASES, FIXED SEED', 12, c.muted, 700); y += 8;
+  line('1,000 CASES, ON AVERAGE', 12, c.muted, 700); y += 8;
   /* Three small groups on row one; the large quiet group is a full-width band on row two (same dot size and pitch). */
   const group = (x, top, key, label, columns) => {
     s.push(txt(x, top + 28, String(counts[key]), 30, c.ink, {weight: 700}));
@@ -139,7 +139,7 @@ export function renderArtefact(params, counts, reading, rates, c, href = '', int
   let rowEnd = y;
   [['tp', 'true alarms'], ['fp', 'false alarms'], ['fn', 'missed real cases']].forEach(([key, label], i) => { rowEnd = Math.max(rowEnd, group(P + i * 212, y, key, label, 20)); });
   y = group(P, rowEnd, 'tn', 'correctly quiet', Math.floor((W - P * 2) / 8));
-  line('This run uses a fixed seed. Observed counts can differ from the model expectation.', 12, c.muted);
+  line('Counts are the model\'s average, rounded to whole cases. A real 1,000 cases will differ.', 12, c.muted);
   line('The model assumes normal scores with equal spread. The threshold sets the balance between misses and false alarms.', 12, c.muted);
   if(href){ y += 8; line('Open this model: ' + href, 12, c.muted); }
   const H = Math.ceil(y + 24);

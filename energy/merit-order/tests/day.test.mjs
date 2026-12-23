@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {runDay, SCENES, DEFAULTS, RANGES, normalise, firmOffers, stackWith, setter, yourBattery, settleFleet, FLEET_RTE, windAt, sunAt, DEMAND, SHORTAGE, label} from '../day.js';
+import {runDay, SCENES, DEFAULTS, RANGES, normalise, firmOffers, stackWith, setter, yourBattery, settleFleet, FLEET_RTE, windAt, sunAt, DEMAND, SHORTAGE, label, exportsAt} from '../day.js';
 import {dispatch} from '../engine.js';
 
 test('the fast clearing agrees with the engine dispatch on every scene, hour and demand', () => {
@@ -9,11 +9,11 @@ test('the fast clearing agrees with the engine dispatch on every scene, hour and
     for(let h = 0; h < 24; h += 3){
       const st = stackWith(windAt(h, p), sunAt(h, p), p, firm);
       const gens = st.offers.map((o, i) => ({name: o.name + '#' + i, capacity: o.cap, cost: o.cost}));
-      for(let d = 0.5; d < st.total; d += 3.7){
-        const r = dispatch(gens, d), o = setter(st, d);
+      for(let d = 0.5; d < st.total - st.exports; d += 3.7){
+        const r = dispatch(gens, d + st.exports), o = setter(st, d);
         assert.equal(o.cost, r.clearingPrice, `${s.key} h${h} ${d} GW`);
       }
-      assert.equal(setter(st, st.total + 1).name, 'Shortage');
+      assert.equal(setter(st, st.total - st.exports + 1).name, 'Shortage');
     }
   }
 });
@@ -108,4 +108,45 @@ test('nuclear runs flat all day, and surplus wind is what switches off', () => {
 });
 test('no offer is dearer than the one after it', () => {
   for(const s of SCENES) for(const st of runDay(s.p).stacks) for(let i = 1; i < st.offers.length; i++) assert.ok(st.offers[i].cost >= st.offers[i - 1].cost, s.key);
+});
+
+/* ---- interconnectors run both ways ---- */
+/* The price at which what is offered here meets what Britain and its neighbours want, found by trying every price. */
+function clearByHand(p, h, demand){
+  const w = windAt(h, p), s = sunAt(h, p), firm = firmOffers(p);
+  const here = [...firm.filter(o => !o.exported), {cap: w, cost: p.windBid}, {cap: s, cost: 0}], abroad = firm.filter(o => o.exported);
+  for(const price of [...new Set([...here, ...abroad].map(o => o.cost))].sort((a, b) => a - b)){
+    const offered = here.filter(o => o.cost <= price).reduce((a, o) => a + o.cap, 0);
+    const wanted = demand + abroad.filter(o => o.cost > price).reduce((a, o) => a + o.cap, 0);
+    if(offered >= wanted - 1e-9) return price;
+  }
+  return SHORTAGE;
+}
+test('with exports, each hour clears where offers meet home demand and the neighbours still willing to buy', () => {
+  for(const s of SCENES) for(const exp of [0, 3, 9]) for(const [impLo, impHi] of [[40, 90], [150, 350]]){
+    const r = runDay({...s.p, exp, impLo, impHi});
+    for(let h = 0; h < 24; h++) assert.equal(r.prices[h], clearByHand(r.p, h, r.net[h]), `${s.key} ${exp} GW at £${impLo}-${impHi}, ${h}:00`);
+  }
+});
+test('a neighbour buys only below its own price, and nothing is exported in a shortage', () => {
+  for(const exp of [2, 8]) for(const s of SCENES){
+    const r = runDay({...s.p, exp}), {impLo, impHi} = r.p;
+    r.exported.forEach((g, h) => {
+      assert.ok(g >= -1e-9 && g <= exp + 1e-9);
+      if(r.prices[h] < impLo) assert.ok(Math.abs(g - exp) < 1e-6, `${s.key} ${h}:00 sells all it can at £${r.prices[h]}`);
+      if(r.prices[h] > impHi) assert.ok(g < 1e-6, `${s.key} ${h}:00 sells nothing at £${r.prices[h]}`);
+    });
+  }
+  const short = runDay({...SCENES[0].p, wind: 0, dem: 1.3, fleet: 0, exp: 10});
+  assert.ok(short.set.some((o, h) => o.name === 'Shortage' && short.exported[h] < 1e-9));
+});
+test('exports lift the cheap hours, so they never lower a price and they take some of your gap in the 2022 day', () => {
+  const crisis = SCENES.find(s => s.key === 'crisis').p, without = runDay({...crisis, exp: 0, fleet: 0}), withThem = runDay({...crisis, fleet: 0});
+  withThem.prices.forEach((v, h) => assert.ok(v >= without.prices[h] - 1e-9, h + ':00'));
+  assert.ok(withThem.you.earn < without.you.earn);
+  assert.ok(withThem.exported.reduce((a, b) => a + b) > 0);
+});
+test('no other starting day exports, so each reads as it did', () => {
+  assert.deepEqual(SCENES.filter(s => s.p.exp > 0).map(s => s.key), ['crisis']);
+  assert.equal(Math.round(runDay(SCENES[0].p).you.earn), 3405);
 });

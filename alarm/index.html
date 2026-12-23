@@ -84,7 +84,7 @@
         <input type="range" id="baseRate" min="-3" max="-0.30103" step="0.01" value="-1.699"
           aria-label="Base rate of real issues, log scale"></div>
       <div class="ctl"><label>Detector quality d′ <output id="dprimeOut"></output></label>
-        <input type="range" id="dprime" min="0" max="4" step="0.05" value="2"
+        <input type="range" id="dprime" min="0" max="6.2" step="0.05" value="2"
           aria-label="Detector quality, d-prime"></div>
       <div class="ctl"><label>Alarm threshold <output id="thresholdOut"></output></label>
         <input type="range" id="threshold" min="-3" max="6" step="0.05" value="1.2"
@@ -94,7 +94,7 @@
 
   <div class="card">
     <h2>1,000 cases</h2>
-    <p class="cardintro">Filled dots are real issues. Rings are benign cases. A case above the threshold sets off the <b>alarm</b>. A case below it stays <b>quiet</b>.</p>
+    <p class="cardintro">This is the average outcome of 1,000 cases. Filled dots are real issues. Rings are benign cases. A case above the threshold sets off the <b>alarm</b>. A case below it stays <b>quiet</b>.</p>
     <div id="gatewrap"><canvas id="gate" aria-label="1,000 cases passing through the detector into alarm and quiet bins"></canvas></div>
     <div class="actions">
       <button class="btn" id="replay">Replay</button>
@@ -105,7 +105,6 @@
   <div class="card readout">
     <div class="verdict-block" id="verdictAlarm" aria-live="polite" aria-atomic="true" hidden></div>
     <p class="verdict-miss" id="verdictMiss"></p>
-    <p class="verdict-fine" id="verdictFine"></p>
     <div id="boxwrap"></div>
     <div class="actions">
       <button class="btn" id="copypng">Copy PNG</button>
@@ -127,7 +126,7 @@
     <p>A detector gives each case a score. A case with a score above the threshold sets off the alarm. The base rate is the share of cases that are real issues. This tool shows how the base rate changes the share of alarms that are false.</p>
     <p>Example: a test is "99% accurate" and 1 case in 1,000 is real. In 1,000 cases, the test finds the 1 real case and raises about 10 false alarms. About 9 in 10 alarms are false. To judge an alarm only by the quality of the detector is base-rate neglect. This affects alert fatigue, vendor detection claims, medical screening and fraud flags.</p>
     <p>The two curves show the score of benign cases and the score of real cases. The more the curves overlap, the worse the detector. d′ and AUC measure how far apart the curves are. A lower threshold finds more real issues and raises more false alarms. A higher threshold raises fewer false alarms and misses more real issues. Better specificity raises precision at the same base rate. A higher base rate also raises precision.</p>
-    <p>The model assumes normal scores with equal spread. The curves have equal height, so the dots show the base rate. The dots use a fixed seed. Their counts can differ from the model expectation.</p>
+    <p>The model assumes normal scores with equal spread. The curves have equal height, so the dots show the base rate. The dots show the average outcome, rounded to whole cases. The sentences and percentages use the exact rates. A real set of 1,000 cases will differ.</p>
     <p>To check a vendor claim, pin its sensitivity and specificity. Then lower the base rate to your own. People stop looking at alarms when most of them are false.</p>
     <h3>References</h3>
     <ul>

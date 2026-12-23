@@ -34,8 +34,9 @@ test('the export is well-formed SVG and says the hour in words', () => {
     assert.match(svg, /^<svg[^>]*xmlns="http:\/\/www.w3.org\/2000\/svg"/);
     assert.doesNotMatch(svg.replace(/&(?:amp|lt|gt|quot|#\d+);/g, ''), /&/, sc.label + ': a bare ampersand');
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/, sc.label);
-    assert.match(summary(day, 18), /^At 18:00 .+ sets the price at .?£[\d,+]+\/MWh\. Your \d+ MW, \d+-hour battery /);
+    assert.match(summary(day, 18), /^At 18:00 .+ sets the price at .?£[\d,+]+\/MWh( and [\d.]+ GW is exported)?\. Your \d+ MW, \d+-hour battery /);
     assert.equal(markdown(day, 18, sc.label).split('\n').filter(l => /^\| \d\d:00 /.test(l)).length, 24, sc.label + ': 24 hourly rows');
     assert.ok(receipt(day, sc.label).length >= 2);
+    assert.equal(/ exported/.test(svg) && /exports up to 4 GW/.test(receipt(day, sc.label).join()), sc.key === 'crisis', sc.label + ': exports are named only where there are some');
   }
 });
