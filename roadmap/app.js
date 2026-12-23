@@ -1693,9 +1693,9 @@ new ResizeObserver(() => {
 /* ---------- boot: hash > localStorage > empty ---------- */
 async function prepareTypography(){
   /* a normal load never shows a loading note: only a slow one does */
-  const slow = setTimeout(() => { $('fontstatus').hidden = false; }, 800);
+  const slow = setTimeout(() => { delete $('fontstatus').dataset.failed;$('fontstatus').hidden = false; }, 800);
   try{ await loadChapterFonts(); clearTimeout(slow); $('fontstatus').hidden=true; refresh(); }
-  catch(error){ clearTimeout(slow); $('fontstatus').hidden=false; $('fontmessage').textContent='The fonts did not load. Retry to draw and export the roadmap with the correct typeface.'; setActionsEnabled(false); }
+  catch(error){ clearTimeout(slow); $('fontstatus').dataset.failed='';$('fontstatus').hidden=false; $('fontmessage').textContent='The fonts did not load. Retry to draw and export the roadmap with the correct typeface.'; setActionsEnabled(false); }
 }
 $('retryfonts').addEventListener('click',prepareTypography);
 prepareTypography();

@@ -509,9 +509,9 @@ $('editsource').setAttribute('aria-controls','cmhost');
 mountActionIcons();
 async function prepareTypography(){
   /* a normal load never shows a loading note: only a slow one does */
-  const slow=setTimeout(()=>{$('fontstatus').hidden=false;},800);
+  const slow=setTimeout(()=>{delete $('fontstatus').dataset.failed;$('fontstatus').hidden=false;},800);
   try{await loadChapterFonts();clearTimeout(slow);$('fontstatus').hidden=true;refresh();return true;}
-  catch(error){clearTimeout(slow);$('fontstatus').hidden=false;$('fontmessage').textContent='The fonts did not load. Retry to draw and export the timeline with the correct typeface.';setActionsEnabled(false);$('exportdeck').disabled=true;return false;}
+  catch(error){clearTimeout(slow);$('fontstatus').dataset.failed='';$('fontstatus').hidden=false;$('fontmessage').textContent='The fonts did not load. Retry to draw and export the timeline with the correct typeface.';setActionsEnabled(false);$('exportdeck').disabled=true;return false;}
 }
 $('retryfonts').addEventListener('click',prepareTypography);
 $('reviewsnap').addEventListener('click',()=>$('snap').click());

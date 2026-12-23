@@ -194,3 +194,12 @@ body.mg-site { margin: 0; --page-max: 1424px; font: 16px/1.5 var(--ui); }
 @media(prefers-reduced-motion:reduce) {
   .work-disclosure-summary::after { transition: none; }
 }
+
+/* The filters work only with script, which shows them. Hold their space meanwhile, so the list does not jump. */
+@media (scripting: enabled) {
+  .explore .explore-filters[hidden] { display: grid !important; visibility: hidden; }
+  @media (max-width: 760px) {
+    .explore .explore-filters[hidden] .explore-toggle { display: flex !important; }
+    .explore .explore-filters[hidden] .explore-filter-row { display: none; }
+  }
+}
