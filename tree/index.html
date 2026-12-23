@@ -165,6 +165,7 @@
         <span class="method">Fixed inputs give exact values. Ranges use 60,000 runs with a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
+      <section class="findout" id="findout" aria-label="Worth finding out" hidden></section>
       <section id="notes" hidden></section>
     </section>
 </div>
@@ -178,6 +179,7 @@
     <p>For uncertain probabilities, the tool estimates the average weight of each outcome across those runs. It limits each probability to 0–100% and gives any remainder to the branch marked <code>rest</code>. If the total exceeds 100% or there is no remainder branch, the tool divides each weight by the total. With zero total weight and no remainder branch, no outcome contributes.</p>
     <p>The tree rolls back a <em>policy</em>. At each decision node the tool chooses the option with the highest expected value, or the lowest for <code>min:</code>. You decide once, and you do not decide again in each run. The value at each node is the distribution of expected value, given what you do not know.</p>
     <p>The verdict includes how often the recommended option beats the alternative across runs. A lead in expected value that wins in 55% of runs needs more care than one that wins in 95%. “Flip points” lists the probability threshold at which the recommendation changes, found by bisection. It also lists each payoff range that is wide enough to change the answer inside the range. While one input moves, every other input stays at its average. For a range above zero the average is below the middle: 10 to 1,000 averages 266. Moving a payoff with the slider keeps its low and high in proportion.</p>
+    <p>“Worth finding out” takes each range in turn. It works out how much better the decision would do on average if you knew that figure exactly before choosing, with every other input at its average. This is the most it is worth paying to find out. Real research is rarely exact, so it is worth less. Two figures learned together can be worth more than the two amounts added up.</p>
     <p>In <em>Compare scenarios</em>, open <em>Value of information</em> to see what you could pay to learn more before deciding. Compare one option with two possible outcomes against a certain alternative. Use fixed inputs or try the reading club example.</p>
     <h3>References</h3>
     <ul>

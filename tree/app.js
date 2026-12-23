@@ -30,6 +30,8 @@ import {setConfigLine} from '../assets/config-line.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {validators, applies, subtreeRange, childLineFor, applyExplore, exploreProbOps, hasIncomingProb} from './edit-targets.js';
 import {STARTER} from './starter.js';
+import {worthFinding} from './worth.js';
+import {worthMarkup} from './worth-view.js';
 import {createEvalMemo, pendingResults, isSmall} from './eval-memo.js';
 import {runEvaluation, decodeResults} from './eval-wire.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
@@ -159,12 +161,14 @@ const announcement = () => (model && results) ? treeVerdictParts(model, results)
 function modelError(message){
   simError = message;
   drawPicture();
+  findout.hidden = true;
   pending.fail();
 }
 function paintModel(){
   if(!model.root){
     seqr.cancel(); asked = null; results = null; simError = '';
     drawPicture();
+    findout.hidden = true;
     pending.end();
     return;
   }
@@ -175,6 +179,7 @@ function paintModel(){
   drawPicture();
   if(kept){
     lastGood = {root: model.root, results};
+    drawWorth();
     seqr.cancel(); asked = null;
     pending.end(announcement());
     return;
@@ -185,6 +190,23 @@ function paintModel(){
   asked = model;
   seqr.request(evalMemo.key(model), {root: model.root, min: model.min});
 }
+/* the list under the picture, drawn from final figures only: while a run is going it keeps the last ones */
+const findout = $('findout');
+let findoutHtml = '';
+function drawWorth(){
+  if(!results.worth) results.worth = worthFinding(model);
+  const html = unvalued(model) ? '' : worthMarkup(results.worth, {currency: model.currency,
+    canExplore: ({kind, line}) => !linkAt(kind, line) && (kind === 'value' || probabilityActionState(findByLine(model, line)).explorable)});
+  if(html !== findoutHtml) findout.innerHTML = findoutHtml = html;
+  findout.hidden = !html;
+}
+findout.addEventListener('click', event => {
+  const row = event.target.closest('button[data-line]');
+  if(!row) return;
+  engageSlider({kind: row.dataset.kind, line: +row.dataset.line});
+  const number = focusedTarget()?.getBoundingClientRect();
+  if(number && number.top < 8) scrollPageTo(Math.max(0, scrollY + number.top - 80));   // the picture is above the list
+});
 function doRefresh(){
   drawnDoc = editor.view.state.doc;
   lastText = editor.getText();
