@@ -2,10 +2,10 @@ import {visualPaint as themeColors} from '../assets/visual-paint.js';
 import {visualType} from '../assets/tool-visual-type.js';
 import {setFaces} from './face.js';
 import {mountRecentSave} from '../assets/recent-work.js';
-/* DOM shell: sliders + threshold drag → classify the 1,000-dot population → the
+/* DOM shell: sliders + threshold drag → deal the expected outcome to 1,000 dots → the
    distribution SVG, the gate canvas, the natural-frequency verdict. Engine, layout
    and renderers are pure; this file owns the DOM, pointer drag, presets, hash. */
-import {population, classify, derived, verdicts, fromClaim, markdown} from './engine.js';
+import {LIMITS, population, classify, derived, verdicts, fromClaim, markdown} from './engine.js';
 import {renderDistributions, renderBox, renderArtefact, tFromSvgX} from './render.js';
 import {layoutFlow, makeDriver} from './gate-canvas.js';
 import {readHashState, writeHashState} from '../assets/series.js';
@@ -72,14 +72,11 @@ function doRefresh(){
   distPaint(distSvg, REVEAL); lastDistSvg = distSvg;   // curves draw on first load; later renders just swap
   if(restoreThresholdFocus) distwrap.querySelector('[data-drag="threshold"]')?.focus({preventScroll: true});
 
-  const boxHtml = renderBox(counts, C);
+  const v = verdicts(p);
+  const boxHtml = renderBox(counts, v.rates);
   if(boxHtml !== lastBoxHtml){ $('boxwrap').innerHTML = boxHtml; lastBoxHtml = boxHtml; }
-
-  const v = verdicts(counts, p);
   paintVerdict($('verdictAlarm'), v.alarm, v.alarmFig);
   $('verdictMiss').textContent = v.miss;
-  $('verdictFine').textContent = 'Model expectation: ' + v.fine.replace(/^Expected:\s*/i, '') +
-    ' The counts below come from 1,000 cases and can differ slightly.';
 
   // build layout + draw the settled frame immediately (numbers never wait on animation)
   const g = $('gate'), dpr = devicePixelRatio || 1, w = g.clientWidth || 640, h = 360;
@@ -154,7 +151,7 @@ function applyPreset(p){
   if(p.claim){ const {dprime, t} = fromClaim(p.claim[0], p.claim[1]); setDT(dprime, t); setClaim(p.claim[0], p.claim[1]); }
   else { setDT(p.d, p.t); clearClaim(); }
 }
-function setDT(d, t){ $('dprime').value = Math.max(0, Math.min(4, d)); $('threshold').value = Math.max(-3, Math.min(6, t)); }
+function setDT(d, t){ $('dprime').value = Math.max(0, Math.min(LIMITS.dprime, d)); $('threshold').value = Math.max(-3, Math.min(6, t)); }
 
 /* ---------- claim pin ---------- */
 function setClaim(sens, spec){
@@ -246,7 +243,7 @@ distwrap.addEventListener('keydown', e => {
 const modelHref = () => location.origin + location.pathname + '#' + btoa(JSON.stringify({b: +$('baseRate').value, d: lastParams.dprime, t: lastParams.t, ...(claimed ? {c: [claimed.sens, claimed.spec]} : {})}));
 const slug = () => 'alarm-b' + (lastParams ? Math.round(lastParams.baseRate * 1000) : 'x');
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
-  getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastCounts, lastParams), derived(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
+  getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
 visualType({setFaces, redraw: () => { lastDistSvg = lastBoxHtml = ''; if(booted) doRefresh(); }});
 loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = ''; if(booted) doRefresh(); }, () => {
   const line = $('exportstatus');
@@ -254,7 +251,7 @@ loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = '';
 });
 $('copydoc').addEventListener('click', async () => {
   if(!lastCounts) return;
-  const md = markdown(lastParams, derived(lastParams), lastCounts, verdicts(lastCounts, lastParams), modelHref());
+  const md = markdown(lastParams, lastCounts, verdicts(lastParams), modelHref());
   try{ await navigator.clipboard.writeText(md); flash('copydoc', 'Copied'); }
   catch(e){ prompt('Copy this text:', md); }
 });
@@ -268,7 +265,7 @@ wireCopyVerdict($('verdictAlarm'));
   const h = await readHashState();
   if(h && isFinite(+h.b)){
     $('baseRate').value = Math.max(-3, Math.min(-0.30103, +h.b));
-    if(isFinite(+h.d)) $('dprime').value = Math.max(0, Math.min(4, +h.d));
+    if(isFinite(+h.d)) $('dprime').value = Math.max(0, Math.min(LIMITS.dprime, +h.d));
     if(isFinite(+h.t)) $('threshold').value = Math.max(-3, Math.min(6, +h.t));
     if(Array.isArray(h.c) && h.c.length === 2) setClaim(+h.c[0], +h.c[1]);
   }

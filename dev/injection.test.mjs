@@ -454,7 +454,7 @@ test('alarm renderers stay well-formed under extreme numeric params (no user str
   for(const p of [{baseRate: 0.001, dprime: 0, t: -3}, {baseRate: 0.5, dprime: 4, t: 6},
     {baseRate: 0.02, dprime: 2, t: 1.2}])
     assertClean(renderDistributions(p, ctx.colors, {w: 900, h: 220}), 'alarm-dist');
-  assertClean(renderBox({tp: 10, fp: 990, tn: 0, fn: 0}, ctx.colors), 'alarm-box');
+  assertClean(renderBox({tp: 10, fp: 990, tn: 0, fn: 0}, {precision: .001, sensitivity: .999, specificity: 0}), 'alarm-box');
 });
 
 test('signal-vs-noise renderers stay well-formed — names come from a fixed constant, but prove esc() covers a hostile names array (grid + narrow + wide collapse verdict)', async () => {

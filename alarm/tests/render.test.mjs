@@ -25,7 +25,7 @@ test('distribution SVG: two curves, threshold handle, decodable XML', () => {
   wellFormed(svg);
 });
 test('2×2 box carries all four counts and chips', () => {
-  const h = renderBox({tp: 10, fp: 90, tn: 880, fn: 20}, ctx.colors);
+  const h = renderBox({tp: 10, fp: 90, tn: 880, fn: 20}, {precision: .1, sensitivity: 1 / 3, specificity: .907});
   for(const n of ['10', '90', '880', '20']) assert.ok(h.includes(n));
   assert.match(h, /precision/i);
 });
@@ -40,21 +40,21 @@ test('degenerate params never emit NaN', () => {
 
 
 test('complete export preserves the base-rate argument and all 1,000 cases', async () => {
-  const {population, classify, derived, verdicts} = await import('../engine.js');
+  const {population, classify, verdicts} = await import('../engine.js');
   const p = {baseRate: .02, dprime: 2, t: 1.2}, {counts} = classify(population(), p);
-  const svg = renderArtefact(p, counts, verdicts(counts, p), derived(p), ctx.colors, 'https://example.com/#model');
+  const svg = renderArtefact(p, counts, verdicts(p), ctx.colors, 'https://example.com/#model');
   assert.match(svg, /Base rate 2%/);
   for(const label of ['true alarms', 'false alarms', 'missed real cases', 'correctly quiet']) assert.ok(svg.includes(label));
   assert.equal((svg.match(/<circle /g) || []).length, 1000);
   assert.ok(svg.includes('https://example.com/#model'));
-  assert.match(svg, /run uses a fixed seed/);
+  assert.match(svg, /Counts are the model(.|&#39;|&apos;)s average/);
   wellFormed(svg);
 });
 
 test('export layout: three small groups share row one, the quiet group is a full-width band under them and the drawing ends close to its lowest dot', async () => {
-  const {population, classify, derived, verdicts} = await import('../engine.js');
+  const {population, classify, verdicts} = await import('../engine.js');
   const p = {baseRate: .02, dprime: 2, t: 1.2}, {counts} = classify(population(), p);
-  const svg = renderArtefact(p, counts, verdicts(counts, p), derived(p), ctx.colors, 'https://example.com/#model');
+  const svg = renderArtefact(p, counts, verdicts(p), ctx.colors, 'https://example.com/#model');
   const H = +svg.match(/<svg[^>]* height="(\d+)"/)[1];
   const dots = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)].map(m => ({x: +m[1], y: +m[2]}));
   const label = t => +svg.match(new RegExp('<text x="[\\d.]+" y="([\\d.]+)"[^>]*>' + t + '</text>'))[1];
@@ -67,7 +67,7 @@ test('export layout: three small groups share row one, the quiet group is a full
   const widest = Math.max(...dots.filter(d => d.y > label('correctly quiet')).map(d => d.x));
   assert.ok(widest > 900 - 32 - 40, 'the quiet band spans the content width, reaching x ' + widest);
   const lowest = Math.max(...dots.map(d => d.y));
-  const footer = +svg.match(/<text x="32" y="([\d.]+)"[^>]*>This run uses/)[1];
+  const footer = +svg.match(/<text x="32" y="([\d.]+)"[^>]*>Counts are/)[1];
   assert.ok(footer - lowest < 40, 'the footer starts ' + (footer - lowest) + 'px under the lowest dot');
   assert.ok(H < 850, 'export height ' + H);
 });
