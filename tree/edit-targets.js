@@ -2,7 +2,7 @@
    Each apply() replaces exactly one component of one source line. */
 import {parse, isConfigLine, parseMoney, parseProbability, splitValue} from './parse.js';
 import {shiftRange, formatRange} from './format.js';
-import {parentOf} from './engine.js';
+import {parentOf, probabilityMean} from './engine.js';
 
 export const validators = {
   title(v){
@@ -195,7 +195,7 @@ export const applies = {
 };
 
 /* The priced-insistence slider's release-commit (B3, C2): translate the field's stated interval
-   to the new midpoint x, WIDTH PRESERVED (shiftRange), format it back to DSL text, and splice it
+   to the new average x, keeping its spread (shiftRange), format it back to DSL text, and splice it
    into the line via the existing applies.prob/applies.value (same regex/index-of splice either
    edit-in-place path already uses — one rewrite, one commit, undoable). `node` is the parsed node
    the line currently belongs to (its own p/value + pRaw/valueRaw); returns the line unchanged if
@@ -213,21 +213,20 @@ export function applyExplore(line, node, x, isProb){
    The explored number is the probability that applies (engine.js evalDet), so with no rest sibling
    its siblings are scaled in proportion to share what is left — and the text is rewritten to say
    so, in the same change set, or the next parse would normalise them back to something else. A
-   sibling keeps its own range width (shiftRange); one at zero, or without a readable p=, is left
+   sibling keeps its own spread (shiftRange); one at zero, or without a readable p=, is left
    as it is. With a rest sibling only the explored line changes. `getLine(n)` returns source line n. */
 export function exploreProbOps(model, node, x, getLine){
   const ops = [{line: node.srcLine, text: applyExplore(getLine(node.srcLine), node, x, true)}];
   const parent = parentOf(model.root, node);
   if(!parent || parent.kind !== 'chance' || parent.children.some(c => c.p === 'rest')) return ops;
-  const clamp01 = v => Math.min(1, Math.max(0, v));
   const others = parent.children.filter(c => c !== node);
-  const othersSum = others.reduce((a, c) => a + (c.p ? clamp01((c.p.lo + c.p.hi) / 2) : 0), 0);
+  const othersSum = others.reduce((a, c) => a + (c.p ? probabilityMean(c.p) : 0), 0);
   if(!(othersSum > 0)) return ops;
   for(const sib of others){
     if(!sib.p || sib.pParseValid === false) continue;
-    const mid = clamp01((sib.p.lo + sib.p.hi) / 2);
-    if(mid === 0) continue;
-    const next = mid * (1 - clamp01(x)) / othersSum;
+    const mean = probabilityMean(sib.p);
+    if(mean === 0) continue;
+    const next = mean * (1 - Math.min(1, Math.max(0, x))) / othersSum;
     const line = getLine(sib.srcLine), text = applyExplore(line, sib, next, true);
     if(text !== line) ops.push({line: sib.srcLine, text});
   }

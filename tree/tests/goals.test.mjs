@@ -7,7 +7,7 @@ import {runEvaluation, decodeResults} from '../eval-wire.js';
 import {render, treeVerdictParts} from '../render.js';
 import {closeCall} from '../comparison.js';
 import {amountIn, spanIn, pricedCopy} from '../format.js';
-import {trialTree, assumptions, midpoints} from '../scenario.js';
+import {trialTree, assumptions, averages} from '../scenario.js';
 import {fixedChoice, valueOfInformation} from '../information.js';
 
 const commute = (goal, bus = '15') => `title: Cycle or catch the bus?
@@ -86,7 +86,7 @@ test('a trial and the value of a test keep the goal', () => {
   const trial = trialTree(model, new Map([[field, .8]]));
   assert.equal(trial.min, true);
   assert.equal(evalDet(trial).rec.label, 'Bus');
-  near(midpoints(trial)[0], 21);
+  near(averages(trial)[0], 21);
   // 28.5 by bus, 27 by bike. A perfect report saves 12 minutes on 55% of days.
   const value = valueOfInformation(fixedChoice(model), {accuracy: 1, cost: 1});
   assert.equal(value.now.action, 'Cycle');

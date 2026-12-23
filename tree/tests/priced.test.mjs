@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {evaluate, evalDet, flipAlong, sliderExtent, loadBearing, probabilityActionState, refMid, findByLine, hingesBeyondTrack} from '../engine.js';
+import {evaluate, evalDet, flipAlong, sliderExtent, loadBearing, probabilityActionState, refAverage, findByLine, hingesBeyondTrack} from '../engine.js';
 
 // canonical bid tree (srcLines: Root0 Bid1 Outcome2 Win3 Lose4 NoBid5)
 const bid = parse(`Root
@@ -77,8 +77,8 @@ test('unreadable authored probability is not a sensitivity ref while missing fal
   assert.deepEqual(probabilityActionState(invalidNode), {editable: true, explorable: false},
     'invalid authored odds remain editable but are never offered as Explore odds');
   assert.deepEqual(probabilityActionState(missingNode), {editable: true, explorable: true});
-  assert.equal(refMid(m, invalid), null, 'authored unreadable syntax fails closed');
-  assert.equal(refMid(m, missing), 0, 'a genuinely missing sibling keeps the safe zero fallback');
+  assert.equal(refAverage(m, invalid), null, 'authored unreadable syntax fails closed');
+  assert.equal(refAverage(m, missing), 0, 'a genuinely missing sibling keeps the safe zero fallback');
   assert.equal(loadBearing(m).some(mark => mark.ref.kind === 'prob' && mark.ref.line === 3), false,
     'unreadable authored probability is never offered as load-bearing');
 });
@@ -100,9 +100,9 @@ test('out-of-domain authored probabilities stay editable but never enter shared 
     {editable:true, explorable:false}, 'non-finite parser output must fail closed');
   assert.deepEqual(probabilityActionState(missing), {editable: true, explorable: true},
     'the parser-synthesized missing p=0 remains a valid Explore input');
-  assert.equal(refMid(m, {kind:'prob', line:2}), null);
-  assert.equal(refMid(m, {kind:'prob', line:3}), null);
-  assert.equal(refMid(m, {kind:'prob', line:4}), 0);
+  assert.equal(refAverage(m, {kind:'prob', line:2}), null);
+  assert.equal(refAverage(m, {kind:'prob', line:3}), null);
+  assert.equal(refAverage(m, {kind:'prob', line:4}), 0);
   assert.equal(loadBearing(m).some(mark => mark.ref.kind === 'prob' && [2, 3].includes(mark.ref.line)), false);
 });
 
@@ -176,14 +176,24 @@ test('hingesBeyondTrack: null when a value truly never hinges (I4 case 1) — a 
   assert.equal(loadBearing(dead).some(m => m.ref.kind === 'value' && m.ref.line === win.srcLine), false);
 });
 
-test('honesty seam (C4): evalDet midpoint rec can differ from the MC max-mean policy', () => {
-  // Big is right-skewed: its arithmetic midpoint (25M) exceeds its lognormal mean (~22M);
-  // Safe:9M sits between the two Risky EVs, so the midpoint story and the MC verdict disagree.
+test('a skewed payoff no longer splits the slider from the recommendation', () => {
+  // Big averages 21.9M, not its middle 25M, so Risky is worth 8.4M: below Safe on both.
   const skew = parse(`Root
   Risky
     Big (p=0.5): 10M to 40M
     Bust (p=rest): -5M
   Safe: 9M`);
+  assert.equal(evalDet(skew).rec.label, 'Safe');
+  assert.equal(evaluate(skew).policy.get(skew.root).label, 'Safe');
+});
+
+test('honesty seam (C4): evalDet can still differ from the MC policy where ranged odds are scaled to one', () => {
+  // Hit ÷ (Hit + 0.5) is concave in Hit, so the average share (0.32) is below the share at the average (0.37).
+  const skew = parse(`Root
+  Risky
+    Hit (p=0.05-0.9): 1M
+    Miss (p=0.5): 0
+  Safe: 340k`);
   const detRec = evalDet(skew).rec.label;
   const policy = evaluate(skew).policy.get(skew.root).label;
   assert.equal(detRec, 'Risky');

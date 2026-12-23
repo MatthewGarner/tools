@@ -512,19 +512,19 @@ if(scope.wants('tree')){
     await page.close();
   }
 
-  /* TR-5: the midpoint story and the simulation disagree (Bold 10k..1M vs Safe 450k): the page says so, and so
-     does the exported picture, whose flip list is labelled as the midpoint call */
+  /* TR-5: the pick at average values and the simulation disagree (odds that do not sum to one are scaled in every run): the
+     page says so, and so does the exported picture, whose flip list says it stands on average values */
   {
-    const {page, errs} = await open('title: Seam check\nR\n  Bold: 10k to 1M\n  Safe: 450k');
-    const seam = 'With midpoint values, Bold is ahead. Across the full ranges, Safe is ahead.';
+    const {page, errs} = await open('title: Seam check\nR\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k');
+    const seam = 'At average values, Bold is ahead. Across the full ranges, Safe is ahead.';
     check('tree: the page shows the seam line', (await page.locator('#seam').innerText()).trim() === seam);
     await openExportMenu(page);
     const download = page.waitForEvent('download');
     await page.locator('#dlsvg').click();
     const file = await download;
     const svg = readFileSync(await file.path(), 'utf8');
-    check('tree: the exported SVG carries the seam line', svg.includes('With midpoint values, Bold is ahead'));
-    check('tree: the exported flip list is labelled as the midpoint call', svg.includes('MIDPOINT FLIP POINTS'));
+    check('tree: the exported SVG carries the seam line', svg.includes('At average values, Bold is ahead'));
+    check('tree: the exported flip list is labelled as standing on average values', svg.includes('FLIP POINTS AT AVERAGE VALUES'));
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }

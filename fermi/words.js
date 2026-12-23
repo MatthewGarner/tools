@@ -24,6 +24,19 @@ export function pctProb(p, precision = 'tenths'){
 export const probText = (summary, t) => summary.exact
   ? (t > 0 ? pctProb(probAbove(summary, t)) : '100%')
   : pctProb(probAbove(summary, t), 'whole');
+/* A/B compare in words (engine.compareEstimates). comparePct is null where a percentage would be the wrong thing to say:
+   the two answers are always equal, or one side wins every time by construction. */
+export function comparePct(c){
+  if(!c || c.equal === 1 || c.exact && (c.above === 0 || c.above === 1)) return null;
+  return pctProb(c.above, c.exact ? 'tenths' : 'whole');   // tenths only from the closed form
+}
+export function compareSentence(c){
+  if(!c) return '';
+  if(c.equal === 1) return 'A and B give the same answer. Change an input in one of them to compare.';
+  const pct = comparePct(c);
+  return pct ? 'B exceeds A in ' + pct + ' of runs.' : c.above ? 'B exceeds A in every run.' : 'B never exceeds A.';
+}
+export const COMPARE_NOTE = 'An input with the same name, range and shape in A and B is the same unknown, so it takes the same value in both.';
 /* IRR, wherever it appears: one decimal place */
 export const pctOne = v => v == null ? '—' : (v < 0 ? '−' : '') + (Math.abs(v) * 100).toFixed(1) + '%';
 

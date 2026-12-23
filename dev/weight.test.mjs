@@ -123,7 +123,7 @@ const PAGES = {
   'signal-vs-noise/index.html': 111_600,
   'roadmap/index.html': 925_600,
   'why/index.html': 750_000,
-  'tree/index.html': 699_500, // +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
+  'tree/index.html': 702_000, // +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js)
   'map/index.html': 589_400,
   'gauge/index.html': 660_000,
   'timeline/index.html': 781_200,
@@ -139,7 +139,7 @@ const PAGES = {
 };
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
 // bets +3_200: the average and the worst 5% of runs, on every Bets view
-const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:203000,tree:173000};
+const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:203000,tree:175500};   // tree +2500: the average of a ranged probability, and moving a range to one
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){

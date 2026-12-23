@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {validators, applies, applyExplore, hasIncomingProb} from '../edit-targets.js';
 import {parse} from '../parse.js';
+import {rangeMean} from '../engine.js';
 
 test('prob rewrite preserves everything else on the line', () => {
   assert.equal(applies.prob('      Win (p=0.3-0.45): 2M to 5M', '0.3-0.45', '0.5'),
@@ -151,15 +152,15 @@ test('label rewrite keeps indent, p and value', () => {
 
 /* ---- applyExplore (B3, C2): the priced-insistence slider's release-commit ---- */
 
-test('applyExplore: ranged value — commits a width-preserving shift that re-parses to the intended interval', () => {
+test('applyExplore: ranged value — commits a move that keeps the spread and re-parses to the intended average', () => {
   const doc = '      Win (p=0.3-0.45): 2M to 5M';
   const m = parse('Root\n  Bid: -150k\n    Outcome\n' + doc + '\n      Lose (p=rest): 0\n  No bid: 0');
   const win = m.root.children[0].children[0].children[0];   // Win
-  const newLine = applyExplore(doc, win, 4000000, false);   // mid 2M..5M (width 3M) → new mid 4M
+  const newLine = applyExplore(doc, win, 4000000, false);   // 2M to 5M averages 3.287M → 4M
   const reparsed = parse('Root\n  Bid: -150k\n    Outcome\n' + newLine + '\n      Lose (p=rest): 0\n  No bid: 0');
   const win2 = reparsed.root.children[0].children[0].children[0];
-  assert.ok(Math.abs(win2.value.hi - win2.value.lo - 3000000) < 1, 'width preserved');
-  assert.ok(Math.abs((win2.value.lo + win2.value.hi) / 2 - 4000000) < 1, 'new midpoint lands at 4M');
+  assert.ok(Math.abs(win2.value.hi / win2.value.lo - 2.5) < 1e-5, 'still ×2.5 from low to high');
+  assert.ok(Math.abs(rangeMean(win2.value) - 4000000) < 10, 'new average lands at 4M');
   assert.equal(win2.pRaw, '0.3-0.45', 'the probability component is untouched');
 });
 

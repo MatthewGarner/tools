@@ -1,7 +1,8 @@
-/* The inverse of parse.js, plus width-preserving range translation.
-   Pure, no DOM. The priced-insistence slider's variable is an input's MIDPOINT; committing it
-   must translate the stated 90% interval to the new midpoint WITHOUT collapsing its width (that
+/* The inverse of parse.js, plus moving a range to a new average.
+   Pure, no DOM. The priced-insistence slider's variable is an input's AVERAGE; committing it
+   must move the stated 90% interval to that average WITHOUT collapsing its width (that
    would silently change the MC verdict). Round-trip guaranteed by test: parse(format(...)) ≈ input. */
+import {rangeMean, probabilityMean} from './engine.js';
 
 /* number → "1.05M" / "-150k" / "250"; parseMoney reads it back.
    Up to 6 mantissa decimals (stripped) keeps the round-trip error negligible for a slider. */
@@ -28,21 +29,33 @@ export function formatRange(range, isProb = false){
   return range.lo === range.hi ? f(range.lo) : f(range.lo) + ' to ' + f(range.hi);
 }
 
-/* Translate an interval to a new midpoint, PRESERVING its width. Probabilities clamp into [0,1]
-   (shrinking width only when a preserved width would breach a bound — you can't hold a wide
-   interval hard against 0 or 1). Money is unbounded (negatives fine). A point (lo===hi) stays a point. */
-export function shiftRange(range, newMid, isProb = false){
-  const half = (range.hi - range.lo) / 2;
+/* Move an interval so that its AVERAGE is `mean`: the figure the slider shows and the recommendation uses. A point stays a
+   point.
+   - An amount above zero moving to another amount above zero is scaled: it keeps its ± in proportion and cannot go negative.
+   - Any other amount slides at its own width. If that carries it above zero it becomes log-normal, whose average is not its
+     middle, so the low end is solved for.
+   - A probability slides at its own width too, giving some up only against 0 or 100%. Its average must land exactly where
+     the drag ended, or the commit could cross back over the flip the drag had just crossed (Fable C-1). */
+export function shiftRange(range, mean, isProb = false){
+  const {lo, hi} = range, width = hi - lo, average = isProb ? probabilityMean : rangeMean;
+  if(isProb) mean = Math.max(0, Math.min(1, mean));
+  if(!width || isProb && (mean === 0 || mean === 1)) return {lo: mean, hi: mean};
+  const now = average(range);
+  if(Math.abs(now - mean) <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi))) return {lo, hi};
+  /* the input whose range `at(x)` averages `mean`, for an average that rises with x */
+  const solve = (at, a, b) => {
+    for(let k = 0; k < 60; k++){ const m = (a + b) / 2; if(average(at(m)) < mean) a = m; else b = m; }
+    return at((a + b) / 2);
+  };
+  const slid = low => ({lo: low, hi: isProb ? Math.min(1, low + width) : low + width}), fromZero = high => ({lo: 0, hi: high});
+  const least = width / (Math.exp(5) - 1);   // below this low end (a ratio above e^5) a log-normal average rises again
   if(isProb){
-    // PRESERVE the midpoint (that IS the slider's variable and the whole live/priced story is a
-    // midpoint story), SHRINKING the half-width symmetrically against the [0,1] bound — never clamp
-    // lo/hi independently, which silently moves the midpoint and can un-flip what the drag showed
-    // at the very knife-edge the tool exists to price (Fable C-1).
-    const m = Math.max(0, Math.min(1, newMid));
-    const h = Math.min(half, m, 1 - m);
-    return {lo: m - h, hi: m + h};
+    if(mean <= average(lo > 0 ? slid(least) : fromZero(width))) return solve(fromZero, 0, width);
+    return solve(slid, least, 1);
   }
-  return {lo: newMid - half, hi: newMid + half};
+  if(lo > 0 && mean > 0) return {lo: lo * mean / now, hi: hi * mean / now};
+  if(mean <= width / 2) return {lo: mean - width / 2, hi: mean + width / 2};
+  return solve(slid, least, mean);
 }
 
 /* ---------- priced-insistence copy (B3) ----------
@@ -100,13 +113,13 @@ export function pricedCopy({winnerLabel, kind, label, currency = '£', x, bounda
   return `${winnerLabel} stays the best option until ${subject} ${cross} ${xStr}. That is ${dist} from the current value.`;
 }
 
-/* The at-rest honesty seam (I-6): whenever the midpoint story's recommendation differs from the
-   settled MC policy's, a PERSISTENT line says so — never claims the MC verdict flipped, only that
+/* The at-rest honesty seam (I-6): whenever the pick at average values differs from the
+   settled MC policy's (possible only where ranged probabilities are scaled to sum to one: engine.js evalDet), a PERSISTENT line says so — never claims the MC verdict flipped, only that
    the two stories currently disagree. Empty string ⇒ nothing to show (they agree, or there's no
    decision to compare). */
 export function seamCopy(detLabel, mcLabel){
   if(!detLabel || !mcLabel || detLabel === mcLabel) return '';
-  return `With midpoint values, ${detLabel} is ahead. Across the full ranges, ${mcLabel} is ahead.`;
+  return `At average values, ${detLabel} is ahead. Across the full ranges, ${mcLabel} is ahead.`;
 }
 
 // A real flip can be closer than 0.005 to 0, 1 or another boundary.

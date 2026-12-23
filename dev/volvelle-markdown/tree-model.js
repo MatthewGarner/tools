@@ -2,7 +2,7 @@ import tree from '../../volvelle/figures/tree.js';
 import {engine} from '../../volvelle/engine.js';
 import {brandSettings} from '../../volvelle/brand.js';
 import {closeCall,unvalued} from '../../tree/comparison.js';
-import {rangeMean,probabilityActionState,refMid,sliderExtent} from '../../tree/engine.js';
+import {rangeMean,probabilityActionState,refAverage,sliderExtent} from '../../tree/engine.js';
 import {applyExplore,exploreProbOps} from '../../tree/edit-targets.js';
 import {amountIn,formatRange,shiftRange} from '../../tree/format.js';
 
@@ -13,7 +13,7 @@ const portable=engine('tree',tree);
 export const styled=(source,profile)=>portable.withBrand({tool:'tree',source},profile).source;
 
 // Use the same cached model, policy, probabilities and distributions as the
-// drawing. A midpoint boundary is a sensitivity aid, never the expected value.
+// drawing. A slider mark is a sensitivity aid, never the expected value.
 export function decision(source){
  const {m,p,warnings,type}=portable.inspect({tool:'tree',source});
  if(!m.root)throw Error(warnings[0]);
@@ -54,7 +54,7 @@ export function control(result,field){
  if(!f)return null;
  const prob=f.kind==='prob',range=prob?f.node.p:f.node.value;
  let {lo,hi,flips}=sliderExtent(f,m);
- const mid=refMid(m,f);
+ const mid=refAverage(m,f);
  // At a tie the search can return a window only a few floating-point
  // steps wide. The DSL then rounds every point back to the same payoff.
  if(!prob&&!result.ranged&&Number.isFinite(mid)&&Math.abs(hi-lo)<1e-9*Math.max(1,Math.abs(mid))){
@@ -75,7 +75,7 @@ export function control(result,field){
 export function move(source,result,field,x){
  const ref=result.fields[field];
  if(!ref||!Number.isFinite(x))throw Error('Choose an input and a finite value.');
- if(x===refMid(result.m,ref))return source;
+ if(x===refAverage(result.m,ref))return source;
  const lines=source.split('\n');
  if(ref.kind==='prob'){
   for(const op of exploreProbOps(result.m,ref.node,x,i=>lines[i]))lines[op.line]=op.text;

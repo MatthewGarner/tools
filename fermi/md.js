@@ -3,7 +3,7 @@
 export const mdEscape = s => String(s ?? '').replace(/[\\|*_`\[\]<>]/g, '\\$&');
 
 /* data: {question, unit, formula, p10, p50, p90, ratio, threshold: {text, pct} | null, vars: [{name, lo, hi, uniform, receipt}],
-   lever, pour, caution, confession, compare: {a, b, pct} | null, method, link}. Figures arrive as the page prints them. */
+   lever, pour, caution, confession, compare: {a, b, sentence, note} | null, method, link}. Figures arrive as the page prints them. */
 export function estimateMarkdown(d){
   const lines = [];
   if(d.question) lines.push(mdEscape(d.question), '');
@@ -22,7 +22,7 @@ export function estimateMarkdown(d){
   if(d.confession){ lines.push('', mdEscape(d.confession)); }
   if(d.compare){
     lines.push('', 'Model variant A P50 ' + d.compare.a + ' and model variant B P50 ' + d.compare.b +
-      '. B exceeds A in ' + d.compare.pct + ' of independently sampled runs. This is sensitivity analysis. It is not a chance state.');
+      '. ' + d.compare.sentence + ' ' + d.compare.note + ' This is sensitivity analysis. It is not a chance state.');
   }
   lines.push('', '_' + mdEscape(d.method) + ' [Open this model](' + d.link + ')_');
   return lines.join('\n');

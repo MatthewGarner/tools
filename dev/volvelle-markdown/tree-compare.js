@@ -1,5 +1,5 @@
 import {decision,move} from './tree-model.js';
-import {evalDet,parentOf,refMid} from '../../tree/engine.js';
+import {evalDet,parentOf,refAverage} from '../../tree/engine.js';
 
 const percent=value=>Number((100*value).toPrecision(5))+'%';
 const unavailable=reason=>({reason});
@@ -7,12 +7,12 @@ const unavailable=reason=>({reason});
 // Vary one term in one top-level option. With a fixed policy on the path
 // back to that option, its expected value is linear in the selected input.
 // A nested choice, normalisation against a remainder, or sampled ranges
-// can break that property. Keep the ordinary midpoint exploration there.
+// can break that property. Keep the ordinary slider exploration there.
 export function compare(source,base,index,track){
  const {m,fields,mean,money}=base,{root}=m;
  if(root.kind!=='decision'||root.children.length<2)return unavailable('A comparison needs at least two options at the first decision.');
  if(base.missing)return unavailable('Add payoffs before comparing the options.');
- if(base.ranged)return unavailable('Ranges use a simulation. Slider marks hold other inputs at their midpoints and cannot predict when the simulated choice will change. See Show working for the calculation.');
+ if(base.ranged)return unavailable('Ranges use a simulation. Slider marks hold other inputs at their averages. The simulated choice can change at a slightly different point. See Show working for the calculation.');
  if(base.warnings.length)return unavailable('Resolve the source warnings before comparing scenarios.');
  const field=fields[index];
  if(!track||!field)return unavailable('Select a probability or payoff to compare.');
@@ -82,7 +82,7 @@ export function compare(source,base,index,track){
  const trials=samples.map(x=>{
   const draft=move(source,base,index,x);
   const r=decision(draft);
-  return {x,draft,input:text(refMid(r.m,r.fields[index])),values:read(r)};
+  return {x,draft,input:text(refAverage(r.m,r.fields[index])),values:read(r)};
  });
  return {input,left,right,heading,formula,cut:switches?cut:null,trials,caveats:caveats.join(' '),read};
 }

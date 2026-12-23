@@ -3,7 +3,7 @@
    log-normal, with percentiles known in closed form. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {tokenize, parse, collectVars, simulateModel, summariseEstimate, probAbove, probExceeds, exactLogNormal,
+import {tokenize, parse, collectVars, simulateModel, summariseEstimate, probAbove, exactLogNormal,
   normCdf, Z90} from '../engine.js';
 import {estimateMethod, pctProb, probText, evenOdds} from '../words.js';
 import {confess} from '../solve.js';
@@ -130,17 +130,6 @@ test('sampled models count the runs, and print whole percent', () => {
   assert.equal(pctProb(0.9899, 'whole'), '99%');
   assert.equal(pctProb(0.9951, 'whole'), '>99%');
   assert.equal(pctProb(0.012), '1.2%');                    // the default stays tenths
-});
-test('compare: P(B > A) is closed form when both variants are exact, counted otherwise', () => {
-  const A = summariseEstimate(model('a*b', {a: [10, 40], b: [10, 40]}), {seed: 1, n: 4000});
-  const B = summariseEstimate(model('a*b', {a: [10, 40], b: [10, 40]}), {seed: 2, n: 4000});
-  close(probExceeds(B, A), 0.5, 1e-12);
-  const C = summariseEstimate(model('a*b', {a: [20, 80], b: [10, 40]}), {seed: 2, n: 4000});
-  const x = A.exact, y = C.exact;
-  close(probExceeds(C, A), normCdf((y.mu - x.mu) / Math.sqrt(x.sigma ** 2 + y.sigma ** 2)), 1e-12);
-  const D = summariseEstimate(model('a+b', {a: [10, 40], b: [10, 40]}), {seed: 2, n: 4000});
-  const counted = probExceeds(D, A);
-  assert.ok(counted > 0 && counted < 1);
 });
 test('the method line says exact or good to two figures', () => {
   const v = ['a', 'b'], r = {a: [10, 40], b: [10, 40]}, d = {a: 'auto', b: 'auto'};

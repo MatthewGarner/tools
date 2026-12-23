@@ -71,6 +71,15 @@ test('serviceResponse: scales the envelope fraction by contracted MW', () => {
   assert.equal(serviceResponse(0.5, 2, DC), 0, 'directional: Low service does NOT inject above nominal');
 });
 
+/* Copied from the Grid Code, Connection Conditions, Table CC.A.5.5.1a, NGET column (Issue 6 Revision 32, 19 May 2025). */
+test('UFLS_STAGES: every stage matches the Grid Code table for England and Wales', () => {
+  assert.deepEqual(UFLS_STAGES.map(s => [s.f, +(100 * s.shed).toFixed(6)]),
+    [[48.8, 5], [48.75, 5], [48.7, 10], [48.6, 7.5], [48.5, 7.5], [48.4, 7.5], [48.2, 7.5], [48.0, 5], [47.8, 5]]);
+  const cumulative = f => UFLS_STAGES.filter(s => s.f >= f).reduce((t, s) => t + s.shed, 0);
+  close(cumulative(48.6), 0.275, 1e-9, 'the code\'s own worked example: 27.5% by 48.6 Hz');
+  close(cumulative(47.8), 0.60, 1e-9, 'all nine stages');
+});
+
 test('UFLS_STAGES: first stage is 48.8 Hz at ~5%', () => {
   assert.equal(UFLS_STAGES[0].f, 48.8);
   close(UFLS_STAGES[0].shed, 0.05, 1e-9, 'first stage shed');

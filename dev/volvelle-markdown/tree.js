@@ -160,7 +160,7 @@ export function mount(host,figure,paint,review){
   slider.step=String(prob ? .001 : (hi-lo)/1000);
   slider.value=String(mid);
   display(mid);
-  note.textContent=marks.length?(base.ranged?'With other inputs at their midpoints, the choice changes near ':'The choice changes near ')+marks.join(' and ')+'.':'';
+  note.textContent=marks.length?(base.ranged?'With other inputs at their averages, the choice changes near ':'The choice changes near ')+marks.join(' and ')+'.':'';
   if(base.ranged)note.textContent+=' Release to recalculate the ranges.';
   compareOptions();
  }

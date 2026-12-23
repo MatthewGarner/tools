@@ -126,12 +126,13 @@
     <h3>Limits</h3>
     <p>This is a single-bus teaching model with one system frequency and no locational effects. The parameters are illustrative. The model is not a validated study of any real grid.</p>
     <p>The frequency settles off nominal, at a droop offset. Restoration to 50 Hz is secondary response over minutes, and the model does not show it. Grid-forming inertia saturates at the current limit of the inverter, unlike true spinning mass. Load damping is in the model. It also falls as demand becomes power-electronic, like inertia.</p>
-    <p>Load that the model sheds stays off for the 30 seconds shown. Damping uses the demand from before the shedding. The model disconnects demand below 48.8 Hz (UFLS). This is a different mechanism from RoCoF loss-of-mains protection.</p>
+    <p>Load that the model sheds stays off for the 30 seconds shown. Damping uses the demand from before the shedding. The model disconnects demand from 48.8 Hz down to 47.8 Hz, in the nine stages the Grid Code sets for England and Wales. They add up to 60% of demand. Scotland has its own stages, which the model leaves out. This is a different mechanism from RoCoF loss-of-mains protection.</p>
     <h3>References</h3>
     <ul>
       <li>NESO, Frequency Risk and Control Report 2025</li>
       <li>Ofgem decision of 28 May 2026 on the frequency policy and the minimum inertia requirement</li>
       <li>NESO, Response Service Terms: Dynamic Regulation, Dynamic Moderation and Dynamic Containment</li>
+      <li>Grid Code, Connection Conditions, Table CC.A.5.5.1a: low frequency demand disconnection</li>
       <li>Grid Code modification GC0137: grid-forming capability</li>
     </ul>
     </div>

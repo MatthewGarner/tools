@@ -1,8 +1,8 @@
-/* Engine-audit fixes: the midpoint story and the flips (TR-4, TR-8, TR-9). */
+/* Engine-audit fixes: the slider and the flips (TR-4, TR-8, TR-9). */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {evaluate, evalDet, sliderExtent, refMid, loadBearing} from '../engine.js';
+import {evaluate, evalDet, probabilityMean, sliderExtent, refAverage, loadBearing} from '../engine.js';
 import {pricedCopy, flipCopy} from '../format.js';
 import {exploreProbOps} from '../edit-targets.js';
 
@@ -42,15 +42,15 @@ test('TR-4: with a rest sibling the behaviour is unchanged (rest soaks up the re
   const v = evalDet(m, new Map([[win, 0.5]])).values[0];
   assert.ok(Math.abs(v - (0.5 * 1e6 + 0.5 * -1e5)) < 1e-6);
   const bid = parse('Bid\n  Submit bid: -150k\n    Outcome\n      Win (p=0.3-0.45): 2M to 5M\n      Lose (p=rest): 0\n  No bid: 0');
-  assert.ok(Math.abs(evaluate(bid).flips[0].threshold - 150 / 3500) < 1e-6, 'unchanged: 150k over the 3.5M midpoint');
+  assert.ok(Math.abs(evaluate(bid).flips[0].threshold - 150 / 3287.35) < 1e-6, '150k over the 3.287M average of 2M to 5M');
 });
 
 test('TR-4: a set that does not sum to one starts the slider at the effective probability', () => {
   const m = parse('R\n  Pilot\n    Adopt (p=0.3): 1M\n    Reject (p=0.5): 0\n  Wait: 350k');
-  assert.ok(Math.abs(refMid(m, {kind: 'prob', line: 2}) - 0.375) < 1e-9);
-  assert.equal(refMid(parse(PILOT), {kind: 'prob', line: 2}), 0.3, 'a set summing to one is read exactly as written');
+  assert.ok(Math.abs(refAverage(m, {kind: 'prob', line: 2}) - 0.375) < 1e-9);
+  assert.equal(refAverage(parse(PILOT), {kind: 'prob', line: 2}), 0.3, 'a set summing to one is read exactly as written');
   const rest = parse('R\n  Pilot\n    Adopt (p=0.3): 1M\n    Reject (p=rest): 0\n  Wait: 350k');
-  assert.equal(refMid(rest, {kind: 'prob', line: 2}), 0.3);
+  assert.equal(refAverage(rest, {kind: 'prob', line: 2}), 0.3);
   // the override at the current value IS the base rollback
   const base = evalDet(m).values, same = evalDet(m, new Map([[m.root.children[0].children[0], 0.375]])).values;
   assert.ok(Math.abs(base[0] - same[0]) < 1e-9);
@@ -74,8 +74,11 @@ test('TR-4: the commit keeps each sibling\'s range width and leaves a rest set a
   const m = parse(src), lines = src.split('\n');
   const ops = exploreProbOps(m, m.root.children[0].children[0], 0.5, n => lines[n]);
   assert.equal(ops.length, 2);
-  assert.match(ops[0].text, /\(p=0\.4 to 0\.6\)/);
-  assert.match(ops[1].text, /\(p=0\.4 to 0\.6\)/, 'B was 0.6 of the remaining 0.6, so it takes all 0.5 left, width kept');
+  const next = parse([lines[0], lines[1], ...ops.map(o => o.text), lines[4]].join('\n')).root.children[0].children;
+  for(const c of next){
+    assert.ok(Math.abs(c.p.hi - c.p.lo - 0.2) < 1e-5, 'width kept: ' + JSON.stringify(c.p));
+    assert.ok(Math.abs(probabilityMean(c.p) - 0.5) < 1e-5, 'A averages the 0.5 chosen and B takes the 0.5 left');
+  }
   const rest = 'R\n  P\n    A (p=0.3): 1\n    B (p=rest): 2\n  W: 0';
   const m3 = parse(rest), l3 = rest.split('\n');
   assert.deepEqual(exploreProbOps(m3, m3.root.children[0].children[0], 0.5, n => l3[n]).map(o => o.line), [2]);
@@ -105,8 +108,8 @@ test('TR-8: an interval of flipped calls in the middle says "between"', () => {
   assert.equal(flipCopy(f), 'flips if p(X) between 0.08 and 0.48');
 });
 
-/* ---------- TR-9: out-of-range probabilities clamp in the midpoint story as in the simulation ---------- */
-test('TR-9: p=-0.2 is zero in the midpoint story exactly as in the Monte Carlo, so there is no false seam', () => {
+/* ---------- TR-9: out-of-range probabilities clamp at average values as in the simulation ---------- */
+test('TR-9: p=-0.2 is zero at average values exactly as in the Monte Carlo, so there is no false seam', () => {
   const m = parse('R\n  A\n    Up (p=0.5): 100\n    Down (p=-0.2): -100\n  B: 150');
   const mc = evaluate(m), det = evalDet(m);
   assert.equal(det.values[0], mc.stats.get(m.root.children[0]).mean);

@@ -1,5 +1,7 @@
 /* FROZEN copy of tree/engine.js at c1ed66bd (before the head-to-head limit and the flip-search shortcut), kept only so
-   head-to-head.test.mjs can prove the live engine returns the same results. Do not edit or import elsewhere. */
+   head-to-head.test.mjs can prove the live engine returns the same results. Do not edit or import elsewhere.
+   One deliberate change since: evalDet, refMid and a flip's base read a range as its average, not its middle, as the live engine does
+   (averages.test.mjs works those averages out separately). Everything the copy exists to check is untouched. */
 /* Monte Carlo rollback for decision trees. Pure — no DOM.
    Semantics (spec §2):
    - Ranges are 90% intervals (log-normal when lo>0, normal otherwise; probabilities
@@ -15,6 +17,7 @@
      value under parameter uncertainty (chance nodes weight children by sampled probabilities),
      over WORLDS simulated worlds — its P10/P90 and the head-to-head share. */
 import {isWideRange, wideRangeSentence} from '../../parse.js';
+import {probabilityMean} from '../../engine.js';
 
 const Z90 = 1.6448536;
 /* coarse scan resolution for probability-flip search: the bisection that
@@ -312,7 +315,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
       }
       /* direction of the first boundary: which side abandons the base recommendation */
       const direction = recAt(boundaries[0] / 2) === baseRec ? '>' : '<';
-      flips.push({kind: 'prob', label: c.label, threshold: boundaries[0], direction, base: mid(c.p), boundaries, regions});
+      flips.push({kind: 'prob', label: c.label, threshold: boundaries[0], direction, base: probabilityMean(c.p), boundaries, regions});
     }
 
     /* payoff flips: pin each ranged value at either end */
@@ -336,8 +339,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
    (so callers have margins). evalDet only ever mids real ranges here (rest is filtered), so a plain
    midpoint suffices. Extracted from `evaluate` (B0) — behaviour-preserving: `flips` identical + goldens IDENTICAL. */
 export function evalDet(model, pOver = new Map(), vOver = new Map()){
-  const mid = r => (r.lo + r.hi) / 2;
-  const pmid = r => Math.min(1, Math.max(0, mid(r)));   // a probability, clamped as every simulated draw is (TR-9)
+  const mid = rangeMean, pmid = probabilityMean;
   function walk(node){
     const own = vOver.has(node) ? vOver.get(node) : (node.value ? mid(node.value) : 0);
     if(node.kind === 'leaf') return own;
@@ -402,12 +404,12 @@ export function refMid(model, ref){
   if(!n) return null;
   if(ref.kind === 'prob'){
     if(!probabilityActionState(n).explorable) return null;
-    const own = (n.p.lo + n.p.hi) / 2, parent = parentOf(model.root, n);
+    const own = probabilityMean(n.p), parent = parentOf(model.root, n);
     if(!parent || parent.kind !== 'chance' || parent.children.some(c => c.p === 'rest')) return own;
-    const sum = parent.children.reduce((a, c) => a + (c.p ? Math.min(1, Math.max(0, (c.p.lo + c.p.hi) / 2)) : 0), 0);
+    const sum = parent.children.reduce((a, c) => a + (c.p ? probabilityMean(c.p) : 0), 0);
     return sum > 1e-12 && Math.abs(sum - 1) > 1e-9 ? Math.min(1, Math.max(0, own)) / sum : own;
   }
-  return n.value ? (n.value.lo + n.value.hi) / 2 : null;
+  return n.value ? rangeMean(n.value) : null;
 }
 
 export function parentOf(root, node){
