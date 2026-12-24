@@ -10,3 +10,30 @@
 
 .causal-mini{display:grid;gap:13px;text-align:center;font-size:12px}.causal-mini>div{display:flex;align-items:center;justify-content:center;gap:15px}.causal-mini b{border:1px solid var(--accent-line);background:var(--card);padding:10px;font-weight:500}.causal-mini i{font-style:normal}.causal-mini span{color:var(--muted)}
 @media(max-width:760px){.gallery{width:calc(100% - 32px)}.about{padding-inline:16px}}
+
+/* The index reads as a ruled catalogue: no card around each entry, the drawing and the title do the work. */
+.gallery{padding-top:28px}
+.gallery .gallery-intro{padding-bottom:28px}
+.gallery .gallery-intro h1{font-size:clamp(44px,4.4vw,60px)}
+.gallery .gallery-intro .eyebrow,.gallery .intro-note .edition{display:none}
+.gallery .intro-note{width:min(520px,45%);padding:0}
+.gallery .intro-note p{font-size:20px;margin:0 0 8px}
+.gallery .experiment-grid{gap:40px 48px}
+.gallery .experiment-grid>.experiment{background:none;border:0;border-top:1px solid var(--line-strong);border-radius:0;overflow:visible}
+.gallery .experiment-grid>.experiment:hover{transform:none;box-shadow:none;border-color:var(--accent)}
+.gallery .experiment-grid>.experiment:hover h3{color:var(--accent)}
+.gallery .experiment-top{padding:12px 0 0;font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+.gallery .specimen{margin-inline:0;border-bottom:0;margin-bottom:8px}
+.gallery :is(.loop,.battery,.frames){margin-inline:auto}
+.gallery .experiment-copy{padding:0 0 8px}
+.gallery .experiment-copy h3{font-size:26px}
+.gallery .experiment-copy p{font-size:18px;max-width:none;margin-bottom:14px}
+.gallery .experiment-copy .try{border:0;padding:0;font-size:15px}
+.gallery .experiment-copy .try strong{font:600 15px var(--ui);letter-spacing:0;text-transform:none;margin-right:6px}
+.gallery .catalog-count{font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none}
+.gallery .specimen span{letter-spacing:0}
+@media(max-width:650px){.gallery .intro-note{width:100%}.gallery .experiment-grid{gap:32px}.gallery .gallery-intro h1{font-size:44px}}
+.gallery .specimen :is(.art-caption,.loop-center,.combination-caption,.battery-top,.teams-art span,.constraint-art i),.gallery .specimen :is(span,em,i):is(.art-caption,.combination-caption){font-size:12px;letter-spacing:0;text-transform:none}
+.gallery .specimen :is(.network-art>span,.analogy-art em),.gallery .teams-art span,.gallery .analogy-art :is(span,em),.gallery .network-art>span,.gallery .constraint-art i,.gallery .combination-art span,.gallery .loop-center{font-size:12px;letter-spacing:0}
+.gallery .battery-top{gap:12px;font-size:12px}
+.gallery .battery{width:min(100%,300px)}

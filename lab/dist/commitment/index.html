@@ -17,7 +17,7 @@
 <script type="module" src="/assets/identity/appearance.js"></script>
 <script type="module" src="/assets/suite-navigation.js"></script>
 <!-- identity:head:end -->
-<link rel="stylesheet" href="/assets/visual-type.css">
+<link rel="stylesheet" href="/assets/visual-type.css"><link rel="stylesheet" href="../shared/surface.css?v=face3">
 </head>
 <body class="mg-site">
 <!-- identity:header:start -->
@@ -38,9 +38,9 @@
   <details class="custom-course" id="custom-course"><summary><span>Custom policy sequence</span><span id="custom-course-summary"></span></summary>
   <div class="workbench">
     <aside class="controls-panel" aria-label="Experiment controls">
-      <div class="scenario-control"><label class="section-label" for="scenario">01 / The situation</label><select id="scenario"><option value="rush">The launch rush</option><option value="squeeze">The steady squeeze</option><option value="runway">Room to breathe</option></select><p id="scenario-description" class="small muted"></p><div class="scenario-facts"><span>12 points / week</span><span>Same demand in each course</span></div></div>
+      <div class="scenario-control"><label class="section-label" for="scenario">The situation</label><select id="scenario"><option value="rush">The launch rush</option><option value="squeeze">The steady squeeze</option><option value="runway">Room to breathe</option></select><p id="scenario-description" class="small muted"></p><div class="scenario-facts"><span>12 points / week</span><span>Same demand in each course</span></div></div>
       <form id="policy-form">
-        <div class="control-heading"><h2 class="section-label">02 / Next policy</h2><span id="policy-draft" class="tag">Draft</span></div>
+        <div class="control-heading"><h2 class="section-label">Next policy</h2><span id="policy-draft" class="tag">Draft</span></div>
         <div class="range-control"><label for="commitment">Promise rate <output id="commitment-value" for="commitment">95%</output></label><input id="commitment" name="commitment" type="range" min="40" max="100" step="5" value="95"><p class="small muted">Share of incoming work accepted. The rest is declined.</p></div>
         <div class="range-control"><label for="quality">Protect quality <output id="quality-value" for="quality">25%</output></label><input id="quality" name="quality" type="range" min="0" max="100" step="5" value="25"><p class="small muted">Fewer shortcuts now. Fewer defects return later.</p></div>
         <div class="range-control"><label for="recovery">Reserve recovery <output id="recovery-value" for="recovery">4%</output></label><input id="recovery" name="recovery" type="range" min="0" max="25" step="1" value="4"><p class="small muted">Protect time to recover and limit overtime.</p></div>
