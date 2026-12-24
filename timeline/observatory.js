@@ -143,7 +143,7 @@ export function layoutObservatory(model,ctx={},diff=null,{intent,edit=false,entr
     // Lane names wrap inside the label column, so a long name never runs over a gridline (A5).
     if(lane!==previous){
       if(previous!==null)y+=8;
-      if(lane){const b=block(lane.toUpperCase(),phone?inner-60:rail-36,meta,type,measure,{weight:600});const h=Math.max(44,b.lines.length*b.step+18);sections.push({lane:it.unplaced?'':it.lane,label:lane,b,y,h,notPlaced:!!it.unplaced});y+=h;}
+      if(lane){const b=block(lane,phone?inner-60:rail-36,meta,type,measure,{weight:600});const h=Math.max(44,b.lines.length*b.step+18);sections.push({lane:it.unplaced?'':it.lane,label:lane,b,y,h,notPlaced:!!it.unplaced});y+=h;}
       previous=lane;
     }
     const blocks=[],push=(value,kind,fs=noteSize,opts={})=>{
@@ -310,7 +310,7 @@ function paint(model,L,ctx,diff,page){
   /* the axis names the year under its months; once it counts in whole years there is no such line, so Today says its own */
   const todayLabel='Today · '+(axis.step>=12?fmtDay(L.today):fmtDay(L.today).replace(/ \d{4}$/,''));
   s.push(text(Math.max(L.plotX,Math.min(L.W-L.M-L.measure(todayLabel,font(L.type.number,L.meta)),todayX+6)),L.todayY,todayLabel,L.meta,C.accent,{'data-axis':'today','font-family':L.type.number}));
-  for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,C.band,{'data-lane':g.lane}),line(L.M,g.y,L.W-L.M,g.y,C.border),line(L.M,g.y+g.h,L.W-L.M,g.y+g.h,C.border),paintBlock(g.b,L.M+12,g.y+10,C.muted),'</g>');if(L.edit&&!g.notPlaced)s.push(addRoute(g.lane,L,C,g.y));}
+  for(const g of L.sections){s.push(`<g data-lane-heading="${e(g.lane)}">`,rect(L.M,g.y,L.inner,g.h,'transparent',{'data-lane':g.lane}),g===L.sections[0]?line(L.M,g.y,L.W-L.M,g.y,C.border):'',paintBlock(g.b,L.M+8,g.y+10,C.ink),'</g>');if(L.edit&&!g.notPlaced)s.push(addRoute(g.lane,L,C,g.y));}
   // Draw order: lane bands, the selected row's tint, then the links, then each row's text, halos and marks.
   for(const row of L.rows)if(ctx.selectedKey===key(row.it)&&!row.it.ghost)s.push(rect(row.x,row.y,row.w,row.h,C.tint,{'data-selection-tint':''}));
   const links=linkGeoms(L),linkSegs=links.flatMap(g=>g.segs);

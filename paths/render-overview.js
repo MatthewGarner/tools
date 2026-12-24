@@ -5,6 +5,7 @@ import {btnAttrs, esc, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, txt, SERIF, FIG, useFace} from './face.js';
+import {entryRule, itemEdge, marker} from './surface.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -40,7 +41,7 @@ const r2 = value => (Math.round(Number(value) * 100) / 100).toString();
 
 function statusLabel(item){
   const status = String(item?.status || '').toLowerCase();
-  return ['done', 'doing', 'risk', 'blocked'].includes(status) ? status.toUpperCase() : '';
+  return ['done', 'doing', 'risk', 'blocked'].includes(status) ? status[0].toUpperCase() + status.slice(1) : '';
 }
 
 const decisionName = decision => displayName(decision);
@@ -131,17 +132,17 @@ function attentionRow(decision, x, y, width, C, measure, selected, ctx, kind = '
   const meta = wrapped(`${owner} · ${state}`, width - 28, measure, '600 12px ' + SANS);
   const impact = wrapped(decision.impactSummary || 'No work depends on this yet', width - 28,
     measure, '600 12px ' + SANS);
-  const height = Math.max(72, 26 + question.length * 15 + meta.length * 13 + impact.length * 13);
+  const height = Math.max(72, 26 + question.length * 15 + meta.length * 15 + impact.length * 15);
   const stroke = selected ? C.accent : decision.currentState?.kind === 'overdue' ? C.urgent : C.border;
   let svg = '<g data-kind="' + kind + '" data-state="' + esc(decision.currentState?.kind || 'open') + '"' +
     decisionAttrs(decision, selected, ctx) + '><title>' + esc(`${decisionName(decision)}: ${state}`) + '</title>' +
-    rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface, {stroke, sw:selected ? 2 : 1}) +
-    rect(x, y, 4, height, stroke);
+    entryRule(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface, {stroke, sw:selected ? 2 : 1}) +
+    marker(x, y, 4, height, stroke, C);
   let ty = y + 18;
   for(const text of question){ svg += txt(x + 14, ty, text, 12, C.ink, {weight:700}); ty += 15; }
   for(const text of meta){ svg += txt(x + 14, ty + 2, text, 12,
-    decision.currentState?.kind === 'overdue' ? C.urgent : C.muted, {weight:600}); ty += 13; }
-  for(const text of impact){ svg += txt(x + 14, ty + 4, text, 12, C.muted, {weight:600}); ty += 13; }
+    decision.currentState?.kind === 'overdue' ? C.urgent : C.muted, {weight:400}); ty += 15; }
+  for(const text of impact){ svg += txt(x + 14, ty + 4, text, 12, C.muted, {weight:400}); ty += 15; }
   if(ctx?.interactive) svg += '<rect data-hit="" x="' + x + '" y="' + y + '" width="' + width +
     '" height="' + height + '" fill="transparent"/>';
   return {svg:svg + '</g>', height};
@@ -155,7 +156,7 @@ const GROUPS = [
 function stateGroups(overview, selected, x, y, width, C, measure, ctx, narrow = false){
   let svg = '<g data-kind="decision-state-groups">';
   const start = y;
-  svg += txt(x, y + 11, 'OTHER DECISION STATES', 12, C.muted, {weight:700, tracking:0.9});
+  svg += txt(x, y + 11, 'Other decision states', 12, C.muted, {weight:500});
   y += 24;
   for(const [key, label] of GROUPS){
     const decisions = overview.groups?.[key] || [];
@@ -170,9 +171,9 @@ function stateGroups(overview, selected, x, y, width, C, measure, ctx, narrow = 
       btnAttrs(`${label}, ${decisions.length} ${decisions.length === 1 ? 'decision' : 'decisions'}`);
     svg += '<g data-kind="decision-state-group"' + attrs + '><title>' +
       esc(names ? `${label}: ${names}` : `${label}: none`) + '</title>' +
-      rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
+      entryRule(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
       txt(x + 12, y + 23, label, 12, C.ink, {weight:700}) +
-      txt(x + width - 12, y + 23, String(decisions.length), 12, C.muted, {weight:700, anchor:'end'});
+      txt(x + width - 12, y + 23, String(decisions.length), 12, C.muted, {weight:500, anchor:'end'});
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + x + '" y="' + y + '" width="' + width +
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>'; y += height;
@@ -198,39 +199,39 @@ function receipt(decision, impact, x, y, width, C, measure){
   /* headed with the question's own words, never its key */
   const names = wrapped(decision.question || decisionName(decision), width - 28, measure, '700 14px ' + SANS);
   const facts = [
-    ['SIGNAL', decision.signal || 'Needs repair'],
-    ['LATEST READING', decision.reading || 'No reading recorded'], ['OWNER', decision.owner || 'Needs repair'],
-    ['ANSWER BY', decision.answerBy || 'Needs repair'], ['CURRENT STATE', decision.currentState?.sentence || 'Unanswered'],
-    ['OPENS WHEN', decision.when?.source || 'Always open'],
-    ['ANSWER / RECEIPT', decision.answer?.raw || 'Not answered'],
+    ['Signal', decision.signal || 'Needs repair'],
+    ['Latest reading', decision.reading || 'No reading recorded'], ['Owner', decision.owner || 'Needs repair'],
+    ['Answer by', decision.answerBy || 'Needs repair'], ['Current state', decision.currentState?.sentence || 'Unanswered'],
+    ['Opens when', decision.when?.source || 'Always open'],
+    ['Answer / receipt', decision.answer?.raw || 'Not answered'],
   ].map(([label, value]) => ({label, values:[value]}));
   const narrative = impact?.narrative;
   const sections = narrative ? [
-    ...receiptSection('CONTINUES WHILE UNRESOLVED', narrative.continues,
+    ...receiptSection('Continues while unresolved', narrative.continues,
       'No work continues unchanged under this answer'),
-    ...receiptSection('CHANGES DIRECTLY WITH THIS ANSWER', narrative.direct,
+    ...receiptSection('Changes directly with this answer', narrative.direct,
       'No work changes directly'),
-    ...receiptSection('ALSO NEEDS', narrative.alsoNeeds),
-    ...receiptSection('EITHER CAN UNLOCK', narrative.eitherCanUnlock),
-    ...receiptSection('CAN OPEN / BECOMES IRRELEVANT', [...narrative.mayOpen, ...narrative.makesIrrelevant]),
-    ...receiptSection('COMPLETED HISTORY', narrative.completedHistory),
-    ...receiptSection('REPAIR EVIDENCE', narrative.repairEvidence),
-  ] : [{label:'IMPACT', values:[decision.impactSummary || 'No work depends on this yet']}];
+    ...receiptSection('Also needs', narrative.alsoNeeds),
+    ...receiptSection('Either can unlock', narrative.eitherCanUnlock),
+    ...receiptSection('Can open / becomes irrelevant', [...narrative.mayOpen, ...narrative.makesIrrelevant]),
+    ...receiptSection('Completed history', narrative.completedHistory),
+    ...receiptSection('Repair evidence', narrative.repairEvidence),
+  ] : [{label:'Impact', values:[decision.impactSummary || 'No work depends on this yet']}];
   const rows = [...facts, ...sections].map(row => ({labels:wrapped(row.label, width - 30,
     (s,f)=>measure(s,f)+s.length*.7, '700 12px ' + SANS),
     lines:row.values.flatMap(value => wrapped(value, width - 28, measure, '600 12px ' + SANS))}));
   const height = 46 + names.length * 17 + rows.reduce((sum, row) =>
-    sum + 4 + 14 * row.labels.length + Math.max(1, row.lines.length) * 13, 0);
+    sum + 4 + 14 * row.labels.length + Math.max(1, row.lines.length) * 15, 0);
   let svg = '<g data-kind="overview-receipt" data-decision-key="' + esc(decision.key) + '"><title>' +
     esc(`Selected decision: ${decisionName(decision)}`) + '</title>' +
-    rect(x, y, width, height, C.surface, {stroke:C.accent, sw:2}) + rect(x, y, 5, height, C.accent) +
-    txt(x + 15, y + 20, 'SELECTED DECISION', 12, C.accentInk, {weight:700, tracking:0.9});
+    entryRule(x, y, width, height, C.surface, {stroke:C.accent, sw:2}) + marker(x, y, 5, height, C.accent, C) +
+    txt(x + 15, y + 20, 'Selected decision', 12, C.accentInk, {weight:700});
   let ty = y + 40;
   for(const name of names){ svg += txt(x + 15, ty, name, 14, C.ink, {weight:700}); ty += 17; }
   ty += 4;
   for(const row of rows){
-    for(const label of row.labels){ svg += txt(x + 15, ty, label, 12, C.muted, {weight:700, tracking:0.7}); ty += 14; }
-    for(const value of row.lines){ svg += txt(x + 15, ty, value, 12, C.ink, {weight:600}); ty += 13; }
+    for(const label of row.labels){ svg += txt(x + 15, ty, label, 12, C.muted, {weight:500}); ty += 14; }
+    for(const value of row.lines){ svg += txt(x + 15, ty, value, 12, C.ink, {weight:400}); ty += 15; }
     ty += 4;
   }
   return {svg:svg + '</g>', height};
@@ -244,9 +245,9 @@ function decisionStage(overview, selected, x, y, width, C, measure, ctx){
   const groupsW = ctx?.fit ? width - gap - attentionW : showReceipt ? 270 : Math.max(270, width - attentionW - gap);
   const receiptW = selected && showReceipt ? Math.max(300, width - attentionW - groupsW - gap * 2) : 0;
   let attentionY = y + 28, attentionSvg = '<g data-kind="overview-attention">' +
-    txt(x, y + 11, 'DECISIONS NEEDING ATTENTION', 12, C.muted, {weight:700, tracking:0.9});
+    txt(x, y + 11, 'Decisions needing attention', 12, C.muted, {weight:500});
   if(!overview.attention?.length){
-    attentionSvg += txt(x, attentionY + 18, 'No active unanswered decisions', 12, C.muted, {weight:600});
+    attentionSvg += txt(x, attentionY + 18, 'No active unanswered decisions', 12, C.muted, {weight:400});
     attentionY += 44;
   }
   for(const decision of overview.attention || []){
@@ -271,17 +272,16 @@ function itemCard(item, x, y, width, C, measure, selectedKey){
   const status = statusLabel(item);
   const related = !!selectedKey && !!item.condition?.terms?.some(term => term.key === selectedKey);
   const notPursuing = item.displayState?.kind === 'not-pursuing' || item.displayState?.kind === 'set-aside';
-  const height = 28 + titleLines.length * 15 + stateLines.length * 13 + noteLines.length * 13 + (status ? 14 : 0);
-  const stroke = related ? C.accent : C.border;
+  const height = 28 + titleLines.length * 15 + stateLines.length * 15 + noteLines.length * 15 + (status ? 14 : 0);
   let svg = '<g data-kind="roadmap-item" data-identity="' + item.identity + '" data-state="' +
     esc(item.displayState?.kind || 'repair') + '" data-related="' + related + '"><title>' +
     esc(`${item.title || 'Untitled item'}: ${item.displayState?.sentence || 'Logic needs repair'}`) + '</title>' +
-    rect(x, y, width, height, C.surface, {stroke, sw:related ? 2 : 1, dash:notPursuing ? '4 3' : null});
+    itemEdge(x, y, height, C, {related, aside:notPursuing});
   let ty = y + 18;
-  if(status){ svg += txt(x + 12, ty, status, 12, C.muted, {weight:700}); ty += 14; }
+  if(status){ svg += txt(x + 12, ty, status, 12, C.muted, {weight:500}); ty += 14; }
   for(const text of titleLines){ svg += txt(x + 12, ty, text, 12, C.ink, {weight:700}); ty += 15; }
-  for(const text of stateLines){ svg += txt(x + 12, ty + 1, text, 12, C.muted, {weight:600}); ty += 13; }
-  for(const text of noteLines){ svg += txt(x + 12, ty + 3, text, 12, C.muted); ty += 13; }
+  for(const text of stateLines){ svg += txt(x + 12, ty + 1, text, 12, C.muted, {weight:400}); ty += 15; }
+  for(const text of noteLines){ svg += txt(x + 12, ty + 3, text, 12, C.muted); ty += 15; }
   return {svg:svg + '</g>', height};
 }
 
@@ -297,7 +297,7 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
   const width = LANE_W + periods.length * PW;
   if(!periods.length || !lanes.length){
     return {svg:'<g data-kind="roadmap-grid-empty">' +
-      txt(x, y + 22, 'No roadmap work yet', 12, C.muted, {weight:600}) + '</g>', width, height:54};
+      txt(x, y + 22, 'No roadmap work yet', 12, C.muted, {weight:400}) + '</g>', width, height:54};
   }
   const cells = cellMap(overview);
   const periodLabels = periods.map(period => wrapped(period.name, PW - 24, measure, '700 12px ' + SANS));
@@ -315,23 +315,19 @@ function roadmapGrid(overview, x, y, C, measure, selectedKey, available = 0, geo
       height:Math.max(32 + laneLines.length * 14, 64, ...cellLayouts.map(cell => cell.height))});
   }
   const height = headerHeight + layouts.reduce((sum, lane) => sum + lane.height, 0);
-  let svg = '<g data-kind="roadmap-grid">' + rect(x, y, width, height, C.bg, {stroke:C.border, sw:1}) +
-    rect(x, y, LANE_W, headerHeight, wash(C.accent, '08')) +
-    txt(x + 12, y + 20, 'ROADMAP', 12, C.muted, {weight:700, tracking:0.9});
+  let svg = '<g data-kind="roadmap-grid">' + entryRule(x, y, width, height, C.bg, {stroke:C.border, sw:1}) +
+    txt(x + 12, y + 20, 'Roadmap', 12, C.muted, {weight:500});
   periods.forEach((period, index) => {
     const px = x + LANE_W + index * PW;
-    svg += '<g data-kind="period-header"><title>' + esc(period.name) + '</title>' +
-      rect(px, y, PW, headerHeight, wash(C.accent, index % 2 ? '06' : '0A'));
+    svg += '<g data-kind="period-header"><title>' + esc(period.name) + '</title>';
     periodLabels[index].forEach((label, lineIndex) => {
-      svg += txt(px + 12, y + 25 + lineIndex * 14, label, 12, C.ink, {weight:700, tracking:0.5});
+      svg += txt(px + 12, y + 25 + lineIndex * 14, label, 12, C.ink, {weight:700});
     });
-    svg += '</g>' +
-      line(px, y, px, y + height, C.border, 1);
+    svg += '</g>';
   });
   let rowY = y + headerHeight;
   for(const [laneIndex, lane] of layouts.entries()){
     svg += '<g data-kind="roadmap-lane"><title>' + esc(lane.lane) + '</title>' +
-      rect(x, rowY, LANE_W, lane.height, laneIndex % 2 ? wash(C.muted, '06') : C.bg) +
       lane.laneLines.map((label, lineIndex) =>
         txt(x + 12, rowY + 22 + lineIndex * 14, label, 12, C.ink, {weight:700})).join('') + '</g>' +
       line(x, rowY, x + width, rowY, C.border, 1);
@@ -360,11 +356,11 @@ function modelHealth(overview, x, y, width, C, measure){
   const warnings = overview.modelHealth || [];
   if(!warnings.length) return {svg:'', height:0};
   let svg = '<g data-kind="overview-model-health">' +
-    txt(x, y + 10, 'WARNINGS · ' + warnings.length, 12, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'Warnings · ' + warnings.length, 12, C.urgent, {weight:700});
   let ty = y + 31;
   for(const warning of warnings){
     const lines = wrapped(warning.message || String(warning), width, measure, '600 12px ' + SANS);
-    for(const text of lines){ svg += txt(x, ty, text, 12, C.ink, {weight:600}); ty += 14; }
+    for(const text of lines){ svg += txt(x, ty, text, 12, C.ink, {weight:400}); ty += 14; }
     ty += 4;
   }
   return {svg:svg + '</g>', height:ty - y + 4};
@@ -403,9 +399,9 @@ export function renderOverview(overview, ctx = {}){
 
 function narrowDecisions(overview, selected, x, y, width, C, measure, ctx){
   let svg = '<g data-kind="overview-attention">';
-  const lines = wrapped('DECISIONS NEEDING ATTENTION', width,
+  const lines = wrapped('Decisions needing attention', width,
     (s,font) => measure(s,font) + s.length * 0.8, '700 12px ' + SANS);
-  lines.forEach((s,i) => { svg += txt(x, y + 11 + i * 16, s, 12, C.muted, {weight:700, tracking:0.8}); });
+  lines.forEach((s,i) => { svg += txt(x, y + 11 + i * 16, s, 12, C.muted, {weight:500}); });
   let rowY = y + 10 + lines.length * 16;
   if(!overview.attention?.length){
     for(const s of wrapped('No active unanswered decisions',width,measure,'12px ' + SANS)){
@@ -427,10 +423,9 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
   for(const period of overview.periods || []){
     const periodLines = wrapped(period.name, width - 24, measure, '700 12px ' + SANS);
     const periodHeight = 18 + periodLines.length * 14;
-    svg += '<g data-kind="agenda-period"><title>' + esc(period.name) + '</title>' +
-      rect(x, y, width, periodHeight, wash(C.accent, '0A'));
+    svg += '<g data-kind="agenda-period"><title>' + esc(period.name) + '</title>';
     periodLines.forEach((label, index) => {
-      svg += txt(x + 12, y + 23 + index * 14, label, 12, C.ink, {weight:700, tracking:0.5});
+      svg += txt(x + 12, y + 23 + index * 14, label, 12, C.ink, {weight:700});
     });
     svg += '</g>'; y += periodHeight;
     for(const lane of overview.lanes || []){
@@ -438,19 +433,19 @@ function narrowAgenda(overview, x, y, width, C, measure, selectedKey){
       if(!items.length) continue;
       const laneLines = wrapped(lane, width - 8, measure, '700 12px ' + SANS);
       svg += '<g data-kind="agenda-lane"><title>' + esc(lane) + '</title>' +
-        laneLines.map((label, index) => txt(x + 4, y + 18 + index * 13, label, 12, C.muted,
-          {weight:700, tracking:0.5})).join('') + '</g>';
-      y += 16 + laneLines.length * 13;
+        laneLines.map((label, index) => txt(x + 4, y + 18 + index * 15, label, 12, C.muted,
+          {weight:500})).join('') + '</g>';
+      y += 16 + laneLines.length * 15;
       for(const item of items){
         const card = itemCard(item, x, y, width, C, measure, selectedKey);
         svg += card.svg; y += card.height + 8;
       }
       y += 5;
     }
-    y += 12;
+    y += 15;
   }
   if(!(overview.periods || []).length){
-    svg += txt(x, y + 20, 'No roadmap work yet', 12, C.muted, {weight:600}); y += 48;
+    svg += txt(x, y + 20, 'No roadmap work yet', 12, C.muted, {weight:400}); y += 48;
   }
   return {svg:svg + '</g>', height:y - start};
 }

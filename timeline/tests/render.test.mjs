@@ -32,12 +32,12 @@ test('status words and completion colour survive with the uncertainty warning', 
  const m=parse(DOC),s=render(m,ctx),C=observatoryColors(m,ctx);assert.match(s,new RegExp('data-ms="p50"[^>]*fill="'+C.status.done+'"'));assert.match(words(s),/RISK/);assert.match(s,/±\?/);
 });
 
-test('today line present and labelled; lanes render as bands', () => {
+test('today line present and labelled; lanes keep the names they were given', () => {
   const svg = render(parse(DOC), ctx);
   assert.match(svg, /data-today/);
   assert.match(svg, />Today ·[^<]+</); // stronger today marker: a filled flag pill
-  assert.match(svg, />GRID</);
-  assert.match(svg, />BUILD</);
+  assert.match(svg, />Grid</);
+  assert.match(svg, />Build</);
 });
 
 /* Swiss 6b: the artefact leads with ONE verdict line carrying ONE key figure,

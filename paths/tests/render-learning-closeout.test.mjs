@@ -25,10 +25,10 @@ test('scoped close-out export keeps the three independent facts and semantic bou
   assert.match(svg, />Scoped finding</);
   assert.match(svg, />Challenged</);
   assert.match(svg, /Author-stated contents; not evidence, causal, or research-quality certification/);
-  assert.match(svg, /APPEND-ONLY HISTORY/);
+  assert.match(svg, /Append-only history/);
   assert.ok(svg.indexOf('Later product replacement') < svg.indexOf('The pattern reversed'),
     'review and retirement remain in one source-ordered stream');
-  assert.match(svg, /INSIDE SCOPE/);
+  assert.match(svg, /Inside scope/);
   assert.match(svg, /Prior claim: Setup completers returned more often/);
   assert.match(svg, /Prior scope:/);
   assert.match(svg, /New solo users, pilot cohort/);

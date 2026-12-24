@@ -103,9 +103,9 @@ test('export receipt distinguishes direct, AND, OR, conditional, history and rep
   const impact = decisionImpactProjection(model, projected, 'pricing');
   const svg = renderOverview(overview, {colors, measure, width:1160, selectedKey:'pricing', impact});
 
-  for(const copy of ['CONTINUES WHILE UNRESOLVED', 'CHANGES DIRECTLY WITH THIS ANSWER',
-    'ALSO NEEDS', 'EITHER CAN UNLOCK', 'CAN OPEN / BECOMES IRRELEVANT',
-    'COMPLETED HISTORY', 'REPAIR EVIDENCE']) assert.match(svg, new RegExp(copy));
+  for(const copy of ['Continues while unresolved', 'Changes directly with this answer',
+    'Also needs', 'Either can unlock', 'Can open / becomes irrelevant',
+    'Completed history', 'Repair evidence']) assert.match(svg, new RegExp(copy));
   assert.match(svg, /Joint: Pricing = yes is necessary but/);
   assert.match(svg, /It also needs Gate = yes/);
   assert.match(svg, /Either: either Pricing = yes or Gate = yes can/);

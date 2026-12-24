@@ -39,14 +39,13 @@ export function renderReview(input,ctx={},opts={}){
   if(!m.headline&&m.verdict&&m.verdict!=='off')y=block(m.verdict,P,y,I,20)+24;
   if(m.decision||m.unresolved||m.date){
     const start=y;y+=16;
-    const insert=parts.length;
     const decisionWidth=measure(m.decision||'',`600 16px ${fontStack(t.body)}`);
     const fits=!phone&&decisionWidth+measure(m.unresolved||'',`400 15px ${fontStack(t.body)}`)+68<I;
-    if(m.date)y=block(m.date,P+16,y,I-32,14,{color:c.muted,number:true})+5;
+    if(m.date)y=block(m.date,P,y,I,14,{color:c.muted,number:true})+5;
     const decisionY=y;
-    y=block(m.decision,P+16,y,I-32,16,{weight:600});
-    if(m.unresolved)y=fits?Math.max(y,block(m.unresolved,P+40+decisionWidth,decisionY,I-decisionWidth-56,15,{color:c.muted})):block(m.unresolved,P+16,y+8,I-32,15,{color:c.muted});
-    y+=16;parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.band}"/>`);y+=30;
+    y=block(m.decision,P,y,I,16,{weight:600});
+    if(m.unresolved)y=fits?Math.max(y,block(m.unresolved,P+24+decisionWidth,decisionY,I-decisionWidth-56,15,{color:c.muted})):block(m.unresolved,P,y+8,I,15,{color:c.muted});
+    y+=16;line(start);line(y);y+=30;
   }
   if(m.view==='compare'){
     if(!m.options.length)y=block('Add the options that you are considering. Describe the trade-offs in your own words.',P,y,I,18,{color:c.muted})+24;
@@ -85,18 +84,18 @@ export function renderReview(input,ctx={},opts={}){
     for(const claim of m.claims){
       const start=y,selected=opts.selected==='claim:'+claim.id,insert=parts.length;y+=17;
       const qWidth=phone?0:Math.min(245,I*.29),mainW=I-(qWidth?qWidth+30:0);
-      y=micro([claim.basis||'basis not stated',toolName(claim.reference?.tool||claim.tool)||claim.lane].filter(Boolean).join(' / ').replace(/^./,ch=>ch.toUpperCase()),P+12,y,mainW-24)+8;
-      y=block(claim.label,P+12,y,mainW-24,phone?29:32,{display:true})+10;
-      if(claim.detail)y=block(claim.detail,P+12,y,mainW-24,16)+8;
+      y=micro([claim.basis||'basis not stated',toolName(claim.reference?.tool||claim.tool)||claim.lane].filter(Boolean).join(' / ').replace(/^./,ch=>ch.toUpperCase()),P,y,mainW-24)+8;
+      y=block(claim.label,P,y,mainW-24,phone?29:32,{display:true})+10;
+      if(claim.detail)y=block(claim.detail,P,y,mainW-24,16)+8;
       const qualification=[claim.qualification,claim.captureQualification].filter(Boolean).join(' ');
       if(qWidth){const x=P+I-qWidth;y=Math.max(y,block(qualification,x,start+38,qWidth-12,15,{color:c.muted})+16);}
-      else if(qualification)y=block(qualification,P+12,y+8,I-24,15,{color:c.muted})+8;
+      else if(qualification)y=block(qualification,P,y+8,I-24,15,{color:c.muted})+8;
       if(claim.planningContext||claim.reference?.planningContext||claim.planning){
-        const p=claim.planningContext||claim.reference?.planningContext||claim.planning;y=block(`${p.role} · ${p.scope}`,P+12,y+8,I-24,13,{color:c.accent})+5;
-        if(p.basis){y=block(`From Conditional plan: ${p.basis.source}`,P+12,y,I-24,13,{color:c.muted})+5;
-          for(const [label,entries] of [['Known',p.basis.known],['Assumed',p.basis.assumed]])if(entries?.length)y=block(label+': '+entries.map(a=>`${a.key}=${a.direction} @ ${a.date}`).join(', '),P+12,y,I-24,13,{color:c.muted})+4;}
+        const p=claim.planningContext||claim.reference?.planningContext||claim.planning;y=block(`${p.role} · ${p.scope}`,P,y+8,I-24,13,{color:c.accent})+5;
+        if(p.basis){y=block(`From Conditional plan: ${p.basis.source}`,P,y,I-24,13,{color:c.muted})+5;
+          for(const [label,entries] of [['Known',p.basis.known],['Assumed',p.basis.assumed]])if(entries?.length)y=block(label+': '+entries.map(a=>`${a.key}=${a.direction} @ ${a.date}`).join(', '),P,y,I-24,13,{color:c.muted})+4;}
       }
-      y+=17;if(selected)parts.splice(insert,0,`<rect x="${P}" y="${start}" width="${I}" height="${y-start}" fill="${c.tint}"/>`);
+      y+=17;if(selected)parts.splice(insert,0,`<rect x="${P-12}" y="${start}" width="3" height="${y-start}" fill="${c.accent}"/>`);
       hit('claim',claim.id,claim.label,start,y-start);line(y);
     }
     if(!m.claims.length)y=block('Start with a reason, an assumption or a captured tool model. Keep the choice and its basis together.',P,y,I,18,{color:c.muted})+24;

@@ -46,9 +46,9 @@ test('question lens leads with the selected decision receipt and two explicit ou
     assert.match(svg, new RegExp(copy));
   assert.match(svg, /data-kind="question-outcome" data-outcome="yes"/);
   assert.match(svg, /data-kind="question-outcome" data-outcome="no"/);
-  assert.match(svg, />IF YES<\/text>/);
-  assert.match(svg, />IF NO<\/text>/);
-  assert.doesNotMatch(svg, /dependency-route|decision-output|LEGEND/);
+  assert.match(svg, />If yes<\/text>/);
+  assert.match(svg, />If no<\/text>/);
+  assert.doesNotMatch(svg, /dependency-route|decision-output|Legend/);
 });
 
 test('both outcomes preserve authored place and write complete simple, AND, OR and negative conditions', () => {
@@ -56,9 +56,9 @@ test('both outcomes preserve authored place and write complete simple, AND, OR a
   const svg = renderQuestionLens(overview, ctx);
 
   for(const copy of ['NOW · Growth', 'NEXT · Core', 'NEXT · Growth',
-    'IF Pricing = YES', 'IF Pricing = NO',
-    'ONLY IF Pricing = YES AND Groups = YES',
-    'IF EITHER Pricing = YES OR Retention = YES']) assert.match(svg, new RegExp(copy));
+    'If Pricing = yes', 'If Pricing = no',
+    'Only if Pricing = yes and Groups = yes',
+    'If either Pricing = yes or Retention = yes']) assert.match(svg, new RegExp(copy));
   for(const direction of ['yes', 'no']){
     const section = svg.slice(svg.indexOf(`data-kind="question-outcome" data-outcome="${direction}"`),
       svg.indexOf('</g>', svg.indexOf(`data-kind="question-outcome" data-outcome="${direction}"`)));
@@ -72,7 +72,7 @@ test('parallel questions are an unordered interactive register with 44px targets
   const {overview, ctx} = context({interactive:true});
   const svg = renderQuestionLens(overview, ctx);
 
-  assert.match(svg, /PARALLEL QUESTIONS · NOT SEQUENCED/);
+  assert.match(svg, /Parallel questions · not sequenced/);
   assert.equal((svg.match(/data-kind="parallel-question"/g) || []).length, 4);
   assert.match(svg, /data-kind="parallel-question"[^>]*data-decision-key="pricing"[^>]*data-selected="true"/);
   assert.match(svg, /data-kind="parallel-question"[^>]*data-decision-key="groups"[^>]*data-select-decision=""/);
@@ -95,13 +95,13 @@ test('a selected conditional question that is not open shows its complete prereq
     renderQuestionLensNarrow(overview, {colors, measure, width:390, selectedKey:'expansion', impact}),
   ]){
     assert.match(svg, /data-kind="question-prerequisite-barrier" data-availability="dormant"/);
-    assert.match(svg, /NOT OPEN YET/);
-    assert.match(svg, /OPENS ONLY IF Pricing = YES AND Groups = YES/);
+    assert.match(svg, /Not open yet/);
+    assert.match(svg, /Opens only if Pricing = yes and Groups = yes/);
     assert.match(svg, /This question cannot be answered yet\./);
     assert.match(svg, /met\./);
     assert.doesNotMatch(svg, /data-kind="question-outcome"/);
     assert.doesNotMatch(svg, /data-kind="question-work-card"/);
-    assert.doesNotMatch(svg, />IF YES<\/text>|>IF NO<\/text>/);
+    assert.doesNotMatch(svg, />If yes<\/text>|>If no<\/text>/);
   }
 });
 
@@ -122,7 +122,7 @@ test('history, excluded work, conditional questions and exact repair evidence re
   assert.match(svg, /Historical route/);
   assert.match(svg, /data-kind="question-changes" data-outcome="yes"/);
   assert.match(svg, /Should we pursue expansion\?/);
-  assert.match(svg, /OPENS ONLY IF Pricing = YES AND Groups = YES/);
+  assert.match(svg, /Opens only if Pricing = yes and Groups = yes/);
   assert.match(svg, /data-kind="question-model-health"/);
   assert.match(svg, /no decision named &quot;missing&quot;/);
 });

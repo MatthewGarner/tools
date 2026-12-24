@@ -78,7 +78,7 @@ test('the agenda, the receipt and the close-out each name a face on the picture 
 test('the agenda export shows the dossier the view shows for the selected decision', () => {
   const svg = renderLearningAgenda(agenda(), {...NATIVE, width:1160, selectedKey:'pricing'});
   assert.match(svg, /data-kind="agenda-dossier"/);
-  assert.match(svg, /FOCUS DOSSIER/);
+  assert.match(svg, /Focus dossier/);
 });
 
 /* XP-5 */
@@ -95,9 +95,9 @@ test('the selected-decision panel is headed with the question, never the key', (
 test('the roadmap grid takes the full content width under the header', () => {
   const model = parse('NOW\n  Core: One\nNEXT\n  Core: Two\n');
   const svg = renderOverview(overviewProjection(project(model, '2026-08-11')), {...NATIVE, width:1845});
-  const grid = svg.match(/<g data-kind="roadmap-grid"><rect x="(\d+)" y="[\d.]+" width="([\d.]+)"/);
+  const grid = svg.match(/<g data-kind="roadmap-grid"><line x1="(\d+)" y1="[\d.]+" x2="([\d.]+)"/);
   assert.ok(grid, 'a grid is drawn');
-  assert.ok(Math.abs((+grid[1] + +grid[2]) - (viewWidth(svg) - +grid[1])) <= 2, `grid ${grid[1]}..${+grid[1] + +grid[2]} of ${viewWidth(svg)}`);
+  assert.ok(Math.abs(+grid[2] - (viewWidth(svg) - +grid[1])) <= 2, `grid ${grid[1]}..${grid[2]} of ${viewWidth(svg)}`);
 });
 
 /* XP-4 */

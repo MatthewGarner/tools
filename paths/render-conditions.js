@@ -6,6 +6,7 @@ import {btnAttrs, esc, wash} from '../assets/svg.js';
 import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, txt, SERIF, FIG, useFace} from './face.js';
+import {entryRule, marker} from './surface.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -24,7 +25,7 @@ function termDirection(term){
 }
 
 function termsSentence(terms, operator){
-  const values = (terms || []).map(term => `${nameOf(term)} = ${termDirection(term).toUpperCase()}`);
+  const values = (terms || []).map(term => `${nameOf(term)} = ${termDirection(term)}`);
   if(values.length < 2) return values[0] || '';
   const conjunction = operator === 'or' ? ' or ' : ' and ';
   return values.slice(0, -1).join(', ') + conjunction + values.at(-1);
@@ -58,14 +59,14 @@ function decisionState(decision){
 
 function stateLabel(item){
   const kind = item.displayState?.kind;
-  if(kind === 'completed') return 'COMPLETED HISTORY';
-  if(kind === 'not-pursuing') return 'NOT PURSUING';
-  if(kind === 'assumption') return 'WORKING TO ASSUMPTION';
-  if(kind === 'set-aside') return 'SET ASIDE BY ASSUMPTION';
-  if(kind === 'proceeding') return 'PROCEEDING';
-  if(kind === 'waiting') return 'WAITING';
-  if(kind === 'repair') return 'NEEDS REPAIR';
-  return 'SHARED WORK';
+  if(kind === 'completed') return 'Completed history';
+  if(kind === 'not-pursuing') return 'Not pursuing';
+  if(kind === 'assumption') return 'Working to assumption';
+  if(kind === 'set-aside') return 'Set aside by assumption';
+  if(kind === 'proceeding') return 'Proceeding';
+  if(kind === 'waiting') return 'Waiting';
+  if(kind === 'repair') return 'Needs repair';
+  return 'Shared work';
 }
 
 function decisionAttrs(decision, selected, ctx){
@@ -108,7 +109,7 @@ function narrowHeader(overview, width, C, measure){
     y += 27;
   }
   if(overview.date){ svg += txt(pad, y, String(overview.date), 12, C.muted); y += 18; }
-  svg += txt(pad, y + 4, 'CONDITIONS GRID', 12, C.accentInk, {weight:700, tracking:0.9});
+  svg += txt(pad, y + 4, 'Conditions grid', 12, C.accentInk, {weight:700});
   y += 22;
   const verdict = String(typeof overview?.verdict === 'string' ? overview.verdict : overview?.verdict?.line || '');
   if(verdict){
@@ -126,7 +127,7 @@ function decisionHeaderMeasures(decisions, measure, decisionWidth){
     const title = wrapped(nameOf(decision), decisionWidth - 20, measure, '700 12px ' + SANS);
     const state = wrapped(decisionState(decision), decisionWidth - 20, measure, '600 12px ' + SANS);
     const opens = wrapped(openingCopy(decision), decisionWidth - 20, measure, '700 12px ' + SANS);
-    return {decision, title, state, opens, height:28 + title.length * 14 + state.length * 11 + opens.length * 11};
+    return {decision, title, state, opens, height:28 + title.length * 14 + state.length * 15 + opens.length * 15};
   });
 }
 
@@ -134,8 +135,8 @@ function decisionHeaders(overview, x, y, workWidth, decisionWidth, C, measure, s
   const layouts = decisionHeaderMeasures(overview.decisions || [], measure, decisionWidth);
   const height = Math.max(106, ...layouts.map(layout => layout.height));
   let svg = '<g data-kind="conditions-decision-headers">' +
-    rect(x, y, workWidth, height, wash(C.accent, '08'), {stroke:C.border, sw:1}) +
-    txt(x + 14, y + 23, 'PARALLEL QUESTIONS', 12, C.muted, {weight:700, tracking:0.9}) +
+    entryRule(x, y, workWidth, height, wash(C.accent, '08'), {stroke:C.border, sw:1}) +
+    txt(x + 14, y + 23, 'Parallel questions', 12, C.muted, {weight:500}) +
     txt(x + 14, y + 43, 'Not a sequence', 12, C.ink, {weight:700});
   for(const [index, layout] of layouts.entries()){
     const hx = x + workWidth + index * decisionWidth;
@@ -145,23 +146,23 @@ function decisionHeaders(overview, x, y, workWidth, decisionWidth, C, measure, s
     svg += '<g data-kind="conditions-decision-header" data-decision-key="' + esc(layout.decision.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(layout.decision, selected, ctx) + '><title>' +
       esc(`${nameOf(layout.decision)}: ${decisionState(layout.decision)}: ${openingCopy(layout.decision)}`) + '</title>' +
-      rect(hx, y, decisionWidth, height, selected ? wash(C.accent, '0D') : C.surface,
-        {stroke, sw:selected ? 2 : 1}) + rect(hx, y, 4, height, stroke);
+      entryRule(hx, y, decisionWidth, height, selected ? wash(C.accent, '0D') : C.surface,
+        {stroke, sw:selected ? 2 : 1}) + marker(hx, y, 4, height, stroke, C);
     let ty = y + 21;
     for(const value of layout.title){ svg += txt(hx + 11, ty, value, 12, C.ink, {weight:700}); ty += 14; }
     ty += 2;
     for(const value of layout.state){
       svg += txt(hx + 11, ty, value, 12, stateKind === 'repair' || stateKind === 'overdue' ? C.urgent : C.muted,
-        {weight:600}); ty += 11;
+        {weight:400}); ty += 15;
     }
     ty += 3;
-    for(const value of layout.opens){ svg += txt(hx + 11, ty, value, 12, C.accentInk, {weight:700}); ty += 11; }
+    for(const value of layout.opens){ svg += txt(hx + 11, ty, value, 12, C.accentInk, {weight:700}); ty += 15; }
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + hx + '" y="' + y + '" width="' + decisionWidth +
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>';
   }
   if(!layouts.length) svg += txt(x + 14, y + 85, 'No decisions yet. All work moves regardless.',
-    12, C.muted, {weight:600});
+    12, C.muted, {weight:400});
   return {svg:svg + '</g>', height};
 }
 
@@ -184,7 +185,7 @@ function itemMeasure(item, measure, modelHealth, width = WORK_W){
   const formula = wrapped(condition.formula, inner, measure, '700 12px ' + SANS);
   const state = wrapped(item.displayState?.sentence || 'State unavailable', inner, measure, '600 12px ' + SANS);
   return {condition, title, note, formula, state,
-    height:24 + title.length * 15 + note.length * 12 + formula.length * 12 + state.length * 12 + 18};
+    height:24 + title.length * 15 + note.length * 15 + formula.length * 15 + state.length * 15 + 18};
 }
 
 function renderOutcomeCell(item, decision, x, y, width, height, C, selected){
@@ -195,29 +196,27 @@ function renderOutcomeCell(item, decision, x, y, width, height, C, selected){
   const fill = term && selected ? wash(C.accent, '0D') : participation === 'repair' ? wash(C.urgent, '08') : 'none';
   let svg = '<g data-kind="conditions-cell" data-decision-key="' + esc(decision.key) +
     '" data-participation="' + participation + '"' + (term ? ' data-outcome="' + termDirection(term) + '"' : '') + '>' +
-    rect(x, y, width, height, fill) + line(x, y, x, y + height, C.border, 1);
+    (fill === 'none' ? '' : rect(x, y, width, height, fill));
   if(term){
-    const direction = termDirection(term).toUpperCase();
-    const relation = participation === 'direct' ? 'DIRECT' : participation === 'any' ? 'ANY' : 'ALL';
+    const direction = termDirection(term);
+    const relation = participation === 'direct' ? 'Direct' : participation === 'any' ? 'Any' : 'All';
     const center = x + width / 2;
-    svg += '<title>' + esc(`${nameOf(decision)} must be ${direction}. ${relation === 'ALL'
-      ? 'All named outcomes are required' : relation === 'ANY' ? 'Any named outcome can unlock the work'
+    svg += '<title>' + esc(`${nameOf(decision)} must be ${direction}. ${relation === 'All'
+      ? 'All named outcomes are required' : relation === 'Any' ? 'Any named outcome can unlock the work'
         : 'This outcome directly controls the work'}.`) + '</title>' +
-      rect(center - 23, y + Math.max(13, height / 2 - 18), 46, 22, wash(C.accent, selected ? '1F' : '12'),
-        {stroke:C.accent, sw:1}) +
       txt(center, y + Math.max(28, height / 2 - 3), direction, 12, C.accentInk,
-        {weight:700, tracking:0.7, anchor:'middle'}) +
+        {weight:700, anchor:'middle'}) +
       txt(center, y + Math.max(46, height / 2 + 15), relation, 12, C.muted,
-        {weight:700, tracking:0.7, anchor:'middle'});
+        {weight:500, anchor:'middle'});
   } else if(participation === 'repair'){
     svg += '<title>Condition needs fixing</title>' +
-      txt(x + width / 2, y + height / 2 + 3, 'FIX LOGIC', 12, C.urgent,
-        {weight:700, tracking:0.6, anchor:'middle'});
+      txt(x + width / 2, y + height / 2 + 3, 'Fix logic', 12, C.urgent,
+        {weight:700, anchor:'middle'});
   } else {
     svg += '<title>' + esc(participation === 'shared' ? 'No decision outcome required' :
       `${nameOf(decision)} is not part of this condition`) + '</title>' +
       txt(x + width / 2, y + height / 2 + 3, participation === 'shared' ? '—' : '·', 12, C.muted,
-        {weight:600, anchor:'middle'});
+        {weight:400, anchor:'middle'});
   }
   return svg + '</g>';
 }
@@ -234,17 +233,17 @@ function renderWorkRow(item, x, y, workWidth, decisionWidth, decisions, C, measu
   let ty = y + 18;
   svg += txt(x + 14, ty, stateLabel(item), 12,
     stateKind === 'repair' ? C.urgent : layout.condition.kind === 'shared' ? C.muted : C.accentInk,
-    {weight:700, tracking:0.65}); ty += 16;
+    {weight:700}); ty += 16;
   for(const value of layout.title){ svg += txt(x + 14, ty, value, 12, C.ink, {weight:700}); ty += 15; }
-  for(const value of layout.note){ svg += txt(x + 14, ty + 1, value, 12, C.muted); ty += 12; }
+  for(const value of layout.note){ svg += txt(x + 14, ty + 1, value, 12, C.muted); ty += 15; }
   ty += 3;
   for(const value of layout.formula){
     svg += txt(x + 14, ty, value, 12,
       layout.condition.kind === 'repair' ? C.urgent : layout.condition.kind === 'shared' ? C.muted : C.accentInk,
-      {weight:700}); ty += 12;
+      {weight:700}); ty += 15;
   }
   for(const value of layout.state){ svg += txt(x + 14, ty, value, 12,
-    stateKind === 'repair' ? C.urgent : C.muted, {weight:600}); ty += 12; }
+    stateKind === 'repair' ? C.urgent : C.muted, {weight:400}); ty += 15; }
   decisions.forEach((decision, index) => {
     svg += renderOutcomeCell(item, decision, x + workWidth + index * decisionWidth, y, decisionWidth,
       layout.height, C, decision.key === selectedKey);
@@ -255,12 +254,11 @@ function renderWorkRow(item, x, y, workWidth, decisionWidth, decisions, C, measu
 function modelHealthBlock(warnings, x, y, width, C, measure){
   if(!warnings?.length) return {svg:'', height:0};
   let svg = '<g data-kind="conditions-model-health">' +
-    rect(x, y, width, 30, wash(C.urgent, '0A')) +
-    txt(x + 12, y + 20, 'WARNINGS', 12, C.urgent, {weight:700, tracking:0.8});
+    txt(x + 12, y + 20, 'Warnings', 12, C.urgent, {weight:700});
   let ty = y + 46;
   for(const warning of warnings){
     const lines = wrapped(warning.message || String(warning), width - 24, measure, '600 12px ' + SANS);
-    for(const value of lines){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:600}); ty += 12; }
+    for(const value of lines){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:400}); ty += 15; }
     ty += 5;
   }
   return {svg:svg + '</g>', height:ty - y + 4};
@@ -288,16 +286,14 @@ export function renderConditions(overview, ctx = {}){
   let rowIndex = 0;
   for(const group of orderedGroups(overview)){
     body += '<g data-kind="conditions-period"><title>' + esc(group.period.name) + '</title>' +
-      rect(gridX, y, gridWidth, 34, wash(C.accent, '0A')) +
-      txt(gridX + 12, y + 22, group.period.name, 12, C.ink, {weight:700, tracking:0.65}) + '</g>';
+      txt(gridX + 12, y + 22, group.period.name, 12, C.ink, {weight:700}) + '</g>';
     y += 34;
     for(const laneGroup of group.lanes){
       body += '<g data-kind="conditions-lane"><title>' + esc(laneGroup.lane) + '</title>' +
-        rect(gridX, y, gridWidth, 28, C.surface) +
-        txt(gridX + 12, y + 19, laneGroup.lane, 12, C.muted, {weight:700, tracking:0.55}) +
+        txt(gridX + 12, y + 19, laneGroup.lane, 12, C.muted, {weight:500}) +
         txt(gridX + gridWidth - 12, y + 19,
           `${laneGroup.items.length} ${laneGroup.items.length === 1 ? 'item' : 'items'}`, 12, C.muted,
-          {weight:600, anchor:'end'}) + '</g>';
+          {weight:400, anchor:'end'}) + '</g>';
       y += 28;
       for(const item of laneGroup.items){
         const row = renderWorkRow(item, gridX, y, workWidth, decisionWidth, decisions, C, measure, overview.modelHealth,
@@ -307,12 +303,12 @@ export function renderConditions(overview, ctx = {}){
     }
   }
   if(!rowIndex){
-    body += rect(gridX, y, gridWidth, 64, C.surface, {stroke:C.border, sw:1}) +
-      txt(gridX + 14, y + 37, 'No roadmap work yet', 12, C.muted, {weight:600});
+    body += entryRule(gridX, y, gridWidth, 64, C.surface, {stroke:C.border, sw:1}) +
+      txt(gridX + 14, y + 37, 'No roadmap work yet', 12, C.muted, {weight:400});
     y += 64;
   }
   if(rowIndex) body += line(gridX, y, gridX + gridWidth, y, C.border, 1);   // closes the table the way every row boundary is drawn
-  body += line(gridX + gridWidth, headers.height + head.height + 14, gridX + gridWidth, y, C.border, 1) + '</g>';
+  body += '</g>';
   const health = modelHealthBlock(overview.modelHealth, gridX, y + 20, gridWidth, C, measure);
   y += 20 + health.height;
   const height = Math.ceil(y + PAD - 6);
@@ -326,8 +322,8 @@ export function renderConditions(overview, ctx = {}){
 function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx){
   const split = width < 295;
   let svg = '<g data-kind="conditions-narrow-decisions">' +
-    txt(x, y + 10, 'PARALLEL QUESTIONS', 12, C.muted, {weight:700, tracking:0.8}) +
-    txt(split ? x : x + width, y + (split ? 26 : 10), 'NOT A SEQUENCE', 12, C.muted, {weight:700, tracking:0.5, anchor:split?'start':'end'});
+    txt(x, y + 10, 'Parallel questions', 12, C.muted, {weight:500}) +
+    txt(split ? x : x + width, y + (split ? 26 : 10), 'Not a sequence', 12, C.muted, {weight:500, anchor:split?'start':'end'});
   y += split ? 40 : 24;
   const start = y;
   for(const decision of overview.decisions || []){
@@ -335,18 +331,18 @@ function narrowDecisionList(overview, x, y, width, C, measure, selectedKey, ctx)
     const nameLines = wrapped(nameOf(decision), width - 24, measure, '700 12px ' + SANS);
     const stateLines = wrapped(decisionState(decision), width - 24, measure, '600 12px ' + SANS);
     const openLines = wrapped(openingCopy(decision), width - 24, measure, '700 12px ' + SANS);
-    const height = Math.max(52, 22 + nameLines.length * 14 + stateLines.length * 12 + openLines.length * 12);
+    const height = Math.max(52, 22 + nameLines.length * 14 + stateLines.length * 15 + openLines.length * 15);
     const stateKind = decision.currentState?.kind;
     svg += '<g data-kind="conditions-narrow-decision" data-decision-key="' + esc(decision.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(decision, selected, ctx) + '><title>' +
       esc(`${nameOf(decision)}: ${decisionState(decision)}: ${openingCopy(decision)}`) + '</title>' +
-      rect(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface,
+      entryRule(x, y, width, height, selected ? wash(C.accent, '0D') : C.surface,
         {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1});
     let ty = y + 19;
     for(const value of nameLines){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:700}); ty += 14; }
     for(const value of stateLines){ svg += txt(x + 12, ty, value, 12,
-      stateKind === 'repair' || stateKind === 'overdue' ? C.urgent : C.muted, {weight:600}); ty += 12; }
-    for(const value of openLines){ svg += txt(x + 12, ty, value, 12, C.accentInk, {weight:700}); ty += 12; }
+      stateKind === 'repair' || stateKind === 'overdue' ? C.urgent : C.muted, {weight:400}); ty += 15; }
+    for(const value of openLines){ svg += txt(x + 12, ty, value, 12, C.accentInk, {weight:700}); ty += 15; }
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + x + '" y="' + y + '" width="' + width +
       '" height="' + height + '" fill="transparent"/>';
     svg += '</g>'; y += height + 7;
@@ -359,13 +355,13 @@ function narrowOutcomeRows(item, x, y, width, C){
   const condition = item.condition;
   if(!condition?.valid || !condition.terms?.length) return {svg:'', height:0};
   let svg = '<g data-kind="conditions-narrow-outcomes">';
-  const relation = condition.terms.length === 1 ? 'DIRECT' : condition.operator === 'or' ? 'ANY' : 'ALL';
+  const relation = condition.terms.length === 1 ? 'Direct' : condition.operator === 'or' ? 'Any' : 'All';
   for(const term of condition.terms){
     svg += '<g data-kind="conditions-narrow-outcome" data-decision-key="' + esc(term.key) +
       '" data-outcome="' + termDirection(term) + '" data-participation="' + relation.toLowerCase() + '">' +
       txt(x, y + 13, nameOf(term), 12, C.ink, {weight:700}) +
-      txt(x + width, y + 13, `${termDirection(term).toUpperCase()} · ${relation}`, 12, C.accentInk,
-        {weight:700, tracking:0.5, anchor:'end'}) + '</g>';
+      txt(x + width, y + 13, `${termDirection(term)} · ${relation}`, 12, C.accentInk,
+        {weight:700, anchor:'end'}) + '</g>';
     y += 19;
   }
   return {svg:svg + '</g>', height:condition.terms.length * 19};
@@ -380,27 +376,27 @@ function narrowItem(item, x, y, width, C, measure, modelHealth){
   const explanationLines = wrapped(copy.explanation, inner, measure, '600 12px ' + SANS);
   const stateLines = wrapped(item.displayState?.sentence || 'State unavailable', inner, measure, '600 12px ' + SANS);
   const outcomesHeight = item.condition?.valid ? (item.condition.terms?.length || 0) * 19 : 0;
-  const height = 34 + titleLines.length * 15 + noteLines.length * 12 + formulaLines.length * 12 +
-    explanationLines.length * 12 + outcomesHeight + stateLines.length * 12 + 32;
+  const height = 34 + titleLines.length * 15 + noteLines.length * 15 + formulaLines.length * 15 +
+    explanationLines.length * 15 + outcomesHeight + stateLines.length * 15 + 32;
   const stateKind = item.displayState?.kind;
   let svg = '<g data-kind="conditions-narrow-item" data-identity="' + item.identity +
     '" data-condition="' + copy.kind + '"><title>' + esc(`${item.title || 'Untitled item'} — ${copy.formula}`) +
-    '</title>' + rect(x, y, width, height, C.surface, {stroke:copy.kind === 'repair' ? C.urgent : C.border, sw:1});
+    '</title>' + entryRule(x, y, width, height, C.surface, {stroke:copy.kind === 'repair' ? C.urgent : C.border, sw:1});
   let ty = y + 18;
   svg += txt(x + 12, ty, stateLabel(item), 12,
     stateKind === 'repair' ? C.urgent : copy.kind === 'shared' ? C.muted : C.accentInk,
-    {weight:700, tracking:0.65}); ty += 18;
+    {weight:700}); ty += 18;
   for(const value of titleLines){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:700}); ty += 15; }
-  for(const value of noteLines){ svg += txt(x + 12, ty + 1, value, 12, C.muted); ty += 12; }
+  for(const value of noteLines){ svg += txt(x + 12, ty + 1, value, 12, C.muted); ty += 15; }
   ty += 3;
   for(const value of formulaLines){ svg += txt(x + 12, ty, value, 12,
-    copy.kind === 'repair' ? C.urgent : copy.kind === 'shared' ? C.muted : C.accentInk, {weight:700}); ty += 12; }
-  for(const value of explanationLines){ svg += txt(x + 12, ty, value, 12, C.muted, {weight:600}); ty += 12; }
+    copy.kind === 'repair' ? C.urgent : copy.kind === 'shared' ? C.muted : C.accentInk, {weight:700}); ty += 15; }
+  for(const value of explanationLines){ svg += txt(x + 12, ty, value, 12, C.muted, {weight:400}); ty += 15; }
   ty += 5;
   const outcomes = narrowOutcomeRows(item, x + 12, ty, inner, C);
   svg += outcomes.svg; ty += outcomes.height + 11;
   for(const value of stateLines){ svg += txt(x + 12, ty, value, 12,
-    stateKind === 'repair' ? C.urgent : C.muted, {weight:600}); ty += 12; }
+    stateKind === 'repair' ? C.urgent : C.muted, {weight:400}); ty += 15; }
   return {svg:svg + '</g>', height};
 }
 
@@ -419,12 +415,11 @@ export function renderConditionsNarrow(overview, ctx = {}){
   let count = 0;
   for(const group of orderedGroups(overview)){
     body += '<g data-kind="conditions-narrow-period"><title>' + esc(group.period.name) + '</title>' +
-      rect(NARROW_PAD, y, inner, 34, wash(C.accent, '0A')) +
-      txt(NARROW_PAD + 12, y + 22, group.period.name, 12, C.ink, {weight:700, tracking:0.65}) + '</g>';
+      txt(NARROW_PAD + 12, y + 22, group.period.name, 12, C.ink, {weight:700}) + '</g>';
     y += 34;
     for(const laneGroup of group.lanes){
       body += '<g data-kind="conditions-narrow-lane"><title>' + esc(laneGroup.lane) + '</title>' +
-        txt(NARROW_PAD, y + 18, laneGroup.lane, 12, C.muted, {weight:700, tracking:0.55}) + '</g>';
+        txt(NARROW_PAD, y + 18, laneGroup.lane, 12, C.muted, {weight:500}) + '</g>';
       y += 28;
       for(const item of laneGroup.items){
         const card = narrowItem(item, NARROW_PAD, y, inner, C, measure, overview.modelHealth);

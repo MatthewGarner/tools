@@ -26,7 +26,7 @@ test('real matrix merges equivalent assignments and shows full mechanical assign
     'NOW\n  Core: Foundation\n  Growth: Either route [if groups or pricing]');
   assert.match(svg, /Launch paths/);
   assert.match(svg, /4 combinations of answers, 2 distinct plans/);
-  assert.match(svg, /COVERS 3 COMBINATIONS OF ANSWERS/);
+  assert.match(svg, /Covers 3 combinations of answers/);
   assert.match(svg, /Groups: If yes/);
   assert.match(svg, /Pricing: If no/);
   assert.match(svg, /Foundation/);
@@ -130,9 +130,9 @@ test('narrow plans relayout is plan-first and preserves status, dependencies and
   const svg = render('style: plans\n' + decision('groups') +
     'NOW\n  Growth: Group work [risk] [if groups]\n  Core: Shared work [doing]', true);
   assert.match(svg, /data-kind="plans-narrow"/);
-  assert.match(svg, /POSSIBLE PLAN 1/);
-  assert.match(svg, /RISK · Included|RISK · Not needed/);
-  assert.match(svg, /DOING · Included/);
+  assert.match(svg, /Possible plan 1/);
+  assert.match(svg, /Risk · Included|Risk · Not needed/);
+  assert.match(svg, /Doing · Included/);
   assert.match(svg, /Groups: If yes/);
   assert.ok(svg.indexOf('data-kind="artifact-verdict"') < svg.indexOf('data-kind="narrow-plan"'),
     'the phone verdict should precede the long plan stack');

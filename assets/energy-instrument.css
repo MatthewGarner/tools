@@ -27,7 +27,7 @@
 #verdict em{font-style:normal;font-weight:600;color:var(--ink)}
 #batt{width:46px;height:24px;flex:none;margin-bottom:8px;overflow:visible;color:var(--ink)}
 #bfill{fill:var(--accent)}
-.ins-play{margin-left:auto;flex:none;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:22px;font:500 15px/1 var(--ui);display:flex;align-items:center;gap:8px;cursor:pointer}
+.ins-play{margin-left:auto;flex:none;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:0;font:500 15px/1 var(--ui);display:flex;align-items:center;gap:8px;cursor:pointer}
 .ins-play svg{width:14px;height:14px}
 @media(hover:hover){.ins-play:hover{border-color:var(--ink)}}
 .ins-play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

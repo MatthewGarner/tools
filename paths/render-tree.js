@@ -115,7 +115,7 @@ function wideRegions(layout, C){
     const end = Math.min(layout.spine.at(-1).x + layout.spine.at(-1).w + 10, layout.contentWidth - FRAME_PAD);
     out.push('<g data-kind="tree-region" data-region="shared-work">' +
       rect(x, 0, end - x, layout.totalHeight, wash(C.accent, '08')) +
-      txt(x + 8, 17, 'SHARED WORK · IN EVERY PLAN', 12, C.muted, {weight:700, tracking:1}) + '</g>');
+      txt(x + 8, 17, 'Shared work · in every plan', 12, C.muted, {weight:500}) + '</g>');
   }
   const pathEntries = [...(layout.breadcrumbs || []), ...(layout.questions || [])];
   if(pathEntries.length){
@@ -127,8 +127,8 @@ function wideRegions(layout, C){
       : Math.max(...pathEntries.map(entry => entry.x + entry.w));
     out.push('<g data-kind="tree-region" data-region="question-paths">' +
       rect(x, 0, Math.max(1, Math.min(end + 10, layout.contentWidth - FRAME_PAD) - x), layout.totalHeight, wash(C.conditional, '08')) +
-      txt(x + 8, 17, 'QUESTION PATHS · CHANGES WITH ANSWERS', 12, C.muted,
-        {weight:700, tracking:1}) + '</g>');
+      txt(x + 8, 17, 'Question paths · changes with answers', 12, C.muted,
+        {weight:500}) + '</g>');
   }
   return out.join('');
 }
@@ -299,10 +299,10 @@ function chip(x, y, label, maxWidth, colour, ink, measure, kind = 'dependency'){
 
 function itemStatus(item){
   const status = String(item?.status ?? '').toLowerCase();
-  if(status === 'done') return {label:'DONE', key:'done'};
-  if(status === 'doing') return {label:'DOING', key:'doing'};
-  if(status === 'risk') return {label:'RISK', key:'risk'};
-  if(status === 'blocked') return {label:'BLOCKED', key:'blocked'};
+  if(status === 'done') return {label:'Done', key:'done'};
+  if(status === 'doing') return {label:'Doing', key:'doing'};
+  if(status === 'risk') return {label:'Risk', key:'risk'};
+  if(status === 'blocked') return {label:'Blocked', key:'blocked'};
   return null;
 }
 
@@ -333,7 +333,7 @@ function renderItem(box, decisions, C, measure){
     if(rows.meta.lane){
       svg += '<g><title>' + esc(String(item.lane)) + '</title>' + txt(left + rows.meta.lane.x, box.y + rows.meta.y + 10,
         clipped(item.lane, rows.meta.lane.w, measure, SMALL_FONT), 12, C.muted,
-        {weight:600, tracking:0.35}) + '</g>';
+        {weight:600}) + '</g>';
     }
     if(status && rows.meta.status){
       const colour = C[status.key];
@@ -426,7 +426,7 @@ function renderQuestion(entry, C, measure, ctx){
 
 function renderArmLabels(entry, C){
   return (entry.armLabels || []).map(label => txt(label.x, label.y, label.text, 12, C.muted,
-    {weight:700, tracking:0.5, anchor:label.anchor || 'start'})).join('');
+    {weight:500, anchor:label.anchor || 'start'})).join('');
 }
 
 function renderTerminal(box, C){
@@ -441,9 +441,9 @@ function renderTerminal(box, C){
     rect(box.x, box.y, box.w, box.h, wash(C.accent, '0D'), {stroke:C.border, sw:1}) +
     line(box.x, box.y, box.x, box.y + box.h, C.accent, 3) +
     '<circle cx="' + r2(box.x) + '" cy="' + r2(box.cy) + '" r="4" fill="' + C.accent + '"/>' +
-    txt(box.x + 14, box.y + 17, 'TREE BOUNDARY', 12, C.muted, {weight:700, tracking:1}) +
+    txt(box.x + 14, box.y + 17, 'Tree boundary', 12, C.muted, {weight:500}) +
     txt(box.x + 14, box.y + 36, headline, 12, C.ink, {weight:700}) +
-    txt(box.x + 14, box.y + 51, detail, 12, C.muted, {weight:600}) +
+    txt(box.x + 14, box.y + 51, detail, 12, C.muted, {weight:400}) +
     txt(box.x + 14, box.y + 67, 'Tree does not list', 12, C.muted) +
     txt(box.x + 14, box.y + 80, 'every combined plan', 12, C.muted) +
     '</g>';
@@ -461,10 +461,10 @@ function renderStump(box, C, measure){
   let svg = '<g data-kind="stump">' +
     rect(box.x, box.y, box.w, box.h, wash(C.muted, '12'), {stroke:C.muted, sw:1, dash:'4 3'}) +
     txt(box.x + box.w / 2, box.y + 16, fits ? phrase : '+' + count, 12, C.muted,
-      {weight:700, anchor:'middle'});
+      {weight:500, anchor:'middle'});
   for(const [index, item] of (box.items || []).entries()){
     svg += '<g><title>' + esc(String(item.title ?? '')) + '</title>' + txt(box.x + 8, box.y + 32 + index * 16,
-      clipped(item.title, box.w - 16, measure, SMALL_FONT), 12, C.muted, {weight:600}) + '</g>';
+      clipped(item.title, box.w - 16, measure, SMALL_FONT), 12, C.muted, {weight:400}) + '</g>';
   }
   return svg + '</g>';
 }
@@ -480,7 +480,7 @@ function renderBreadcrumb(box, C, measure, ctx){
     answerLabel(box.crumb?.direction), ctx) + '>' + interactiveHit +
     rect(box.x, box.y, box.w, box.h, wash(C.accent, '12'), {stroke:C.accent, sw:1}) +
     txt(box.x + 8, box.y + 11, label, 12, C.ink, {weight:600}) +
-    txt(box.x + 8, box.y + 23, branch, 12, C.muted, {weight:600}) +
+    txt(box.x + 8, box.y + 23, branch, 12, C.muted, {weight:400}) +
     '</g>';
 }
 
@@ -489,7 +489,7 @@ function renderCollapsedArmLabel(box, C){
   if(!(box.arms?.[side]?.length || box.stump?.side === side)) return '';
   const y = side === 'yes' ? box.y - 9 : box.y + box.h + 15;
   return txt(box.centerX + 8, y, side === 'yes' ? 'If so' : 'If not', 12, C.muted,
-    {weight:700, tracking:0.5, anchor:'start'});
+    {weight:500, anchor:'start'});
 }
 
 /* The pieces of a branch connector: from the decision to the nearest card on its side, then across each gap between cards.
@@ -546,7 +546,7 @@ export function renderTree(projection, layout, ctx){
     /* inset to the frame's margin: a panel that bleeds to the canvas edge leaves no margin there */
     svg += '<g data-kind="unplaced">' + rect(FRAME_PAD, top, Math.max(0, width - FRAME_PAD * 2), Math.max(0, bodyHeight - top), wash(C.muted, '0A')) +
       line(FRAME_PAD, top, width - FRAME_PAD, top, C.border, 1) +
-      txt(FRAME_PAD + 12, top + 18, 'Unplaced', 12, C.muted, {weight:700, tracking:1}) + '</g>';
+      txt(FRAME_PAD + 12, top + 18, 'Unplaced', 12, C.muted, {weight:500}) + '</g>';
   }
 
   /* the axis runs between the cards and decisions on it, not under their text */
@@ -567,8 +567,8 @@ export function renderTree(projection, layout, ctx){
   }
 
   svg += '<g data-kind="today">' + rect(layout.today.x, layout.today.y, layout.today.w, layout.today.h,
-    C.ink) + txt(layout.today.x + layout.today.w / 2, layout.today.y + 12, 'TODAY', 12, C.bg,
-    {weight:700, tracking:1, anchor:'middle'});
+    C.ink) + txt(layout.today.x + layout.today.w / 2, layout.today.y + 12, 'Today', 12, C.bg,
+    {weight:700, anchor:'middle'});
   const today = String(ctx.today ?? projection.today ?? '');
   if(today) svg += txt(layout.today.x + layout.today.w / 2, layout.today.y + 24, today, 12, C.bg,
     {anchor:'middle'});
@@ -707,17 +707,16 @@ export function renderOutline(projection, ctx){
   const bodyTop = headerY + 8 + vBlock.height + 18;
   header += line(PAD, bodyTop - 8, W - PAD, bodyTop - 8, C.border, 1) + '</g>';
   for(const row of rows)if(row.kind === 'region')
-    row.heading = wrapped(row.text.toUpperCase(), W - PAD * 2 - 16, 3, (v, f) => safeMeasure(measure,v,f) + v.length * .8, '700 12px ' + SANS);
+    row.heading = wrapped(row.text, W - PAD * 2 - 16, 3, (v, f) => safeMeasure(measure,v,f) + v.length * .8, '700 12px ' + SANS);
   const rowHeight = row => row.kind === 'question' ? HEAD : row.kind === 'head' ? 30
     : row.kind === 'region' ? 12 + row.heading.length * 16
-    : row.kind === 'terminal' ? 74 : ROW + row.details.length * 14;
+    : row.kind === 'terminal' ? 98 : ROW + 8 + row.details.length * 16;
   const height = bodyTop + PAD + rows.reduce((sum, row) => sum + rowHeight(row), 0);
   let y = bodyTop, svg = '';
   for(const row of rows){
     const x = PAD + row.indent * 12;
     if(row.kind === 'region'){
-      svg += rect(PAD, y, W - PAD * 2, rowHeight(row) - 6, wash(C.accent, '0D'));
-      row.heading.forEach((line,i) => { svg += txt(PAD + 8, y + 15 + 16 * i, line, 12, C.muted, {weight:700, tracking:0.8}); });
+      row.heading.forEach((line,i) => { svg += txt(PAD, y + 15 + 16 * i, line, 12, C.muted, {weight:500}); });
       y += rowHeight(row);
       continue;
     }
@@ -737,31 +736,30 @@ export function renderOutline(projection, ctx){
     if(row.kind === 'head'){
       svg += txt(x, y + 18, clipped(row.text, W - x - PAD - 100, measure, TITLE_FONT), 13, C.ink, {weight:700});
       if(row.note) svg += txt(W - PAD, y + 18, clipped(row.note, 130, measure), 12, C.muted,
-        {weight:600, anchor:'end'});
+        {weight:400, anchor:'end'});
       y += rowHeight(row);
       continue;
     }
     if(row.kind === 'terminal'){
-      svg += rect(PAD, y, W - PAD * 2, 66, wash(C.accent, '0D'), {stroke:C.border, sw:1}) +
-        line(PAD, y, PAD, y + 66, C.accent, 3) +
-        txt(PAD + 10, y + 15, 'TREE BOUNDARY', 12, C.muted, {weight:700, tracking:0.8}) +
-        txt(PAD + 10, y + 30, clipped(row.text, W - PAD * 2 - 20, measure, TITLE_FONT), 12, C.ink, {weight:700}) +
-        txt(PAD + 10, y + 42, clipped(row.note, W - PAD * 2 - 20, measure), 12, C.muted, {weight:600}) +
-        txt(PAD + 10, y + 53, 'Tree does not list', 12, C.muted) +
-        txt(PAD + 10, y + 64, 'every combined plan', 12, C.muted);
+      svg += line(PAD, y, PAD, y + 90, C.accent, 3) +
+        txt(PAD + 10, y + 13, 'Tree boundary', 12, C.muted, {weight:500}) +
+        txt(PAD + 10, y + 31, clipped(row.text, W - PAD * 2 - 20, measure, TITLE_FONT), 12, C.ink, {weight:700}) +
+        txt(PAD + 10, y + 48, clipped(row.note, W - PAD * 2 - 20, measure), 12, C.muted, {weight:400}) +
+        txt(PAD + 10, y + 66, 'Tree does not list', 12, C.muted) +
+        txt(PAD + 10, y + 82, 'every combined plan', 12, C.muted);
       y += rowHeight(row);
       continue;
     }
     if(row.kind === 'crumbs' || row.kind === 'arm'){
-      svg += txt(x, y + 16, clipped(row.text, W - x - PAD, measure), 12, C.muted, {weight:600});
+      svg += txt(x, y + 16, clipped(row.text, W - x - PAD, measure), 12, C.muted, {weight:400});
       y += ROW - 8;
       continue;
     }
-    svg += rect(x, y, W - x - PAD, rowHeight(row) - 6, C.surface, {stroke:C.border, sw:1});
-    svg += txt(x + 8, y + 14, clipped(row.text, W - x - PAD - 16, measure, TITLE_FONT), 12, C.ink, {weight:600});
-    if(row.note) svg += txt(x + 8, y + 25, clipped(row.note, W - x - PAD - 16, measure), 12, C.muted, {weight:600});
+    svg += line(x, y + 2, x, y + rowHeight(row) - 8, C.border, 2);
+    svg += txt(x + 10, y + 13, clipped(row.text, W - x - PAD - 16, measure, TITLE_FONT), 12, C.ink, {weight:600});
+    if(row.note) svg += txt(x + 10, y + 30, clipped(row.note, W - x - PAD - 16, measure), 12, C.muted, {weight:400});
     for(const [index, detail] of row.details.entries()){
-      svg += txt(x + 8, y + 39 + index * 14,
+      svg += txt(x + 10, y + 46 + index * 16,
         clipped(detail, W - x - PAD - 16, measure, NOTE_FONT), 12, C.muted);
     }
     y += rowHeight(row);

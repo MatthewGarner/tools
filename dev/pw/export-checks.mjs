@@ -199,8 +199,8 @@ export function checkPageNumber(slides, svgs = []){
   slides.forEach((s, i) => {
     const n = s.texts.find(t => t.anchor === 'end' && /^\d+ of \d+$/.test(t.text));
     if(!n || !s.cards.length) return;
-    // a slide with a rail (a full-height panel to the right of x = 400) puts its number left of the rail by design
-    if([...(svgs[i] || '').matchAll(/<rect\b([^>]*)>/g)].some(m => num(m[1], 'x', 0) > 400 && num(m[1], 'y', 1) === 0 && num(m[1], 'height', 0) >= s.vbH - 1)) return;
+    // a slide with a rail (the upright hairline marked data-rail) puts its number left of the rail by design
+    if(/<line data-rail=""/.test(svgs[i] || '')) return;
     const right = Math.max(...s.cards.map(c => c.x + c.w));
     if(right - n.x > 6) bad.push({slide: i + 1, numberEdge: r1(n.x), contentEdge: r1(right)});
   });

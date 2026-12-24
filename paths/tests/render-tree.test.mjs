@@ -310,7 +310,7 @@ test('display copy never leaks an engine identifier', () => {
 test('risk and blocked stay small tags; the conditional treatment owns the card', () => {
   const svg = renderDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     'LATER\n  Core: Risky thing [risk] [if groups]', '2026-12-01');
-  assert.match(svg, /RISK/);
+  assert.match(svg, /Risk/);
   assert.match(svg, /Waiting for Groups/, 'the conditional state still owns the card');
 });
 
@@ -321,7 +321,7 @@ test('all four work statuses, notes and projected dependency names render as sep
     '  Core: Stuck [blocked]\nLATER\n' +
     '  Marketplace: Joint launch [if long-meaningful-decision-name and coach-pricing] -- Preserve this note';
   const svg = renderDoc(doc, '2026-12-01');
-  for(const status of ['DONE', 'DOING', 'RISK', 'BLOCKED']) assert.match(svg, new RegExp('>' + status + '<'));
+  for(const status of ['Done', 'Doing', 'Risk', 'Blocked']) assert.match(svg, new RegExp('>' + status + '<'));
   assert.match(svg, /Preserve this note/);
   assert.match(svg, /Needs · Long meaningful decision name/,
     'the full primary decision name survives in the dependency tag title');
@@ -441,7 +441,7 @@ test('a real wide export is a complete named artefact with frame, regions, and g
   assert.match(svg, /Work: 1 included, 1 waiting/);
   assert.match(svg, /Tree boundary: 2 possible plans remain/);
   for(const text of ['Lantern paths', '2026-12-02',
-    'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS',
+    'Shared work · in every plan', 'Question paths · changes with answers',
     '1 of the 2 open items depends on the groups answer']) assert.match(svg, new RegExp(text));
   assert.match(svg, /data-kind="artifact-verdict"/);
 });
@@ -476,7 +476,7 @@ test('the projected date and authored verdict contract survive wide export and n
   for(const svg of [renderDoc(off, '2026-12-03'), outlineDoc(off, '2026-12-03')]){
     assert.doesNotMatch(svg, /data-kind="artifact-date"/);
     assert.doesNotMatch(svg, /data-kind="artifact-verdict"/);
-    assert.doesNotMatch(svg, />VERDICT</);
+    assert.doesNotMatch(svg, />Verdict</);
   }
 });
 
@@ -484,9 +484,9 @@ test('the narrow outline keeps the complete context as a genuine relayout', () =
   const svg = outlineDoc('title: Lantern mobile\ndate: 2026-12-04\n' + decisionBlock('groups') +
     'NOW\n  Core: Shared repair\nLATER\n  Growth: Club challenges [if groups]', '2026-12-01', 320);
   for(const text of ['Lantern mobile', '2026-12-04',
-    'SHARED WORK · IN EVERY PLAN', 'QUESTION PATHS · CHANGES WITH ANSWERS'])
+    'Shared work · in every plan', 'Question paths · changes with answers'])
     assert.match(svg.replace(/<\/text><text [^>]*>/g, ' '), new RegExp(text));
-  assert.doesNotMatch(svg, />VERDICT</);
+  assert.doesNotMatch(svg, />Verdict</);
   assert.match(svg, /<title id="paths-tree-name">Lantern mobile — outline<\/title>/);
   assert.equal(Number(/width="([\d.]+)"/.exec(svg)[1]), 320);
 });
@@ -494,7 +494,7 @@ test('the narrow outline keeps the complete context as a genuine relayout', () =
 test('the narrow outline carries dependency text and the possible-plan limit boundary', () => {
   const decisions = Array.from({length:7}, (_, index) => decisionBlock(`q${index}`));
   const limit = outlineDoc('today: 2026-12-01\n' + decisions.join(''), '2026-12-01', 320);
-  for(const text of ['TREE BOUNDARY', 'Plan count limit reached', '128 combinations of answers',
+  for(const text of ['Tree boundary', 'Plan count limit reached', '128 combinations of answers',
     'Tree does not list', 'every combined plan']) assert.match(limit, new RegExp(text));
 
   const compound = outlineDoc('today: 2026-12-01\n' + decisionBlock('groups') +
@@ -520,7 +520,7 @@ test('long unspaced title and verdict tokens are clipped inside wide and narrow 
 test('the outline stacks shared work, then each question with its arms', () => {
   const svg = outlineDoc('today: 2026-12-01\n' + decisionBlock('groups') +
     'NOW\n  Core: Resume position fix\nLATER\n  Growth: Challenges [if groups]\n  Core: Solo [if not groups]', '2026-12-01');
-  assert.match(svg, /SHARED WORK/);
+  assert.match(svg, /Shared work/);
   assert.match(svg, /Resume position fix/);
   assert.match(svg, /If so/);
   assert.match(svg, /If not/);

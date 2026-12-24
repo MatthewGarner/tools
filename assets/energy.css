@@ -34,7 +34,7 @@
 .series a[aria-current="page"]{font-weight:700;box-shadow:inset 0 -2px 0 var(--brand-text)}
 
 /* --- the family strip: the five instruments and their roles, above the footer --- */
-.family{border-top:2px solid var(--ink);margin-top:48px}
+.family{border-top:1px solid var(--border);margin-top:48px}
 .famgrid{display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:32px}
 .famcell{display:block;border-left:1px solid var(--border);padding:14px 16px;
   color:var(--ink);text-decoration:none}

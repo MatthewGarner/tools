@@ -2,7 +2,7 @@
    little more height than a day; the hero carries four figures, so a phone keeps the first two. */
 :root{--cv-h:470px;--cv-phone-h:330px}
 .cy-best{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:2px 0 6px;padding:8px 12px;
-  border:1px solid var(--border);border-radius:8px;background:none;color:var(--ink);font:400 14px/1.35 var(--ui);text-align:left;cursor:pointer}
+  border:1px solid var(--border);background:none;color:var(--ink);font:400 14px/1.35 var(--ui);text-align:left;cursor:pointer}
 .cy-best b{font-weight:600;color:var(--accent-ink);white-space:nowrap}
 .cy-best:disabled{cursor:default;color:var(--muted);border-style:dashed}
 @media(hover:hover){.cy-best:not(:disabled):hover{border-color:var(--ink)}}

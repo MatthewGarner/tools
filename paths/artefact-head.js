@@ -14,7 +14,7 @@ const bounded = (value, max, measure, font) => String(value ?? '').split(/(\s+)/
 export function artefactHead({kicker, title, date, extra, verdict, width, pad, C, measure, rule = true}){
   const ink = C.accentInk || C.brandText, tFont = `400 25px ${SERIF}`, tWidth = width - pad * 2 - (date ? 190 : 0);
   let y = pad + 10;
-  let svg = '<g data-kind="artifact-header">' + txt(pad, y, kicker.toUpperCase(), 12, ink, {weight:700, tracking:1.8});
+  let svg = '<g data-kind="artifact-header">' + txt(pad, y, kicker, 12, ink, {weight:700});
   y += 28;
   const first = y;
   for(const value of wrapped(bounded(title, tWidth, measure, tFont), tWidth, measure, tFont).slice(0, 4)){
@@ -23,7 +23,7 @@ export function artefactHead({kicker, title, date, extra, verdict, width, pad, C
     y += 30;
   }
   if(date) svg += txt(width - pad, first, date, 12, C.muted, {anchor:'end'});
-  if(extra) svg += txt(width - pad, first + 16, extra, 12, C.muted, {anchor:'end', weight:700, tracking:0.6});
+  if(extra) svg += txt(width - pad, first + 16, extra, 12, C.muted, {anchor:'end', weight:700});
   const text = verdict?.line ?? verdict, fig = verdict?.fig || '';
   y -= 30;
   if(text){

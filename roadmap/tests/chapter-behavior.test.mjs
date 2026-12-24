@@ -220,7 +220,7 @@ test('a row the previewed world drops recedes: title and fixed date go muted, th
     assert.ok(f.filter(x=>!x.struck&&x.fill===muted(C)).length>=1,style+' fixed date muted');
   };
   check('board',C=>C.muted);
-  check('focus',C=>C.railMuted);
+  check('focus',C=>C.muted);
   for(const palette of Object.keys(PALETTES))for(const dark of [false,true]){const C=chapterColors({palette},{dark});
     assert.ok(chapterContrast(C.railMuted,C.rail)>=4.5,palette+(dark?' dark':' light')+': a dropped title on the rail reads at 4.5:1');
     assert.notEqual(C.railMuted,C.railInk,palette+': it is not the rail ink');}

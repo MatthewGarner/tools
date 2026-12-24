@@ -29,7 +29,7 @@ test('grid keeps work once in canonical period and lane groups against parallel 
     'LATER\n  Core: Joint route [if pricing and groups]\n  Growth: Alternative [unless pricing]');
 
   assert.match(svg, /data-kind="conditions-grid"/);
-  assert.match(svg, /PARALLEL QUESTIONS/);
+  assert.match(svg, /Parallel questions/);
   assert.match(svg, /Columns do not imply sequence/);
   assert.equal((svg.match(/data-kind="conditions-decision-header"/g) || []).length, 2);
   assert.equal((svg.match(/data-kind="conditions-work-row"/g) || []).length, 4);
@@ -45,8 +45,8 @@ test('grid keeps the authored verdict in-plane, including the narrow review surf
   const doc = 'verdict: Next action: run the pilot before expanding.\n' + decision('pricing') +
     'NOW\n  Core: Pilot [if pricing]';
   for(const svg of [wide(doc), renderConditionsNarrow(view(doc), {colors, measure, width:390})]){
-    assert.match(svg, /CONDITIONS GRID/);
-    assert.doesNotMatch(svg, /VERDICT/, 'the grid draws the verdict with no label above it');
+    assert.match(svg, /Conditions grid/);
+    assert.doesNotMatch(svg, />Verdict</, 'the grid draws the verdict with no label above it');
     assert.match(svg, /Next action: run the pilot before expanding\./);
   }
 });
@@ -56,17 +56,17 @@ test('cells spell out direct YES and NO outcomes and compound ALL and ANY partic
     'NOW\n  Core: Yes route [if pricing]\n  Core: No route [unless pricing]\n' +
     '  Core: Joint [if pricing and groups]\n  Core: Either [if pricing or retention]');
 
-  assert.match(svg, /If Pricing = YES/);
-  assert.match(svg, /If Pricing = NO/);
-  assert.match(svg, /Only if Pricing = YES and Groups = YES/);
-  assert.match(svg, /If either Pricing = YES or Retention = YES/);
+  assert.match(svg, /If Pricing = yes/);
+  assert.match(svg, /If Pricing = no/);
+  assert.match(svg, /Only if Pricing = yes and Groups = yes/);
+  assert.match(svg, /If either Pricing = yes or Retention = yes/);
   assert.match(svg, /data-decision-key="pricing" data-participation="direct" data-outcome="yes"/);
   assert.match(svg, /data-decision-key="pricing" data-participation="direct" data-outcome="no"/);
   assert.equal((svg.match(/data-participation="all"/g) || []).length, 2);
   assert.equal((svg.match(/data-participation="any"/g) || []).length, 2);
-  assert.match(svg, />DIRECT<\/text>/);
-  assert.match(svg, />ALL<\/text>/);
-  assert.match(svg, />ANY<\/text>/);
+  assert.match(svg, />Direct<\/text>/);
+  assert.match(svg, />All<\/text>/);
+  assert.match(svg, />Any<\/text>/);
 });
 
 test('shared work is explicit and unused matrix cells do not invent a dependency', () => {
@@ -98,7 +98,7 @@ test('decision opening conditions are written separately without reordering sele
   const svg = wide(doc, {selectedKey:'expansion'});
 
   assert.match(svg, /Opens independently/);
-  assert.match(svg, /Opens if Pricing = YES and Groups = YES/);
+  assert.match(svg, /Opens if Pricing = yes and Groups = yes/);
   assert.match(svg, /data-kind="conditions-decision-header" data-decision-key="expansion" data-selected="true"/);
   const groupsAt = svg.indexOf('data-decision-key="groups"');
   const pricingAt = svg.indexOf('data-decision-key="pricing"');
@@ -114,11 +114,11 @@ test('evaluator state, completed history and exact repair evidence survive into 
   const overview = view(doc, '2026-08-22');
   for(const svg of [renderConditions(overview, {colors, measure, width:1160}),
     renderConditionsNarrow(overview, {colors, measure, width:390})]){
-    assert.match(svg, /COMPLETED HISTORY/);
+    assert.match(svg, /Completed history/);
     assert.match(svg, /Completed: conditional on/);
-    assert.match(svg, /NOT PURSUING/);
+    assert.match(svg, /Not pursuing/);
     assert.match(svg, /Not pursuing after Answered = no/);
-    assert.match(svg, /WORKING TO ASSUMPTION/);
+    assert.match(svg, /Working to assumption/);
     assert.match(svg, /Working to the assumption Assumed = yes/);
     assert.match(svg, /Condition needs fixing/);
     assert.match(svg, /data-kind="conditions-model-health"/);
@@ -138,7 +138,7 @@ test('narrow grid preserves question, place, complete formulas and interactive t
   assert.match(svg, /data-kind="conditions-narrow-period"><title>NOW/);
   assert.match(svg, /data-kind="conditions-narrow-lane"><title>Growth/);
   assert.equal((svg.match(/data-kind="conditions-narrow-item"/g) || []).length, 3);
-  assert.match(svg, /Only if Pricing = YES and Groups = YES/);
+  assert.match(svg, /Only if Pricing = yes and Groups = yes/);
   assert.match(svg, /data-decision-key="pricing" data-outcome="yes" data-participation="all"/);
   assert.match(svg, /data-kind="conditions-narrow-decision"[^>]*data-select-decision=""/);
   assert.match(svg, /aria-pressed="true" tabindex="0" role="button"/);

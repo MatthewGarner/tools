@@ -40,7 +40,7 @@ test('A5: a long lane name wraps inside the label column and never reaches a gri
   const name = 'Platform reliability, sync and storage infrastructure programme';
   const svg = render(parse(`today: 2026-09-05\n${name}: A 2026-10 .. 2027-03`), {...ctx, intent: 'native'});
   const grid = [...svg.matchAll(/<line x1="([\d.]+)"[^>]*stroke-dasharray="2 4"/g)].map(m => +m[1]);
-  const lane = texts(svg).filter(t => /font-weight="600"/.test(t.attrs) && /^[A-Z ,]+$/.test(t.text));
+  const lane = texts(svg).filter(t => /font-weight="600"/.test(t.attrs) && name.includes(t.text));
   assert.ok(lane.length > 1, 'the name wraps onto several lines');
   for(const t of lane) assert.ok(t.x + t.text.length * 14 * .6 < Math.min(...grid), 'inside the label column: ' + t.text);
 });
