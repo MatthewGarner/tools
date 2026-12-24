@@ -184,6 +184,14 @@ for(const [name, url] of SOURCE_SAVERS){
     ok((await srcKeys(none)).length === 0, `${name}: and saves nothing`);
     await cn.close();
   }
+  /* a slow first visit without a link: the page may write its own address first, and must not call that an unreadable link */
+  const cs = await browser.newContext(SEEN.desktop);
+  const slow = await cs.newPage();
+  await slow.route(/\.woff2|\/app\.js/, async route => { await new Promise(done => setTimeout(done, 700)); await route.continue(); });
+  await slow.goto(url, {waitUntil: 'load'});
+  await slow.waitForTimeout(1500);   // KEPT SETTLE: nothing may appear, so there is nothing to wait for
+  ok(!/cannot be read/.test(await noteOf(slow)), `${name}: a slow first visit without a link is not told that its link cannot be read (${JSON.stringify(await noteOf(slow))})`);
+  await cs.close();
   const cd = await browser.newContext(SEEN.desktop);
   const withDraft = await cd.newPage();
   await withDraft.goto(url, {waitUntil: 'load'});
