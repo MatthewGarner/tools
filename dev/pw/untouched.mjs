@@ -2,7 +2,7 @@
    Moved out of mobile.mjs so that suite keeps its running time. */
 import {chromium, devices} from 'playwright';
 import {scopeFor} from './_scope.mjs';
-import {openExamples, fileItem} from './_harness.mjs';
+import {openExamples, fileItem, settled, visit, HASH_QUIET} from './_harness.mjs';
 const scope = scopeFor('untouched.mjs');
 const T = process.env.BASE || 'http://localhost:8087';
 const E = process.env.EBASE || process.env.ENERGY_BASE || 'http://localhost:' + (process.env.EPORT || 8089);
@@ -39,8 +39,7 @@ for(const [name, url] of SOURCE_SAVERS){
   for(const [seen, options] of Object.entries(SEEN)){
     const c = await browser.newContext(options);
     const page = await c.newPage();
-    await page.goto(url, {waitUntil: 'networkidle'});
-    await page.waitForTimeout(700);
+    await visit(page, url);
     const tab = page.locator('#railtab');
     if(await tab.isVisible()){
       const opened = await railOpen(page);
@@ -50,7 +49,8 @@ for(const [name, url] of SOURCE_SAVERS){
       const hash = await page.evaluate(() => location.hash);
       const chosen = await railOpen(page);
       if(hash.length > 1){
-        await page.reload({waitUntil: 'networkidle'});
+        await page.reload({waitUntil: 'load'});
+        await settled(page);
         await page.waitForTimeout(900);
         const kept = await srcKeys(page);
         ok(kept.length === 0, `${name} (${seen}): an untouched example is not saved after a view change and a reload${kept.length ? ' — ' + kept.join(', ') : ''}`);
@@ -63,18 +63,18 @@ for(const [name, url] of SOURCE_SAVERS){
   /* (c) one character changed, then a reload: saved. Undoing it leaves a URL whose text is the example: that is (b)'s link. */
   const c2 = await browser.newContext(SEEN.desktop);
   const edit = await c2.newPage();
-  await edit.goto(url, {waitUntil: 'networkidle'});
-  await edit.waitForTimeout(700);
+  await visit(edit, url);
   let link = '';
   if(await openSource(edit)){
     await edit.keyboard.type('x');
-    await edit.waitForTimeout(1100);
-    await edit.reload({waitUntil: 'networkidle'});
+    await settled(edit, {quiet: HASH_QUIET});
+    await edit.reload({waitUntil: 'load'});
+    await settled(edit);
     await edit.waitForTimeout(900);
     ok((await srcKeys(edit)).some(k => k.endsWith('-src')), `${name}: one character changed, then a reload, is saved as work`);
     await openSource(edit);
     await edit.keyboard.press('Backspace');
-    await edit.waitForTimeout(1100);
+    await settled(edit, {quiet: HASH_QUIET});
     link = await edit.evaluate(() => location.hash);
   } else console.log(`SKIP ${name}: no source rail at this width`);
   await c2.close();
@@ -82,7 +82,7 @@ for(const [name, url] of SOURCE_SAVERS){
   if(link.length > 1){
     const c4 = await browser.newContext(SEEN.desktop);
     const shared = await c4.newPage();
-    await shared.goto(url + link, {waitUntil: 'networkidle'});
+    await visit(shared, url + link);
     await shared.waitForTimeout(1100);
     const viaLink = await srcKeys(shared);
     ok(viaLink.length === 0, `${name}: a shared link to an unedited example is not saved${viaLink.length ? ' — ' + viaLink.join(', ') : ''}`);
@@ -92,41 +92,37 @@ for(const [name, url] of SOURCE_SAVERS){
      for someone on a phone. A rail the reader closed after editing stays closed. */
   const c6 = await browser.newContext(SEEN.desktop);
   const keepRail = await c6.newPage();
-  await keepRail.goto(url, {waitUntil: 'networkidle'});
-  await keepRail.waitForTimeout(700);
+  await visit(keepRail, url);
   if(await openSource(keepRail)){
     await keepRail.keyboard.type('x');
-    await keepRail.waitForTimeout(1100);
+    await settled(keepRail, {quiet: HASH_QUIET});
     const wasOpen = await railOpen(keepRail), openLink = await keepRail.evaluate(() => location.hash);
-    await keepRail.reload({waitUntil: 'networkidle'});
-    await keepRail.waitForTimeout(1000);
+    await keepRail.reload({waitUntil: 'load'});
+    await settled(keepRail);
     ok(wasOpen === 'true' && await railOpen(keepRail) === 'true', `${name}: a rail the reader opened is open again after a reload (was ${wasOpen}, now ${await railOpen(keepRail)})`);
     /* links made before the rail was written by one rule (e=0 or e=1 always present) open as they did */
     const legacyText = await keepRail.locator('.cm-content').first().innerText();
     for(const e of [0, 1]){
       const old = await keepRail.context().newPage();
-      await old.goto(url + '#' + Buffer.from(JSON.stringify({t: legacyText, e})).toString('base64'), {waitUntil: 'networkidle'});
-      await old.waitForTimeout(900);
+      await visit(old, url + '#' + Buffer.from(JSON.stringify({t: legacyText, e})).toString('base64'));
       ok(await railOpen(old) === (e === 1 ? 'true' : 'false'), `${name}: an older link with e=${e} opens with the rail ${e === 1 ? 'open' : 'closed'} (${await railOpen(old)})`);
       await old.close();
     }
     const phoneRail = await browser.newContext(SEEN.phone);
     const onPhone = await phoneRail.newPage();
-    await onPhone.goto(url, {waitUntil: 'networkidle'});
-    await onPhone.waitForTimeout(700);
+    await visit(onPhone, url);
     const phoneAlone = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
     await onPhone.goto('about:blank');   // a link opened in a fresh tab: opened on this page it now reloads on its own, which a second reload here would abort
-    await onPhone.goto(url + openLink, {waitUntil: 'networkidle'});
-    await onPhone.waitForTimeout(900);
+    await visit(onPhone, url + openLink);
     const phoneLinked = await onPhone.evaluate(() => document.getElementById('workspace')?.className + '|' + document.getElementById('workspace')?.dataset.workspaceView);
     ok(phoneAlone.split('|')[1] === phoneLinked.split('|')[1], `${name}: a link from an open rail leaves the rail alone on a phone (${phoneAlone} / ${phoneLinked})`);
     await phoneRail.close();
     const tabNow = keepRail.locator('#railtab');
     if(await tabNow.isVisible() && await railOpen(keepRail) === 'true'){
       await tabNow.click();
-      await keepRail.waitForTimeout(1100);
-      await keepRail.reload({waitUntil: 'networkidle'});
-      await keepRail.waitForTimeout(1000);
+      await settled(keepRail, {quiet: HASH_QUIET});
+      await keepRail.reload({waitUntil: 'load'});
+      await settled(keepRail);
       ok(await railOpen(keepRail) === 'false', `${name}: a rail the reader closed after editing stays closed after a reload`);
     }
   } else console.log(`SKIP ${name}: no source rail at this width`);
@@ -137,14 +133,13 @@ for(const [name, url] of SOURCE_SAVERS){
     const made = await browser.newContext(SEEN.desktop);
     await made.clock.setFixedTime('2026-10-01T12:00:00Z');
     const maker = await made.newPage();
-    await maker.goto(url, {waitUntil: 'networkidle'});
-    await maker.waitForTimeout(700);
+    await visit(maker, url);
     let oldLink = '';
     if(await openSource(maker)){
       await maker.keyboard.type('x');
-      await maker.waitForTimeout(600);
+      await settled(maker, {quiet: HASH_QUIET});
       await maker.keyboard.press('Backspace');
-      await maker.waitForTimeout(1100);
+      await settled(maker, {quiet: HASH_QUIET});
       oldLink = await maker.evaluate(() => location.hash);
     }
     await made.close();
@@ -153,13 +148,13 @@ for(const [name, url] of SOURCE_SAVERS){
       const later = await browser.newContext(SEEN.desktop);
       await later.clock.setFixedTime('2026-10-05T12:00:00Z');
       const opened = await later.newPage();
-      await opened.goto(url + oldLink, {waitUntil: 'networkidle'});
+      await visit(opened, url + oldLink);
       await opened.waitForTimeout(1100);
       const viaOldLink = await srcKeys(opened);
       ok(viaOldLink.length === 0, `${name}: a link to the example made on another day is not saved${viaOldLink.length ? ' — ' + viaOldLink.join(', ') : ''}`);
       if(await openSource(opened)){
         await opened.keyboard.type('x');
-        await opened.waitForTimeout(1100);
+        await settled(opened, {quiet: HASH_QUIET});
         ok((await srcKeys(opened)).some(k => k.endsWith('-src')), `${name}: one character typed into it is saved as work`);
       }
       await later.close();
@@ -168,8 +163,7 @@ for(const [name, url] of SOURCE_SAVERS){
   /* (d) an example picked from File > Examples is not the reader's work either (it used to be saved as soon as it differed from the first one) */
   const c5 = await browser.newContext(SEEN.desktop);
   const pick = await c5.newPage();
-  await pick.goto(url, {waitUntil: 'networkidle'});
-  await pick.waitForTimeout(700);
+  await visit(pick, url);
   await openExamples(pick);
   const choices = pick.locator('[data-shell-examples-list] button');
   if(await choices.count() > 1){
@@ -190,13 +184,14 @@ if(scope.wants('premortem')){
   for(const [seen, options] of Object.entries(SEEN)){
     const c = await browser.newContext(options);
     const page = await c.newPage();
-    await page.goto(url, {waitUntil: 'networkidle'});
+    await visit(page, url);
     await page.waitForTimeout(900);
     ok(await page.locator('[data-field="title"]').count() + await page.locator('#app, main').count() > 0, `premortem (${seen}): opens on its example`);
     await page.waitForTimeout(600);
     let keys = await stored(page);
     ok(keys.length === 0, `premortem (${seen}): a first open stores nothing${keys.length ? ' — ' + keys.join(', ') : ''}`);
-    await page.reload({waitUntil: 'networkidle'});
+    await page.reload({waitUntil: 'load'});
+    await settled(page);
     await page.waitForTimeout(900);
     keys = await stored(page);
     ok(keys.length === 0, `premortem (${seen}): and neither does a reload${keys.length ? ' — ' + keys.join(', ') : ''}`);
@@ -204,11 +199,12 @@ if(scope.wants('premortem')){
     await c.close();
     const c2 = await browser.newContext(options);
     const edit = await c2.newPage();
-    await edit.goto(url, {waitUntil: 'networkidle'});
+    await visit(edit, url);
     await edit.waitForTimeout(900);
     await edit.locator('[data-field="title"]').first().fill('Lantern 2.1 launch');
     await edit.waitForTimeout(900);
-    await edit.reload({waitUntil: 'networkidle'});
+    await edit.reload({waitUntil: 'load'});
+    await settled(edit);
     await edit.waitForTimeout(900);
     ok((await stored(edit)).includes('premortem:index'), `premortem (${seen}): one real change, then a reload, is stored`);
     ok(/Lantern 2\.1 launch/.test(await yourWork(edit)), `premortem (${seen}): and listed under Your work`);
@@ -217,12 +213,13 @@ if(scope.wants('premortem')){
   /* a reader who already has the example saved keeps it */
   const c3 = await browser.newContext(SEEN.desktop);
   const keep = await c3.newPage();
-  await keep.goto(url, {waitUntil: 'networkidle'});
+  await visit(keep, url);
   await keep.evaluate(() => {
     localStorage.setItem('premortem:index', JSON.stringify([{id: 'example-lantern', title: 'Lantern 2.0 launch', mode: 'risk', entries: 1, risks: 1, opportunities: 0, saved: 1}]));
     localStorage.setItem('premortem:example-lantern', JSON.stringify({v: 1, id: 'example-lantern', title: 'Lantern 2.0 launch', question: '', unit: '£k', people: 5, phase: 'FRAME', entries: []}));
   });
-  await keep.reload({waitUntil: 'networkidle'});
+  await keep.reload({waitUntil: 'load'});
+  await settled(keep);
   await keep.waitForTimeout(900);
   ok((await stored(keep)).includes('premortem:example-lantern'), 'premortem: an example already saved by an earlier visit is kept');
   await c3.close();

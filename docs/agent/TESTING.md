@@ -249,3 +249,9 @@ visible menu or named return route, not a hidden empty field. Identify wrapped S
 content by authored semantic data rather than its visual line breaks, and assert each
 phone view's own reading purpose instead of expecting a desktop fallback. Motion
 checks must likewise exclude controls intentionally dormant until hover or focus.
+
+## Waiting in browser suites
+
+Wait for a condition with `until`, or for the page to stop changing with `visit` and `settled` (`dev/pw/_harness.mjs`). Do not
+add `networkidle` or a fixed sleep: each costs its full time on every run and still loses on a slow machine. The one use for a
+fixed wait is proving that something never happens, such as an example never being saved.
