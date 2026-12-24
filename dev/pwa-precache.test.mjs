@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {Script} from 'node:vm';
 import {toOriginUrl} from './origins.mjs';
 import {TOOL_DIRS} from './tool-dirs.mjs';
@@ -13,6 +14,8 @@ import {generateWorker, integrity} from './sw-release.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const KEEP = [...TOOL_DIRS, 'volvelle', 'decisions', 'assets', 'explore', 'models', 'backup', 'privacy'];   // was missing 'wardley' — the guard couldn't see the newest tool
+
+const RELEASE = workers(), worker = name => RELEASE.find(({file}) => file === name).source;
 
 function walk(dir, out = []){
   for(const f of readdirSync(join(ROOT, dir))){
@@ -25,27 +28,22 @@ function walk(dir, out = []){
   return out;
 }
 
-test('home/sw.js precaches every shipped file (regenerate the list when this fails)', () => {
-  const sw = readFileSync(join(ROOT, 'home/sw.js'), 'utf8');
+test('home/sw.js precaches every shipped file', () => {
+  const sw = worker('home/sw.js');
   const listed = new Set([...sw.matchAll(/'(\/[^']*)'/g)].map(m => m[1]));
   const missing = KEEP.flatMap(d => walk(d)).filter(u => !listed.has(u));
   assert.deepEqual(missing, [], 'missing from PRECACHE: ' + missing.join(', '));
   assert.ok(listed.has('/') && listed.has('/manifest.webmanifest'));
 });
 
-/* gen-sw patches sw.js in place, so a merge conflict outside the PRECACHE block
-   survives regeneration — shipped broken once (2026-07-06): the regex scan above
-   passed while the worker failed evaluation on every page. Actually parse it. */
-test('home/sw.js compiles as a script', () => {
-  const sw = readFileSync(join(ROOT, 'home/sw.js'), 'utf8');
-  assert.ok(!sw.includes('<<<<<<<'), 'home/sw.js contains merge conflict markers');
-  new Script(sw, {filename: 'home/sw.js'});   // throws on any syntax error
+test('both workers compile as scripts', () => {
+  for(const {file, source} of RELEASE) new Script(source, {filename: file});   // throws on any syntax error
 });
 
 /* the energy origin has its own worker; its PRECACHE lists URLs as served on
    that origin (origins.mjs maps repo paths → origin URLs) */
-test('energy/sw.js precaches every energy-origin file (run node dev/gen-sw.mjs)', () => {
-  const sw = readFileSync(join(ROOT, 'energy/sw.js'), 'utf8');
+test('energy/sw.js precaches every energy-origin file', () => {
+  const sw = worker('energy/sw.js');
   const listed = new Set([...sw.matchAll(/'(\/[^']*)'/g)].map(m => m[1]));
   const files = ['energy', 'assets', 'roadmap/vendor'].flatMap(d => walk(d))
     .map(f => toOriginUrl(f))
@@ -55,25 +53,21 @@ test('energy/sw.js precaches every energy-origin file (run node dev/gen-sw.mjs)'
   assert.ok(listed.has('/') && listed.has('/manifest.webmanifest'));
 });
 
-test('energy/sw.js compiles as a script', () => {
-  const sw = readFileSync(join(ROOT, 'energy/sw.js'), 'utf8');
-  assert.ok(!sw.includes('<<<<<<<'), 'energy/sw.js contains merge conflict markers');
-  new Script(sw, {filename: 'energy/sw.js'});
-});
-
-/* The URL inventory alone missed edits to existing modules: those must create a
-   new release too, and generated workers must never lag behind their content. */
-test('both workers describe the current file contents and lifecycle', () => {
-  for(const {file, source} of workers()){
-    assert.equal(readFileSync(join(ROOT, file), 'utf8'), source,
-      file + ' is stale: run node dev/gen-sw.mjs');
-  }
+/* They name every shipped file by its contents, so a committed copy collided between branches on almost every change. */
+test('the workers are made at deploy, by the build Vercel runs, and never committed', () => {
+  const tracked = execFileSync('git', ['ls-files', 'home/sw.js', 'energy/sw.js'], {cwd: ROOT, encoding: 'utf8'});
+  assert.equal(tracked, '');
+  const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')), {scripts} = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(vercel.buildCommand, 'npm run build');
+  assert.equal(vercel.outputDirectory, '.');
+  assert.equal(scripts.build, 'node dev/gen-sw.mjs');
+  const uploaded = readFileSync(join(ROOT, '.vercelignore'), 'utf8').split('\n').map(line => line.trim());
+  for(const needed of ['dev', 'dev/', '/dev', '/dev/', 'package.json', '*.mjs']) assert.ok(!uploaded.includes(needed), needed + ' is needed by the build');
 });
 
 test('the assistant syntax shipped on both origins pins the current DSL', () => {
   const expected = integrity(readFileSync(join(ROOT, 'DSL.md')));
-  for(const {file} of workers()){
-    const source = readFileSync(join(ROOT, file), 'utf8');
+  for(const {file, source} of RELEASE){
     const manifest = JSON.parse(source.match(/const INTEGRITY = (\{[\s\S]*?\});/)[1]);
     assert.equal(manifest['/DSL.md'], expected, file + ' has stale assistant syntax');
   }

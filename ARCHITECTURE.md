@@ -197,6 +197,15 @@ CodeMirror is the one vendored dependency — a committed, pinned bundle under
 `assets/vendor/` (rebuild recipe alongside it). It is never fetched at runtime;
 there is no npm dependency in anything that ships.
 
+Typed amounts have one reader (`assets/amounts.js`) and the average of a range one
+definition (`assets/averages.js`). Each used to be written out in several tools, and the
+same correction had to be made in each. A tool decides which amounts it allows, never how
+a number is spelled.
+
+Volvelle and Decisions are built from files inside the tools. `dev/shared-figures.mjs`
+lists each one and a test keeps the list exact. When a change reaches them,
+`npm run test:changed -- --plan` says so.
+
 Current tools import generic primitives from `assets/`. Intentional domain composition
 uses the target's small public modules: Intraday consumes Merit Order's model and
 stack diagram, and Timeline consumes Premortem's link codec. Handoffs retain separate
@@ -233,7 +242,9 @@ worker; a waiting release takes over after those pages close, and an open page s
 so without reloading. Static requests then
 read that release's cache, while APIs and unlisted URLs stay on the network. This
 keeps lazy imports and offline navigation on the same version as their document.
-Regenerate workers after changing shipped bytes; the gate rejects stale workers.
+The two workers name every shipped file by its contents, so they are never committed:
+the Vercel build writes them (`npm run build`) and the local server makes them as it
+serves. It is the only build step, and the pages themselves ship as written.
 
 Lab is served from `/lab/` through a prefix rewrite to `lab/dist/`. The original
 Site is packaged from the same source with common identity assets, preserving its

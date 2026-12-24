@@ -12,3 +12,9 @@ parity-*.png
 
 # Generated local embed previews; published versions are recorded separately.
 /embed/current/
+
+# The two offline workers list every shipped file by its contents, so a committed
+# copy collided between branches. Vercel writes them at deploy (npm run build) and
+# dev/serve.mjs makes them as it serves.
+/home/sw.js
+/energy/sw.js

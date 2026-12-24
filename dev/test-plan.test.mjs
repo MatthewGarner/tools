@@ -85,12 +85,6 @@ test('comments cannot hide computed imports or workers from dependency selection
     assert.ok(planChanges(['tree/engine.js'],graph).tools.includes('rank'),call);
   }
 });
-test('verified generated workers do not turn an owned edit into global browser work', () => {
-  const files=['rank/engine.js','home/sw.js'];
-  assert.equal(planChanges(files).mode,'full');
-  assert.equal(planChanges(files,{generated:['home/sw.js']}).mode,'affected');
-  assert.equal(planChanges(['home/sw.js'],{generated:['home/sw.js']}).mode,'full');
-});
 test('suite metadata covers the executable chain, including every filterable suite', () => {
   assert.deepEqual(Object.keys(SUITE_TOOLS).sort(),[...SUITES].sort());
   for(const [suite,tools] of Object.entries(FILTER_TOOLS)){

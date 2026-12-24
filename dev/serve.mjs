@@ -10,6 +10,7 @@ import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {toRepoPath, toToolsPath, embedSrcPath, energyRedirectSources, toolRedirectSources, legacyRedirects, retiredTarget} from './origins.mjs';
 import {responseHeaders} from './response-headers.mjs';
+import {workers} from './gen-sw.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = process.argv[2] === undefined ? 8087 : Number(process.argv[2]);
@@ -28,6 +29,14 @@ const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/java
 const ENERGY_REDIR = new Set(energyRedirectSources());   /* bare tool path → trailing-slash */
 const TOOL_REDIR = new Set(toolRedirectSources());       /* bare tool path → trailing-slash */
 const LEGACY_REDIR = new Map(legacyRedirects().map(r => [r.source, r.destination]));   /* /product → the front door's Instruments */
+
+/* The offline workers are generated, never committed. A test run serves one release; by hand, each load sees your edits. */
+let release;
+function offlineWorker(path){
+  if(path !== '/home/sw.js' && path !== '/energy/sw.js') return null;
+  if(!release || !process.argv.includes('--exit-with-parent')) release = workers();
+  return release.find(({file}) => '/' + file === path).source;
+}
 
 const server = createServer(async (req, res) => {
   const requestURL=new URL(req.url,'http://x');
@@ -57,7 +66,7 @@ const server = createServer(async (req, res) => {
   p = embedSrcPath(p) ?? (ORIGIN_ENERGY ? toRepoPath(p) : toToolsPath(p));   /* previews = tools shape; /embed/src/ is the live-file alias */
   if(p.endsWith('/')) p += 'index.html';
   try{
-    const data = await readFile(join(ROOT, p));
+    const data = offlineWorker(p) ?? await readFile(join(ROOT, p));
     res.writeHead(200, {'Content-Type': MIME[extname(p)] || 'application/octet-stream', ...HEADERS});
     res.end(data);
   }catch(e){

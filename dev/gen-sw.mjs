@@ -1,5 +1,6 @@
 /* Generates content-addressed, complete static releases for both origins.
-   Run after changing any shipped file: node dev/gen-sw.mjs. */
+   Vercel runs this as its build step (npm run build), and dev/serve.mjs makes the same
+   workers as it serves. The files are not committed. */
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
