@@ -890,6 +890,10 @@ try{
     check('phone warnings: Undo restores the previous document and the block is gone with no gap', await docText() === before && (!b3.present || !b3.visible) && await pg.locator('#warns li').count() === 0 && !b3.overflow);
     /* a link whose hash carries that source */
     await pg.locator('.touch-undo').tap().catch(() => {});
+    /* the hash still holds the document from before this paste, so the wait below would pass at once on the wrong link:
+       let the debounced URL write (~400ms) finish, then clear it */
+    await pg.waitForTimeout(600);
+    await pg.evaluate(() => history.replaceState(null, '', location.pathname));
     await installClipboard(pg, {text: SOURCE});
     await fileMenuItem(pg, 'Paste source', true);
     await pg.waitForFunction(() => /^Source replaced/.test(document.querySelector('.tool-status').textContent));

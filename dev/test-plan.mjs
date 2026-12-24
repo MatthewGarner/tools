@@ -22,6 +22,15 @@ export const integrationTests=[
   'dev/volvelle-package/package.test.mjs',
   'dev/volvelle-package/reader.test.mjs',
 ];
+const SPEC=['--test','--test-reporter=spec'];
+// How CI runs them (dev/pw/run.mjs --portable), after the Markdown build. The
+// plugin file drives two engines; complementary patterns run them side by
+// side, and a test that names neither engine goes with the second.
+export const PORTABLE_CHECKS=[
+  {name:'plugin webkit',args:[...SPEC,'--test-name-pattern=^webkit','dev/volvelle-markdown/plugin.test.mjs']},
+  {name:'plugin chromium and shared',args:[...SPEC,'--test-skip-pattern=^webkit','dev/volvelle-markdown/plugin.test.mjs']},
+  {name:'package and reader',args:[...SPEC,'dev/volvelle-package/package.test.mjs','dev/volvelle-package/reader.test.mjs']},
+];
 export const volvelleTests=globSync(['volvelle/**/*.test.mjs','dev/volvelle-*/**/*.test.mjs'],
   {cwd:ROOT,exclude:['**/node_modules/**','**/dist/**']})
   .map(path=>path.replaceAll('\\','/')).filter(path=>!integrationTests.includes(path)).sort();
