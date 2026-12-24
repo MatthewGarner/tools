@@ -35,7 +35,9 @@
                   header's left and right edges at 375, 768, 1280 and 1920 wide: its box
                   matches the title row's, a start-aligned row's first control starts at
                   that left edge and an end-aligned row's last control ends at the right
-                  one (within 1px); Case's row is one line at 375            (shell)
+                  one (within 1px); Case's row is one line at 375. A row that has
+                  collapsed because its controls stand on the title's line
+                  (.tool-docked) passes; one that collapsed without them fails (shell)
      strip        Energy only: the E1-E4 strip is the header's first row, 44px, one
                   line, five 44px links, one aria-current naming this page and on
                   screen at 375 and 320, no page overflow or scroll, an edge fade when
@@ -164,10 +166,11 @@ const probeRow = () => {
   const kids = [...row.children].filter(k => k.getBoundingClientRect().width > 0 && getComputedStyle(k).visibility !== 'hidden');
   const t = edge(title), r = edge(row);
   return {title: t, row: r, justify: getComputedStyle(row).justifyContent, first: kids.length ? edge(kids[0]) : null, last: kids.length ? edge(kids.at(-1)) : null,
-    tops: [...new Set(kids.map(k => edge(k).top))], vw: document.documentElement.clientWidth};
+    tops: [...new Set(kids.map(k => edge(k).top))], collapsed: row.getBoundingClientRect().width === 0,
+    docked: [...title.querySelectorAll('.tool-docked')].filter(k => k.getBoundingClientRect().width > 0).length, vw: document.documentElement.clientWidth};
 };
 function rowProblems(m, {oneLine = false} = {}){
-  if(!m) return [];
+  if(!m || (m.collapsed && !m.first && m.docked)) return [];
   const problems = [], near = (a, b) => Math.abs(a - b) <= 1;
   if(!near(m.row.left, m.title.left) || !near(m.row.right, m.title.right)) problems.push(`the row box is ${m.row.left}-${m.row.right}px, the header's is ${m.title.left}-${m.title.right}px`);
   const end = /end|right/.test(m.justify), between = m.justify === 'space-between';
@@ -367,7 +370,7 @@ for(const row of table){
     const page = await context.newPage();
     await page.goto(PAGES.find(([dir]) => dir === row.dir)[1], {waitUntil: 'networkidle'});
     await page.evaluate(() => document.fonts.ready);
-    const m = await until(async () => { const r = await page.evaluate(probeRow); return r?.first ? r : null; }, {timeout: 8000, step: 150}) || await page.evaluate(probeRow);
+    const m = await until(async () => { const r = await page.evaluate(probeRow); return r?.first || r?.docked ? r : null; }, {timeout: 8000, step: 150}) || await page.evaluate(probeRow);
     const issues = rowProblems(m);
     ok(!issues.length, `${row.dir} @${width}x${height}: action row${issues.length ? ' — ' + issues.join('; ') : ' — the header\'s edges'}`);
     await context.close();
@@ -460,6 +463,8 @@ if(!scope.focused){
   for(const [name, html] of Object.entries({
     good: rowPage('margin:0 16px', 'margin:0 16px'),
     flush: rowPage('margin:0', 'margin:0 16px'),
+    lost: rowPage('display:none', 'margin:0 16px'),
+    moved: rowPage('display:none', 'margin:0 16px').replace('</div></header>', '<button class="tool-docked">Present</button></div></header>'),
   })){
     const context = await browser.newContext({viewport: VIEWPORTS.phone, serviceWorkers: 'block'});
     await context.route('http://fixture.test/**', route => route.fulfill({contentType: 'text/html', body: html}));
@@ -470,6 +475,7 @@ if(!scope.focused){
   }
   ok(!rows.good.length, 'fixture: an action row with the header\'s edges passes the row check (' + rows.good.join('; ') + ')');
   ok(rows.flush.some(p => /row box is 0-375px/.test(p)) && rows.flush.some(p => /last control ends at 375px/.test(p)), 'fixture: an action row at the viewport edge fails the row check');
+  ok(rows.lost.length > 0 && !rows.moved.length, 'fixture: a collapsed action row fails unless its controls stand on the title\'s line');
   /* the strip: a wrapped one and one whose current item is off screen must fail, and a good one must pass */
   const link = (n, current) => `<a href="/x/${n}/" style="flex:none;display:block;box-sizing:border-box;width:100px;height:44px"${current ? ' aria-current="page"' : ''}>E${n}</a>`;
   const stripPage = (css, current) => `<!doctype html><meta charset=utf-8><body style="margin:0"><header data-tool-header><nav class="series" style="display:flex;box-sizing:border-box;width:343px;margin:0 16px;${css}"><a href="../" aria-label="All energy tools" style="flex:none;display:block;box-sizing:border-box;width:60px;height:44px">All</a>${[1, 2, 3, 4].map(n => link(n, n === current)).join('')}</nav><p class="kicker" style="display:none"></p></header><main>m</main>`;
