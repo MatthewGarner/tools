@@ -109,7 +109,7 @@ export function attachFinding(add,section,entry){
   if(item.concern)add(preview,'p','Concern · '+item.concern,'concern');
   const [challenge,followUp]={
    Risk:['How could this failure change your choice?','How will you reduce or detect this risk?'],
-   Contender:['Which trade-off could change the order?','How will you resolve it?'],
+   Option:['Which trade-off could change the order?','How will you resolve it?'],
    Question:['Which disagreement or uncertainty matters?','How will you address this concern?']
   }[kind];
   const concern=!item.concern&&field(challenge);

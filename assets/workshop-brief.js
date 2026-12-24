@@ -1,4 +1,4 @@
-export const workshopSubject=method=>method==='Premortem'?'Risk':method==='Pairwise ranking'?'Contender':
+export const workshopSubject=method=>method==='Premortem'?'Risk':method==='Pairwise ranking'?'Option':
   ['Group estimates','Offline estimates'].includes(method)?'Question':null;
 export const dissentMarker=' Open question or disagreement — ';
 

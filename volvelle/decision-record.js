@@ -62,8 +62,10 @@ function pastWorkshop(lines,i){
  const fields=workshopFields(workshop.method);
  for(const [key,label] of Object.entries(fields)){
   if(i===end&&key==='stress')break;
-  const prefix='- '+label+' · ';
-  if(i>=end||!lines[i].text.startsWith(prefix))return;
+  // Records made before December 2026 call a ranked option a contender.
+  const names=label==='Option'?[label,'Contender']:[label];
+  const prefix=names.map(name=>'- '+name+' · ').find(p=>i<end&&lines[i].text.startsWith(p));
+  if(!prefix)return;
   workshop[key]=read(lines[i++].text.slice(prefix.length));
  }
  if(i===end)return {workshop};

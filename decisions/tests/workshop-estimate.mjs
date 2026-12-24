@@ -127,7 +127,9 @@ test('a provisional ranking retains incomplete, tied or circular comparisons as 
  assert.equal(receipt.concern,'');
  const workshop={...receipt,concern:'The priorities conflict.',response:'Compare again on service quality alone.'};
  const saved=recordDecision(note,entry,{...choice,workshop});
- assert.match(saved,/- Contender · Rotate/);
+ assert.match(saved,/- Option · Rotate/);
+ const older=saved.replace('- Option · Rotate','- Contender · Rotate');
+ assert.deepEqual(records(older,entry)[0].workshop,workshop);
  assert.doesNotMatch(saved,/private|What if/i);
  const [record]=records(saved,entry);
  assert.deepEqual(record.workshop,workshop);

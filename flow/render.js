@@ -18,10 +18,19 @@ const f1 = n => (Math.round(n * 10) / 10).toString();
    figure inside it — the average item's calendar time. Pure; readoutVerdict()
    below opens with this exact line, so the plain mirror (markdown, copy-for-doc,
    the SVG's aria-label) and the drawn block can never drift. */
+/* Each figure is rounded alone, so "12 days: 4 working and 7.5 waiting" could reach the page. When the rounded parts miss
+   the rounded total, show all three to one decimal and let waiting take what is left. */
+function leadParts(result){
+  const total = result.lead.mean, plain = [total, result.workDays, result.waitDays].map(day);
+  const [t, w, q] = plain.map(parseFloat);
+  if(Math.abs(t - w - q) < 0.05) return plain;
+  const tenths = n => Math.round(n * 10), unit = n => n / 10 + (n === 10 ? ' day' : ' days');
+  return [unit(tenths(total)), unit(tenths(result.workDays)), unit(tenths(total) - tenths(result.workDays))];
+}
+
 export function readoutVerdictParts(result){
-  const fig = day(result.lead.mean);
-  return {fig, line: 'The average item takes ' + fig + ': ' + day(result.workDays) +
-    ' working and ' + day(result.waitDays) + ' waiting.'};
+  const [fig, work, wait] = leadParts(result);
+  return {fig, line: 'The average item takes ' + fig + ': ' + work + ' working and ' + wait + ' waiting.'};
 }
 
 export function readoutVerdict(result){
@@ -393,8 +402,8 @@ export function markdownSummary(result, sweep, knee, params, extras, href){
   lines.push('**Flow:** demand ' + params.demandPerWeek + '/week · item ~' + params.itemDays +
     ' days · team ' + params.team + ' · WIP limit ' + params.wipLimit);
   lines.push('');
-  lines.push('The average item takes **' + day(result.lead.mean) + '**: ' + day(result.workDays) +
-    ' working and ' + day(result.waitDays) + ' waiting. P85 ' +
+  const [total, work, wait] = leadParts(result);
+  lines.push('The average item takes **' + total + '**: ' + work + ' working and ' + wait + ' waiting. P85 ' +
     day(result.lead.p85) + ', P95 ' + day(result.lead.p95) + '.');
   lines.push('Throughput ' + f1(result.throughputPerWeek) + '/week · team busy ' +
     Math.round(result.utilisation * 100) + '%.');

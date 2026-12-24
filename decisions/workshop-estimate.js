@@ -40,7 +40,7 @@ function rankingLimit(detail,qualification){
 function limitation(method,detail,qualification){
  switch(workshopSubject(method)){
   case 'Risk': return riskLimit(detail,qualification);
-  case 'Contender': return rankingLimit(detail,qualification);
+  case 'Option': return rankingLimit(detail,qualification);
   case 'Question':
    if(qualification!==limits[method])invalid();
    return qualification+' This summary cannot establish consensus.';
