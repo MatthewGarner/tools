@@ -230,7 +230,7 @@ export function suffixWarnings({toks, ranges, varNames}){
   return out;
 }
 const SUFFIX_WORD = {k: 'thousand', m: 'million', b: 'billion', t: 'trillion'};
-const magnitude = text => text.slice(0, -1).trim() + ' ' + SUFFIX_WORD[text.slice(-1).toLowerCase()];
+const magnitude = text => text.replace(/\s*([kmbt])(\s*[£$€]?)$/i, (_, suf, sign) => sign.trim() + ' ' + SUFFIX_WORD[suf.toLowerCase()]);
 
 /* ---------- shapes ---------- */
 export const rangeAria = (name, side, dist) => name + ' ' + side + ' (' + (dist === 'uni' ? 'full range' : '90% interval') + ')';

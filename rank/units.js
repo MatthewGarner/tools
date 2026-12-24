@@ -8,6 +8,7 @@
    Normals come from Box-Muller (two uniforms per pair, no rejection), so the draw count never depends on
    the data. A value range starting at 0 is uniform on [0, hi]: its value normal goes through the normal CDF. */
 import {mulberry32, quantile, Z90} from '../assets/series.js';
+import {readAmounts} from '../assets/amounts.js';
 export {Z90};
 
 export const N = 8000;
@@ -21,36 +22,14 @@ export const isSettledOut = p => pctShown(p) <= SETTLED_OUT;
 export const isContested = p => !isSettledIn(p) && !isSettledOut(p);
 
 /* ---------- readers ---------- */
-const SYMBOLS = '£$€';
 const SEP = /\s*(?:-|–|—|\bto\b)\s*/i;
 const YEAR_TAIL = /\s*(?:\/\s*(?:yr|year|y)|per\s+year|a\s+year|p\.?\s?a\.?)\s*$/i;
-const NUM = /^(\d+(?:\.\d+)?|\.\d+)\s*([km])?$/i;
-const SUFFIX = {k: 1e3, m: 1e6};
-const cleanThousands = s => s.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
-
-function parseMoney(part){
-  const m = NUM.exec(part.trim());
-  return m ? {n: parseFloat(m[1]), suf: m[2] ? m[2].toLowerCase() : ''} : null;
-}
 export function readValue(str){
   if(typeof str !== 'string' && typeof str !== 'number') return null;
-  let s = String(str).trim();
-  if(!s) return null;
-  s = s.replace(YEAR_TAIL, '');
-  let symbol = '';
-  for(const ch of s) if(SYMBOLS.includes(ch)){ symbol = ch; break; }
-  s = cleanThousands(s.replace(/[£$€]/g, '')).trim();
-  if(!s || s.startsWith('-') || s.startsWith('–') || s.startsWith('—')) return null;
-  const parts = s.split(SEP);
-  if(parts.length > 2) return null;
-  const read = parts.map(parseMoney);
-  if(read.some(r => !r)) return null;
-  /* a letter on the second number alone covers both, while that still reads low to high: "500-2k" is 500 to 2,000 */
-  if(read.length === 2 && !read[0].suf && read[1].suf && read[0].n <= read[1].n) read[0].suf = read[1].suf;
-  const figs = read.map(r => r.n * (SUFFIX[r.suf] || 1));
-  const [lo, hi] = figs.length === 1 ? [figs[0], figs[0]] : figs;
-  if(!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-  return lo <= hi ? {lo, hi, symbol} : {lo: hi, hi: lo, symbol};
+  const read = readAmounts(String(str).trim().replace(YEAR_TAIL, ''));
+  if(!read || read.some(a => a.percent || a.value < 0 || Object.is(a.value, -0))) return null;
+  const ends = read.map(a => a.value);
+  return {lo: Math.min(...ends), hi: Math.max(...ends), symbol: read.find(a => a.symbol)?.symbol ?? ''};
 }
 
 const WEEKS_TAIL = /\s*(?:weeks?|wks?|w)\s*$/i;
@@ -59,13 +38,10 @@ export function readWeeks(str){
   let s = String(str).trim();
   if(!s) return null;
   s = s.replace(WEEKS_TAIL, '');
-  if(!s || s.startsWith('-') || s.startsWith('–') || s.startsWith('—')) return null;
-  const parts = s.split(SEP);
-  if(parts.length > 2) return null;
-  const nums = parts.map(p => /^(\d+(?:\.\d+)?|\.\d+)$/.test(p.trim()) ? parseFloat(p) : NaN);
-  if(nums.some(v => !(v > 0) || !Number.isFinite(v))) return null;
-  const [lo, hi] = nums.length === 1 ? [nums[0], nums[0]] : nums;
-  return lo <= hi ? {lo, hi} : {lo: hi, hi: lo};
+  const read = readAmounts(s);
+  if(!read || read.some(a => a.suffix || a.percent || a.symbol || !(a.value > 0))) return null;
+  const nums = read.map(a => a.value);
+  return {lo: Math.min(...nums), hi: Math.max(...nums)};
 }
 
 /* names: every row's name; self: this row's place, which it cannot need. Returns idx (row places), unknown

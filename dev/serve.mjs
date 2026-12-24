@@ -10,6 +10,7 @@ import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {toRepoPath, toToolsPath, embedSrcPath, energyRedirectSources, toolRedirectSources, legacyRedirects, retiredTarget} from './origins.mjs';
 import {responseHeaders} from './response-headers.mjs';
+import {offlineWorker} from './gen-sw.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = process.argv[2] === undefined ? 8087 : Number(process.argv[2]);
@@ -57,7 +58,7 @@ const server = createServer(async (req, res) => {
   p = embedSrcPath(p) ?? (ORIGIN_ENERGY ? toRepoPath(p) : toToolsPath(p));   /* previews = tools shape; /embed/src/ is the live-file alias */
   if(p.endsWith('/')) p += 'index.html';
   try{
-    const data = await readFile(join(ROOT, p));
+    const data = offlineWorker(p) ?? await readFile(join(ROOT, p));
     res.writeHead(200, {'Content-Type': MIME[extname(p)] || 'application/octet-stream', ...HEADERS});
     res.end(data);
   }catch(e){
