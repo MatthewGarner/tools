@@ -5,6 +5,8 @@ import {closeCall,unvalued} from '../../tree/comparison.js';
 import {rangeMean,probabilityActionState,refAverage,sliderExtent} from '../../tree/engine.js';
 import {applyExplore,exploreProbOps} from '../../tree/edit-targets.js';
 import {amountIn,formatRange,shiftRange} from '../../tree/format.js';
+import {worthFinding} from '../../tree/worth.js';
+import {fmtBig} from '../../assets/big-number.js';
 
 const display=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 const pct=x=>display.format(100*x)+'%';
@@ -83,6 +85,19 @@ export function move(source,result,field,x){
  return lines.join('\n');
 }
 
+// What each range is worth knowing exactly before choosing, as Tree lists it.
+// Null when there is no range to find out, or no payoffs to compare.
+export function findings({m,fields,missing}){
+ const {ranged,list}=missing?{ranged:0}:worthFinding(m);
+ if(!ranged)return null;
+ const money=amountIn(m.currency,fmtBig);
+ return {ranged,rows:list.slice(0,5).map(e=>({
+  field:fields.findIndex(f=>f.kind===e.kind&&f.line===e.line),
+  name:(e.kind==='prob'?'Chance · ':'Payoff · ')+e.label+(e.option===e.label?'':' · '+e.option),
+  worth:money(e.worth),changes:Math.round(100*e.changes)+'% chance it changes the choice'
+ })),more:Math.max(0,list.length-5)};
+}
+
 export function working({m,p,money,mean,ranged,missing}){
  if(missing)return ['Add payoffs in the source before comparing options.'];
  const rows=[];
@@ -101,6 +116,6 @@ export function working({m,p,money,mean,ranged,missing}){
  explain(m.root);
  if(!rows.length)rows.push(m.root.label+' = '+money(mean(m.root)));
  rows.push('Add each branch’s own payoff once. At a choice use the '+(m.min?'lowest':'highest')+' expected value. At a chance event weight each outcome by its effective probability. Displayed figures are rounded.');
- if(ranged)rows.push('Ranges are central 90% intervals. Inputs with a positive lower bound use a log-normal distribution. The rest use a normal distribution. Independent draws use one fixed decision policy over '+p.worlds.toLocaleString('en-GB')+' runs. Probabilities are clipped to 0–100% and normalised. The remainder gets any unused probability.');
+ if(ranged)rows.push('Ranges are central 90% intervals. Amounts above zero use a log-normal distribution, and amounts below zero use its mirror image. Amounts that reach zero and probabilities use a normal distribution. Independent draws use one fixed decision policy over '+p.worlds.toLocaleString('en-GB')+' runs. Probabilities are clipped to 0–100% and normalised. The remainder gets any unused probability.');
  return rows;
 }

@@ -1,6 +1,7 @@
 /* Pure model + sim → read-only Allocation Plane. Odds run horizontally, P50
    vertically; every Bet is one measured mark. Guides carry geometry; colour
    is reserved for loss and the missing-kill ring. */
+import {averageStake} from '../assets/averages.js';
 import {esc} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
@@ -12,7 +13,6 @@ const WIDE = 960;
 const r2 = n => Math.round(n * 100) / 100;
 const axisNum = v => Math.abs(v) < 1e-9 ? '0' : sgn(v);
 const recOf = (sim, b) => sim.bets.get(b.srcLine) || {ev: {p10: 0, p50: 0, p90: 0}, audits: [], scoreable: false};
-const stakeMid = b => b.stake ? (b.stake[0] + b.stake[1]) / 2 : 0;
 const oddsRange = b => b.odds || [0, 0];
 /* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
 const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
@@ -70,7 +70,7 @@ export function prep(model, sim){
   for(const {b} of flat){
     const e = recOf(sim, b).ev;
     elo = Math.min(elo, e.p10); ehi = Math.max(ehi, e.p90);
-    const sm = stakeMid(b);
+    const sm = averageStake(b);
     maxStake = Math.max(maxStake, sm);
     totalStake += sm;
   }
@@ -217,7 +217,7 @@ export function layoutBubbles(P, sim, geo){
   const items = P.flat.map(({b, gi, id, sourceOrder}) => {
     const rec = recOf(sim, b), e = rec.ev;
     const [oLo, oHi] = oddsRange(b), oMid = (oLo + oHi) / 2;
-    const stake = stakeMid(b);
+    const stake = averageStake(b);
     const radius = rMin + (rMax - rMin) * Math.sqrt(Math.max(0, stake / P.maxStake));
     return {
       b, gi, id, sourceOrder, e, oLo, oHi, radius, hue: laneHue(gi, dark, geo.ramp), kill: !!b.kill,

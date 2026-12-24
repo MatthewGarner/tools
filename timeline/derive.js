@@ -1,17 +1,19 @@
 /* Dependencies and durations. Pure; no DOM. parse.js hands over the milestones it
    read (a "node" each), this module resolves `[after: …]` references, drops loops,
-   and works out the finish of every `[takes: …]` milestone on a day grid. No sampling.
+   and works out the finish of every `[takes: …]` milestone on a day grid. No sampling. How far two
+   predecessors built on the same open work finish together comes from shared.js.
 
    The arithmetic, in the words CONTEXT.md uses:
    - a written finish range is Normal(P50, (P90 − P50) / Z); a point is a point;
    - a duration a..b is LOGNORMAL with median a and 90th percentile b;
    - a start S is the actual start when one is written, otherwise the latest of the
      predecessors' finishes and today; the finish is T = S + D, with S and D independent;
-   - predecessors are independent of each other, except that one a later predecessor
-     already comes after is left out of the maximum;
+   - predecessors are independent of each other unless they are built on the same open work, which makes
+     both early or both late; one a later predecessor already comes after is left out of the maximum;
    - an open predecessor has not finished by today, so what follows it is worked out from its finish
      GIVEN that. Its own written range stays as written. */
 import {normCdf, lateProb, fitOf, Z_P90} from './mergebias.js';
+import {sourcesOf, linkedGroups, together} from './shared.js';
 
 const DAY_TOL = 1e-9;                                   // a quantile is the first day whose CDF reaches q, give or take float noise
 export const MAX_TAKES_DAYS = 3650;
@@ -147,23 +149,26 @@ function convolve(sLo, sPmf, D){
    a single date carries no spread to condition. */
 function stillOpen(D, item, today){
   if(item.single || !(item.p90 > item.p50) || cdfAt(D, today) < 1e-12) return D;
-  const fit = fitOf(item), half = fit.curve ? 0 : 0.5, cdf = [];     // a curve already ends each day at its half
+  const fit = fitOf(item), cdf = [];
   for(let t = today + 1; cdf.length <= 3 * MAX_TAKES_DAYS; t++){
-    const c = lateProb(fit, t + half, today + half);
+    const c = lateProb(fit, t + 0.5, today + 0.5);           // the grid holds P(finish < t + 1/2) at day t
     cdf.push(c);
     if(c >= 1 - 1e-8) break;
   }
   return {lo: today + 1, cdf: Float64Array.from(cdf)};
 }
 
-/* the start: the latest of several independent finishes, and not before today */
-function startMass(preds, today){
+/* the start: the latest of several finishes, and not before today. `links` are the groups that share open work */
+function startMass(preds, today, links = []){
+  const tied = new Set(links.flatMap(l => l.at));
   let lo = today, hi = today;
   for(const P of preds){ lo = Math.max(lo, P.lo); hi = Math.max(hi, P.lo + P.cdf.length - 1); }
   hi = Math.max(hi, lo);
   const pmf = new Float64Array(hi - lo + 1); let prev = 0;
+  const joint = links.map(l => l.read(Array.from(pmf, (_, d) => lo + d + 0.5), Array.from(pmf, (_, d) => l.at.map(i => cdfAt(preds[i], lo + d)))));
   for(let t = lo; t <= hi; t++){
-    let g = 1; for(const P of preds) g *= cdfAt(P, t);
+    let g = 1; preds.forEach((P, i) => { if(!tied.has(i)) g *= cdfAt(P, t); });
+    for(const j of joint) g *= j[t - lo];
     pmf[t - lo] = g - prev; prev = g;
   }
   return {lo, pmf};
@@ -288,6 +293,14 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     }
     return d;
   };
+  const byLine = new Map(nodes.map((n, i) => [n.srcLine, i])), itemAt = line => nodes[byLine.get(line)]?.item;
+  const sharedLinks = need => {
+    const sources = need.map(w => sourcesOf(nodes[w].item, itemAt));
+    return linkedGroups(sources, itemAt).map(at => {
+      const lines = [...new Set(at.flatMap(i => [...sources[i]]))].sort((a, b) => a - b), k = line => lines.indexOf(line);
+      return {at, shape: lines.map(line => nodeId[byLine.get(line)] + ':' + (itemAt(line).drivers || []).map(k).join('.')).join(';') + '>' + at.map(i => k(nodes[need[i]].srcLine)).join('.')};
+    });
+  };
   for(const v of order){
     const n = nodes[v];
     if(n.kind === 'unplaceable') continue;
@@ -329,11 +342,14 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
       need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
     }
     const hasStart = n.started !== null && n.started !== undefined;
-    const id = intern('V|' + today + '|' + (hasStart ? n.started : '') + '|' + n.takes.p50 + '|' + n.takes.p90 + '|' + need.map(w => nodeId[w] + (isOpen(w) ? 'o' : '')).sort().join(','));
+    /* predecessors that share open work: the shape of what they share is part of what this finish depends on */
+    const links = need.length > 1 && !hasStart ? sharedLinks(need) : [];
+    const id = intern('V|' + today + '|' + (hasStart ? n.started : '') + '|' + n.takes.p50 + '|' + n.takes.p90 + '|' + need.map(w => nodeId[w] + (isOpen(w) ? 'o' : '')).sort().join(',') + links.map(l => '|' + l.shape).join(''));
     nodeId[v] = id;
     let hit = cache ? dists.get(id) : null;
     if(!hit){
-      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => isOpen(w) ? stillOpen(dist[w], nodes[w].item, today) : dist[w]), today);
+      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => isOpen(w) ? stillOpen(dist[w], nodes[w].item, today) : dist[w]), today,
+        links.map(l => ({at: l.at, read: together(l.at.map(i => [nodes[need[i]].item]), itemAt, today)})));
       const T = convolve(S.lo, S.pmf, durationPmf(n.takes.p50, n.takes.p90, cache));
       let acc = 0, startMedian = S.lo;
       for(let i = 0; i < S.pmf.length; i++){ acc += S.pmf[i]; if(acc >= 0.5 - DAY_TOL){ startMedian = S.lo + i; break; } }

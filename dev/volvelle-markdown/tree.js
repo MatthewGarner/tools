@@ -1,4 +1,4 @@
-import {decision,control,move,working,styled} from './tree-model.js';
+import {decision,control,findings,move,working,styled} from './tree-model.js';
 import {compare} from './tree-compare.js';
 import {styleEditor} from './style.js';
 import {el,action,reviewActions} from './review.js';
@@ -33,6 +33,9 @@ export function mount(host,figure,paint,review){
  el(scenarios,'summary','Compare outcomes');
  const comparison=el(scenarios,'div');
  let updateScenario;
+ const find=el(more,'details');find.className='find';
+ el(find,'summary','Worth finding out');
+ const found=el(find,'div');
  const details=el(more,'details');
  el(details,'summary','Show working');
  const maths=el(details,'div');
@@ -80,6 +83,7 @@ export function mount(host,figure,paint,review){
   style.lock(editing);
   input.disabled=styling;
   select.disabled=slider.disabled=dirty;
+  for(const b of found.querySelectorAll('button'))b.disabled=dirty;
   for(const b of comparison.querySelectorAll('button'))b.disabled=dirty||b.closest('tr').ariaCurrent==='true';
   back.disabled=dirty||!undo.length;
   reset.disabled=source===figure.source&&!dirty;
@@ -89,6 +93,27 @@ export function mount(host,figure,paint,review){
  function explain(){
   maths.replaceChildren();
   if(details.open)for(const line of working(result))el(maths,'p',line);
+ }
+ function findOut(){
+  found.replaceChildren();
+  const {root}=result.m;
+  find.hidden=!result.ranged||!!result.missing||root.kind!=='decision'||root.children.length<2;
+  const view=!find.hidden&&find.open&&findings(result);
+  if(!view)return;
+  if(!view.rows.length){
+   el(found,'p',view.ranged===1?'Finding out the exact figure behind the one range here would almost never change the choice.':
+    'No single range here is worth finding out first. An exact figure for any one of them would almost never change the choice.');
+   return;
+  }
+  el(found,'p','How much better you would do on average if you knew one exact figure before choosing. Paying more than this to find it out is not worth it.');
+  const list=el(found,'ol');
+  for(const row of view.rows){
+   const item=el(list,'li');
+   if(row.field<0)el(item,'span',row.name);
+   else action(item,row.name,()=>{select.selectedIndex=row.field;choose();select.focus({preventScroll:true})}).disabled=select.disabled;
+   el(item,'b',row.worth);el(item,'small',row.changes);
+  }
+  if(view.more)el(found,'p',view.more+(view.more===1?' more is':' more are')+' worth less than these.');
  }
  function compareOptions(){
   comparison.replaceChildren();
@@ -144,7 +169,7 @@ export function mount(host,figure,paint,review){
   original.textContent=source===figure.source?'Local draft · The original stays unchanged.':
    'Original · '+first.choice+' '+first.amount;
   input.value=source;input.removeAttribute('aria-invalid');error.textContent='';
-  style.refresh();explain();pending();paint(source);
+  style.refresh();explain();pending();findOut();paint(source);
  }
  function choose(){
   selected=select.selectedIndex;
@@ -195,6 +220,7 @@ export function mount(host,figure,paint,review){
  input.oninput=()=>{error.textContent='';pending()};
  select.onchange=choose;
  details.ontoggle=explain;
+ find.ontoggle=findOut;
  scenarios.ontoggle=compareOptions;
  show(source,first);populate();
 }

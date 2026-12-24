@@ -1,5 +1,7 @@
-/* Decision tree rollback. Ranges are 90% intervals, log-normal if
-   positive. Clamp probabilities and normalise siblings per world.
+/* Decision tree rollback. Ranges are 90% intervals. An amount above zero is
+   log-normal, one below zero is its mirror image (so a cost reads the same as
+   a loss), and one that reaches zero is normal. A probability is normal, so a
+   chance reads the same from either branch. Clamp probabilities and normalise siblings per world.
    E[q] × E[V] follows from independence. Leaf means and fixed weights
    are exact. For uncertain weights estimate E[q] across worlds.
    Choose once by expected value (min if requested, otherwise max,
@@ -12,15 +14,18 @@ const COARSE = 30;
 
 export const WORLDS = 60000;
 
-/* the exact mean of an authored range under the engine's law */
+/* How a range is drawn from a standard normal z: sign * exp(mu + sign * sg * z), rising with z on both sides of zero,
+   or mu + sg * z when sign is 0. */
+export function rangeLaw({lo, hi}, isProb = false){
+  const sign = isProb ? 0 : lo > 0 ? 1 : hi < 0 ? -1 : 0;
+  const a = sign ? Math.log(Math.abs(lo)) : lo, b = sign ? Math.log(Math.abs(hi)) : hi;
+  return {sign, mu: (a + b) / 2, sg: Math.abs(b - a) / (2 * Z90)};
+}
+/* the exact mean of an authored amount under that law */
 export function rangeMean(range){
   if(range.lo === range.hi) return range.lo;
-  if(range.lo > 0){
-    const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2;
-    const sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
-    return Math.exp(mu + sg * sg / 2);
-  }
-  return (range.lo + range.hi) / 2;
+  const {sign, mu, sg} = rangeLaw(range);
+  return sign ? sign * Math.exp(mu + sg * sg / 2) : mu;
 }
 
 /* The normal distribution function (Abramowitz and Stegun 7.1.26, within 1.5e-7). */
@@ -33,11 +38,7 @@ export function normCdf(z){
 export function probabilityMean({lo, hi}){
   const clamp = x => Math.min(1, Math.max(0, x));
   if(lo === hi) return clamp(lo);
-  if(lo > 0){
-    const mu = (Math.log(lo) + Math.log(hi)) / 2, sg = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
-    return clamp(Math.exp(mu + sg * sg / 2) * normCdf(-mu / sg - sg) + normCdf(mu / sg));
-  }
-  const mu = (lo + hi) / 2, sg = (hi - lo) / (2 * Z90), a = -mu / sg, b = (1 - mu) / sg;
+  const {mu, sg} = rangeLaw({lo, hi}, true), a = -mu / sg, b = (1 - mu) / sg;
   const density = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
   return clamp(mu * (normCdf(b) - normCdf(a)) - sg * (density(b) - density(a)) + 1 - normCdf(b));
 }
@@ -47,12 +48,8 @@ export function probabilityMean({lo, hi}){
 const Z10 = 1.2815515655446004;
 function leafQuantiles(range){
   if(range.lo === range.hi) return {p10: range.lo, p50: range.lo, p90: range.lo};
-  if(range.lo > 0){
-    const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2, sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
-    return {p10: Math.exp(mu - Z10 * sg), p50: Math.exp(mu), p90: Math.exp(mu + Z10 * sg)};
-  }
-  const mu = (range.lo + range.hi) / 2, sg = (range.hi - range.lo) / (2 * Z90);
-  return {p10: mu - Z10 * sg, p50: mu, p90: mu + Z10 * sg};
+  const {sign, mu, sg} = rangeLaw(range), at = z => sign ? sign * Math.exp(mu + sign * sg * z) : mu + sg * z;
+  return {p10: at(-Z10), p50: at(0), p90: at(Z10)};
 }
 
 /* k-th smallest of a (reordered in place): quickselect, O(n), no sort */
@@ -143,11 +140,12 @@ function polarCoordinate(state){
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 2147483648 - 1;
 }
-function fillNormals(out, rng, lognormal, mu, sg){
+function fillNormals(out, rng, {sign, mu, sg}){
   let state = rng.state, i = 0;
+  if(sign) sg *= sign;
   if(rng.spare !== null){
     const value = mu + sg * rng.spare;
-    out[i++] = lognormal ? Math.exp(value) : value;
+    out[i++] = sign ? sign * Math.exp(value) : value;
     rng.spare = null;
   }
   while(i < out.length){
@@ -159,10 +157,10 @@ function fillNormals(out, rng, lognormal, mu, sg){
     } while(s2 >= 1 || s2 === 0);
     const f = Math.sqrt(-2 * Math.log(s2) / s2);
     const first = mu + sg * (u * f);
-    out[i++] = lognormal ? Math.exp(first) : first;
+    out[i++] = sign ? sign * Math.exp(first) : first;
     if(i === out.length){ rng.spare = v * f; break; }
     const second = mu + sg * (v * f);
-    out[i++] = lognormal ? Math.exp(second) : second;
+    out[i++] = sign ? sign * Math.exp(second) : second;
   }
   rng.state = state;
 }
@@ -184,17 +182,10 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
   const rng = {state: seed | 0, spare: null}, pool = [];
   const buffer = () => pool.pop() || new Float64Array(sims);
   let rootOptions;
-  function sampleArr(range){
+  function sampleArr(range, isProb = false){
     const out = buffer();
     if(range.lo === range.hi){ out.fill(range.lo); return out; }
-    if(range.lo > 0){
-      const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2;
-      const sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
-      fillNormals(out, rng, true, mu, sg);
-    } else {
-      const mu = (range.lo + range.hi) / 2, sg = (range.hi - range.lo) / (2 * Z90);
-      fillNormals(out, rng, false, mu, sg);
-    }
+    fillNormals(out, rng, rangeLaw(range, isProb));
     return out;
   }
   /* the midpoint of an authored probability, clamped to [0,1] exactly as every simulated draw is */
@@ -251,7 +242,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
       const nKids = node.children.length;
       /* every probability at this node a point: each world has the same weights, so E[q_i] is exact */
       const allPoints = node.children.every(c => c.p === 'rest' || c.p.lo === c.p.hi);
-      const pArrs = allPoints ? null : node.children.map(c => c.p === 'rest' ? null : sampleArr(c.p));
+      const pArrs = allPoints ? null : node.children.map(c => c.p === 'rest' ? null : sampleArr(c.p, true));
       arr = own;
       const ps = new Float64Array(nKids);
       const probabilityTotals = new Float64Array(nKids), firstWorld = new Float64Array(nKids);
@@ -328,13 +319,13 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED, scanFlips = true}
   }
   evalArr(model.root);
 
-  /* a ranged leaf whose simulated average lands above its own top: the same sentence parse.js uses
+  /* a ranged leaf whose average lands above its own top, or a loss whose average lands below its own bottom: the same sentence parse.js uses
      for a range wider than 1,000× (which it has already said, so those are skipped here) */
-  (function warnAboveTop(node){
+  (function warnPastEnd(node){
     const v = node.value, st = stats.get(node);
-    if(node.kind === 'leaf' && v && v.lo !== v.hi && st && st.mean > v.hi && !isWideRange(v))
-      warnings.push(wideRangeSentence(node.label, node.valueRaw || (v.lo + ' to ' + v.hi)));
-    node.children.forEach(warnAboveTop);
+    if(node.kind === 'leaf' && v && v.lo !== v.hi && st && (st.mean > v.hi || st.mean < v.lo) && !isWideRange(v))
+      warnings.push(wideRangeSentence(node.label, node.valueRaw || (v.lo + ' to ' + v.hi), v.hi < 0));
+    node.children.forEach(warnPastEnd);
   })(model.root);
 
   const headToHead = [];

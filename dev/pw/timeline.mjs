@@ -148,7 +148,7 @@ try{
    assert.ok(plotW>=W*0.42-1,`${style}: the plot keeps 42% of the width (${Math.round(plotW)} of ${Math.round(W)})`);
    await p.locator('summary',{hasText:'Forecast analysis'}).click();
    const list=await p.locator('#deadlinelist li').allTextContents();
-   assert.equal(list[0].startsWith('Beta with 200 readers: ≈ 72% to finish by 26 Jun 2027'),true,'worst first: '+list[0]);
+   assert.equal(list[0].startsWith('Beta with 200 readers: ≈ 71% to finish by 26 Jun 2027'),true,'worst first: '+list[0]);
    assert.ok(list.at(-1).startsWith('Press kit: start by'),'start-by last');
    assert.ok(!(await p.locator('#readout').innerText()).includes('to finish by'),'the run-on readout holds no deadline');
    if(!dark&&style==='field')await p.screenshot({path:join(out,'deadlines-1280.png'),fullPage:true});
@@ -222,7 +222,7 @@ try{
   const at=s=>p.locator(s);
   await p.goto(BASE+'/timeline/');
   await at('#impact .impact').first().waitFor();
-  assert.equal(await at('#prob').innerText(),'56%');
+  assert.equal(await at('#prob').innerText(),'55%');
   assert.ok(!requests.some(u=>u.includes('codemirror.js')),'initial forecast is independent of the source editor');
   const day=at('#scrub');
   await day.press('ArrowRight');assert.equal(await at('#by').innerText(),'13 Mar 2027');
@@ -236,12 +236,12 @@ try{
   await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor();
   await at('[data-action=constraints]').click();
   await p.getByRole('checkbox',{name:'Safety inspection'}).check();
-  await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor(); // 79.9%, short of the target; the 80% below is rounded
-  await click('Try these changes');assert.equal(await at('#prob').innerText(),'80%');
+  await click('Recalculate path');await at('#fcHeading:text("Best path tested")').waitFor(); // 79.0%, short of the target
+  await click('Try these changes');assert.equal(await at('#prob').innerText(),'79%');
   await click('Save scenario');await at('#fcDialog [name=name]').fill('Recovery');await click('Save');
   await click('Decisions');await at('#field [data-field-item]').first().waitFor();
   assert.equal(await at('#field [data-edit]').count(),0,'a proposed plan cannot edit the original');
-  await click('Forecast');await at('#scrub').waitFor();assert.equal(await at('#prob').innerText(),'80%');
+  await click('Forecast');await at('#scrub').waitFor();assert.equal(await at('#prob').innerText(),'79%');
   assert.equal(await p.evaluate(()=>localStorage.getItem('timeline-src')),null);
   await installClipboard(p,{});
   await click('Share');
@@ -252,17 +252,17 @@ try{
   assert.match(state.t,/Safety inspection 2027-02-17/);assert.doesNotMatch(state.t,/Recovery/);
   const copy=await c.newPage();
   await copy.goto(link);await copy.locator('#prob').waitFor({timeout:8000});
-  assert.equal(await copy.locator('#prob').innerText(),'80%');
+  assert.equal(await copy.locator('#prob').innerText(),'79%');
   assert.equal(await copy.locator('.fc-draft').count(),0);
   await copy.close();
   await click('Present');await at('#slidecanvas svg').waitFor();
-  assert.match(await at('#slidecanvas').innerText(),/80%/);
+  assert.match(await at('#slidecanvas').innerText(),/79%/);
   await p.keyboard.press('ArrowRight');await at('#slidecanvas [data-field-item]').first().waitFor();
   await p.keyboard.press('Escape');
   await p.getByText('Export',{exact:true}).click();
   const [dl]=await Promise.all([p.waitForEvent('download'),at('#dlsvg').click()]);
   const art=await readFile(await dl.path(),'utf8');
-  assert.match(art,/80%/);assert.match(art,/Opening night/);
+  assert.match(art,/79%/);assert.match(art,/Opening night/);
   assert.ok(await p.evaluate(xml=>{
     const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
     return !doc.querySelector('parsererror')&&doc.querySelectorAll('[data-field-item]').length===8;
@@ -272,7 +272,7 @@ try{
   await click('Apply to plan');
   await p.waitForFunction(()=>localStorage.getItem('timeline-src')?.includes('Safety inspection 2027-02-17'));
   /* Undo returns the original estimates and the editable test that Apply replaced */
-  await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%'&&document.querySelector('.fc-draft'));
+  await click('Undo');await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='79%'&&document.querySelector('.fc-draft'));
   assert.equal(await at('.fc-draft').innerText(),tested);
   /* a font change undone keeps the test in hand, not the older test remembered for that source */
   await at('#fcBanner [data-action=reset]').click();await click('−1 week');await at('.fc-draft').waitFor();
@@ -281,9 +281,9 @@ try{
   await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font==='DM Sans');await at('#appearance summary').click();
   await click('Undo');await p.waitForFunction(()=>document.querySelector('.forecast-ui')?.dataset.font!=='DM Sans');
   assert.equal(await at('.fc-draft').innerText(),inHand,'Undo keeps the test in hand');
-  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='56%');
+  await at('#fcBanner [data-action=reset]').click();await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='55%');
   await click('Scenarios');await at('[data-action="load:0"]').click();
-  await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='80%');
+  await p.waitForFunction(()=>document.getElementById('prob')?.textContent==='79%');
   await at('#fcBanner [data-action=reset]').click();
   await click('Edit Lighting installed');await at('#fcDialog [name=label]').fill('Spotlights');
   await click('Save milestone');
@@ -305,7 +305,7 @@ try{
   // 1. each workstream's figure is its chance of finishing by the date
   await click('Forecast assumptions');await at('#fcHeading:text("How the forecast works")').waitFor();
   const method=await at('#fcDialog').innerText();
-  assert.match(method,/Workstream\s+By 12 Mar 2027/);assert.match(method,/Building\s+76%/);assert.match(method,/Exhibition\s+92%/);
+  assert.match(method,/Workstream\s+By 12 Mar 2027/);assert.match(method,/Building\s+76%/);assert.match(method,/Exhibition\s+91%/);
   await at('#fcDialog [data-action=close]').first().click();
   // 5. a view round trip, with and without a test, and a typography change keep the chosen date
   for(let k=0;k<8;k++)await at('#scrub').press('ArrowRight');

@@ -1083,6 +1083,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  assert.equal(await staff.locator('output').textContent(),'£250');
  assert.equal(await staff.locator('strong').innerText(),'Rotate');
  assert.notEqual(await picture.getAttribute('src'),initial);
+ assert.equal(await staff.locator('.find').isVisible(),false,'nothing here is a range to find out');
  await staff.getByText('Show working').click();
  // The working lives in the shadow tree and is populated on the toggle event.
  await staff.getByText(/30% × £2,000/).waitFor();
@@ -1100,6 +1101,19 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
  await field.fill(staffing.replace('60%','80%'));
  await button('Update draft').click();
  assert.equal(await staff.locator('output').textContent(),'£1,120');
+ // A range brings the list of what to find out first; choosing an entry selects that input.
+ await staff.getByText('Edit source').click();
+ await field.fill(staffing.replace('60%','30-70%'));
+ await button('Update draft').click();
+ await staff.getByText('Worth finding out').click();
+ const finding=staff.locator('.find li').first();await finding.waitFor();
+ assert.match(await finding.innerText(),/Chance · Busy · Book cover[\s\S]*£[\s\S]*% chance it changes the choice/);
+ await finding.getByRole('button').click();
+ assert.match(await staff.locator('.inputs select').evaluate(s=>s.selectedOptions[0].text),/Chance · Busy/);
+ await staff.getByText('Worth finding out').click();
+ await staff.getByText('Edit source').click();
+ await field.fill(staffing.replace('60%','80%'));
+ await button('Update draft').click();
  await staff.getByText('Show working').click();
  for(const width of [320,390,900])for(const mode of ['dark','light']){
   await page.setViewportSize({width,height:844});

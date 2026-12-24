@@ -43,7 +43,7 @@ test('closest flip says whether its threshold is inside the authored 90% range',
 });
 
 test('sensitivity is explicitly separate when the pick at average values and the Monte Carlo recommendation disagree', () => {
-  const model = parse('Root\n  Risky\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k');
+  const model = parse('Root\n  Risky\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 470k');
   const projection = decisionComparisonProjection(model, evaluate(model));
   assert.equal(projection.recommendation.label, 'Safe');
   assert.equal(projection.averageRecommendation.label, 'Risky');

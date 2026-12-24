@@ -1,5 +1,6 @@
 /* Pure model + sim → Allocation Field. Wide is a shared exposure ledger;
    narrow is a menu-first register. Compare data is precomputed in app.js. */
+import {averageStake} from '../assets/averages.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
@@ -15,7 +16,6 @@ const WIDE = 1240;
 const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
 const r2 = n => Math.round(n * 100) / 100;
 const recOf = (sim, b) => sim.bets.get(b.srcLine) || {ev: {p10: 0, p50: 0, p90: 0}, audits: [], scoreable: false};
-const stakeMid = b => b.stake ? (b.stake[0] + b.stake[1]) / 2 : 0;
 /* concentration (a null when no bet reaches the ≥40%-of-total-stake line, so callers
    reserve no gap for it) and the shared-scenario note come from format.js */
 const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf) + (averageText(pf) ? ', ' + averageText(pf).toLowerCase() : '');
@@ -93,7 +93,7 @@ function prep(model, sim){
   for(const g of model.groups) for(const b of g.bets) flat.push(b);
   const scoreable = flat.filter(b => recOf(sim, b).scoreable !== false);
   const flagged = scoreable.filter(b => recOf(sim, b).audits.length).length;
-  const totalStake = scoreable.reduce((t, b) => t + stakeMid(b), 0);
+  const totalStake = scoreable.reduce((t, b) => t + averageStake(b), 0);
   let elo = 0, ehi = 1;
   for(const b of scoreable){ if(recOf(sim, b).pending) continue; const e = recOf(sim, b).ev; elo = Math.min(elo, e.p10); ehi = Math.max(ehi, e.p90); }
   const epad = (ehi - elo) * 0.05 || 1;
@@ -216,7 +216,7 @@ function renderWide(model, sim, ctx){
     const headBase = plan.mode === 'board' ? 17 : 14;
     headLines.forEach((ln, i) => body.push(txt(C.left, y + headBase + i * 13, ln, headSize, c.accentInk, {weight: 700, tracking: headTrack})));
     if(plan.mode === 'board'){
-      const gStake = g.bets.reduce((t, b) => t + stakeMid(b), 0);
+      const gStake = g.bets.reduce((t, b) => t + averageStake(b), 0);
       body.push(txt(C.right, y + 17, 'STAKE ' + amount(gStake), 12, c.muted, {mono: true, anchor: 'end'}));
       y += 25 + (headLines.length - 1) * 13;
     } else {

@@ -1,7 +1,10 @@
 /* Risk register core. Pure and storage-free — schema, seeded Monte Carlo
    exposure, ranking, staleness, merge/promote, markdown, (de)serialise.
-   Exposure = likelihood × impact, each sampled as a 90% interval (fermi's
-   driver-range convention: lognormal when the low end is positive, else normal). */
+   Exposure = likelihood × impact, each sampled as a 90% interval. A likelihood is normal,
+   limited to 0 to 100%, as Tree and Bets read a chance. An impact is lognormal when its low
+   end is positive, else normal. */
+import {averageAmount} from '../assets/averages.js';
+import {rangeQuantile} from '../assets/quantile-grid.js';
 import {mulberry32, gaussian, rangeSampler, quantile, fmt} from '../assets/series.js';
 
 export const SEED = 0x4E48, NSIM = 4000;
@@ -46,14 +49,23 @@ export function exampleDoc(){
     ]};
 }
 
-/* Map<id, {p50,p10,p90}> for scoreable entries, plus a .portfolio (per-sim sum). portfolio.loss is what a run
+/* What a risk costs on average: the average likelihood times the average impact, worked out rather than sampled,
+   so two close risks keep one order. The likelihood's average allows for its limits at 0 and 100%. */
+const LEVELS = 400;
+function averageExposure({p, impact}){
+  const at = rangeQuantile(p[0], p[1], 'norm'); let sum = 0;
+  for(let i = 0; i < LEVELS; i++) sum += Math.max(0, Math.min(100, at((i + .5) / LEVELS)));
+  return sum / LEVELS / 100 * averageAmount(impact);
+}
+
+/* Map<id, {mean,p50,p10,p90}> for scoreable entries, plus a .portfolio (per-sim sum). portfolio.loss is what a run
    actually costs: each risk either happens, at its impact, or does not. Exposure averages that away. Its draws
    come from their own stream, so the exposure figures do not depend on it. */
 export function exposure(entries, {seed = SEED, nsim = NSIM} = {}){
   const rand = mulberry32(seed), gauss = gaussian(rand), happens = mulberry32(seed ^ 0x10555);
   const scored = entries.filter(isScoreable);
   const sm = scored.map(e => ({
-    pS: rangeSampler(e.p[0], e.p[1], effDist(e.p[0]), rand, gauss),
+    pS: rangeSampler(e.p[0], e.p[1], 'norm', rand, gauss),
     iS: rangeSampler(e.impact[0], e.impact[1], effDist(e.impact[0]), rand, gauss),
   }));
   const cols = scored.map(() => new Float64Array(nsim));
@@ -74,15 +86,17 @@ export function exposure(entries, {seed = SEED, nsim = NSIM} = {}){
   /* the average of the worst 5% of runs, which here are the dearest */
   const worst = arr => { const s = Float64Array.from(arr).sort().subarray(-Math.max(1, Math.round(.05 * nsim))); return s.reduce((t, v) => t + v, 0) / s.length; };
   const map = new Map();
-  scored.forEach((e, j) => map.set(e.id, q3(cols[j])));
-  map.portfolio = sm.length ? {...q3(port), loss: {...q3(loss), tail: worst(loss)}} : {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}};
+  scored.forEach((e, j) => map.set(e.id, {mean: averageExposure(e), ...q3(cols[j])}));
+  const mean = scored.reduce((t, e) => t + map.get(e.id).mean, 0);
+  map.portfolio = sm.length ? {mean, ...q3(port), loss: {...q3(loss), tail: worst(loss)}} : {mean: 0, p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}};
   return map;
 }
 
-/* scoreable entries by median exposure desc, then the rest in original order */
+/* scoreable entries by average exposure, highest first, then the rest in original order. The average, because a rare
+   and severe risk costs little in the middle run and a lot over many. */
 export function ranked(entries, exp){
   const scored = entries.filter(isScoreable).slice()
-    .sort((a, b) => (exp.get(b.id)?.p50 || 0) - (exp.get(a.id)?.p50 || 0));
+    .sort((a, b) => (exp.get(b.id)?.mean || 0) - (exp.get(a.id)?.mean || 0));
   const rest = entries.filter(e => !isScoreable(e));
   return [...scored, ...rest];
 }
@@ -118,13 +132,13 @@ export function markdown(doc, exp, now = new Date()){
   const unscored = rows.filter(e => !isScoreable(e)).length;
   const out = ['# ' + (doc.title || 'Risk register'),
     doc.question ? '\n_' + doc.question + '_' : '', '',
-    '| # | Risk | Likelihood | Impact' + u + ' | Exposure' + u + ' (P50 [P10–P90]) | Status | Age |',
+    '| # | Risk | Likelihood | Impact' + u + ' | Exposure' + u + ' (average [P10–P90]) | Status | Age |',
     '|---|------|-----------|--------|--------------------------|--------|-----|'];
   rows.forEach((e, i) => {
     const x = isScoreable(e) ? exp.get(e.id) : null;
     out.push('| ' + (i + 1) + ' | ' + e.text + ' | ' + pctRange(e.p) + ' | ' +
       (e.impact ? e.impact[0] + '–' + e.impact[1] : '—') + ' | ' +
-      (x ? fmt(x.p50) + ' [' + fmt(x.p10) + '–' + fmt(x.p90) + ']' : 'Unscored') + ' | ' + e.status + ' | ' + staleness(e, now) + ' |');
+      (x ? fmt(x.mean) + ' [' + fmt(x.p10) + '–' + fmt(x.p90) + ']' : 'Unscored') + ' | ' + e.status + ' | ' + staleness(e, now) + ' |');
   });
   if(unscored) out.push('', (unscored === 1 ? '1 unscored risk is in the table. The portfolio exposure excludes it until it has a score.' : unscored + ' unscored risks are in the table. The portfolio exposure excludes them until they have a score.'));
   const acts = risks.flatMap(e => e.actions.map(a => ({...a, risk: e.text})))

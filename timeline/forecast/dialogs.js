@@ -57,7 +57,7 @@ export function method(s){
   const {doc,target}=s;
   return ['','How the forecast works',`<p>The shaded area is the chance that all modelled workstreams finish by ${fmtDay(target)}. Scrub the date or use the arrow keys. The height shows when a finish is most likely.</p>
   <p>P50 is the middle estimate. P90 is the date with a 90% chance of completion. Timeline fits a normal curve to each range, conditional on open work still being unfinished on ${fmtDay(doc.today)}.</p>
-  <p>Within each workstream the least likely open range governs each date. Separate streams are multiplied as independent. Fixed events set reference dates. An individual deadline in Decisions uses the same curve for its own milestone; where its range began before today, the figure as written, including days already past, is shown beside it.</p>
+  <p>Within each workstream the least likely open range governs each date. Separate streams are multiplied as independent, unless their finishes are worked out from the same open work. That work is then early or late for all of them. Fixed events set reference dates. An individual deadline in Decisions uses the same curve for its own milestone; where its range began before today, the figure as written, including days already past, is shown beside it.</p>
   ${limitations(doc).filter(n=>!n.startsWith('Left out')).map(n=>`<p><strong>${esc(n)}</strong></p>`).join('')}
   <div class="split line key"><span>Workstream</span><span>By ${fmtDay(target)}</span></div>
   ${laneChances(doc,target).map(l=>`<div class="split line"><span>${esc(l.name)}</span><strong>${pct(l.p)}</strong></div>`).join('')}

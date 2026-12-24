@@ -160,6 +160,8 @@ Open **Compare outcomes** to compare one option with its strongest alternative. 
 
 The calculation assumes fixed inputs and a straight line between the two values tested. Other explicit probabilities share the balance proportionally. A single remainder takes the unused probability. For ranged inputs, a later decision on the same branch or an event with several outcomes and a remainder, use the slider and inspect **Show working**. The slider holds every other input at its average. The simulated choice can change at a slightly different point.
 
+When a decision has ranges, open **Worth finding out** to see which figure to research first. It lists how much better you would do on average if you knew one figure exactly before choosing. Choose an input in the list to test it.
+
 **Style** sets the palette, custom colours and local fonts for reading and wide layouts. The samples show light and dark variants with contrast adjustments. Leave a colour blank to inherit it. **Apply style** makes one undoable change to the draft.
 
 **Copy Markdown** copies just this tree in a new Volvelle block, including comments and settings in the source. It omits the original block ID and the rest of the note.

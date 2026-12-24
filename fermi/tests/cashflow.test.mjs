@@ -210,3 +210,14 @@ test('debt follows the linked runs: the same share of years under cover, a bette
   assert.ok(b.minDscr.p50 > a.minDscr.p50 + .1);
   assert.ok(b.levIrr.p90 - b.levIrr.p10 > 1.5 * (a.levIrr.p90 - a.levIrr.p10));
 });
+
+test('money out is the mirror of money in: a cost range is never income, and swapping every sign swaps the answer', () => {
+  const rate = {lo: 0, hi: 0}, swap = periods => periods.map(({lo, hi}) => ({lo: -hi, hi: -lo}));
+  const periods = [{lo: -1000, hi: -10}, {lo: 10, hi: 1000}], a = simulateCashflow({periods, horizon: 1, rate}, {n: 40000});
+  const b = simulateCashflow({periods: swap(periods), horizon: 1, rate}, {n: 40000});
+  assert.ok(Math.abs(a.npv.pPos - .5) < .01, 'one cost and one gain of the same range: ' + a.npv.pPos);
+  assert.ok(Math.abs(a.npv.p50 + b.npv.p50) < 12, a.npv.p50 + ' and ' + b.npv.p50);
+  const cost = simulateCashflow({periods: [{lo: -1000, hi: -10}, {lo: 0, hi: 0}], horizon: 1, rate}, {n: 40000});
+  assert.equal(cost.npv.pPos, 0);
+  assert.ok(Math.abs(cost.npv.p50 + 100) < 4, 'the middle of -1000 to -10 is -100: ' + cost.npv.p50);
+});

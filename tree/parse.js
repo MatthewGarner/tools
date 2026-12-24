@@ -68,12 +68,12 @@ export function splitValue(body){
   return {index, tail, value, glued};
 }
 
-/* The sentence for a positive range wider than 1,000× (and for a simulated mean above a leaf's own
-   top). The distribution is unchanged — a wide log-normal's average is carried by its rare extremes. */
+/* The sentence for a range wider than 1,000× on one side of zero (and for an average past a leaf's own
+   end). The distribution is unchanged — a wide log-normal's average is carried by its rare extremes. */
 export const WIDE_RATIO = 1000;
-export const wideRangeSentence = (label, raw) =>
-  '"' + label + '": the range (' + raw + ') is very wide. Rare extreme values drive its average, so its expected value can be above the top of the range.';
-export const isWideRange = v => !!v && v.lo > 0 && v.hi / v.lo > WIDE_RATIO;
+export const wideRangeSentence = (label, raw, loss = false) =>
+  '"' + label + '": the range (' + raw + ') is very wide. Rare extreme values drive its average, so its expected value can be ' + (loss ? 'below the bottom' : 'above the top') + ' of the range.';
+export const isWideRange = v => !!v && (v.lo > 0 && v.hi / v.lo > WIDE_RATIO || v.hi < 0 && v.lo / v.hi > WIDE_RATIO);
 
 /* `min: hours` / `max: £`: what the decision counts, and whether less or more is better. A number after the colon makes it an option. */
 const GOAL = /^(min|max):(?!\s*-?[£$€]?\s*-?[\d.])\s*(.*)$/;
@@ -176,10 +176,10 @@ export function parse(text){
         node.value = {lo: 0, hi: 0};
         node.noValue = true;
       }
-      if(isWideRange(node.value)) model.warnings.push('line ' + (node.srcLine + 1) + ': ' + wideRangeSentence(node.label, node.valueRaw));
+      if(isWideRange(node.value)) model.warnings.push('line ' + (node.srcLine + 1) + ': ' + wideRangeSentence(node.label, node.valueRaw, node.value.hi < 0));
       return;
     }
-    if(isWideRange(node.value)) model.warnings.push('line ' + (node.srcLine + 1) + ': ' + wideRangeSentence(node.label, node.valueRaw));
+    if(isWideRange(node.value)) model.warnings.push('line ' + (node.srcLine + 1) + ': ' + wideRangeSentence(node.label, node.valueRaw, node.value.hi < 0));
     const rest = node.children.filter(c => c.p === 'rest');
     for(const duplicate of rest.slice(1)){
       model.warnings.push('line ' + (duplicate.srcLine + 1) + ': second p=rest under "' +

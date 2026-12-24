@@ -453,14 +453,14 @@
     <p>You can't look up the answer, but you can probably put sensible limits on the pieces. Split the question into factors, give each one a range, and the ranges combine into an answer that shows its own uncertainty. The method is named after Enrico Fermi, who was very good at it.</p>
     <p>Each range is a 90% interval: you think there's a 90% chance that the true value is inside it. Most people make their ranges too narrow, so if in doubt, go wider.</p>
     <h3>How the answer is calculated</h3>
-    <p>Each range becomes a log-normal distribution. Many quantities are products of other quantities, and multiplying uncertain factors gives a skewed result with a long tail. If a range touches zero or goes below it, a normal distribution is used instead.</p>
+    <p>Each range becomes a log-normal distribution. Many quantities are products of other quantities, and multiplying uncertain factors gives a skewed result with a long tail. A range entirely below zero, such as a cost, is the mirror image of the same range above it. If a range touches or crosses zero, a normal distribution is used instead.</p>
     <p>The formula runs 20,000 times to draw the histogram. If it only multiplies, divides and takes powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles come from the runs.</p>
     <p>Inputs are sampled independently. When you compare variants, an input with the same name, range and shape in A and B counts as the same unknown, so it takes the same value in both. The inputs you change are drawn separately.</p>
     <h3>Which input to research</h3>
     <p><strong>Inputs to research</strong> uses Douglas Hubbard's idea of the value of information. It gives each input its share of the variance in the answer. For products and quotients the share is calculated. For other formulas, each input is held at its median and the formula runs again.</p>
     <p>Research the input with the largest share first. It's often not the one people are arguing about. The driver tree shows the same shares: inputs are the leaves, and each edge carries its share.</p>
     <h3>Cashflow mode</h3>
-    <p>Cashflow mode takes a range for each period and samples it in the same way. It runs 40,000 times, and the chart uses the first 10,000. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band aren't discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
+    <p>Cashflow mode takes a range for each period and samples it in the same way, except that money out is the mirror image of money in, so a cost never turns into income. It runs 40,000 times, and the chart uses the first 10,000. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band aren't discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
     <p>Periods are independent unless you link them. Linked good years cancel fewer of the bad ones, so the total range gets wider while each period keeps its own.</p>
     <ul>
       <li><strong>Partly</strong> gives any two linked periods a correlation of 0.5. That's a round number, not an estimate from data.</li>

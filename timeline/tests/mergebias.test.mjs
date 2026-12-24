@@ -210,11 +210,15 @@ test('a done predecessor does not cover anything; only open work is left out', (
   assert.deepEqual(f.covered, []);
 });
 
-test('two counted lanes waiting on the same open work are not independent: the figure is a floor', () => {
+test('two counted lanes waiting on the same open work are read together, or are a floor where one has written dates', () => {
   const doc = 'today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review [after: Core] [takes: 3w..5w]';
   const m = parseTl(doc);
-  assert.equal(mbOf(m, TODAY).sharedWork, true);
-  assert.match(timelineReadout(m, TODAY), /wait on the same open work.*lower bound/);
+  assert.equal(mbOf(m, TODAY).sharedWork, false);
+  assert.ok(mbOf(m, TODAY).pAll > mbOf(m, TODAY).laneP.reduce((a, b) => a * b), 'above the product of the lanes');
+  assert.doesNotMatch(timelineReadout(m, TODAY), /lower bound/);
+  const written = parseTl(doc.replace('Review [after: Core] [takes: 3w..5w]', 'Review 2027-03-20 .. 2027-05-01 [after: Core]'));
+  assert.equal(mbOf(written, TODAY).sharedWork, true);
+  assert.match(timelineReadout(written, TODAY), /wait on the same open work.*lower bound/);
   const alone = parseTl('today: 2027-01-01\nPlat: Core 2027-03-01 .. 2027-04-01\nApp: Ship [after: Core] [takes: 2w..4w]\nStore: Review 2027-04-01 .. 2027-06-01');
   assert.equal(mbOf(alone, TODAY).sharedWork, false);
   assert.doesNotMatch(timelineReadout(alone, TODAY), /floor/);

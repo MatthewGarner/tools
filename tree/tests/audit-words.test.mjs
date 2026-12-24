@@ -11,7 +11,7 @@ const CTX = {colors: {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', 
 const texts = svg => [...svg.matchAll(/>([^<>]+)</g)].map(x => x[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).join(' | ');
 const SEAM = 'At average values, Bold is ahead. Across the full ranges, Safe is ahead.';
 /* the odds do not sum to one, so each run scales them: the average of the scaled share is below the scaled average */
-const BOLD = 'R\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k';
+const BOLD = 'R\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 470k';
 
 /* ---------- TR-5: the exported picture says what the page says ---------- */
 test('TR-5: when the pick at average values and the simulation differ, the exported flip list carries the seam line and says what it stands on', () => {
