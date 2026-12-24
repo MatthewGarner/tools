@@ -1,5 +1,5 @@
 {
-  "layout.mjs": {"roadmap":164,"tree":36,"why":29,"map":34,"wardley":18,"bets":51,"gauge":34,"timeline":34,"case":27,"paths":66,"proxy":46,"shared":1},
+  "layout.mjs": {"roadmap":164,"tree":36,"why":29,"map":34,"wardley":18,"bets":64,"gauge":34,"timeline":34,"case":27,"paths":66,"proxy":46,"shared":1},
   "untouched.mjs": {"roadmap":9,"tree":9,"why":9,"map":9,"wardley":9,"bets":9,"gauge":9,"timeline":8,"case":8,"paths":11,"proxy":9,"premortem":11,"shared":0},
   "check-eip.mjs": {"tree":99,"why":73,"roadmap":232,"map":42,"wardley":42,"timeline":24,"bets":50,"gauge":31,"paths":63,"shared":0},
   "smoke.mjs": {"fermi":37,"rank":105,"roadmap":53,"why":20,"tree":22,"map":28,"gauge":35,"flow":28,"timeline":32,"wardley":25,"alarm":22,"duel":21,"premortem":23,"bets":34,"signal-vs-noise":10,"case":10,"paths":14,"proxy":25,"energy/cycles":24,"energy/risk":25,"energy/frequency":21,"energy/merit-order":18,"shared":33},

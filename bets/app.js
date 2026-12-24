@@ -8,7 +8,7 @@ import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
 import {unreadLines} from './unread.js';
 import {markdown} from './engine.js';
-import {renderBoard} from './render.js';
+import {renderBoard, boardWidth} from './render.js';
 import {renderQuadrant} from './render-quadrant.js';
 import {renderBetsPresentation} from './render-presentation.js';
 import {betsDiff, betsDiffView, comparisonSafety} from './diff.js';
@@ -103,10 +103,12 @@ function findBet(m, srcLine){
   return null;
 }
 /* Comparison is a live Board lens only; exported SVGs stay current-only. */
+let drawnFor = 0;   // the pane width the live picture was laid out for
 function activeRender(intent = 'live'){
   const c = {colors: themeColors(), measure, intent, dark: isDark()};
   if(intent === 'live'){
     c.width = narrowWidth($('preview')); c.edit = true;
+    c.room = drawnFor = $('preview').clientWidth;
     c.coarse = isCoarsePointer();
   }
   if(intent === 'live' && view === 'board'){
@@ -279,6 +281,10 @@ const ws = initWorkspace({
 /* narrow-bucket resize: re-render only when the bucket actually flips —
    activeRender() re-measures clientWidth itself, this just knows WHEN to */
 watchNarrowBucket($('preview'), () => { flipMode = 'none'; lastSvg = ''; paint.reset(); refresh(); }, {skipFirst: true});   // resize → new layout, don't glide
+
+/* the Board is laid out for a pane a little short of its full width, so it is drawn again when such a pane has settled at another width */
+const refit = debounced(() => { if(lastSvg && view === 'board' && boardWidth($('preview').clientWidth) !== boardWidth(drawnFor)){ flipMode = 'none'; fromResult = true; try{ drawPicture(); }finally{ fromResult = false; } } }, 60);
+new ResizeObserver(refit).observe($('preview'));
 
 /* ---------- view toggle: Board (the ledger) <-> Quadrant (the risk-return
    scatter, read-only). A button group, aria-pressed (not a tablist) — mirrors
