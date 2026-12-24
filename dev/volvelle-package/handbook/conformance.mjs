@@ -2,9 +2,9 @@
 // to exercise a host's own document in addition to the built-in examples.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {check,render,specimen} from '@tools-lab/volvelle';
-import {apiVersion,blocks,fence,format,load,tools} from '@tools-lab/volvelle/v1';
-import {checkMarkdown,editMarkdown} from '@tools-lab/volvelle/agent';
+import {check,render,specimen} from 'volvelle-figures';
+import {apiVersion,blocks,fence,format,load,tools} from 'volvelle-figures/v1';
+import {checkMarkdown,editMarkdown} from 'volvelle-figures/agent';
 
 assert.equal(apiVersion,1);
 assert.equal(format,'volvelle/1');

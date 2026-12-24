@@ -29,7 +29,7 @@
  a{display:flex;align-items:center;text-underline-offset:.22em}
 </style>
 <script type="importmap">
-{"imports":{"@tools-lab/volvelle/v1":"./node_modules/@tools-lab/volvelle/v1.js","@tools-lab/volvelle/markdown":"./node_modules/@tools-lab/volvelle/markdown.js"}}
+{"imports":{"volvelle-figures/v1":"./node_modules/volvelle-figures/v1.js","volvelle-figures/markdown":"./node_modules/volvelle-figures/markdown.js"}}
 </script>
 <main>
  <header><span>Oak Lane / Studio review</span><span>01 Mar 2027</span></header>
@@ -54,8 +54,8 @@
  <p role="alert"></p>
 </main>
 <script type="module">
- import {readBrief,load,fence} from '@tools-lab/volvelle/v1';
- import {mountFigure} from '@tools-lab/volvelle/markdown';
+ import {readBrief,load,fence} from 'volvelle-figures/v1';
+ import {mountFigure} from 'volvelle-figures/markdown';
 
  const $=s=>document.querySelector(s);
  async function read(file){

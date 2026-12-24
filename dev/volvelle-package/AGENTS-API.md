@@ -30,7 +30,7 @@ Run `volvelle style --preset Studio < review.md` to see the affected figures and
 ## Guard an edit
 
 ```js
-import {checkMarkdown, editMarkdown} from '@tools-lab/volvelle/agent';
+import {checkMarkdown, editMarkdown} from 'volvelle-figures/agent';
 
 const {figures} = checkMarkdown(markdown);
 const {figure} = figures.find(entry => entry.figure.id === 'waitlist');
@@ -47,7 +47,7 @@ Both functions recognise top-level backtick and tilde fences indented up to thre
 
 Use `volvelle calculate < decision.md` for calculations in one note. For cross-note links, pass only the explicitly selected Markdown documents as a JSON object on stdin to `volvelle calculate --notes`. Keys are vault-relative paths without the final .md extension. The program never opens a path found in a document.
 
-The same report is available through `calculateNotes({Rota, Plan})` from `@tools-lab/volvelle/calculate`. Inspect each input’s source, units, saved value, mode and issue. A missing live input withholds the affected result and sets exit status 1. A pinned value can still be used when its latest comparison is unavailable. Report that distinction. An invalid request exits with status 2. Keep these reports local as they can include note paths and labels.
+The same report is available through `calculateNotes({Rota, Plan})` from `volvelle-figures/calculate`. Inspect each input’s source, units, saved value, mode and issue. A missing live input withholds the affected result and sets exit status 1. A pinned value can still be used when its latest comparison is unavailable. Report that distinction. An invalid request exits with status 2. Keep these reports local as they can include note paths and labels.
 
 A linked decision may include a `plan` for each option, a `test` specification or both. See the [worked model](https://tools.matthewgarner.me/decisions/launch/). When present in the report, `plan` gives the leading immediate option’s three steps. A tie leaves the plan unset. `experiment` reports the two conditional accuracies, cost, signal probabilities, updated probabilities for the first state, actions, perfect and sample information values (`evpi` and `evsi`) and `net` after cost. These fields are absent if a live input is unverified. Never treat a proposed plan as an author’s recorded choice.
 
@@ -55,7 +55,7 @@ A linked decision may include a `plan` for each option, a `test` specification o
 
 Use `volvelle links` with the same JSON object of notes to trace each value. The array identifies each calculation by note, zero-based block within that note and one-based fence line. An input’s `target` points to the source’s array index. Each `users` item points back to a figure index and its input index. Follow live inputs when assessing effects. A pin keeps its saved value even when the latest reading is unavailable. Inspect issues before using a result. Indices apply only to this report.
 
-To repair a link, supply `volvelle relink` with `{"notes":{…},"change":{"note":"Plan","block":0,"input":0,"expectedSource":"…","replacement":"Team/Rota#share"}}`. Supply the complete, unindented calculation body as `expectedSource`. Review the changed line and affected results. Use `--markdown` for the proposed note. Confirm that all source notes still match before applying it. The command never edits files. The package exports `describeLinks(notes)` and `previewReference(notes, change)` from `@tools-lab/volvelle/calculate`.
+To repair a link, supply `volvelle relink` with `{"notes":{…},"change":{"note":"Plan","block":0,"input":0,"expectedSource":"…","replacement":"Team/Rota#share"}}`. Supply the complete, unindented calculation body as `expectedSource`. Review the changed line and affected results. Use `--markdown` for the proposed note. Confirm that all source notes still match before applying it. The command never edits files. The package exports `describeLinks(notes)` and `previewReference(notes, change)` from `volvelle-figures/calculate`.
 
 To create a link, choose a zero-based index from the figure’s `literals` list. These are unlinked metric values, decimal payoffs and fixed probabilities paired with a remainder. A `needsLink` decision is a draft whose saved figures supply the comparison. Choose a verified metric in the supplied notes with matching units. The package lists eligible sources with `linkTargets(figures, figure, figure.literals[0])` when `figure` belongs to the array returned by `describeLinks`. Use `#id` within one note. Use the same `relink` command or `previewReference` function with `literal` and an explicit `mode` in place of `input`.
 
@@ -71,7 +71,7 @@ The proposed line is `Hours = 40 hours live [[Team/Rota#capacity]]`. The fallbac
 
 ## Try one measured input
 
-Use `trialMarkdown(notes, change)` from `@tools-lab/volvelle/calculate`. The change names an exact note, a metric ID, one local numeric row, the new value in its original unit and the expected block body. The source guard compares the unindented body with LF line endings. Equations, link modes and units stay untouched. A missing source, duplicate ID, mismatch or invalid downstream calculation blocks the edit.
+Use `trialMarkdown(notes, change)` from `volvelle-figures/calculate`. The change names an exact note, a metric ID, one local numeric row, the new value in its original unit and the expected block body. The source guard compares the unindented body with LF line endings. Equations, link modes and units stay untouched. A missing source, duplicate ID, mismatch or invalid downstream calculation blocks the edit.
 
 For the CLI, supply this JSON on stdin.
 
@@ -104,7 +104,7 @@ Use `volvelle sensitivity` with a JSON object on stdin. Supply a `notes` object 
 For example, pass the downloaded reading club Markdown as `club` to the JavaScript API.
 
 ```js
-import {sensitivityNotes} from '@tools-lab/volvelle/calculate'
+import {sensitivityNotes} from 'volvelle-figures/calculate'
 const notes = {Club: club}
 const settings = {
   note: 'Club', option: 'Launch',
