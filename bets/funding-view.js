@@ -8,7 +8,7 @@ import {explain,stakeText,netText,withUnit,rules,ranges,stress,constraints,riskR
 const markup=`<style>#fund .ledger td:not(:first-child),#fund .pick-set label span:nth-child(n+3),#fund input[inputmode=decimal],#fund #fund-budget{font-family:var(--figure-number)}
 
 #fund{box-sizing:border-box;width:min(1080px,96vw);max-height:94dvh;padding:0;overflow:auto;overscroll-behavior:contain;--gap:clamp(14px,3vw,30px);background:var(--bg);border:1px solid var(--border);color:var(--ink);font:16px/1.4 var(--ui);font-variant-numeric:tabular-nums}
-#fund::backdrop{background:rgb(22 18 30/.48)}
+#fund::backdrop{background:rgb(24 21 32 / .42)}
 #fund header,#fund .pair,#fund .rule{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #fund header{position:sticky;top:0;z-index:2;margin:0;padding:5px var(--gap);background:var(--bg);border-bottom:1px solid var(--border)}
 #fund h2,#fund h3,#fund .hero{font:500 26px/1.1 var(--mg-serif);color:var(--ink);letter-spacing:-.025em;margin:0}

@@ -425,6 +425,7 @@ function slug(){
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   editable: {button:$('exportmd'), tool:'wardley', read:() => editor.getText(), parse},
+  print: true,
   getSvg: () => svgString('native'),
   getCopy: slideString,
   slug,

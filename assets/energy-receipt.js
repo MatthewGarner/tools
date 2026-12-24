@@ -15,7 +15,7 @@ export function withReceipt(svg, {lines, limitation, link, colors, measure, font
   const height = Math.ceil(h + 90 + rows.length * 20);
   const url = link.split('#')[0];
   let footer = `<g data-receipt="true"><rect x="0" y="${h}" width="${w}" height="${height-h}" fill="${C.bg}"/>`;
-  footer += txt(40, h + 26, 'ASSUMPTIONS · ILLUSTRATIVE MODEL', 11, C.muted, {weight:700});
+  footer += txt(40, h + 26, 'Assumptions · illustrative model', 12, C.muted, {weight:700});
   rows.forEach((line,i) => { footer += txt(40, h + 50 + i*20, line, 13, C.ink); });
   footer += `<a href="${esc(link)}">${txt(40, height - 20, `Open exact model in SVG · ${url}`, 12, C.accent)}</a></g>`;
   return svg.replace(/height=["'][\d.]+["']/, `height="${height}"`)

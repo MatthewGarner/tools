@@ -259,11 +259,12 @@ async function boot(){
     if(!houseFontReady()) return null;
     const c = themeColors(), t = S.tT, label = sceneOf(S.scene).label;
     const svg = toSVG(scene(R, restingView(R, t), {width: 1200, height: 640, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Frequency & inertia: ' + outcome(R), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E3 · FREQUENCY', title: 'Frequency & inertia', sub: outcome(R), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'Energy', title: 'Frequency & inertia', sub: outcome(R), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one grid with one frequency, illustrative constants, no network and no forecast.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
+    print: true,
     getSvg: exportSvg,
     getMarkdown: () => markdown(R, S.tT, sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'frequency-inertia',

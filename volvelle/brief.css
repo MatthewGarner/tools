@@ -76,8 +76,8 @@ main>.brief-index:has(details:not([open]))+section[id^=section],
 .brief-links a:first-child{color:var(--muted)}
 .brief-links button{margin-left:auto}
 .brief-index [hidden],.brief-links [hidden]{display:none}
-.brief-dialog{box-sizing:border-box;width:min(520px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:inherit;font:400 16px/1.45 var(--ui)}
-.brief-dialog::backdrop{background:rgb(19 14 28/.52)}
+.brief-dialog{box-sizing:border-box;width:min(520px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:0;background:var(--bg);color:inherit;font:400 16px/1.45 var(--ui)}
+.brief-dialog::backdrop{background:rgb(24 21 32 / .42)}
 .brief-dialog h2{font:500 34px/1.1 var(--book);margin:0}
 .brief-dialog p:not(:empty),.feedback p:not(:empty){margin:10px 0 18px;font-size:15px;color:var(--muted)}
 .brief-dialog label{display:block;font-size:15px;margin:12px 0}

@@ -274,11 +274,12 @@ async function boot(){
     if(!houseFontReady()) return null;
     const c = themeColors(), r = Math.round(S.tT * 100) / 100, label = sceneOf(S.scene).label;
     const svg = toSVG(scene(R, restingView(R, r), {width: 1200, height: 540, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Risk transfer: ' + summary(R, r), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E2 · RISK', title: 'Risk transfer', sub: summary(R, r), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'Energy', title: 'Risk transfer', sub: summary(R, r), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one representative year on a lognormal range, no counterparty credit, no availability terms, deductibles or basis risk.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
+    print: true,
     getSvg: exportSvg,
     getMarkdown: () => markdown(R, Math.round(S.tT * 100) / 100, sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'risk-transfer',

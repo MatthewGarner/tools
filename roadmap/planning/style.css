@@ -47,7 +47,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf);margin:0;fl
 .hero h1{font-size:clamp(56px,5.25vw,82px);letter-spacing:-.04em;line-height:.98;max-width:60%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-right:.05em}
 .hero p{margin:8px 0 0;font-size:clamp(16px,1.25vw,20px);color:var(--sub);letter-spacing:-.012em;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .workbench{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:20px;margin-block:18px 30px;align-items:start}
-.paper,dialog{background:var(--sheet);border:1px solid var(--line);border-radius:10px;color:var(--text);min-width:0}
+.paper,dialog{background:var(--sheet);border:1px solid var(--line);border-radius:0;color:var(--text);min-width:0}
 .tools{padding:11px 16px 11px 22px}
 .tools .flow{gap:8px}
 .toggle{display:flex;gap:2px;padding:3px;border-radius:7px;background:var(--row);border:1px solid var(--hair)}
@@ -67,7 +67,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf);margin:0;fl
 .ticks{width:100%;display:flex;gap:3px}.ticks i{height:4px;border-radius:2px;flex:1;background:var(--line)}.ticks .on{background:var(--leaf)}
 .over .on{background:#cf6d36}.target{outline:2px solid var(--pine);outline-offset:-3px}
 .tone0{--tint:var(--sea);--tone:var(--sea-ink)}.tone1{--tint:var(--sky);--tone:var(--sky-ink)}.tone2{--tint:var(--gold);--tone:var(--gold-ink)}.tone3{--tint:var(--lilac);--tone:var(--lilac-ink)}
-.lane,.eyebrow{font-weight:720;font-size:11.5px;letter-spacing:.11em;line-height:1.3;text-transform:uppercase;color:var(--sub)}
+.lane,.eyebrow{font-weight:600;font-size:14px;line-height:1.3;color:var(--sub)}
 .lane{display:flex;align-items:center;gap:9px;padding:9px 0 5px 22px;color:var(--tone);overflow-wrap:anywhere}
 .dot{width:8px;height:8px;border-radius:3px;background:var(--tone);flex:none}
 .rule{flex:1;height:1px;margin-left:7px;background:var(--hair)}
@@ -131,7 +131,7 @@ select,input{font-size:14px}
 .slideTabs{margin-top:18px}.slideTabs [aria-pressed=true]{background:var(--pine);color:var(--on)}
 dialog{width:min(540px,94vw);max-height:91dvh;padding:24px;overflow:auto}
 dialog:has(.preview),dialog:has(.source){width:min(900px,95vw)}
-dialog::backdrop{background:#15141b70;backdrop-filter:blur(3px)}
+dialog::backdrop{background:rgb(24 21 32 / .42)}
 summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600;color:var(--leaf)}.modalTop{margin-bottom:16px;flex-wrap:nowrap}dialog h2{font-size:34px;overflow-wrap:anywhere}
 .modalBottom{justify-content:flex-end;margin-top:14px}
 .source{height:55vh;font:14px/1.6 var(--mg-mono)}dialog .field.vote{display:grid;grid-template-columns:1fr 145px;align-items:center;gap:15px;margin:7px 0;overflow-wrap:anywhere}

@@ -404,6 +404,7 @@ function wireCard(lens, draw, slug){
   let name;
   wireExports({
     buttons: {dlsvg: $('dl' + suffix + 'svg'), dlpng: $('dl' + suffix + 'png'), copypng: $('copy' + suffix + 'png')},
+    print: lens === 'core',
     getSvg(){
       if(!houseFontReady()) return null;
       const data = ensureFresh(lens);
