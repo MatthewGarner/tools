@@ -5,6 +5,9 @@ import {esc} from '../assets/svg.js';
 import {fmt} from '../assets/series.js';
 import {ranked, staleness, staleCount, isRisk, isScoreable, isOpportunity, modeOf} from './register.js';
 
+const heading = (doc, kind) => '<div class="reghead" role="heading" aria-level="2" tabindex="-1">' + kind +
+  (doc.title ? ' for <span class="regsubject">' + esc(doc.title) + '</span>' : '') + '</div>';
+
 export function renderRegister(doc, exp, now = new Date(), {interactive = true} = {}){
   if(modeOf(doc) === 'success') return renderSuccessRegister(doc, now, interactive);
   const risks = (doc.entries || []).filter(isRisk);   // the register is risks only; board items live on the board
@@ -15,9 +18,12 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
   const maxP90 = Math.max(1, ...rows.filter(isScoreable).map(e => (exp.get(e.id) || {}).p90 || 0));
   const lead = rows.find(isScoreable);
   const leadExposure = lead ? (exp.get(lead.id) || {}).mean : null;
+  /* a currency symbol goes in front of the number: unit "£k" makes £46.7k */
+  const [, sign = '', rest = ''] = /^([£$€¥]?)(.*)$/s.exec(doc.unit || '');
+  const money = (...v) => esc(sign) + v.map(fmt).join('–') + (rest ? (sign ? '' : ' ') + esc(rest) : '');
   const review = lead
     ? 'Review first: ' + esc(lead.text) + ' carries the highest average exposure' +
-      (leadExposure == null ? '.' : ' (' + fmt(leadExposure) + u + ').')
+      (leadExposure == null ? '.' : ' (' + money(leadExposure) + ').')
     : 'No risk has a complete likelihood and impact range yet.';
 
   const body = rows.map((e, i) => {
@@ -43,23 +49,23 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
     '</tr>';
   }).join('');
 
-  return '<div class="reghead" role="heading" aria-level="2" tabindex="-1"><span class="regplane">Risk register</span>' +
-    (doc.title ? '<span class="regsubject">' + esc(doc.title) + '</span>' : '') + '</div>' +
-    '<p class="register-conclusion"><span>Review first</span>' + review + '</p>' +
+  return heading(doc, 'Risk register') +
+    '<p class="register-conclusion">' + review + '</p>' +
     '<div class="registerwrap"><table class="register"><thead><tr>' +
     '<th></th><th>Risk</th><th>Exposure' + u + '</th><th>Likely</th><th>Status</th><th>Age</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table></div>' +
-    '<p class="portfolio">Portfolio exposure <b>' + fmt(port.mean) + u + '</b> <span class="range">[' + fmt(port.p10) + '–' + fmt(port.p90) +
-      ']</span>. The first figure is the average, and the range covers 8 runs out of 10. Exposure averages each risk over how likely it is.' +
-      (port.loss ? ' What it could cost is wider: <b>' + fmt(port.loss.p10) + '–' + fmt(port.loss.p90) + u + '</b> in 8 runs out of 10, because each risk either happens or does not. In the worst 5% of runs it costs <b>' + fmt(port.loss.tail) + u + '</b> on average.' : '') +
-      ' Both treat the risks as independent. Risks that happen together widen the range.</p>' +
+    '<div class="portfolio"><h3>Portfolio exposure</h3><ul>' +
+    '<li><b>' + money(port.mean) + '</b>Average exposure across the risks, each averaged over how likely it is. 8 runs out of 10 fall in <span class="range">' + money(port.p10, port.p90) + '</span>.</li>' +
+    (port.loss ? '<li><b>' + money(port.loss.p10, port.loss.p90) + '</b>What it could cost, in 8 runs out of 10. This is wider because each risk either happens or does not.</li>' +
+      '<li><b>' + money(port.loss.tail) + '</b>Average cost in the worst 5% of runs.</li>' : '') +
+    '</ul><p>These figures treat the risks as independent. Risks that happen together widen the range.</p></div>' +
     (stale ? '<p class="stalenag">' + stale + ' risk' + (stale === 1 ? '' : 's') +
-      ' not reviewed in 90 days — a stale register lies. Review them or close them.</p>' : '') +
+      ' not reviewed in 90 days. Review them or close them.</p>' : '') +
     (interactive ? '<div class="actions">' +
     '<button class="btn" data-act="copylink">Copy link</button>' +
     '<button class="btn" data-act="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>' +
     '<button class="btn" data-act="reviewall">Mark all reviewed today</button>' +
-    '<span class="method">Seeded Monte Carlo · the register lives in this browser; a link imports a copy</span></div>' : '');
+    '<span class="method">The register stays in this browser. A link gives someone else their own copy.</span></div>' : '');
 }
 
 function renderSuccessRegister(doc, now, interactive){
@@ -76,10 +82,9 @@ function renderSuccessRegister(doc, now, interactive){
       '<td>' + e.actions.length + ' action' + (e.actions.length === 1 ? '' : 's') + '</td><td>' + votes + ' vote' + (votes === 1 ? '' : 's') +
       '</td><td><span class="statuspill ' + e.status + '">' + esc(e.status) + '</span></td><td class="rstale">' + st + '</td></tr>';
   }).join('');
-  return '<div class="reghead" role="heading" aria-level="2" tabindex="-1"><span class="regplane">Success register</span>' +
-    (doc.title ? '<span class="regsubject">' + esc(doc.title) + '</span>' : '') + '</div>' +
+  return heading(doc, 'Success register') +
     '<p class="registernote">A pre-parade records conditions we choose to make true. It is not a forecast, and it carries no invented upside score.</p>' +
     '<div class="registerwrap"><table class="register successregister"><thead><tr><th></th><th>Opportunity</th><th>Actions</th><th>Votes</th><th>Status</th><th>Review</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
-    (stale ? '<p class="stalenag">' + stale + ' ' + (stale === 1 ? 'opportunity' : 'opportunities') + ' not reviewed in 90 days — revisit the commitments or close them.</p>' : '') +
-    (interactive ? '<div class="actions"><button class="btn" data-act="copylink">Copy link</button><button class="btn" data-act="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button><button class="btn" data-act="reviewall">Mark all reviewed today</button><span class="method">A deliberate success-condition register · this browser keeps the copy</span></div>' : '');
+    (stale ? '<p class="stalenag">' + stale + ' ' + (stale === 1 ? 'opportunity' : 'opportunities') + ' not reviewed in 90 days. Revisit the commitments or close them.</p>' : '') +
+    (interactive ? '<div class="actions"><button class="btn" data-act="copylink">Copy link</button><button class="btn" data-act="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button><button class="btn" data-act="reviewall">Mark all reviewed today</button><span class="method">The register stays in this browser. A link gives someone else their own copy.</span></div>' : '');
 }

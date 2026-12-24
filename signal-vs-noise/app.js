@@ -190,7 +190,7 @@ function render({focusAction = null} = {}){
   } : null);
   paintLearningTrace();
   if(phase === 'done'){
-    stage.innerHTML = renderCollapse(s, C, calls, {width: stage.clientWidth || 760});   // narrow/wide derived from width
+    stage.innerHTML = renderCollapse(s, C, calls, {width: stage.clientWidth || 760, pad: 0});   // narrow/wide derived from width
 
     reveal.hidden = true; controls.hidden = true; receipt.hidden = false; endcard.hidden = false;
     lessonsEl.innerHTML = lessonsLine();

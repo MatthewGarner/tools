@@ -6,9 +6,8 @@ import {active, impliedOrder, settledness, loops, loopCycle, budget, minDuels, v
 const loserOf = x => x.w === x.a ? x.b : x.a;
 
 /* The running state's anatomy (Swiss 6c, Claude Design file 33): each card is a
-   CONTENDER kicker over the name over a PICK affordance; the progress line is an
-   uppercase micro on a plain ink hairline meter. DOM text stays sentence case —
-   the CSS does the uppercasing, so copy-for-a-doc and AT read normal words.
+   small kicker over the name over a pick affordance, and the progress line sits
+   on a plain ink hairline meter.
    `budget(n)` is exact for n ≤ 7 (a full round robin) and an estimate above it,
    so the "~" and the note only claim what is true. */
 export function renderDuel(state, pair){
@@ -17,12 +16,12 @@ export function renderDuel(state, pair){
   const total = budget(n);
   const exact = n <= 7;
   const pct = Math.max(0, Math.min(100, Math.round(activeCount / total * 100)));
-  const card = i => '<button class="pickcard" data-pick="' + i + '">' +
-    '<span class="ckick">Option</span>' +
+  const card = (i, side) => '<button class="pickcard" data-pick="' + i + '">' +
+    '<span class="ckick">Option ' + side + '</span>' +
     '<span class="cname">' + esc(state.items[i]) + '</span>' +
-    '<span class="cpick">Pick</span></button>';
+    '<span class="cpick">Choose this</span></button>';
   return '<p class="framing">' + esc(state.q || 'Which comes first?') + '</p>' +
-    '<div class="duelcards">' + card(pair[0]) + '<span class="vs">vs</span>' + card(pair[1]) + '</div>' +
+    '<div class="duelcards">' + card(pair[0], 1) + '<span class="vs">or</span>' + card(pair[1], 2) + '</div>' +
     '<div class="progress"><span class="pnote">Pair ' + (activeCount + 1) + ' of ' +
       (exact ? '' : '~') + total + ' · ' +
       (exact ? 'each pair meets once' : 'the most informative pairs come first') + '</span>' +
