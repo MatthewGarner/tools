@@ -95,6 +95,8 @@ async function run(name, commandArgs, settings = {}){
   console.log((result.code ? 'FAIL ' : 'PASS ') + name + ' (' + seconds + 's)');
   // dev/ci-timings.mjs reads these from the CI log to refresh the split and its floors.
   for(const m of result.output.matchAll(/^Tool (assertion counts|seconds): (.*)$/gm)) console.log('Tool ' + m[1] + ' ' + name + ' ' + m[2]);
+  // Speed limits report without failing (speedLimit in _harness.mjs).
+  for(const line of new Set(result.output.match(/^SLOW .*$/gm))) console.log((process.env.GITHUB_ACTIONS ? '::warning title=Slower than its limit::' + name + ': ' : name + ': ') + line);
   if(result.code){
     failed = true;
     const lines = result.output.trimEnd().split('\n');

@@ -178,6 +178,15 @@ export async function visit(page, url, options){
   await settled(page, options);
 }
 
+/* A speed limit measured in real milliseconds. Going over it is reported, never failed (Matthew, 2026-12-24): GitHub's
+   machines slow down for reasons this repository does not control, and a random red run teaches people to ignore red runs.
+   run.mjs copies the SLOW line to the run as a warning. The work itself still has to finish correctly, in its own check. */
+export function speedLimit(name, within){
+  const line = (within ? 'PASS ' : 'SLOW ') + name;
+  if(!within) console.log(line);
+  return line;
+}
+
 /* PASS/FAIL counts from a results array (raw error lines that are neither are
    ignored). */
 export function tally(results){

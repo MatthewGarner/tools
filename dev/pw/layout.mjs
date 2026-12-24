@@ -607,16 +607,23 @@ scope.unscoped();
    artefact in the pane for up to seven columns at 1280, with type no smaller than 0.7 of its designed size (the floor
    Fit itself enforces: FIT_READABILITY_FLOOR); past that the page says the plan is too wide, never a silent pan. */
 if(scope.wants('/roadmap/')){
+  let page, errors;
+  const openAt = async (width, text) => {
+    page = await browser.newPage({viewport: {width, height: 800}, reducedMotion: 'reduce'});
+    errors = trackErrors(page);
+    await visit(page, BASE + '/roadmap/#' + Buffer.from(text, 'utf8').toString('base64'));
+    await page.locator('#preview svg').waitFor();
+  };
+  const resizeTo = async width => { await page.setViewportSize({width, height: 800}); await settled(page); };
   const DOC = n => 'title: Reading app roadmap\nlinks: https://tracker.example/browse/{key}\nhorizons: quarterly from Q1 2027 x' + (n - 1) + ', Later\n' +
     'Q1 2027\nPlatform: Sync engine rewrite [doing] [key: LAN-101] [owner: Priya]\nSocial: Reading streaks [risk] [key: LAN-152] [owner: Sam]\n' +
     'Q2 2027\nReading: Offline reading [key: LAN-114] [owner: Sam] [needs: LAN-101]\nPlatform: Accessibility audit fixes [key: LAN-180] [fixed: 2027-06-28] -- regulator\'s deadline\n' +
     'Later\nPublishers: Publisher data export [key: LAN-120] [owner: Ana] [blocked]\n';
-  for(const vw of [1280, 1440]) for(const cols of [4, 5, 6, 7, 8]){
-    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
-    const errors = trackErrors(page);
-    await visit(page, BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'));
+  /* One page per plan, narrowed and widened in place: Fit has to answer a resized window as well as a fresh one. The width it
+     opens at alternates, so both widths are still met on arrival. */
+  for(const cols of [4, 5, 6, 7, 8]) for(const [i, vw] of (cols % 2 ? [1440, 1280] : [1280, 1440]).entries()){
+    if(i === 0) await openAt(vw, DOC(cols)); else await resizeTo(vw);
     await page.locator('#preview svg[data-chapter-layout="grid"]').waitFor();
-    await settled(page);
     const m = await page.evaluate(() => {
       const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
@@ -640,17 +647,14 @@ if(scope.wants('/roadmap/')){
       check(tag + ': cannot fit, and the note says how many do and what to do (' + m.noteText.slice(0, 60) + ')', m.note && m.pans > 1 && /\d+ fit at a readable size/.test(m.noteText) && /100%/.test(m.noteText));
     }
     check(tag + ': no console errors', errors.length === 0);
-    await page.close();
+    if(i === 1) await page.close();
   }
   /* the other views, collapsed rail, in the narrower panes a laptop gives (Fit on) */
-  for(const vw of [1024, 1100]) for(const style of ['board', 'focus', 'register']){
-    const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
-    await visit(page, BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + DOC(5), 'utf8').toString('base64'));
-    await page.locator('#preview svg').waitFor();
-    await settled(page);
+  for(const style of ['board', 'focus', 'register']) for(const vw of [1024, 1100]){
+    if(vw === 1024) await openAt(vw, 'style: ' + style + '\n' + DOC(5)); else await resizeTo(vw);
     const pans = await page.evaluate(() => { const pv = document.querySelector('#preview'); return pv.scrollWidth - pv.clientWidth; });
     check('roadmap Fit at ' + vw + ', ' + style + ': #preview does not scroll sideways (overflow ' + pans + 'px)', pans <= 1);
-    await page.close();
+    if(vw === 1100) await page.close();
   }
 }
 
@@ -667,32 +671,36 @@ if(scope.wants('/roadmap/')){
     'now, next, later': 'title: Reading app\nhorizons: Now, Next, Later\nNow\nCore: Resume where you stopped on every device [doing] [owner: Priya] -- sync across phone and tablet\n' +
       'Next\nSocial: Reading streaks [risk]\nAccessibility remediation programme [doing]\nLater\nPublishers: Publisher data export [blocked]\n',
   };
-  for(const [docName, doc] of Object.entries(OPEN_DOCS)) for(const style of ['board', 'focus', 'register']) for(const pane of [520, 600, 700]){
-    const page = await browser.newPage({viewport: {width: pane + 516, height: 900}, reducedMotion: 'reduce'});
+  /* one page per plan and view, taken through the three pane widths */
+  for(const [docName, doc] of Object.entries(OPEN_DOCS)) for(const style of ['board', 'focus', 'register']){
+    const page = await browser.newPage({viewport: {width: 520 + 516, height: 900}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
     await visit(page, BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'));
     await page.locator('#preview svg').waitFor();
     const tab = page.locator('#railtab');
     if(await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
-    await settled(page);
-    const m = await page.evaluate(() => {
-      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
-      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
-      let min = Infinity;
-      for(const t of svg.querySelectorAll('text, tspan')){
-        if(!t.textContent.trim()) continue;
-        const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
-        if(fs) min = Math.min(min, fs * scale);
-      }
-      return {pane: pv.clientWidth, pans: pv.scrollWidth - pv.clientWidth, minText: min, words: svg.hasAttribute('data-words-break'), fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed'),
-        open: document.querySelector('#railtab')?.getAttribute('aria-expanded')};
-    });
-    const tag = 'roadmap Fit, rail open, ' + docName + ', ' + style + ', pane ' + m.pane;
-    check(tag + ': the rail is open and Fit is selected', m.open === 'true' && m.fit === 'true');
-    check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
-    check(tag + ': no word is cut', !m.words);
-    check(tag + ': the smallest text is at least 11.5px (' + m.minText.toFixed(1) + 'px)', m.minText >= 11.5);
-    check(tag + ': no console errors', errors.length === 0);
+    for(const pane of [520, 600, 700]){
+      await page.setViewportSize({width: pane + 516, height: 900});
+      await settled(page);
+      const m = await page.evaluate(() => {
+        const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
+        const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        let min = Infinity;
+        for(const t of svg.querySelectorAll('text, tspan')){
+          if(!t.textContent.trim()) continue;
+          const fs = parseFloat(getComputedStyle(t).fontSize) || 0;
+          if(fs) min = Math.min(min, fs * scale);
+        }
+        return {pane: pv.clientWidth, pans: pv.scrollWidth - pv.clientWidth, minText: min, words: svg.hasAttribute('data-words-break'), fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed'),
+          open: document.querySelector('#railtab')?.getAttribute('aria-expanded')};
+      });
+      const tag = 'roadmap Fit, rail open, ' + docName + ', ' + style + ', pane ' + m.pane;
+      check(tag + ': the rail is open and Fit is selected', m.open === 'true' && m.fit === 'true');
+      check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.pans <= 1);
+      check(tag + ': no word is cut', !m.words);
+      check(tag + ': the smallest text is at least 11.5px (' + m.minText.toFixed(1) + 'px)', m.minText >= 11.5);
+      check(tag + ': no console errors', errors.length === 0);
+    }
     await page.close();
   }
 }
@@ -837,44 +845,56 @@ if(scope.wants('/roadmap/')){
 /* A long title wraps inside the page and in the artefact; one unbroken run is cut with an ellipsis. It never widens the
    page: a 20,000-character title once made Tree, Map and Gauge 170,843px wide. The page itself is measured, at phone
    and desktop width, for every tool that reads a title: line (the audit's sloppy-input pass, 2026-12-06). */
+const LONG_RUNS = [['a 20,000-character title', 'T'.repeat(20000)], ['one 300-character word', 'W'.repeat(300)], ['a 20,000-character source line', '', 'W'.repeat(20000)]];
 for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '/timeline/', '/why/', '/case/', '/paths/', '/proxy/'].includes(t.path))){
   if(!scope.wants(path)) continue;
-  for(const [width, height] of [[390, 844], [1280, 900]]) for(const [kind, title, line] of [['a 20,000-character title', 'T'.repeat(20000)], ['one 300-character word', 'W'.repeat(300)], ['a 20,000-character source line', '', 'W'.repeat(20000)]]){
-    const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
-    const errors = trackErrors(page);
-    await visit(page, BASE + path);
-    if(path==='/paths/'||path==='/proxy/'){
-      await page.locator('#workbench-bar #railtab').click();
-      await page.locator('.cm-content').waitFor();
-      await page.locator('#workbench-bar #railtab').click();
-    }
-    // Forecast fetches the editor on first use. Exercise the same folded
-    // view after opening source once, with the real editor as the input.
-    if(path==='/timeline/'){
-      await page.locator('#editsource').click();
-      await page.locator('.cm-content').first().waitFor({state:'visible'});
-      await page.locator('#editsource').click();
-    }
-    await page.locator('.cm-content').first().waitFor({state: 'attached'});
-    await page.evaluate(async ({title, line}) => {
+  /* One page per tool: each run starts from the document it opened with, and is measured at both widths. */
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await visit(page, BASE + path);
+  if(path==='/paths/'||path==='/proxy/'){
+    await page.locator('#workbench-bar #railtab').click();
+    await page.locator('.cm-content').waitFor();
+    await page.locator('#workbench-bar #railtab').click();
+  }
+  // Forecast fetches the editor on first use. Exercise the same folded
+  // view after opening source once, with the real editor as the input.
+  if(path==='/timeline/'){
+    await page.locator('#editsource').click();
+    await page.locator('.cm-content').first().waitFor({state:'visible'});
+    await page.locator('#editsource').click();
+  }
+  await page.locator('.cm-content').first().waitFor({state: 'attached'});
+  const readSource = () => page.evaluate(async () => {
+    const cm = await import('/assets/vendor/codemirror.js');
+    return cm.EditorView.findFromDOM(document.querySelector('.cm-editor')).state.doc.toString();
+  });
+  const opened = await readSource();
+  for(const [i, [kind, title, line]] of LONG_RUNS.entries()){
+    const wanted = await page.evaluate(async ({opened, title, line}) => {
       const cm = await import('/assets/vendor/codemirror.js');
       const view = cm.EditorView.findFromDOM(document.querySelector('.cm-editor'));
-      const lines = view.state.doc.toString().split('\n');
+      const lines = opened.split('\n');
+      const paste = text => { view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}, userEvent: 'input.paste'}); return view.state.doc.toString(); };
       if(line){   // the long run goes on a content line (not blank, a comment or a setting) near the middle of the document
         let at = Math.floor(lines.length / 2);
         while(at < lines.length - 1 && (!lines[at].trim() || /^\s*\/\//.test(lines[at]) || /^[a-z][a-z-]*\s*:/i.test(lines[at]) && !/^\s/.test(lines[at]))) at++;
         lines[at] += ' ' + line;
-        return view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: lines.join('\n')}, userEvent: 'input.paste'});
+        return paste(lines.join('\n'));
       }
-      const rest = lines.filter(row => !/^title:/.test(row)).join('\n');
-      view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: 'title: ' + title + '\n' + rest}, userEvent: 'input.paste'});
-    }, {title, line});
-    await settled(page);
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    check(path + ' ' + width + 'px: ' + kind + ' does not widen the page (' + wide + 'px over)', wide <= 1);
-    check(path + ' ' + width + 'px: ' + kind + ' raises no console error', errors.length === 0);
-    await page.close();
+      return paste('title: ' + title + '\n' + lines.filter(row => !/^title:/.test(row)).join('\n'));
+    }, {opened, title, line});
+    /* the pasted run must really be in the page, or the widths below prove nothing */
+    if(!wanted.includes(title || line)) throw new Error(path + ': the long run was not pasted');
+    for(const [width, height] of i % 2 ? [[1280, 900], [390, 844]] : [[390, 844], [1280, 900]]){
+      await page.setViewportSize({width, height});
+      await settled(page, {quiet: 500});
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      check(path + ' ' + width + 'px: ' + kind + ' does not widen the page (' + wide + 'px over)', wide <= 1);
+      check(path + ' ' + width + 'px: ' + kind + ' raises no console error', errors.length === 0);
+    }
   }
+  await page.close();
 }
 
 console.log(results.join('\n'));

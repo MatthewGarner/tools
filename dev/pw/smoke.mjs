@@ -7,7 +7,7 @@ import {chromium, devices} from 'playwright';
 import {encodeHash} from '../../assets/series.js';
 import {readFileSync} from 'node:fs';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS, BINDERS} from '../tool-dirs.mjs';
-import {trackErrors, tally, emptyPaint, pickExample, openRoadmapSource, until} from './_harness.mjs';
+import {trackErrors, tally, emptyPaint, pickExample, openRoadmapSource, speedLimit, until} from './_harness.mjs';
 import {EXAMPLES as RANK_EXAMPLES} from '../../rank/examples.js';
 import {scopeFor} from './_scope.mjs';
 const scope = scopeFor('smoke.mjs');
@@ -1444,7 +1444,8 @@ if(scope.wants("rank")){
   await until(async () => await page.locator('#uresultcard').getAttribute('data-sim') === 'final');
   const probe = await page.evaluate(() => ({gap: window.__gap, lat: Math.max(...window.__lat), n: window.__lat.length, value: document.getElementById('ucap').value}));
   check(tag + 'while a run is in flight the old verdict stays on screen (' + keep.slice(0, 40) + ') and the page said ' + sawPending, keep.length > 0 && /100/.test(keep));
-  check(tag + 'a keystroke lands within 100ms and no frame is held longer than 100ms (' + Math.round(probe.lat) + ' ms, ' + Math.round(probe.gap) + ' ms)', probe.n >= 3 && probe.lat < 100 && probe.gap < 100);
+  check(tag + 'every keystroke reaches the field while the plan is worked out (' + probe.n + ')', probe.n >= 3);
+  results.push(speedLimit(tag + 'a keystroke lands within 100ms and no frame is held longer than 100ms (' + Math.round(probe.lat) + ' ms, ' + Math.round(probe.gap) + ' ms)', probe.lat < 100 && probe.gap < 100));
   const same = await page.evaluate(async () => {
     const U = await import('/rank/units.js');
     const items = [...document.querySelectorAll('#urows tr:not(.undorow)')].map(tr => { const v = [...tr.querySelectorAll('input')].map(i => i.value); return {name: v[0], v: v[1], w: v[2], needs: v[3]}; });
@@ -2303,7 +2304,7 @@ if(scope.wants("rank")){
   check('rank drag: the 30-step drag moved the weight (positive control)', best.moved);
   check('rank drag: the results repainted after release (no stuck pending fade)', best.repainted);
   check('rank drag: the recorder saw frames across the drag (' + gaps.length + ')', gaps.length >= 20);
-  check('rank drag: no frame gap over 50 ms at 4x CPU throttling (best of ' + attempts.length + ': worst ' + worst.toFixed(1) + ' ms)', worst <= 50);
+  results.push(speedLimit('rank drag: no frame gap over 50 ms at 4x CPU throttling (best of ' + attempts.length + ': worst ' + worst.toFixed(1) + ' ms)', worst <= 50));
   check('rank drag: no console errors', errors.length === 0);
 }
 

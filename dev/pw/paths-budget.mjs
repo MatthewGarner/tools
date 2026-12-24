@@ -8,7 +8,7 @@ import {openExportMenu} from './_harness.mjs';
 import {chromium, devices} from 'playwright';
 import {encodeHash} from '../../assets/series.js';
 import {PATHS_INTERACTION_CASES} from '../../paths/tests/fixtures/interaction-budget.mjs';
-import {trackErrors, report, tally} from './_harness.mjs';
+import {trackErrors, report, speedLimit, tally} from './_harness.mjs';
 import {describeBudget, sampleInteraction, withinBudget} from './interaction-budget.mjs';
 
 const BASE = (process.env.BASE || 'http://localhost:8087') + '/paths/';
@@ -68,8 +68,8 @@ async function backToBrief(){
 }
 
 function checkBudget(label, sample, budget){
-  check(`${label}: ${describeBudget(sample)} (median ≤ ${budget.median}ms, p95 ≤ ${budget.p95}ms)`,
-    withinBudget(sample, budget));
+  results.push(speedLimit(`${label}: ${describeBudget(sample)} (median ≤ ${budget.median}ms, p95 ≤ ${budget.p95}ms)`,
+    withinBudget(sample, budget)));
 }
 
 /* A canvas export is asynchronous and may be intentionally refused by the
@@ -362,4 +362,4 @@ await runLegibilityCase('dark phone', {...devices['iPhone 13'], colorScheme:'dar
 check('paths app interaction budget leaves no console or page errors', errors.length === 0);
 await page.close();
 await browser.close();
-report('paths-budget', {...tally(results), min: 99});   // ~90% of 110 measured 2026-08-16
+report('paths-budget', {...tally(results), min: 89});   // 90% of the 99 checks that can fail; the 11 speed limits only warn
