@@ -39,14 +39,16 @@ export function logSurvival(z){
    is one item. Without `today` there is no conditioning.
    A dated item is the normal curve through its written P50 and P90. A derived one carries the
    finish its durations give (`curve`, from derive.js), which is skewed, so its chances come from
-   that and not from a normal through its P50 and P90. A curve counts whole days: day d ends at d + 1/2. */
+   that and not from a normal through its P50 and P90. Both are read at the same moment, so the chance of finishing
+   by a P50 day is 50% however the work is written. A curve worked out on whole days holds P(finish < d + 1/2) at day d
+   (derive.js rounds to the nearest day), so it is read half a day earlier. */
 const laneItems = l => l.items || [l];
 function curveLogSurvival(c, x){
   if(c.median){                                          // an actual start plus a lognormal duration
-    const d = x + 0.5 - c.start;
+    const d = x - c.start;
     return d <= 0 ? 0 : logSurvival(Math.log(d / c.median) / c.sigma);
   }
-  const at = i => i < 0 ? 0 : i >= c.cdf.length - 1 ? 1 : c.cdf[i], i = Math.floor(x - c.lo), f = x - c.lo - i;
+  const at = i => i < 0 ? 0 : i >= c.cdf.length - 1 ? 1 : c.cdf[i], at0 = x - 0.5 - c.lo, i = Math.floor(at0), f = at0 - i;
   return Math.log1p(-(at(i) * (1 - f) + at(i + 1) * f));
 }
 const itemLogSurvival = (it, x) => it.curve ? curveLogSurvival(it.curve, x) : logSurvival((x - it.p50) / it.sigma);
@@ -198,8 +200,8 @@ export function mergeBias(model, today = 0){
   const {lanes, excludedSingle, stale, covered, sharedWork} = laneFits(model, today);
   if(lanes.length < 2) return null;
 
-  /* The plan's OWN nominal end. This lane sits at about 0.5 there (a derived one at the first
-     whole day to reach it), so jointAt(nominal) < 0.8 and the d80 bracket below holds. d80 stays anchored HERE even
+  /* The plan's OWN nominal end. This lane sits at about 0.5 there (a derived one on the
+     nearest whole day), so jointAt(nominal) < 0.8 and the d80 bracket below holds. d80 stays anchored HERE even
      when byDate moves to an external deadline: d80 is a property of the plan, not
      of any date we measure it against. */
   const nominal = Math.max(...lanes.map(l => l.p50));

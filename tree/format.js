@@ -32,6 +32,7 @@ export function formatRange(range, isProb = false){
 /* Move an interval so that its AVERAGE is `mean`: the figure the slider shows and the recommendation uses. A point stays a
    point.
    - An amount above zero moving to another amount above zero is scaled: it keeps its ± in proportion and cannot go negative.
+     An amount below zero is the mirror image, here and in the next rule.
    - Any other amount slides at its own width. If that carries it above zero it becomes log-normal, whose average is not its
      middle, so the low end is solved for.
    - A probability slides at its own width too, giving some up only against 0 or 100%. Its average must land exactly where
@@ -47,12 +48,13 @@ export function shiftRange(range, mean, isProb = false){
     for(let k = 0; k < 60; k++){ const m = (a + b) / 2; if(average(at(m)) < mean) a = m; else b = m; }
     return at((a + b) / 2);
   };
-  const slid = low => ({lo: low, hi: isProb ? Math.min(1, low + width) : low + width}), fromZero = high => ({lo: 0, hi: high});
-  const least = width / (Math.exp(5) - 1);   // below this low end (a ratio above e^5) a log-normal average rises again
+  const slid = low => ({lo: low, hi: isProb ? Math.min(1, low + width) : low + width});
   if(isProb){
-    if(mean <= average(lo > 0 ? slid(least) : fromZero(width))) return solve(fromZero, 0, width);
-    return solve(slid, least, 1);
+    if(mean <= average(slid(0))) return solve(high => ({lo: 0, hi: high}), 0, width);
+    return solve(slid, 0, 1);
   }
+  if(mean < 0){ const m = shiftRange({lo: -hi, hi: -lo}, -mean); return {lo: -m.hi, hi: -m.lo}; }
+  const least = width / (Math.exp(5) - 1);   // below this low end (a ratio above e^5) a log-normal average rises again
   if(lo > 0 && mean > 0) return {lo: lo * mean / now, hi: hi * mean / now};
   if(mean <= width / 2) return {lo: mean - width / 2, hi: mean + width / 2};
   return solve(slid, least, mean);

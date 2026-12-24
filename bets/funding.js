@@ -1,4 +1,5 @@
 import {Z90} from '../assets/series.js';
+import {averageAmount} from './averages.js';
 import {readNumber} from './parse.js';
 import {warningText} from './format.js';
 
@@ -26,13 +27,6 @@ function boundedMean([lo,hi],top=Infinity){
   const centre=(lo+hi)/2, sigma=(hi-lo)/(2*Z90);
   return centre+sigma*(excess(centre/sigma)-excess((top-centre)/sigma));
 }
-function meanPayoff([lo,hi]){
-  if(lo===hi)return lo;
-  if(!lo)return boundedMean([lo,hi]);
-  const mu=(Math.log(lo)+Math.log(hi))/2, sigma=(Math.log(hi)-Math.log(lo))/(2*Z90);
-  return Math.exp(mu+sigma*sigma/2);
-}
-
 export function candidates(model){
   const flat=model.groups.flatMap(group=>group.bets.map(bet=>({bet,group:group.name,groupLine:group.srcLine})));
   if(!flat.length)throw Error('Add at least one bet to compare funding choices.');
@@ -41,7 +35,7 @@ export function candidates(model){
   return flat.map(({bet,group,groupLine},i)=>{
     if(!group||!bet.name||!bet.odds||!bet.stake||!bet.payoff)throw Error('Check the group, name and values for the bet on line '+bet.srcLine+'.');
     const label=flat.some(r=>r.bet!==bet&&r.bet.name===bet.name)?group+' / '+bet.name:bet.name;
-    const payoff=meanPayoff(bet.payoff);
+    const payoff=averageAmount(bet.payoff);
     if(!Number.isFinite(payoff)||payoff>bet.payoff[1])
       throw Error('Narrow the payoff range for “'+label+'”. Rare extremes put the mean above its upper estimate.');
     // The engine draws odds independently of gross payoff. Moving the win

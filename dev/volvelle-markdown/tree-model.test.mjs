@@ -33,7 +33,7 @@ test('range exploration retains the spread, remainder and calculation method',()
  const s='Risk?\n  Try\n    A (p=0.4-0.6): 100 to 200\n    B (p=rest): 50\n  Wait: 2';
  const r=decision(s);
  assert.equal(r.ranged,true);
- assert.equal(control(r,0).text(.75),'65.42% to 85.42%');
+ assert.equal(control(r,0).text(.75),'65% to 85%');
  const odds=decision(move(s,r,0,.75)).fields[0].node.p;
  assert.ok(Math.abs(odds.hi-odds.lo-.2)<1e-5&&Math.abs(probabilityMean(odds)-.75)<1e-5);
  const pay=decision(move(s,r,1,200)).fields[1].node.value;

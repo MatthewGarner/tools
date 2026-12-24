@@ -1,10 +1,11 @@
 /* Pure cashflow engine (#13): period ranges → NPV / IRR / payback-or-cash-out /
-   cumulative-band distributions. Sampling semantics match the estimator
-   (log-normal per 90% range unless it crosses zero); seeded and deterministic.
+   cumulative-band distributions. Each 90% range is log-normal above zero, the
+   mirror image of that below zero (so a cost can never turn into income), and
+   normal when it reaches zero; seeded and deterministic.
    The cumulative band and payback/cash-out are UNDISCOUNTED — only NPV and IRR
    touch the discount rate. */
 import {quantile, gaussian, mulberry32} from '../assets/series.js';
-import {effDist, Z90, irrOf, selectTrio} from './engine.js';
+import {Z90, irrOf, selectTrio} from './engine.js';
 import {sizeDebt, leverTrials} from './debt.js';
 import {CF_SEED, CF_N, CF_BAND_N} from './seeds.js';
 
@@ -60,17 +61,18 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt, 
 
   /* The draw order is unconditional: per trial one gaussian for the rate, then one per period,
      whether or not that range has any width (a point range draws and discards). So a hairline
-     change to a point range cannot shift every later draw. Each period's value is the same
-     formula samplerFor uses (a log-normal above zero, else normal; the range its 90% interval),
+     change to a point range cannot shift every later draw. Each period's value rises with its
+     draw, whichever side of zero it is on, so linked periods move the same way. The laws are
      held as plain arrays so the hot loop is one monomorphic call and no closure per period. */
   const W = horizon + 1;
-  const isLog = new Uint8Array(W), pMu = new Float64Array(W), pSg = new Float64Array(W);
+  const side = new Int8Array(W), pMu = new Float64Array(W), pSg = new Float64Array(W);
   for(let t = 0; t <= horizon; t++){
     const p = periods[Math.min(t, periods.length - 1)];
     const lo = Math.min(p.lo, p.hi), hi = Math.max(p.lo, p.hi);
     if(lo === hi){ pMu[t] = lo; pSg[t] = 0; continue; }                    // a point: draws and discards
-    if(effDist('auto', lo) === 'logn'){
-      isLog[t] = 1; pMu[t] = (Math.log(lo) + Math.log(hi)) / 2; pSg[t] = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
+    if(lo > 0 || hi < 0){                                                  // sg carries the side, so the value rises with z
+      side[t] = lo > 0 ? 1 : -1; const a = Math.log(Math.abs(lo)), b = Math.log(Math.abs(hi));
+      pMu[t] = (a + b) / 2; pSg[t] = (b - a) / (2 * Z90);
     } else { pMu[t] = (lo + hi) / 2; pSg[t] = (hi - lo) / (2 * Z90); }
   }
   /* a linked period's draw mixes its group's shared draw with its own. The shared draws have a stream to
@@ -117,7 +119,7 @@ export function simulateCashflow({periods, horizon, grain = 'year', rate, debt, 
     let npv = 0, cum = 0, event = -1, lastShort = -1, df = 1;
     for(let t = 0; t <= horizon; t++){
       const own = gauss(), z = linked ? wShared * (out[t] ? sOut : sIn) + wOwn * own : own;
-      const cf = isLog[t] ? Math.exp(pMu[t] + pSg[t] * z) : pMu[t] + pSg[t] * z;   // a point has sigma 0: its draw is discarded
+      const cf = side[t] ? side[t] * Math.exp(pMu[t] + pSg[t] * z) : pMu[t] + pSg[t] * z;   // a point has sigma 0: its draw is discarded
       flows[t] = cf;
       npv += cf * df;
       df *= dd;

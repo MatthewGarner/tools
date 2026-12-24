@@ -86,7 +86,9 @@ is asked exactly what the Forecast asks of it, through the same curve and functi
 the chance it is done by that day, given it is not done by today. A written range is
 the normal curve through its P50 and P90; a derived finish is read off its own
 distribution, which is skewed, never off a normal refitted to it. So one milestone
-has one chance on every surface. Where some of the range lies behind today the
+has one chance on every surface. Both are read at the same moment, so the chance of
+finishing by a P50 day is 50% whether the dates are written or worked out (within the
+rounding of a worked-out finish to a whole day). Where some of the range lies behind today the
 unconditional figure reads higher; it is shown beside the current one as the
 figure **as written**, labelled as including days already past, never instead of it.
 A deadline of today on open work reads **due today**, not as a chance.

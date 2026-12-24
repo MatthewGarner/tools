@@ -79,10 +79,10 @@ export function cashflowMethod(spec, horizon, n, bandN = n){
   const groups = {'normal': [], 'log-normal': [], 'fixed': []};
   spec.periods.forEach((p, t) => {
     const lo = Math.min(p.lo, p.hi), hi = Math.max(p.lo, p.hi);
-    groups[lo === hi ? 'fixed' : effDist('auto', lo) === 'logn' ? 'log-normal' : 'normal'].push('t' + t);
+    groups[lo === hi ? 'fixed' : lo > 0 || hi < 0 ? 'log-normal' : 'normal'].push('t' + t);
   });
   const shapes = Object.entries(groups).filter(([, ts]) => ts.length).map(([k, ts]) => k + ': ' + ts.join(', '));
-  return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal above zero, normal otherwise): ' +
+  return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal, mirrored for money out; normal if a range reaches zero): ' +
     shapes.join('; ') + '. ' + linkMethod(spec.link) + ' ' + n.toLocaleString('en-GB') + ' runs with a fixed seed' +
     (bandN < n ? '. The chart uses the first ' + bandN.toLocaleString('en-GB') + ' runs' : '') + '.';
 }

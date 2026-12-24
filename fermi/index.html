@@ -460,7 +460,7 @@
     <p><strong>Inputs to research</strong> uses Douglas Hubbard's idea of the value of information. It gives each input its share of the variance in the answer. For products and quotients the share is calculated. For other formulas, each input is held at its median and the formula runs again.</p>
     <p>Research the input with the largest share first. It's often not the one people are arguing about. The driver tree shows the same shares: inputs are the leaves, and each edge carries its share.</p>
     <h3>Cashflow mode</h3>
-    <p>Cashflow mode takes a range for each period and samples it in the same way. It runs 40,000 times, and the chart uses the first 10,000. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band aren't discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
+    <p>Cashflow mode takes a range for each period and samples it in the same way, except that money out is the mirror image of money in, so a cost never turns into income. It runs 40,000 times, and the chart uses the first 10,000. NPV and IRR are discounted at your discount rate, which is also a range. Payback and the cumulative band aren't discounted, so they show plain cash. Payback is the first period from which cumulative cash stays at or above zero.</p>
     <p>Periods are independent unless you link them. Linked good years cancel fewer of the bad ones, so the total range gets wider while each period keeps its own.</p>
     <ul>
       <li><strong>Partly</strong> gives any two linked periods a correlation of 0.5. That's a round number, not an estimate from data.</li>

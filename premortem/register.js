@@ -1,7 +1,8 @@
 /* Risk register core. Pure and storage-free — schema, seeded Monte Carlo
    exposure, ranking, staleness, merge/promote, markdown, (de)serialise.
-   Exposure = likelihood × impact, each sampled as a 90% interval (fermi's
-   driver-range convention: lognormal when the low end is positive, else normal). */
+   Exposure = likelihood × impact, each sampled as a 90% interval. A likelihood is normal,
+   limited to 0 to 100%, as Tree and Bets read a chance. An impact is lognormal when its low
+   end is positive, else normal. */
 import {mulberry32, gaussian, rangeSampler, quantile, fmt} from '../assets/series.js';
 
 export const SEED = 0x4E48, NSIM = 4000;
@@ -53,7 +54,7 @@ export function exposure(entries, {seed = SEED, nsim = NSIM} = {}){
   const rand = mulberry32(seed), gauss = gaussian(rand), happens = mulberry32(seed ^ 0x10555);
   const scored = entries.filter(isScoreable);
   const sm = scored.map(e => ({
-    pS: rangeSampler(e.p[0], e.p[1], effDist(e.p[0]), rand, gauss),
+    pS: rangeSampler(e.p[0], e.p[1], 'norm', rand, gauss),
     iS: rangeSampler(e.impact[0], e.impact[1], effDist(e.impact[0]), rand, gauss),
   }));
   const cols = scored.map(() => new Float64Array(nsim));

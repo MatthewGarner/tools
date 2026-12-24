@@ -1,12 +1,12 @@
 /* Seeded independent baseline plus paired maximum-positive-co-movement stress. */
 import {quantile, Z90} from '../assets/series.js';
+import {averageStake} from './averages.js';
 import {betKey, comparisonHeadline} from './diff.js';
 import {NSIM, mdEscape, pv, evv, meanv, tailv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote, signNote} from './format.js';
 
 const SEED = 0xBE75, BINS = 40;
 export {NSIM};
 const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
-const mid = r => r ? (r[0] + r[1]) / 2 : 0;
 
 export const OUTCOME_SCENARIOS = Object.freeze({
   independent: 'Independent baseline',
@@ -306,10 +306,10 @@ function auditsFor(bet, ev){
   return a;
 }
 
-// Report every bet at or above 40%, largest first. A lone bet does not count.
+// Report every bet at or above 40% of the average total stake, largest first. A lone bet does not count.
 function concentrationOf(flat){
   if(flat.length < 2) return null;
-  const stakes = flat.map(b => mid(b.stake));
+  const stakes = flat.map(averageStake);
   const total = stakes.reduce((t, v) => t + v, 0);
   if(total <= 0) return null;
   const all = flat.map((b, i) => ({name: b.name, srcLine: b.srcLine, share: stakes[i] / total}))

@@ -1,5 +1,6 @@
 /* Fixed 16:9 portfolio-summary render for Copy PNG. It is intentionally a
    deterministic selection, not a compressed claim that all bets are shown. */
+import {averageStake} from './averages.js';
 import {esc} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';
@@ -11,7 +12,6 @@ import {NSIM_TEXT, pv, evv, amount, lossText, lossIsHigh, averageText, p50Text, 
 const W = 1920, H = 1080;
 const MORE_LINE = 26;
 const TABLE_LIMIT_Y = 850;   // the table fills the plate down to here; the portfolio rules, then the footer, sit below
-const stakeMid = b => b.stake ? (b.stake[0] + b.stake[1]) / 2 : 0;
 const reading = value => value ? {
   loss: 'P(LOSES MONEY) ' + lossText(value),
   median: value.split ? p50Alt(value) : 'MEDIAN OUTCOME ' + p50Text(value),
@@ -264,7 +264,7 @@ export function renderBetsPresentation(model, sim, ctx = {}){
   const displayed = selection.selected.slice().sort((a, b) => a.sourceOrder - b.sourceOrder);
   receipts = receiptPlan(selection, sim, measure);
   const exceptions = receipts.exceptions;
-  const totalStake = selection.records.filter(record => record.rec.scoreable !== false).reduce((n, record) => n + stakeMid(record.b), 0);
+  const totalStake = selection.records.filter(record => record.rec.scoreable !== false).reduce((n, record) => n + averageStake(record.b), 0);
   let elo = 0, ehi = 1;
   for(const record of displayed){ elo = Math.min(elo, record.rec.ev.p10); ehi = Math.max(ehi, record.rec.ev.p90); }
   const epad = (ehi - elo) * 0.07 || 1;
@@ -313,7 +313,7 @@ export function renderBetsPresentation(model, sim, ctx = {}){
       group = record.group.name;
       const groupRows = displayed.filter(item => item.group.name === group);
       parts.push(txt(C.left, y + 13, group.toUpperCase(), 12, c.accentInk, {weight: 700, tracking: '0.11em'}));
-      parts.push(txt(C.right, y + 13, 'STAKE ' + amount(groupRows.reduce((n, item) => n + stakeMid(item.b), 0)), 12, c.muted, {mono: true, anchor: 'end'}));
+      parts.push(txt(C.right, y + 13, 'STAKE ' + amount(groupRows.reduce((n, item) => n + averageStake(item.b), 0)), 12, c.muted, {mono: true, anchor: 'end'}));
       y += 24;
     }
     const b = record.b, e = record.rec.ev;

@@ -13,7 +13,9 @@ const EXAMPLES = [...readFileSync(new URL('../app.js', import.meta.url), 'utf8')
 function draws(seed){
   let s = seed; const u = () => (s = s * 48271 % 2147483647) / 2147483647;
   const z = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
-  return (lo, hi) => lo > 0 ? Math.exp((Math.log(lo) + Math.log(hi)) / 2 + Math.log(hi / lo) / (2 * 1.6448536) * z()) : (lo + hi) / 2 + (hi - lo) / (2 * 1.6448536) * z();
+  const amount = (lo, hi) => hi < 0 ? -amount(-hi, -lo) : lo > 0 ? Math.exp((Math.log(lo) + Math.log(hi)) / 2 + Math.log(hi / lo) / (2 * 1.6448536) * z()) : (lo + hi) / 2 + (hi - lo) / (2 * 1.6448536) * z();
+  amount.chance = (lo, hi) => Math.min(1, Math.max(0, (lo + hi) / 2 + (hi - lo) / (2 * 1.6448536) * z()));
+  return amount;
 }
 const N = 400000;
 
@@ -41,7 +43,7 @@ test('a wide payoff behind an uncertain chance: brute-force simulation of each i
   const src = 'Launch?\n  Launch: -150\n    Demand\n      Strong (p=20%-60%): 10-1000\n      Weak (p=rest): 0\n  Do nothing: 0';
   const pay = draws(11), chance = draws(12), p0 = probabilityMean({lo: .2, hi: .6}), v0 = rangeMean({lo: 10, hi: 1000});
   let amount = 0, odds = 0;
-  for(let i = 0; i < N; i++){ amount += Math.max(0, p0 * pay(10, 1000) - 150); odds += Math.max(0, Math.min(1, chance(.2, .6)) * v0 - 150); }
+  for(let i = 0; i < N; i++){ amount += Math.max(0, p0 * pay(10, 1000) - 150); odds += Math.max(0, chance.chance(.2, .6) * v0 - 150); }
   const settled = Math.max(0, p0 * v0 - 150);
   near(of(src, 'Strong').worth, amount / N - settled, .03, 'amount');
   near(of(src, 'Strong', 'prob').worth, odds / N - settled, .06, 'chance');
@@ -60,24 +62,24 @@ test('a later decision counts: knowing the input helps there even when the first
 test('with no remainder branch an input is worth its share of the total', () => {
   const src = 'Pick\n  A\n    Which\n      Up (p=0.2-0.9): 100\n      Down (p=0.3-0.4): 0\n  B: 55';
   const draw = draws(31), other = probabilityMean({lo: .3, hi: .4}); let informed = 0, kept = 0;
-  for(let i = 0; i < N; i++){ const x = Math.min(1, draw(.2, .9)), a = 100 * x / (x + other); informed += Math.max(a, 55); kept += a; }
+  for(let i = 0; i < N; i++){ const x = draw.chance(.2, .9), a = 100 * x / (x + other); informed += Math.max(a, 55); kept += a; }
   near(of(src, 'Up', 'prob').worth, informed / N - Math.max(kept / N, 55), .02);
 });
 
 test('chances that can pass 100% with a remainder branch are scaled, as the tree scales them', () => {
   const src = 'Pick\n  A\n    Which\n      Up (p=0.3-0.95): 100\n      Sideways (p=0.4): 20\n      Down (p=rest): 0\n  B: 58';
   const draw = draws(41); let informed = 0, kept = 0;
-  for(let i = 0; i < N; i++){ const x = Math.min(1, draw(.3, .95)), a = (100 * x + 8) / Math.max(1, x + .4); informed += Math.max(a, 58); kept += a; }
+  for(let i = 0; i < N; i++){ const x = draw.chance(.3, .95), a = (100 * x + 8) / Math.max(1, x + .4); informed += Math.max(a, 58); kept += a; }
   near(of(src, 'Up', 'prob').worth, informed / N - Math.max(kept / N, 58), .02);
 });
 
 test('a change of choice is counted from the option recommended over the whole range, not the one ahead at averages', () => {
-  const src = 'R\n  Bold\n    Hit (p=0.05-0.9): 1000\n    Miss (p=0.5): 0\n  Safe: 340';
+  const src = 'R\n  Bold\n    Hit (p=0.05-0.9): 1000\n    Miss (p=0.5): 0\n  Safe: 470';
   const draw = draws(61); let informed = 0, kept = 0, bold = 0;
-  for(let i = 0; i < N; i++){ const x = Math.min(1, draw(.05, .9)), a = 1000 * x / (x + .5); informed += Math.max(a, 340); kept += a; if(a > 340) bold++; }
-  assert.ok(kept / N < 340, 'Safe is ahead across the range');
+  for(let i = 0; i < N; i++){ const x = draw.chance(.05, .9), a = 1000 * x / (x + .5); informed += Math.max(a, 470); kept += a; if(a > 470) bold++; }
+  assert.ok(kept / N < 470, 'Safe is ahead across the range');
   const got = of(src, 'Hit', 'prob');
-  near(got.worth, informed / N - 340, .02);
+  near(got.worth, informed / N - 470, .02);
   near(got.changes, bold / N, .05);
 });
 
@@ -107,7 +109,7 @@ test('no single input is worth more than knowing every input', () => {
   assert.deepEqual(build.list.map(e => [e.option, e.label, e.kind]), [['Build in-house', 'On time', 'value'], ['Buy vendor product', 'Good fit', 'value']]);
   const d = draws(51); let informed = 0, a = 0, b = 0;
   for(let i = 0; i < N; i++){
-    const p = Math.min(1, d(.5, .7)), q = Math.min(1, d(.6, .8));
+    const p = d.chance(.5, .7), q = d.chance(.6, .8);
     const x = d(-7e5, -4e5) + p * d(1.5e6, 2.5e6) + (1 - p) * d(8e5, 1.2e6), y = -2.5e5 + q * d(1e6, 1.6e6) + (1 - q) * d(2e5, 6e5);
     informed += Math.max(x, y, 0); a += x; b += y;
   }

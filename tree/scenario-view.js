@@ -164,7 +164,7 @@ export function compareScenarios(model,results,focus){
   fields.forEach(f=>menu.add(new Option(f.name)));
   const active=fields.find(f=>f.node.srcLine===focus?.line && (f.prob?'prob':'value')===focus.kind);
   const worlds=WORLDS.toLocaleString('en-GB');
-  say('.method','Figures are rounded. Targets use the average of each range. With ranges, the tree uses '+worlds+' runs and a fixed seed. Ranges are central 90% intervals. Positive lower bounds give log-normal draws, others normal. Probabilities are clamped and normalised among siblings. Ranged probabilities use sampled average weights. Payoff means are exact. P10 to P90 covers the central 80% of expected values under the chosen policy. It describes uncertainty in the inputs. The simulation does not draw actual payouts.');
+  say('.method','Figures are rounded. Targets use the average of each range. With ranges, the tree uses '+worlds+' runs and a fixed seed. Ranges are central 90% intervals. Amounts above zero are log-normal, those below zero are the mirror image, and those that reach zero are normal. Probabilities are normal, clamped and normalised among siblings. Ranged probabilities use sampled average weights. Payoff means are exact. P10 to P90 covers the central 80% of expected values under the chosen policy. It describes uncertainty in the inputs. The simulation does not draw actual payouts.');
   function stop(){
     worker?.terminate();worker=null;
     sample.disabled=false;

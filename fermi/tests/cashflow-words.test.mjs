@@ -12,7 +12,7 @@ import {renderCashflow} from '../render-cashflow.js';
 const R = (lo, hi) => ({lo, hi});
 const investSpec = {periods: [R(-250e3, -180e3), R(-40e3, 20e3), R(30e3, 90e3), R(60e3, 140e3)],
   horizon: 5, grain: 'year', rate: R(8, 12)};
-const never28 = {periods: [R(98, 98), R(-3.4, -1.6)], horizon: 40, grain: 'year', rate: R(0, 0)};
+const never28 = {periods: [R(93.8, 93.8), R(-3.4, -1.6)], horizon: 40, grain: 'year', rate: R(0, 0)};
 const base = {npv: {p10: -38800, p50: 15100, p90: 73200, pPos: 0.64}, irr: {p50: 0.12, undefinedShare: 0},
   period: {kind: 'payback', p10: 3, p50: 4, p90: 5, neverShare: 0}, grain: 'year', framing: 'invest', outlay: true};
 
@@ -87,8 +87,9 @@ test('FM-25 / Q3: the page states the timing convention, the shapes used and ind
   const m = cashflowMethod(investSpec, 5, 10000);
   assert.match(m, /end of each period/);
   assert.match(m, /t0 is not discounted/);
-  assert.match(m, /normal: t0, t1/);
-  assert.match(m, /log-normal: t2, t3/);
+  assert.match(m, / normal: t1/);
+  assert.match(m, /log-normal: t0, t2, t3/);
+  assert.match(m, /mirrored for money out/);
   assert.match(m, /periods are sampled independently/);
   assert.doesNotMatch(m, /Log-normal fit per period range/);
   const fixed = cashflowMethod({periods: [R(400e3, 400e3), R(-45e3, -25e3)]}, 24, 10000);

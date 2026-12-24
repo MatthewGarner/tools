@@ -19,7 +19,7 @@ test('headline and inverse agree with Timeline, including the first qualifying c
     }
   }
   assert.equal(target,parseDate('2027-03-12'));
-  assert.equal(dateAt(base,80),parseDate('2027-03-20'));
+  assert.equal(dateAt(base,80),parseDate('2027-03-21'));
   assert.equal(base.clocks[0].day,parseDate('2027-02-12'));
 });
 test('linked changes propagate, original facts, comments and deadline buffers survive',()=>{
@@ -71,7 +71,7 @@ test('each workstream shows its chance of finishing by the date, and they multip
     assert.ok(Math.abs(lanes.reduce((p,l)=>p*l.p,1)-chance(base,day))<1e-12);
     for(const l of lanes)assert.ok(l.p>=chance(base,day));
   }
-  assert.deepEqual(laneChances(base,target).map(l=>[l.name,Math.round(100*l.p)]),[['Exhibition',92],['Collections',91],['Visitor services',87],['Building',76]]);
+  assert.deepEqual(laneChances(base,target).map(l=>[l.name,Math.round(100*l.p)]),[['Exhibition',91],['Collections',91],['Visitor services',87],['Building',76]]);
   const one=forecast('today: 2027-01-01\nWork: Build 2027-02-01 .. 2027-03-01');
   for(const day of [parseDate('2027-02-01'),parseDate('2027-02-20')])assert.equal(laneChances(one,day)[0].p,chance(one,day));
 });

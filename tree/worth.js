@@ -5,7 +5,7 @@
    decision, with keeping the choices made at the averages. Every other input stays at its average, which is exact for
    independent inputs while the probabilities sum to one. Where they have to be scaled to do so it is close, not exact.
    Limits: one input at a time, learned perfectly and at no cost. Two inputs known together can be worth more than their sum. */
-import {evalDet, normCdf, probabilityMean, Z90} from './engine.js';
+import {evalDet, normCdf, probabilityMean, rangeLaw} from './engine.js';
 
 /* The slices: each has the probability of falling in it and the average value within it, so the slices average exactly what
    the range does. The two ends take everything beyond four standard deviations. */
@@ -13,12 +13,11 @@ const EDGES = [-Infinity, ...Array.from({length: 161}, (_, i) => -4 + i * .05), 
 const cdf = z => z === -Infinity ? 0 : z === Infinity ? 1 : normCdf(z);
 const density = z => Number.isFinite(z) ? Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) : 0;
 export function slices({lo, hi}, isProb = false){
-  const log = lo > 0, a = log ? Math.log(lo) : lo, b = log ? Math.log(hi) : hi;
-  const mu = (a + b) / 2, sg = (b - a) / (2 * Z90), scale = Math.exp(mu + sg * sg / 2), out = [];
+  const {sign, mu, sg} = rangeLaw({lo, hi}, isProb), scale = sign * Math.exp(mu + sg * sg / 2), lean = sign * sg, out = [];
   for(let i = 1; i < EDGES.length; i++){
     const from = EDGES[i - 1], to = EDGES[i], weight = cdf(to) - cdf(from);
     if(!(weight > 0)) continue;
-    const x = log ? scale * (cdf(to - sg) - cdf(from - sg)) / weight : mu + sg * (density(from) - density(to)) / weight;
+    const x = sign ? scale * (cdf(to - lean) - cdf(from - lean)) / weight : mu + sg * (density(from) - density(to)) / weight;
     out.push({x: isProb ? Math.min(1, Math.max(0, x)) : x, weight});
   }
   return out;

@@ -101,6 +101,6 @@ export function working({m,p,money,mean,ranged,missing}){
  explain(m.root);
  if(!rows.length)rows.push(m.root.label+' = '+money(mean(m.root)));
  rows.push('Add each branch’s own payoff once. At a choice use the '+(m.min?'lowest':'highest')+' expected value. At a chance event weight each outcome by its effective probability. Displayed figures are rounded.');
- if(ranged)rows.push('Ranges are central 90% intervals. Inputs with a positive lower bound use a log-normal distribution. The rest use a normal distribution. Independent draws use one fixed decision policy over '+p.worlds.toLocaleString('en-GB')+' runs. Probabilities are clipped to 0–100% and normalised. The remainder gets any unused probability.');
+ if(ranged)rows.push('Ranges are central 90% intervals. Amounts above zero use a log-normal distribution, and amounts below zero use its mirror image. Amounts that reach zero and probabilities use a normal distribution. Independent draws use one fixed decision policy over '+p.worlds.toLocaleString('en-GB')+' runs. Probabilities are clipped to 0–100% and normalised. The remainder gets any unused probability.');
  return rows;
 }

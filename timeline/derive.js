@@ -147,9 +147,9 @@ function convolve(sLo, sPmf, D){
    a single date carries no spread to condition. */
 function stillOpen(D, item, today){
   if(item.single || !(item.p90 > item.p50) || cdfAt(D, today) < 1e-12) return D;
-  const fit = fitOf(item), half = fit.curve ? 0 : 0.5, cdf = [];     // a curve already ends each day at its half
+  const fit = fitOf(item), cdf = [];
   for(let t = today + 1; cdf.length <= 3 * MAX_TAKES_DAYS; t++){
-    const c = lateProb(fit, t + half, today + half);
+    const c = lateProb(fit, t + 0.5, today + 0.5);           // the grid holds P(finish < t + 1/2) at day t
     cdf.push(c);
     if(c >= 1 - 1e-8) break;
   }

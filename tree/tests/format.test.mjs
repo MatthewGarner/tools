@@ -37,8 +37,11 @@ test('shiftRange keeps the spread and re-parses to the intended interval (C2)', 
   // an amount above zero: averages √3 M × e^(σ²÷2) with σ = ln 3 ÷ 3.2897, so 1.8314M; to 3.6628M is twice it
   const a = shiftRange({lo: 1e6, hi: 3e6}, 2 * 1.8314e6);
   assert.ok(near(a.lo, 2e6, 100) && near(a.hi, 6e6, 300), JSON.stringify(a));
-  // an amount that can be negative slides at its own width
-  assert.deepEqual(shiftRange({lo: -300, hi: -100}, -50), {lo: -150, hi: 50});
+  // an amount that can be either side of zero slides at its own width
+  assert.deepEqual(shiftRange({lo: -300, hi: 100}, -50), {lo: -250, hi: 150});
+  // an amount below zero is the mirror of one above: 100 to 300 averages 183.14, so to 50 it is scaled by 0.27301
+  const loss = shiftRange({lo: -300, hi: -100}, -50);
+  assert.ok(near(loss.lo, -81.9, .01) && near(loss.hi, -27.3, .01), JSON.stringify(loss));
   const back = parseMoney(formatRange(a));
   assert.ok(near(back.lo, 2e6, 200) && near(back.hi, 6e6, 400), 'round-trips');
 
