@@ -15,9 +15,10 @@ export function linkFragment(hash = location.hash){
   try{ if(document.getElementById(decodeURIComponent(h))) return ''; }catch(e){}
   return h;
 }
+const arrival = globalThis.location?.hash;   // read before the page writes its own
 /* A link that names no document the page can read: say so; the page shows the saved draft if any, else an example. */
 export function unreadableLink(shownDraft){
-  if(!linkFragment()) return false;
+  if(!linkFragment(arrival)) return false;
   note('This link cannot be read, so you are seeing ' + (shownDraft ? 'your saved draft.' : 'an example.'));
   return true;
 }
