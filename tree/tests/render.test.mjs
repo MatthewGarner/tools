@@ -82,7 +82,7 @@ test('money formatting: currency symbol, minus before symbol', () => {
 test('flip section renders', () => {
   const m = parse('Root\n  Bid: -150k\n    Outcome\n      Win (p=0.6): 2M\n      Lose (p=rest): 0\n  No bid: 0');
   const svg = render(m, evaluate(m), ctx());
-  assert.ok(svg.includes('FLIP POINTS'));
+  assert.ok(svg.includes('Flip points'));
   assert.ok(svg.includes('flips if p(Win) &lt; 0.08') || svg.includes('flips if p(Win) &lt; 0.07'));
 });
 

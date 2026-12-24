@@ -18,26 +18,26 @@ test('TR-5: when the pick at average values and the simulation differ, the expor
   const m = parse(BOLD), r = evaluate(m);
   for(const intent of ['native']){
     const t = texts(render(m, r, {...CTX, intent}));
-    assert.match(t, /FLIP POINTS AT AVERAGE VALUES/);
+    assert.match(t, /Flip points at average values/);
     const flat = t.replace(/ \| /g, ' ');   // the picture is sized to its content, so a long sentence may wrap
-    assert.ok(flat.includes(SEAM), intent + ': ' + t.slice(t.indexOf('FLIP POINTS')));
+    assert.ok(flat.includes(SEAM), intent + ': ' + t.slice(t.indexOf('Flip points')));
     assert.ok(flat.indexOf(SEAM) < flat.indexOf('flips if p(Hit)'), 'the explanation comes before the list it explains');
   }
   const narrow = texts(render(m, r, {...CTX, intent: 'live-narrow', width: 390}));
-  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /FLIP POINTS AT AVERAGE VALUES/.test(narrow), 'the export-shaped narrow picture too');
+  assert.ok(narrow.replace(/ \| /g, ' ').includes(SEAM) && /Flip points at average values/.test(narrow), 'the export-shaped narrow picture too');
 });
 
 test('TR-5: the live page already has its own seam line, so the live picture only labels the list', () => {
   const m = parse(BOLD), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'live-wide', edit: true}));
-  assert.match(t, /FLIP POINTS AT AVERAGE VALUES/);
+  assert.match(t, /Flip points at average values/);
   assert.ok(!t.includes(SEAM));
 });
 
 test('TR-5: when both stories agree the list is unlabelled and carries no seam', () => {
   const m = parse('Bid\n  Submit bid: -150k\n    Outcome\n      Win (p=0.3-0.45): 2M to 5M\n      Lose (p=rest): 0\n  No bid: 0'), r = evaluate(m);
   const t = texts(render(m, r, {...CTX, intent: 'native'}));
-  assert.match(t, /FLIP POINTS \|/);
+  assert.match(t, /Flip points \|/);
   assert.ok(!/AVERAGE VALUES/.test(t) && !/edges ahead/.test(t));
 });
 
@@ -47,7 +47,7 @@ test('TR-5: the slide still carries the disagreement, and every flip is printed 
   assert.match(slide, /the model recommends Safe/);
   const nm = parse('R\n  A\n    Z (p=0.8): 100\n    X (p=0.2): 60\n    Rest (p=rest): 0\n  B: 85');
   const t = texts(render(nm, evaluate(nm), {...CTX, intent: 'native'}));
-  assert.ok(t.includes('flips if p(X) < 0.08 or > 0.48'), t.slice(t.indexOf('FLIP POINTS')));
+  assert.ok(t.includes('flips if p(X) < 0.08 or > 0.48'), t.slice(t.indexOf('Flip points')));
 });
 
 /* ---------- TR-7: a coin toss is worded as one ---------- */

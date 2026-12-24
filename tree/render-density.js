@@ -183,7 +183,7 @@ function flips(results,v,C,x,y,w,measure,seam='',showSeam=true){
   /* a flip that is not a possible probability (above 1, below 0) is not printed */
   const rows=(results.flips||[]).map(f=>f.kind==='prob'?flipCopy(f):f.label+': the recommendation changes inside its '+v.range({lo:f.lo,hi:f.hi})+' range').filter(Boolean);
   if(!rows.length) return {svg:'',h:0};
-  const out=['<text x="'+x+'" y="'+y+'" font-size="12" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'FLIP POINTS AT AVERAGE VALUES':'FLIP POINTS')+'</text>']; let cy=y+24;
+  const out=['<text x="'+x+'" y="'+y+'" font-size="13" font-weight="650" fill="'+C.muted+'">'+(seam?'Flip points at average values':'Flip points')+'</text>']; let cy=y+24;
   if(seam&&showSeam){ wrapText(seam,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="12" font-style="italic" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); cy+=4; }
   rows.forEach(msg=>{ wrapText('– '+msg,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); });
   return {svg:out.join(''),h:cy-y};
