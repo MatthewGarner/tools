@@ -5,7 +5,7 @@ import {openExamples, openExportMenu} from './_harness.mjs';
 import {chromium, devices} from 'playwright';
 import {readFileSync} from 'node:fs';
 import {decodeHash, encodeHash} from '../../assets/series.js';
-import {trackErrors, tally, until, untilValue, openRoadmapSource} from './_harness.mjs';
+import {trackErrors, tally, until, untilValue, settled, openRoadmapSource} from './_harness.mjs';
 import {scopeFor} from './_scope.mjs';
 import {menuLabels} from '../../timeline/menu-labels.js';
 const scope = scopeFor('check-eip.mjs');
@@ -2496,6 +2496,9 @@ if(scope.wants("map")){
       await p.getByRole('button', {name: 'Hide source', exact: true}).click();
       await p.waitForTimeout(100);
     }
+    /* Closing the receipt widens the pane at once, but the drawing takes its new width from a ResizeObserver a frame later
+       (assets/workspace.js reconcileLayout). A box read in that frame is 45px off, and the tap lands beside the card. */
+    await settled(p, {quiet: 100});
     const box = await cardBody(line).boundingBox();
     await p.mouse.click(box.x + 4, box.y + box.height / 2);
   };

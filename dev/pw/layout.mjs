@@ -2,7 +2,7 @@ import {sourceBaseline} from './_harness.mjs';
 import {openExamples} from './_harness.mjs';
 /* Hero-layout checks for the three DSL tools: rail collapse, zoom, URL state, stacking. */
 import {chromium, devices} from 'playwright';
-import {trackErrors, tally, pickExample, until} from './_harness.mjs';
+import {trackErrors, tally, pickExample, until, settled, visit, HASH_QUIET} from './_harness.mjs';
 import {EXAMPLES as PROXY_EXAMPLES} from '../../proxy/example.js';
 import {scopeFor} from './_scope.mjs';
 const scope = scopeFor('layout.mjs');
@@ -100,7 +100,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     watch();
     new MutationObserver(watch).observe(document, {childList:true, subtree:true});
   });
-  await page.goto(BASE + path, {waitUntil:'networkidle'});
+  await visit(page, BASE + path);
   if(reader === 'manual'){
     await page.getByRole('button', {name:'Open reading view'}).click();
   }
@@ -110,7 +110,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     const ws = document.getElementById('workspace'), svg = document.querySelector('#preview svg');
     return !!(ws?.dataset.workspaceView === initial && svg?.getBoundingClientRect().width);
   },initial));
-  await page.waitForTimeout(350);       // clears the intentional rail transition before measuring its final state
+  await settled(page);       // clears the intentional rail transition before measuring its final state
   const arrival = await page.evaluate(() => {
     const ws = document.getElementById('workspace');
     const svg = document.querySelector('#preview svg');
@@ -191,8 +191,7 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
     watch();
     new MutationObserver(watch).observe(document, {childList:true, subtree:true});
   });
-  await p2.goto(explicitCollapseURL, {waitUntil:'networkidle'});
-  await p2.waitForTimeout(450);
+  await visit(p2, explicitCollapseURL);
   const explicit = await p2.evaluate(async () => {
     const {readHashState} = await import('/assets/series.js');
     return {state:document.getElementById('workspace')?.dataset.workspaceView,
@@ -212,11 +211,11 @@ for(const {path, reader} of TOOLS.filter(t => t.reader)){
    responsive transition; initial coarse arrivals are covered below for all four. */
 if(scope.wants("proxy")){
   const page = await browser.newPage({viewport:{width:1440, height:900}, reducedMotion:'reduce'});
-  await page.goto(BASE + '/proxy/', {waitUntil:'networkidle'});
+  await visit(page, BASE + '/proxy/');
   await page.locator('#railtab').click();
   await page.locator('.cm-content').waitFor();
   await page.setViewportSize({width:800, height:900});
-  await page.waitForTimeout(350);
+  await settled(page);
   const stacked = await page.evaluate(() => ({state:document.getElementById('workspace')?.dataset.workspaceView,
     rail:document.querySelector('.rail')?.getBoundingClientRect().width || 0,
     tab:document.getElementById('railtab') && getComputedStyle(document.getElementById('railtab')).display}));
@@ -234,7 +233,7 @@ async function reopenRail(page){
 
 async function narrowStacks(page, path, narrowTab){
   await page.setViewportSize({width: 800, height: 900});
-  await page.waitForTimeout(300);
+  await settled(page);
   check(path + ' narrow: rail stacks with an appropriate source control', await page.locator('.rail').isVisible() &&
     (narrowTab ? await page.locator('#railtab').isVisible() : !(await page.locator('#railtab').isVisible())));
 }
@@ -243,7 +242,7 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
   if(!scope.wants(path)) continue;
   const page = await browser.newPage({viewport: {width: 1720, height: 1000}});
   const errors = trackErrors(page);
-  await page.goto(BASE + path, {waitUntil: 'networkidle'});
+  await visit(page, BASE + path);
   if(source){
     await page.getByRole('button', {name: source}).click();
     // Finish opening the editor before handing focus to the File menu.
@@ -251,8 +250,8 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
   }
   await openExamples(page);
   await page.getByRole('button', {name: chip}).click();
-  await page.waitForTimeout(500);
-  if(view){ await page.locator(view).click(); await page.waitForTimeout(400); }
+  await settled(page);
+  if(view){ await page.locator(view).click(); await settled(page); }
 
   // Case replaces its SVG during resize. A resolved SVG handle can detach before
   // evaluate runs (width 0); query it inside the stable preview's DOM operation.
@@ -261,7 +260,7 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
   const before = await svgW();
   const authorStageWidth = (await page.locator('#preview').boundingBox()).width;
   await page.locator('#railtab').click();
-  await page.waitForTimeout(500);
+  await settled(page);
   check(path + ' collapse hides rail', !(await page.locator('.rail').isVisible()));
   const after = await svgW();
   /* A density artefact may declare a 1:1 physical-size floor so type never
@@ -314,12 +313,11 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
 
   /* URL round-trip of the collapsed flag — ALL thirteen, because the serialisation
      lives in each app.js and comes in two conventions. See the TOOLS comment. */
-  await page.waitForTimeout(300);
+  await settled(page, {quiet: HASH_QUIET});
   {
     const url = page.url();
     const p2 = await browser.newPage({viewport: {width: 1720, height: 1000}});
-    await p2.goto(url, {waitUntil: 'networkidle'});
-    await p2.waitForTimeout(600);
+    await visit(p2, url);
     check(path + ' collapsed state round-trips', !(await p2.locator('.rail').isVisible()));
     await p2.close();
   }
@@ -334,7 +332,7 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
        off the collapse and failed all ten shallow tools. 600ms clears the rail's
        0.28s reopen transition, the same margin the `[` check below uses. */
     await reopenRail(page);
-    await page.waitForTimeout(600);
+    await settled(page);
     await narrowStacks(page, path, narrowTab);
     check(path + ' no console/page errors', errors.length === 0);
     await page.close();
@@ -345,15 +343,14 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
      transition with margin — 300ms lost the race under CI parallel load and flaked
      '[ reopens rail' recurrently (confirmed pass serially each time). */
   await page.keyboard.press('[');
-  await page.waitForTimeout(600);
+  await settled(page);
   check(path + ' [ reopens rail', await page.locator('.rail').isVisible());
 
   /* zoom */
   const fitW = await svgW();
   await page.locator('.zoomctl button', {hasText: '+'}).click();
   await page.locator('.zoomctl button', {hasText: '+'}).click();
-  await page.waitForTimeout(200);
-  await page.waitForTimeout(350);
+  await settled(page);
   const zoomedW = (await page.locator('#preview svg').evaluate(s => s.getBoundingClientRect().width));
   check(path + ' zoom + enlarges beyond fit', zoomedW > fitW * 1.05 || zoomedW > (await page.locator('.preview').evaluate(p => p.clientWidth)));
   await page.locator('.zoomctl button', {hasText: '100%'}).click();
@@ -363,7 +360,7 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
   for(let i = 0; i < 4; i++) await page.locator('.zoomctl button', {hasText: '−'}).click();
   check(path + ' zoom has a disabled minimum endpoint', await page.locator('.zoomctl button', {hasText: '−'}).isDisabled());
   await page.locator('.zoomctl button', {hasText: 'Fit'}).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   check(path + ' Fit restores', Math.abs((await svgW()) - fitW) < 8);
 
   /* narrow stacking */
@@ -376,17 +373,17 @@ for(const {path, chip, view, source, receiptColumn = false, narrowTab = !!source
 if(scope.wants("tree")){
   const ctx = await browser.newContext({...devices['iPhone 13'], colorScheme: 'light'});
   const page = await ctx.newPage();
-  await page.goto(BASE + '/tree/', {waitUntil: 'networkidle'});
+  await visit(page, BASE + '/tree/');
   await openExamples(page); await page.getByRole('button', {name: 'Bid or no bid'}).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   check('/tree/ coarse: indent bar visible', await page.locator('.cm-indentbar').isVisible());
   const before = await sourceBaseline(page, 'tree-src');
   await page.locator('.cm-content').tap();
   await page.getByRole('button', {name: 'Indent line'}).tap();
-  await page.waitForTimeout(300);
+  await settled(page);
   const mid = await page.evaluate(() => localStorage.getItem('tree-src'));
   await page.getByRole('button', {name: 'Outdent line'}).tap();
-  await page.waitForTimeout(300);
+  await settled(page);
   const after = await page.evaluate(() => localStorage.getItem('tree-src'));
   check('/tree/ coarse: indent/outdent buttons edit the text', mid !== before && after === before);
   await ctx.close();
@@ -400,8 +397,7 @@ if(scope.wants("tree")){
     for(const {path} of TOOLS.filter(t => t.reader)){
       if(!scope.wants(path)) continue;
       const page = await ctx.newPage();
-      await page.goto(BASE + path, {waitUntil:'networkidle'});
-      await page.waitForTimeout(450);
+      await visit(page, BASE + path);
       const mobile = await page.evaluate(() => {
         const ws = document.getElementById('workspace'), rail = document.querySelector('.rail');
         const pv = document.getElementById('preview'), de = document.documentElement, tab = document.getElementById('railtab');
@@ -442,10 +438,10 @@ for(const [label, viewport, minFill] of [
     if(!scope.wants(path)) continue;
     const page = await browser.newPage({viewport});
     const errors = trackErrors(page);
-    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await visit(page, BASE + path);
     if(view?.startsWith('#workbench-bar')) await page.locator(view).click();
     else if(view) await page.locator(view).waitFor({timeout: 3000}).catch(() => {});
-    await page.waitForTimeout(400);
+    await settled(page);
     const m = await page.evaluate(() => {
       const pv = document.querySelector('.preview'), svg = pv && pv.querySelector('svg');
       if(!svg) return null;
@@ -473,12 +469,12 @@ if(scope.wants('/paths/')){
       for(const sourceOpen of [false, true]){
         const page = await browser.newPage({viewport:{width, height:900}, reducedMotion:'reduce'});
         const errors = trackErrors(page);
-        await page.goto(BASE + '/paths/#' + await encodeHash({t:text, ...(sourceOpen ? {} : {e:0})}), {waitUntil:'networkidle'});
+        await visit(page, BASE + '/paths/#' + await encodeHash({t:text, ...(sourceOpen ? {} : {e:0})}));
         if(!await page.locator('#preview svg').isVisible())await page.getByRole('button',{name:'Figures',exact:true}).click();
         await page.waitForSelector('#preview svg');
         if(sourceOpen && await page.locator('#workspace').evaluate(el => el.classList.contains('collapsed')))
           await page.locator('#railtab').click();
-        await page.waitForTimeout(450);   // the rail's own width transition
+        await settled(page);   // the rail's own width transition
         const m = await page.evaluate(() => {
           const receipt = document.querySelector('.overview-receipt');
           const box = receipt && !receipt.hidden ? receipt.getBoundingClientRect() : null;
@@ -500,11 +496,11 @@ if(scope.wants('/paths/')){
 for(const {path, reader} of TOOLS){
   if(!scope.wants(path)) continue;
   const page = await browser.newPage({viewport:{width:1280, height:900}, reducedMotion:'reduce'});
-  await page.goto(BASE + path, {waitUntil:'networkidle'});
+  await visit(page, BASE + path);
   // Toggling while the first worker result is pending overrides the initial reader decision.
   if(reader==='report')await page.getByRole('button',{name:'Report',exact:true}).click();
   if(reader) await page.locator('#workspace:not(.reading-pending) #preview svg').first().waitFor({state:'visible'});
-  else await page.waitForTimeout(900);
+  else await settled(page);
   await page.evaluate(() => document.fonts.ready);
   const probe = () => page.evaluate(() => {
     const tab = document.getElementById('railtab');
@@ -549,7 +545,7 @@ for(const {path, reader} of TOOLS){
     if((state === 'closed') !== await collapsed()){
       const tab = page.locator('#railtab');
       if(await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(600);
+      await settled(page);
     }
     if((state === 'closed') !== await collapsed()){ check(path + ' rail ' + state + ': reached the state', false); continue; }
     const r = await probe();
@@ -618,9 +614,9 @@ if(scope.wants('/roadmap/')){
   for(const vw of [1280, 1440]) for(const cols of [4, 5, 6, 7, 8]){
     const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
-    await page.goto(BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await visit(page, BASE + '/roadmap/#' + Buffer.from(DOC(cols), 'utf8').toString('base64'));
     await page.locator('#preview svg[data-chapter-layout="grid"]').waitFor();
-    await page.waitForTimeout(500);
+    await settled(page);
     const m = await page.evaluate(() => {
       const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
@@ -649,9 +645,9 @@ if(scope.wants('/roadmap/')){
   /* the other views, collapsed rail, in the narrower panes a laptop gives (Fit on) */
   for(const vw of [1024, 1100]) for(const style of ['board', 'focus', 'register']){
     const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
-    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + DOC(5), 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await visit(page, BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + DOC(5), 'utf8').toString('base64'));
     await page.locator('#preview svg').waitFor();
-    await page.waitForTimeout(500);
+    await settled(page);
     const pans = await page.evaluate(() => { const pv = document.querySelector('#preview'); return pv.scrollWidth - pv.clientWidth; });
     check('roadmap Fit at ' + vw + ', ' + style + ': #preview does not scroll sideways (overflow ' + pans + 'px)', pans <= 1);
     await page.close();
@@ -674,11 +670,11 @@ if(scope.wants('/roadmap/')){
   for(const [docName, doc] of Object.entries(OPEN_DOCS)) for(const style of ['board', 'focus', 'register']) for(const pane of [520, 600, 700]){
     const page = await browser.newPage({viewport: {width: pane + 516, height: 900}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
-    await page.goto(BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+    await visit(page, BASE + '/roadmap/#' + Buffer.from('style: ' + style + '\n' + doc, 'utf8').toString('base64'));
     await page.locator('#preview svg').waitFor();
     const tab = page.locator('#railtab');
     if(await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
-    await page.waitForTimeout(900);
+    await settled(page);
     const m = await page.evaluate(() => {
       const pv = document.querySelector('#preview'), svg = pv.querySelector('svg');
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
@@ -710,15 +706,14 @@ for(const {path} of TOOLS){
   for(const [vw, vh] of [[1280, 800], [1024, 768]]){
     const page = await browser.newPage({viewport: {width: vw, height: vh}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
-    await page.goto(BASE + path, {waitUntil: 'networkidle'});
-    await page.waitForTimeout(900);
+    await visit(page, BASE + path);
     if(path==='/paths/'||path==='/proxy/')await page.getByRole('button',{name:path==='/paths/'?'Figures':'Report',exact:true}).click();
     const tab = page.locator('#railtab');
     const rail = async open => {
       const now = await tab.isVisible() ? await tab.getAttribute('aria-expanded') === 'true' : !(await page.locator('#workspace.collapsed').count());
       if(now === open) return;
       if(await tab.isVisible()) await tab.click(); else if(open) await page.locator('#editsource:visible').first().click();
-      await page.waitForTimeout(1100);
+      await settled(page, {quiet: 500});   // workspace.js finishes a rail change by a 400ms timer when motion is reduced
     };
     /* a rail toggle re-renders the preview: wait for its picture rather than read an empty pane (CI crashed here once, 2026-12-12) */
     const probe = async () => (await page.waitForSelector('#preview svg', {timeout: 10000}), page.evaluate(() => {
@@ -754,8 +749,7 @@ for(const {path, hash, label} of [
   if(!scope.wants(path)) continue;
   const page = await browser.newPage({viewport: {width: vw, height: 800}, reducedMotion: 'reduce'});
   const errors = trackErrors(page);
-  await page.goto(BASE + path + hash, {waitUntil: 'networkidle'});
-  await page.waitForTimeout(600);
+  await visit(page, BASE + path + hash);
   const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo restores the earlier source. 12 warnings: open the source to read them.';
   const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
@@ -787,8 +781,7 @@ for(const {path, label} of [
   if(!scope.wants(path)) continue;
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
   const page = await ctx.newPage();
-  await page.goto(BASE + path, {waitUntil: 'networkidle'});
-  await page.waitForTimeout(700);
+  await visit(page, BASE + path);
   const LONG = 'Source replaced (500 lines). Most of it was not read as Timeline syntax. Undo restores the earlier source. 12 warnings: open the source to read them.';
   const r = await page.evaluate(LONG => {
     const status = document.querySelector('.tool-status');
@@ -820,7 +813,7 @@ if(scope.wants('/roadmap/')){
   const page = await context.newPage();
   const errors = trackErrors(page);
   const src = 'style: register\nhorizons: Now, Next, Later\nNow\nCore: Resume [doing] [owner: Priya]\nNext\nCore: Streaks [owner: Sam]\nLater\nCore: Widget\n';
-  await page.goto(BASE + '/roadmap/#' + Buffer.from(src, 'utf8').toString('base64'), {waitUntil: 'networkidle'});
+  await visit(page, BASE + '/roadmap/#' + Buffer.from(src, 'utf8').toString('base64'));
   await page.locator('#preview svg').waitFor();
   const owner = page.locator('#grouppicker [data-group="owner"]');
   const shown = await owner.isVisible();
@@ -849,7 +842,7 @@ for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '
   for(const [width, height] of [[390, 844], [1280, 900]]) for(const [kind, title, line] of [['a 20,000-character title', 'T'.repeat(20000)], ['one 300-character word', 'W'.repeat(300)], ['a 20,000-character source line', '', 'W'.repeat(20000)]]){
     const page = await browser.newPage({viewport: {width, height}, reducedMotion: 'reduce'});
     const errors = trackErrors(page);
-    await page.goto(BASE + path, {waitUntil: 'networkidle'});
+    await visit(page, BASE + path);
     if(path==='/paths/'||path==='/proxy/'){
       await page.locator('#workbench-bar #railtab').click();
       await page.locator('.cm-content').waitFor();
@@ -876,7 +869,7 @@ for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '
       const rest = lines.filter(row => !/^title:/.test(row)).join('\n');
       view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: 'title: ' + title + '\n' + rest}, userEvent: 'input.paste'});
     }, {title, line});
-    await page.waitForTimeout(1200);
+    await settled(page);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(path + ' ' + width + 'px: ' + kind + ' does not widen the page (' + wide + 'px over)', wide <= 1);
     check(path + ' ' + width + 'px: ' + kind + ' raises no console error', errors.length === 0);

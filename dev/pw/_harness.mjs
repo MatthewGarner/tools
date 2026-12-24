@@ -121,6 +121,63 @@ export function untilValue(read, ok, {timeout = 4000, step = 25} = {}){
   });
 }
 
+/* Wait for the page to stop changing, instead of sleeping for a guessed time.
+
+   `networkidle` always costs half a second after the last request, and the sleep that usually followed it was sized for the
+   slowest machine it ever ran on. Together they were about three quarters of layout.mjs and untouched.mjs (2026-12-24).
+   This returns once nothing has happened for `quiet` ms: no request in flight, no DOM change, no running transition, the
+   same address and the same boxes for the artefact, the rail and the page. A busy machine cannot pass early, because
+   several drawn frames must also agree.
+
+   `quiet` must outlast the timer being waited for. 250 covers the editor's 120ms debounce. Use HASH_QUIET after anything
+   that should reach the URL, which is written about 400ms after a render. To prove that something never happens, keep a
+   fixed wait: a quiet page is not evidence that a late write is not coming. A page that never settles returns after
+   `timeout`, as a fixed wait would have, and leaves the caller's own check to fail. */
+export const HASH_QUIET = 600;
+const inFlight = new WeakMap();
+function watchRequests(page){
+  if(inFlight.has(page)) return;
+  const open = new Set(), net = {open, last: Date.now()};
+  inFlight.set(page, net);
+  page.on('request', r => { open.add(r); net.last = Date.now(); });
+  for(const event of ['requestfinished', 'requestfailed']) page.on(event, r => { open.delete(r); net.last = Date.now(); });
+  // A navigation abandons whatever the old document was still loading.
+  page.on('framenavigated', frame => { if(frame === page.mainFrame()) open.clear(); });
+}
+export async function settled(page, {quiet = 250, timeout = 8000} = {}){
+  watchRequests(page);
+  const net = inFlight.get(page), deadline = Date.now() + timeout;
+  while(Date.now() < deadline){
+    await page.evaluate(({quiet, budget}) => new Promise(resolve => {
+      const began = performance.now();
+      let since = began, frames = 0, before = '';
+      const changed = () => { since = performance.now(); frames = 0; };
+      const seen = new MutationObserver(changed);
+      seen.observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
+      const shape = () => location.href + ['#preview svg', '#preview', '.rail', 'main', 'body'].map(s => {
+        const b = document.querySelector(s)?.getBoundingClientRect();
+        return b ? [b.x, b.y, b.width, b.height].join() : '-';
+      }).join('|');
+      const moving = () => document.getAnimations().some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
+      document.fonts.ready.then(function frame(){
+        const now = performance.now(), next = shape();
+        if(next !== before || moving()){ before = next; changed(); }
+        else frames++;
+        if((frames >= 5 && now - since >= quiet) || now - began >= budget){ seen.disconnect(); resolve(); }
+        else requestAnimationFrame(frame);
+      });
+    }), {quiet, budget: Math.max(0, deadline - Date.now())});
+    if(!net.open.size && Date.now() - net.last >= quiet) return;
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+/* Open an address and wait for it to settle. */
+export async function visit(page, url, options){
+  watchRequests(page);
+  await page.goto(url, {waitUntil: 'load'});
+  await settled(page, options);
+}
+
 /* PASS/FAIL counts from a results array (raw error lines that are neither are
    ignored). */
 export function tally(results){
