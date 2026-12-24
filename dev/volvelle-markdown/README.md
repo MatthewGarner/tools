@@ -114,7 +114,7 @@ In an active Obsidian note, **Review changes** shows the exact lines before you 
 
 ## Change a portfolio
 
-Choose **Edit bets** and select a bet by group and line. Enter a single amount or a range such as `12–18`. Odds use percentages. The stake is spent on every attempt and the payoff is received only on success. A stop condition and date flag when to reconsider, without changing the odds.
+Choose **Edit bets** and select a bet by group and line. Enter a single amount or a range such as `12–18`. An amount can end in `k`, `M` or `B`, read in the unit of the figure. Odds use percentages. The stake is spent on every attempt and the payoff is received only on success. A stop condition and date flag when to reconsider, without changing the odds.
 
 The portfolio adds the outcomes of all bets with valid inputs. Its loss chance is the share of 40,000 seeded runs below zero. Enter the middle 90% of each input distribution. The chart shows the 10th, 50th and 90th percentiles of the results.
 
