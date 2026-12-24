@@ -677,7 +677,8 @@ if(scope.wants('/bets/')){
         cut: texts.filter(t => { const r = t.getBoundingClientRect(); return r.right > pane.right || r.left < pane.left; }).map(t => t.textContent),
         fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
     });
-    await until(async () => (await read()).pans <= 1);
+    /* the board is drawn again a moment after the pane settles; until then the old one is only scaled to it */
+    await until(async () => { const m = await read(); return m.pans <= 1 && m.min >= 11.99; });
     const m = await read(), tag = 'bets Fit at ' + width + ', pane ' + m.pane;
     check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.fit === 'true' && m.pans <= 1);
     check(tag + ': no words are cut at the edge (' + m.cut.join(' | ') + ')', m.cut.length === 0);
