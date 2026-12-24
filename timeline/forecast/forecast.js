@@ -72,6 +72,8 @@ export function scope(f){
     (loose?` · ${loose} milestone${loose===1?'':'s'} left out`:'');
   return {modelled:n,total,line,groups,left,through,names:[...excluded.map(x=>x.name),...startBy.map(i=>label(f,i)),...unplaced.map(i=>label(f,i))]};
 }
+// What the combined chance assumes, in the words every surface prints.
+export const assumption=f=>f.stats.sharedWork?'Lower bound with shared work':f.stats.linked?'Includes shared dependencies':'Assumes independent workstreams';
 export const few=(names,k=3)=>names.length>k+1?names.slice(0,k).join(', ')+' and '+(names.length-k)+' more':names.join(', ');
 export function limitations(f){
   const {lanes,sharedWork,stale}=f.stats,sc=scope(f);
@@ -80,7 +82,7 @@ export function limitations(f){
   if(sc.names.length)notes.push('Left out of the combined chance: '+few(sc.names)+'.');
   if(f.fixed?.bareMonth||lanes.some(l=>l.bareMonth))notes.push('Whole months are modelled at mid-month. Day-level results are approximate.');
   if(stale)notes.push('Some open work is past its P90. Check those estimates before relying on this result.');
-  if(sharedWork)notes.push('Workstreams share a dependency. Treat the combined chance as a lower bound.');
+  if(sharedWork)notes.push('Workstreams wait on the same work, and at least one has written dates that do not follow it. Treat the combined chance as a lower bound.');
   if(sc.through.length)notes.push(sc.through.join('. ')+'.');
   return notes;
 }

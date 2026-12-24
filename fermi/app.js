@@ -4,7 +4,7 @@ import {setFaces} from './face.js';
 /* Formula parsing + Monte Carlo + sensitivity live in ./engine.js (pure, tested);
    this script owns the DOM. */
 import {parseNum, tokenize, parse, collectVars, evalNode,
-  distMedian, effDist, Z90, summariseEstimate, divisorCrossings, compareEstimates, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
+  distMedian, effDist, logLaw, Z90, summariseEstimate, divisorCrossings, compareEstimates, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
 import {readHashState, writeHashState, encodeHash} from '../assets/series.js';
 import {renderDriverTree} from './render-driver.js';
 import {SANS, MONO_FONT, useHouseLive} from './face.js';
@@ -492,17 +492,14 @@ function drawSparks(){
       ctx.beginPath(); ctx.moveTo(w/2, 4); ctx.lineTo(w/2, h-2); ctx.stroke();
       continue;
     }
-    const d = effDist(st.dist, lo);
+    const d = effDist(st.dist, lo, hi);
     let x0, x1, pdf;
     if(d === 'uni'){
       const pad = (hi - lo) * .18;
       x0 = lo - pad; x1 = hi + pad;
       pdf = x => (x >= lo && x <= hi) ? 1 : 0;
     } else if(d === 'logn'){
-      const mu = (Math.log(lo) + Math.log(hi)) / 2;
-      const sg = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
-      x0 = Math.exp(mu - 3.2 * sg); x1 = Math.exp(mu + 3.2 * sg);
-      pdf = x => Math.exp(-((Math.log(x) - mu) ** 2) / (2 * sg * sg)) / x;
+      ({x0, x1, pdf} = logCurve(lo, hi));
     } else {
       const mu = (lo + hi) / 2, sg = (hi - lo) / (2 * Z90);
       x0 = mu - 3.2 * sg; x1 = mu + 3.2 * sg;
@@ -1190,6 +1187,11 @@ function clearConfession(){
   const v = $('confessverdict'); v.textContent = ''; v.className = 'confessverdict'; v.hidden = true;
   lastConfess = null;
 }
+/* a log-normal's outline, mirrored for a range below zero */
+function logCurve(lo, hi){
+  const {side, mu, sg} = logLaw(lo, hi), at = z => side * Math.exp(mu + sg * z);
+  return {x0: at(-3.2), x1: at(3.2), pdf: x => x * side > 0 ? Math.exp(-((Math.log(x * side) - mu) ** 2) / (2 * sg * sg)) / (x * side) : 0};
+}
 function drawGhostSpark(canvas, lo, hi, d, color){
   const w = 56, h = 26, dpr = window.devicePixelRatio || 1;
   canvas.width = w * dpr; canvas.height = h * dpr;
@@ -1197,9 +1199,7 @@ function drawGhostSpark(canvas, lo, hi, d, color){
   ctx.clearRect(0, 0, w, h);
   const a = Math.min(lo, hi), b = Math.max(lo, hi); let x0, x1, pdf;
   if(d === 'uni'){ const pad = (b - a) * .18; x0 = a - pad; x1 = b + pad; pdf = x => (x >= a && x <= b) ? 1 : 0; }
-  else if(d === 'logn' && a > 0){ const mu = (Math.log(a) + Math.log(b)) / 2, sg = (Math.log(b) - Math.log(a)) / (2 * Z90);
-    x0 = Math.exp(mu - 3.2 * sg); x1 = Math.exp(mu + 3.2 * sg);
-    pdf = x => x > 0 ? Math.exp(-((Math.log(x) - mu) ** 2) / (2 * sg * sg)) / x : 0; }
+  else if(d === 'logn' && a * b > 0) ({x0, x1, pdf} = logCurve(a, b));
   else { const mu = (a + b) / 2, sg = (b - a) / (2 * Z90); x0 = mu - 3.2 * sg; x1 = mu + 3.2 * sg;
     pdf = x => Math.exp(-((x - mu) ** 2) / (2 * sg * sg)); }
   const N = 40, ys = []; let pmax = 0;

@@ -1,6 +1,6 @@
 /* Pure model + sim → Allocation Field. Wide is a shared exposure ledger;
    narrow is a menu-first register. Compare data is precomputed in app.js. */
-import {averageStake} from './averages.js';
+import {averageStake} from '../assets/averages.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
 import {simulate} from '../engine.js';
-import {averageAmount} from '../averages.js';
+import {averageAmount} from '../../assets/averages.js';
 import {mulberry32, gaussian, Z90} from '../../assets/series.js';
 
 const board = stakes => parse('Bets\n' + stakes.map((s, i) => '  B' + i + ': stake ' + s + ', odds 40-50%, payoff 400-900\n    kill: x').join('\n'));

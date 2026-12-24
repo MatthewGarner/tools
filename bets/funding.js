@@ -1,5 +1,5 @@
 import {Z90} from '../assets/series.js';
-import {averageAmount} from './averages.js';
+import {averageAmount} from '../assets/averages.js';
 import {readNumber} from './parse.js';
 import {warningText} from './format.js';
 

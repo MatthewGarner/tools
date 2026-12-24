@@ -1,6 +1,6 @@
 import {faces, portableMeasure} from '../../assets/typography.js';
 import {fmtItemDay} from '../parse.js';
-import {monthIndex,chance,dateAt,short,fmtDay,pc,delta,signed,scope,label} from './forecast.js';
+import {monthIndex,chance,dateAt,short,fmtDay,pc,delta,signed,scope,label,assumption} from './forecast.js';
 import {esc,icon,button} from './ui.js';
 
 export function windowFor(base,target,doc=base){
@@ -132,7 +132,7 @@ export function brief(f,base,span,target,level,c,measure){
     <text x="92" y="601" font-size="49" font-weight="600" font-family="${esc(number)}">by ${fmtDay(target)}</text>
     <g transform="translate(686 325) scale(1.22)">${svg.replaceAll('"mass"','"slide-mass"').replaceAll('#mass)','#slide-mass)').replaceAll('"fade"','"slide-fade"').replaceAll('#fade)','#slide-fade)').replace('id="filled" height','height').replace('width="0"',`width="${w*ratio(span,target)}"`)}${cursor(span,target,w,c)}</g>
     <text x="92" y="896" font-size="44"><tspan font-family="${esc(number)}">${level}%</tspan> confidence by <tspan font-family="${esc(number)}">${day!=null?fmtDay(day):'—'}</tspan>${f!==base?'    ·    '+gap(base,f,target)+' vs dashed original':''}</text>
-    <text x="92" y="958" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${f.stats.sharedWork?'Lower bound with shared work':'Assumes independent workstreams'} · Individual deadlines assessed separately</text>
+    <text x="92" y="958" font-size="28" fill="${c.muted}">${esc(sc.line)} · ${assumption(f)} · Individual deadlines assessed separately</text>
     ${left?`<text x="92" y="1002" font-size="28" fill="${c.ink}">${fit(left,1736,28)}</text>`:''}
   </g></svg>`;
 }

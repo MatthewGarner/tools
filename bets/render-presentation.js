@@ -1,6 +1,6 @@
 /* Fixed 16:9 portfolio-summary render for Copy PNG. It is intentionally a
    deterministic selection, not a compressed claim that all bets are shown. */
-import {averageStake} from './averages.js';
+import {averageStake} from '../assets/averages.js';
 import {esc} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {railLabels} from './labels.js';

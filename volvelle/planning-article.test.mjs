@@ -144,11 +144,16 @@ Core: Replace [unless pilot] [fixed: 2027-02-22]`};
  }
 });
 
-test('a shared forecast separates its bound from the rounded percentage and keeps dates whole',()=>{
- const f={tool:'timeline',view:'forecast',target:parseDate('2027-01-15'),level:95,source:`today: 2026-12-28
+test('a forecast says how it treats shared work, separates a bound from the rounded percentage and keeps dates whole',()=>{
+ const linked={tool:'timeline',view:'forecast',target:parseDate('2027-01-15'),level:95,source:`today: 2026-12-28
 Core: Trial 2026-12-30 .. 2026-12-31
 Feedback: Findings [after: Trial] [takes: 1d..2d]
 Safety: Report [after: Trial] [takes: 1d..2d]`};
+ for(const width of [260,580,960])for(const surface of [labels(inline(linked,width)).join(' '),alt(inline(linked,width))]){
+  assert.match(surface,/Includes shared dependencies/);assert.doesNotMatch(surface,/Lower bound|≥/);
+ }
+ // a finish written as dates does not follow the work it waits on, so the chance is a bound
+ const f={...linked,source:linked.source.replace('Report [after: Trial] [takes: 1d..2d]','Report 2027-01-01 .. 2027-01-02 [after: Trial]')};
  for(const width of [260,580,960]){
   const svg=inline(f,width);
   for(const surface of [labels(svg).join(' '),alt(svg)]){

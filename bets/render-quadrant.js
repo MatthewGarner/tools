@@ -1,7 +1,7 @@
 /* Pure model + sim → read-only Allocation Plane. Odds run horizontally, P50
    vertically; every Bet is one measured mark. Guides carry geometry; colour
    is reserved for loss and the missing-kill ring. */
-import {averageStake} from './averages.js';
+import {averageStake} from '../assets/averages.js';
 import {esc} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';

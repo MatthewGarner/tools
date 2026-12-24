@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {decision,control,move,working,styled} from './tree-model.js';
+import {decision,control,findings,move,working,styled} from './tree-model.js';
 import {probabilityMean,rangeMean} from '../../tree/engine.js';
 import {compare} from './tree-compare.js';
+import {worthFinding} from '../../tree/worth.js';
 
 test('style changes use the portable settings without touching like-named outcomes or pricing',()=>{
  const s=['// Weekend','title: Print','Choose?','  Ink: 20','  Paper: 14','  Accent: 8'].join('\n');
@@ -107,4 +108,18 @@ test('a tied payoff still has distinct, undoable trials even at zero and with re
   assert.equal(decision(view.trials[0].draft).p.policy.values().next().value.srcLine,2);
   assert.equal(decision(view.trials[1].draft).p.policy.values().next().value.srcLine,1);
  }
+});
+
+test('worth finding out lists what Tree lists, and points at the matching input',()=>{
+ const s='Launch?\n  Now\n    Hit (p=30-70%): 200 to 600\n    Miss (p=rest): -150\n  Wait: 60';
+ const r=decision(s),{ranged,rows,more}=findings(r),{list}=worthFinding(r.m);
+ assert.equal(ranged,2);assert.equal(more,0);
+ assert.equal(rows.length,list.length);assert.ok(rows.length);
+ rows.forEach((row,i)=>{
+  assert.equal(r.fields[row.field].line,list[i].line);assert.equal(r.fields[row.field].kind,list[i].kind);
+  assert.ok(row.name.includes(list[i].label));assert.match(row.worth,/^£/);
+  assert.equal(row.changes,Math.round(100*list[i].changes)+'% chance it changes the choice');
+ });
+ assert.equal(findings(decision('Act?\n  Try: 5\n  Wait: 2')),null,'nothing is a range');
+ assert.equal(findings(decision('Act?\n  Try\n  Wait')),null,'no payoffs yet');
 });

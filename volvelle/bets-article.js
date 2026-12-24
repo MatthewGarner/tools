@@ -2,7 +2,7 @@
 // bottom compares uncertainty in the individual expected values, in source order.
 import {article} from './article-drawing.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
-import {averageStake} from '../bets/averages.js';
+import {averageStake} from '../assets/averages.js';
 import {conditionReadings,sourceBets} from '../bets/layout.js';
 import {amount,lossText,pv,p50Text,averageText,signNote,evv,stakeOf,oddsOf,payoffOf,concentrationLine,togetherNote} from '../bets/format.js';
 

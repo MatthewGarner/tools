@@ -453,7 +453,7 @@
     <p>You can't look up the answer, but you can probably put sensible limits on the pieces. Split the question into factors, give each one a range, and the ranges combine into an answer that shows its own uncertainty. The method is named after Enrico Fermi, who was very good at it.</p>
     <p>Each range is a 90% interval: you think there's a 90% chance that the true value is inside it. Most people make their ranges too narrow, so if in doubt, go wider.</p>
     <h3>How the answer is calculated</h3>
-    <p>Each range becomes a log-normal distribution. Many quantities are products of other quantities, and multiplying uncertain factors gives a skewed result with a long tail. If a range touches zero or goes below it, a normal distribution is used instead.</p>
+    <p>Each range becomes a log-normal distribution. Many quantities are products of other quantities, and multiplying uncertain factors gives a skewed result with a long tail. A range entirely below zero, such as a cost, is the mirror image of the same range above it. If a range touches or crosses zero, a normal distribution is used instead.</p>
     <p>The formula runs 20,000 times to draw the histogram. If it only multiplies, divides and takes powers of the ranges, the answer is log-normal and its percentiles are exact. Otherwise the percentiles come from the runs.</p>
     <p>Inputs are sampled independently. When you compare variants, an input with the same name, range and shape in A and B counts as the same unknown, so it takes the same value in both. The inputs you change are drawn separately.</p>
     <h3>Which input to research</h3>

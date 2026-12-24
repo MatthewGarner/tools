@@ -72,7 +72,7 @@ const COPY_TOOLS=['why','map','wardley'];
 for(const tool of COPY_TOOLS)LAZY.add(tool+'/slide.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
-const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86000,'embed/runtime/projector.js':3000};
+const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86500,'embed/runtime/projector.js':3000};
 for(const file of Object.keys(ARTICLE_CHUNKS))LAZY.add(file);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
@@ -138,9 +138,10 @@ const PAGES = {
   'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
+// timeline +11_500: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses)
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
 // bets +3_200: the average and the worst 5% of runs, on every Bets view
-const ARTICLE_BUDGETS={roadmap:326000,timeline:278500,case:215000,paths:217000,bets:203000,tree:175500};   // tree +2500: the average of a ranged probability, and moving a range to one
+const ARTICLE_BUDGETS={roadmap:326000,timeline:290000,case:215000,paths:217000,bets:203000,tree:175500};   // tree +2500: the average of a ranged probability, and moving a range to one
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -249,7 +250,8 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   const {bytes,limit}=measurePage(page,full,'timeline (with editor)');
   // Decision chart, scenario controls and background search add about 70k uncompressed.
   // +2_000: late work and skewed finishes (timeline/derive.js, mergebias.js).
-  assert.ok(bytes<=limit+78000,'Timeline with editor: '+bytes);
+  // +12_000: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses).
+  assert.ok(bytes<=limit+90000,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

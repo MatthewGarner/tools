@@ -42,9 +42,9 @@ export function solveStretch(model, {seed, np = SENS_N, target, varName, cap = C
   const [lo, hi] = model.ranges[varName];
   if(lo === hi) return {kind: 'mult', varName, s: 0, dir: 1, hw: 0, factor: 1, delta: 0,
     range: [lo, hi], orig: [lo, hi], normCost: cap, achievedP50: NaN, valid: 0, feasible: false};   // point range excluded
-  const d = effDist(model.dists[varName], lo);        // FROZEN effective dist
+  const d = effDist(model.dists[varName], lo, hi);    // FROZEN effective dist
   const mult = d === 'logn';
-  const hw = mult ? Math.log(hi / lo) / 2 : (hi - lo) / 2;
+  const hw = mult ? Math.abs(Math.log(hi / lo)) / 2 : (hi - lo) / 2;
   const rangeAt = s => mult ? [lo * Math.exp(s * hw), hi * Math.exp(s * hw)] : [lo + s * hw, hi + s * hw];
   const p50At = s => {
     const ranges = {...model.ranges, [varName]: rangeAt(s)};
@@ -132,8 +132,8 @@ export function confess(model, {seed, np = SENS_N, target, cap = CAP}){
     const ranges = {...model.ranges,
       [a0.varName]: mag(a0, a0.dir * s), [b0.varName]: mag(b0, b0.dir * s)};
     const dists = {...model.dists,
-      [a0.varName]: effDist(model.dists[a0.varName], model.ranges[a0.varName][0]),
-      [b0.varName]: effDist(model.dists[b0.varName], model.ranges[b0.varName][0])};
+      [a0.varName]: effDist(model.dists[a0.varName], ...model.ranges[a0.varName]),
+      [b0.varName]: effDist(model.dists[b0.varName], ...model.ranges[b0.varName])};
     return medianOf({ast: model.ast, varNames: model.varNames, ranges, dists}, seed, np).p50;
   };
   let a = 0, b = cap, pa = p50Pair(0);

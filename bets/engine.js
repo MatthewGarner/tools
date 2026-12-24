@@ -1,6 +1,6 @@
 /* Seeded independent baseline plus paired maximum-positive-co-movement stress. */
 import {quantile, Z90} from '../assets/series.js';
-import {averageStake} from './averages.js';
+import {averageStake} from '../assets/averages.js';
 import {betKey, comparisonHeadline} from './diff.js';
 import {NSIM, mdEscape, pv, evv, meanv, tailv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote, signNote} from './format.js';
 

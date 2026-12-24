@@ -100,7 +100,8 @@ test('FM-29: a uniform input is named in full', () => {
   assert.equal(shapeLabel('norm', 10), 'normal');
   assert.equal(shapeLabel('auto', 10), 'log-normal');
   assert.equal(shapeLabel('auto', -10), 'normal');
-  assert.equal(shapeLabel('logn', 0), 'normal (log-normal needs a range above zero)');
+  assert.equal(shapeLabel('logn', 0), 'normal (log-normal needs a range that stays on one side of zero)');
+  assert.equal(shapeLabel('auto', -10, -1), 'log-normal');
 });
 
 test('FM-28: cash-flow scalar fields use the range reader', () => {

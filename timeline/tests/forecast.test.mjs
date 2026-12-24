@@ -58,11 +58,14 @@ test('fixed, completed, single, stale or unplaced estimates cannot manufacture a
     assert.ok(limitations(f).length);
   }
 });
-test('parallel streams with a common dependency are marked as a lower bound',()=>{
+test('parallel streams worked out from a common dependency are read together; one with written dates leaves a lower bound',()=>{
   const f=forecast('today: 2026-12-15\nTeam: Source 2027-01-12 .. 2027-01-25\nA: One [after: Source] [takes: 1w..2w]\nB: Two [after: Source] [takes: 2w..6w]');
-  assert.equal(f.stats.sharedWork,true);
+  assert.equal(f.stats.sharedWork,false);assert.equal(f.stats.linked,true);
   assert.equal(f.stats.lanes.length,2);
-  assert.match(limitations(f).join(' '),/lower bound/);
+  assert.doesNotMatch(limitations(f).join(' '),/lower bound/);
+  const written=forecast(f.text.replace('Two [after: Source] [takes: 2w..6w]','Two 2027-02-01 .. 2027-03-01 [after: Source]'));
+  assert.equal(written.stats.sharedWork,true);
+  assert.match(limitations(written).join(' '),/lower bound/);
 });
 test('each workstream shows its chance of finishing by the date, and they multiply to the headline',()=>{
   for(const day of [target,parseDate('2027-03-20')]){

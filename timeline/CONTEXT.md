@@ -40,9 +40,9 @@ the stated lead, and the fixed event that anchors it. A closed clock is an
 urgent planning condition, not a rewritten forecast.
 
 **Merge risk**:
-The probability-modelled chance that all independent lane forecasts clear a
-date. It remains separate from a decision clock; `[fixed]` alone does not make
-an event a binding programme dependency. Links change what counts as
+The probability-modelled chance that every lane forecast clears a date. It
+remains separate from a decision clock; `[fixed]` alone does not make an event
+a binding programme dependency. Links change what counts as
 independent, in two ways. An open milestone that a derived open milestone is
 built on, directly or down a chain of derived ones, is left out: the later one
 being done implies it. A dated milestone covers nothing, because its dates are
@@ -50,8 +50,12 @@ only what was written and its forecast does not depend on what it comes after;
 a derived one with an actual start covers nothing either. A lane left with
 nothing open by this rule is left out and named, with what it is counted
 through. And two lanes that still count but both
-wait on the same open work are not independent, so the product understates the
-chance: the readout says the figure is a floor.
+wait on the same open work are not independent. Where both finishes are worked
+out from that work, each keeps its own chance and `shared.js` works out how
+often they land together, by giving the shared work one value for all of them in
+each of an even spread of cases. Where one
+has written dates, nothing says how it follows the work, so the lanes are
+multiplied, which understates the chance, and the readout says it is a floor.
 
 **Predecessor**:
 A milestone another one comes after, written `[after: Label]` on the later one
@@ -60,8 +64,8 @@ not a promise: a dated milestone keeps its dates and is only checked against
 its predecessors; a derived milestone's finish is worked out from them. A
 predecessor that another listed predecessor already comes after, directly or
 through a chain, plays no part in the arithmetic, because the later one
-finishing implies it. Predecessors are otherwise treated as independent of each
-other, which understates how often they slip together, and a derived finish
+finishing implies it. Predecessors built on the same open work are read
+together, as lanes are; others are treated as independent. A derived finish
 treats its start and its duration as independent of each other.
 
 **Duration**:

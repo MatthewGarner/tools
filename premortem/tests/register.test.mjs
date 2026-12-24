@@ -40,7 +40,7 @@ test('scoreability rejects partial and non-finite ranges before Monte Carlo', ()
   const bad = {...newEntry('partial'), p: [10, null], impact: [1, 2]};
   const exp = exposure([bad], {seed: 1, nsim: 20});
   assert.equal(exp.has(bad.id), false);
-  assert.deepEqual(exp.portfolio, {p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}});
+  assert.deepEqual(exp.portfolio, {mean: 0, p50: 0, p10: 0, p90: 0, loss: {p50: 0, p10: 0, p90: 0, tail: 0}});
 });
 test('staleness thresholds', () => {
   const now = new Date('2026-07-10');

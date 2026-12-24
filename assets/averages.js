@@ -1,4 +1,4 @@
-import {Z90} from '../assets/series.js';
+import {Z90} from './series.js';
 
 // The average of a stake or payoff as the runs draw it. From zero, the
 // normal draws below zero count as zero, which lifts the average slightly.

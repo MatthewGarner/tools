@@ -171,27 +171,36 @@ export function evalNode(n, env){
 }
 
 /* ---------- range samplers ---------- */
-export function effDist(d, lo){
-  if(!d || d === 'auto') return lo > 0 ? 'logn' : 'norm';
-  if(d === 'logn' && lo <= 0) return 'norm';
+/* A range entirely below zero is the mirror image of one above it, so a cost of −1,000 to −10 is 10 to 1,000 with
+   the sign turned. Only a range that reaches zero falls back to normal. */
+export function effDist(d, lo, hi = Infinity){
+  const oneSided = lo > 0 || hi < 0;
+  if(!d || d === 'auto') return oneSided ? 'logn' : 'norm';
+  if(d === 'logn' && !oneSided) return 'norm';
   return d;
 }
+/* the log-normal through a one-sided range: value = side * exp(mu + sg * z). Below zero sg is negative, so the
+   value still rises with z. */
+export function logLaw(lo, hi){
+  const a = Math.log(Math.abs(lo)), b = Math.log(Math.abs(hi));
+  return {side: lo > 0 ? 1 : -1, mu: (a + b) / 2, sg: (b - a) / (2 * Z90)};
+}
 export function distMedian(lo, hi, d){
-  if(effDist(d, Math.min(lo, hi)) !== 'logn') return (lo + hi) / 2;
+  if(effDist(d, Math.min(lo, hi), Math.max(lo, hi)) !== 'logn') return (lo + hi) / 2;
   const p = lo * hi;
   /* sqrt(lo*hi) while the product is an ordinary number; in logs when it would overflow or
      underflow (ranges around 1e160 or 1e-250), so the median never becomes Infinity or 0 */
-  return isFinite(p) && p > 1e-290 ? Math.sqrt(p) : Math.exp((Math.log(lo) + Math.log(hi)) / 2);
+  const {side, mu} = logLaw(lo, hi);
+  return side * (isFinite(p) && p > 1e-290 ? Math.sqrt(p) : Math.exp(mu));
 }
 export function samplerFor(lo, hi, dist, rand, gauss){   /* shared with cashflow.js */
   if(lo > hi){ const t = lo; lo = hi; hi = t; }
   if(lo === hi) return () => lo;
-  const d = effDist(dist, lo);
+  const d = effDist(dist, lo, hi);
   if(d === 'uni') return () => lo + (hi - lo) * rand();
   if(d === 'logn'){
-    const mu = (Math.log(lo) + Math.log(hi)) / 2;
-    const sg = (Math.log(hi) - Math.log(lo)) / (2 * Z90);
-    return () => Math.exp(mu + sg * gauss());
+    const {side, mu, sg} = logLaw(lo, hi);
+    return () => side * Math.exp(mu + sg * gauss());
   }
   const mu = (lo + hi) / 2, sg = (hi - lo) / (2 * Z90);
   return () => mu + sg * gauss();
@@ -219,12 +228,12 @@ export function probit(p){
 export function distQuantile(lo, hi, dist, q){
   if(lo > hi){ const t = lo; lo = hi; hi = t; }
   if(lo === hi) return lo;
-  const d = effDist(dist, lo);
+  const d = effDist(dist, lo, hi);
   if(d === 'uni') return lo + (hi - lo) * q;
   const z = probit(q) / Z90;                 // edges of lo..hi are at ±Z90
   if(d === 'logn'){
-    const mu = (Math.log(lo) + Math.log(hi)) / 2, hw = (Math.log(hi) - Math.log(lo)) / 2;
-    return Math.exp(mu + z * hw);
+    const {side, mu, sg} = logLaw(lo, hi);
+    return side * Math.exp(mu + z * Z90 * sg);
   }
   const mu = (lo + hi) / 2, hw = (hi - lo) / 2;
   return mu + z * hw;
@@ -423,7 +432,7 @@ export function normSurvival(z){ return normCdf(-z); }
    log-normal with its range as the 90% interval, so mu and sigma are sums. Returns
    {mu, sigma, terms: [{name, e, sigma}]} (sigma² = Σ (e_k·sigma_k)²) or null whenever that cannot
    be shown: a sum or difference with a varying input, an input in an exponent, a normal or
-   uniform input, a non-positive or non-finite constant factor, nothing varying, a median that is
+   uniform input, one below zero, a non-positive or non-finite constant factor, nothing varying, a median that is
    zero or not finite, or any construct not proved log-linear. */
 export function exactLogNormal({ast, varNames, ranges, dists}){
   const info = Object.create(null);
@@ -432,7 +441,7 @@ export function exactLogNormal({ast, varNames, ranges, dists}){
     if(!r || !isFinite(r[0]) || !isFinite(r[1])) return null;
     const lo = Math.min(r[0], r[1]), hi = Math.max(r[0], r[1]);
     if(lo === hi){ info[name] = {point: lo}; continue; }
-    if(effDist(dists && dists[name], lo) !== 'logn') return null;
+    if(!(lo > 0) || effDist(dists && dists[name], lo, hi) !== 'logn') return null;   // a mirrored input is sampled
     info[name] = {mu: (Math.log(lo) + Math.log(hi)) / 2, sigma: (Math.log(hi) - Math.log(lo)) / (2 * Z90)};
   }
   /* a node is {v} (a constant) or {lc, e} (a positive constant factor exp(lc) times the product of
@@ -515,7 +524,7 @@ export function probAbove(s, t){
 export function compareEstimates(A, B, {seeds, n}){
   const spec = (m, name) => {
     const r = m.ranges[name], lo = Math.min(r[0], r[1]), hi = Math.max(r[0], r[1]);
-    return lo + '|' + hi + '|' + (lo === hi ? 'point' : effDist(m.dists[name], lo));
+    return lo + '|' + hi + '|' + (lo === hi ? 'point' : effDist(m.dists[name], lo, hi));
   };
   const shared = new Set(B.varNames.filter(name => A.varNames.includes(name) && spec(A, name) === spec(B, name)));
   const a = exactLogNormal(A), b = exactLogNormal(B);
