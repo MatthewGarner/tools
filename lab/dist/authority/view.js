@@ -25,7 +25,7 @@ export function renderArticle(state,ctx={}){
   }
   body+=text(24,y,`Tick 0 → ${Math.max(r.finish,state.deadline)} · Solid: decision. Pale: permission.`,{size:15,width:Math.floor((w-48)/8),color:c.muted});y+=50;
   for(const pair of r.pairs){const value=pair.items.map(d=>`${d.id}: ${methods[d.method]} at ${d.end}`).join('  /  ')+` — ${state.coupled?(pair.compatible?'connected':'disconnected'):'independent'}`;const chars=Math.floor((w-48)/9);body+=text(24,y,value,{size:17,width:chars});y+=wrap(value,chars).length*24+12;}
-  const foot='All requests arrive at tick 0. A consultation comes before the queue. A permission uses desk capacity and adds no facts. The times are fictional. The model does not score an organisation.';
+  const foot='All requests arrive at tick 0. A consultation happens before the queue. A permission uses desk capacity but adds no facts. The times are fictional, and this isn’t a score for a real organisation.';
   body+=text(24,y+12,foot,{size:15,width:Math.floor((w-48)/8),color:c.muted});
   return {body,end:y+20+wrap(foot,Math.floor((w-48)/8)).length*22};
  });

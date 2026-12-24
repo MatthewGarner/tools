@@ -209,3 +209,4 @@ dialog::backdrop{background:color-mix(in srgb,var(--shadow-ink) 48%,transparent)
 :root :is(.reading,.model-notes-body,.model-explanation) :is(p,li){font-size:16px;line-height:1.6;color:var(--muted)}
 :root :is(.reading,.model-notes-body,.model-explanation) h3{margin:24px 0 6px}
 :root :is(.reading,.model-notes-body,.model-explanation) h3+*{margin-top:0}
+:root :is(.reading,.model-notes-body,.model-explanation) div>h3:first-child{margin-top:0}

@@ -126,3 +126,10 @@ test('marginal overload remains unstable in the readout and triage', async () =>
   assert.match(renderReadout(result, sweep, knee, p, ctx), /demand exceeds capacity/i);
   assert.equal(leverTriage(p).mode, 'drain');
 });
+
+test('the headline parts add up to the total it shows', () => {
+  const line = (mean, workDays) => readoutVerdictParts({lead: {mean}, workDays, waitDays: mean - workDays}).line;
+  assert.equal(line(11.52, 4.02), 'The average item takes 11.5 days: 4 days working and 7.5 days waiting.');
+  assert.equal(line(23.6, 11.8), 'The average item takes 24 days: 12 days working and 12 days waiting.');
+  assert.equal(line(5, 4), 'The average item takes 5 days: 4 days working and 1 day waiting.');
+});
