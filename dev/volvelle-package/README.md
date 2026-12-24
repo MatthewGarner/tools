@@ -16,7 +16,7 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/volvelle-figures-0.32.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/volvelle-figures-0.33.0.tgz
 cp node_modules/volvelle-figures/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
