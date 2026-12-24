@@ -247,7 +247,7 @@ function addZone(stage, y, width, pad, c){
     '<rect x="' + r(x-54) + '" y="' + r(y-22) + '" width="108" height="44" fill="' + c.bg + '" fill-opacity="0" data-hit=""/></g>';
 }
 
-function edgePath(link, c, lead = null){
+function edgePath(link, c, lead = null, live = false){
   const {fromNode, toNode} = link, y1 = fromNode.anchor ? fromNode.y + fromNode.cardH / 2 : fromNode.pointY, y2 = toNode.anchor ? toNode.y - toNode.cardH / 2 : toNode.pointY;
   const marked = lead === toNode && !link.dropped;
   /* A relationship on a Wardley map is a direct claim in the value chain.
@@ -255,7 +255,7 @@ function edgePath(link, c, lead = null){
      and make the evolution coordinate look incidental. Label planes sit above
      the ink, so a direct line stays readable in dense maps too. */
   const path = 'M ' + r(link.x1) + ' ' + r(y1) + ' L ' + r(link.x2) + ' ' + r(y2);
-  return '<path class="edge' + (link.dropped ? ' dropped' : '') + '" d="' + path + '" fill="none" stroke="' + (link.dropped ? c.err : marked ? c.accent : c.muted) +
+  return '<path class="edge' + (link.dropped ? ' dropped' : '') + '"' + (live ? ' data-from="' + fromNode.id + '" data-to="' + toNode.id + '"' : '') + ' d="' + path + '" fill="none" stroke="' + (link.dropped ? c.err : marked ? c.accent : c.muted) +
     '" stroke-opacity="' + (link.dropped ? '.9' : marked ? '1' : '.55') + '" stroke-width="' + (link.dropped ? '1.4' : marked ? '3' : '1.25') + '"' + (link.dropped ? ' stroke-dasharray="3 4"' : '') + '/>';
 }
 
@@ -315,7 +315,7 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
   const columnsAt = plane.push('') - 1;
   /* the part the answer names, with everything that depends on it, drawn last so nothing crosses it */
   const named = readout.lead;
-  for(const edge of [...layout.links].sort((a, b) => (a.toNode === named) - (b.toNode === named))) plane.push(edgePath(edge, c, named));
+  for(const edge of [...layout.links].sort((a, b) => (a.toNode === named) - (b.toNode === named))) plane.push(edgePath(edge, c, named, opts.edit || opts.drag));
   for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
   for(const node of layout.nodes){

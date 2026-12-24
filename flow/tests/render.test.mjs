@@ -133,3 +133,12 @@ test('the headline parts add up to the total it shows', () => {
   assert.equal(line(23.6, 11.8), 'The average item takes 24 days: 12 days working and 12 days waiting.');
   assert.equal(line(5, 4), 'The average item takes 5 days: 4 days working and 1 day waiting.');
 });
+
+test('while the comparison of limits is worked out, only it is faded: the answer above is already the new one', () => {
+  const old = rig(healthy), next = simulate({...healthy, demandPerWeek: 4});
+  const params = {...healthy, demandPerWeek: 4}, settling = renderReadout(next, old.sweep, old.knee, params, {...ctx, settling: true});
+  const faded = settling.slice(settling.indexOf('<g opacity=".3">'));
+  assert.ok(faded.includes('Finished each week') && !faded.includes('Lead time, from request to done'));
+  assert.ok(settling.replace(/<[^>]*>/g, '').includes(readoutVerdictParts(next).fig), 'the figure follows the slider');
+  assert.doesNotMatch(renderReadout(next, old.sweep, old.knee, params, ctx), /<g opacity/, 'a finished drawing, and so any export, has nothing faded');
+});

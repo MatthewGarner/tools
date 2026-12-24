@@ -94,7 +94,8 @@
   .queue-status:empty{display:none}
   /* it lies over the drawing's margin: the page never moves for it */
   .readcard,.view{position:relative}.readcard > .queue-status,.view > .queue-status{position:absolute;top:8px;left:0}
-  #verdictwrap[inert],#triagewrap[inert],#verdictwrap[inert]+.core-transfer{visibility:hidden}
+  .readcard:has(.settling) > .queue-status{clip-path:inset(50%)}
+  #verdictwrap[inert]:not(.settling),#triagewrap[inert],#verdictwrap[inert]+.core-transfer{visibility:hidden}
   .striplegend b{color:var(--ink);font-variant-numeric:tabular-nums}
   .pan-note{display:none}
   @media(max-width:640px){.pan-note{display:block;font-size:13px;color:var(--muted)}}

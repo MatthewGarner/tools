@@ -4,7 +4,7 @@ import {mountAssistantItems} from '../assets/assistant-items.js';
 import {mountModelLink} from '../assets/model-link.js';
 /* State, refresh loop, drag-to-evolve, edit-in-place, snapshots, exports, boot. */
 import {parse, STAGES} from './parse.js';
-import {layoutMap} from './layout.js';
+import {layoutMap, stageText} from './layout.js';
 import {comparisonSafety, renderMap, toMarkdown, GEOM, NARROW} from './render.js';
 import {createEditor} from './editor.js';
 import {kinds, renameComponent, renameAnchor, cycleStage, dragRewrite,
@@ -275,11 +275,23 @@ function dragEnd(commit = false){
     drag.el.classList.remove('dragging');
     drag.el.removeAttribute('transform');
     if(!commit && drag.armed && drag.armed.dot) drag.armed.dot.setAttribute('cx', drag.armed.dot0);
+    if(!commit) drag.armed?.follow?.(0);
   }
   drag.armed = null;
   drag.active = false;
   drag.el = null;
   document.body.style.cursor = '';
+}
+/* What a dragged part takes with it: the ends of its dependencies, and the stage it would land on. */
+function followers(g, name){
+  const id = g.dataset.strategicNode, component = model.components.get(name.toLowerCase()), stage = [...g.querySelectorAll('text')].at(-1), said = stage?.textContent;
+  const ends = [...$('preview').querySelectorAll('path.edge')].flatMap(path => ['from', 'to'].filter(end => path.dataset[end] === id)
+    .map(end => ({path, end, at: path.getAttribute('d').match(/-?[\d.]+/g).map(Number)})));
+  return dx => {
+    for(const {path, end, at: [x1, y1, x2, y2]} of ends)
+      path.setAttribute('d', 'M ' + (end === 'from' ? x1 + dx : x1) + ' ' + y1 + ' L ' + (end === 'to' ? x2 + dx : x2) + ' ' + y2);
+    if(stage) stage.textContent = dx ? stageText(Math.round(Math.min(1, Math.max(0, (component?.x ?? 0) + dx / (GEOM.w - 2 * GEOM.pad))) * 100) / 100) : said;
+  };
 }
 function evoScale(){
   const svg = $('preview').querySelector('svg');
@@ -303,7 +315,7 @@ $('preview').addEventListener('pointerdown', e => {
   const track = g.hasAttribute('data-strip') ? g.querySelector('[data-track]') : null;
   const dot = track ? g.querySelector('[data-dot]') : null;
   drag.armed = {pointerId: e.pointerId, line: +g.dataset.line, name: g.dataset.name, x: e.clientX, y: e.clientY,
-    track, dot, dot0: dot ? +dot.getAttribute('cx') : 0, ratio: null};
+    track, dot, follow: track ? null : followers(g, g.dataset.name), dot0: dot ? +dot.getAttribute('cx') : 0, ratio: null};
   drag.el = g;
   /* capture ONLY strip drags: with capture active, the compatibility click
      retargets to the capturing g, which would blind edit-in-place's
@@ -338,6 +350,7 @@ window.addEventListener('pointermove', e => {
   if(!s) return;
   const dxUser = (e.clientX - drag.armed.x) * s.userPerPx;
   drag.el.setAttribute('transform', 'translate(' + dxUser + ' 0)');
+  drag.armed.follow(dxUser);
 });
 window.addEventListener('pointerup', e => {
   if(!drag.armed || e.pointerId !== drag.armed.pointerId) return;

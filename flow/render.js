@@ -116,6 +116,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
 
   /* ---- WIP sweep: what a different limit would do, two small charts on one scale of limits ---- */
   s.push('<line x1="' + PAD + '" y1="' + (y - 14) + '" x2="' + (W - PAD) + '" y2="' + (y - 14) + '" stroke="' + C.border + '"/>');
+  if(ctx.settling) s.push('<g opacity=".3">');   // the comparison of limits takes longer than the figures above: last time's stays, faded, until it is ready
   y += 2; prose(kneeLine(knee, sweep), 14, C.ink); y += 14;
   const gap = 40, chW = narrow ? W - PAD * 2 : (W - PAD * 2 - gap) / 2, chH = 96, maxWip = sweep[sweep.length - 1].wip;
   const sx = i => (i - 1) / (maxWip - 1) * (chW - 8) + 4;
@@ -134,6 +135,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   chart(PAD, 'Finished each week', sweep.map(p => p.throughputPerWeek), C.accent);
   if(narrow) y += chH + 58;
   chart(narrow ? PAD : PAD + chW + gap, 'Days from start to done, P85', sweep.map(p => p.cycleP85), C.muted);
+  if(ctx.settling) s.push('</g>');
   const H = Math.ceil(y + chH + 14 + 17 + PAD - 6);
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */

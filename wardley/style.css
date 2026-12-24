@@ -19,7 +19,7 @@
 #preview svg:not([data-narrow]) [data-strategic-add-row]:focus-within [data-edit="additem"]{opacity:1;pointer-events:auto}
 #preview svg[data-narrow]{ touch-action: pan-y; }  /* Chromium honours touch-action only on the svg ROOT */
 #preview svg g[data-drag].dragging{ cursor: grabbing; }
-#preview svg g[data-drag].dragging .strategic-label-plane{ filter:brightness(1.04); }
+#preview svg [data-strategic-edit-pair]:has(.dragging) [data-edit="componentmenu"]{ visibility:hidden; }
 
 @media (prefers-reduced-motion: no-preference){
   #preview svg g[data-drag]{ transition: opacity 120ms; }

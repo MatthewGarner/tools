@@ -109,7 +109,7 @@ function pageLoad(page, skip = LAZY){
 // roadmap +1_500, gauge +2_000, tree +400, proxy +1_800 and timeline +1_500 with the editor: the shared one-surface workspace (assets/workspace.css), 2026-12-24
 // Printing (assets/print-artefact.js and its sheet) loads on every page with exports, after first paint: up to +10_500, 2026-12-24
 // Up to +3_200: view tabs, the phone masthead and document buttons in the title row (assets/workspace.js, tool-shell.css), 2026-12-24
-// tree and its article +4_200, wardley +5_200: drawings that show their finding (odds as thickness and one value scale; labels placed clear of lines), 2026-12-24
+// tree and its article +4_200, wardley +6_400, flow +500: drawings that show their finding (odds as thickness and one value scale; labels placed clear of lines, which follow a dragged part; Flow redraws while a slider moves), 2026-12-24
 const PAGES = {
   'embed/v1/flow/index.html': 92_100, // +52_100: the two house faces, as every later embed has
   'explore/index.html': 91_000,
@@ -120,7 +120,7 @@ const PAGES = {
   'models/index.html': 88_000,
   'fermi/index.html': 345_300,
   'rank/index.html': 152_700,
-  'flow/index.html': 179_400, // Includes the simulation worker and sequencing code
+  'flow/index.html': 179_900, // Includes the simulation worker and sequencing code
   'alarm/index.html': 131_200,
   'case/index.html': 616_500, // Includes multi-page slide delivery
   'duel/index.html': 93_000,
@@ -132,7 +132,7 @@ const PAGES = {
   'map/index.html': 598_100,
   'gauge/index.html': 673_300, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
   'timeline/index.html': 781_200,
-  'wardley/index.html': 583_300,
+  'wardley/index.html': 584_500,
   'bets/index.html': 716_100,
   'energy/index.html': 40_000,
   'energy/risk/index.html': 548_300,
