@@ -44,7 +44,8 @@ remove them on purpose. Checks that belong to no tool go after `scope.unscoped()
 they run once. After a large change to suite length, refresh the timings and floors
 with `node dev/ci-timings.mjs <run id>` from a green full run. Node tests run side by
 side through `dev/node-gate.mjs`, so they must not share files or ports; a test that
-reads `performance.now()` runs alone afterwards.
+reads `performance.now()` runs alone afterwards. A browser suite that measures animation as it
+happens belongs in `SOLO_SUITES`.
 
 Use `npm run gate` for a full local diagnosis or testing-infrastructure changes.
 A routine PR does not need a second full local run before its authoritative CI.

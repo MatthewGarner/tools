@@ -122,6 +122,12 @@ export const MAX_CI_JOBS = 12;
 /* Suites running side by side in one job. GitHub's runner has four cores and these suites mostly wait on timers. */
 export const CI_LANES = 3;
 
+/* Suites that measure animation frames as they happen. In CI each runs alone, before its job starts
+   other pieces side by side, so a busy neighbour cannot change what it measures. */
+export const SOLO_SUITES = ['motion.mjs'];
+/* What a unit costs its job: a solo suite holds every lane while it runs. */
+export const laneSeconds = unit => unit.seconds * (SOLO_SUITES.includes(unit.suite) ? CI_LANES : 1);
+
 const heaviestFirst = seconds => (a, b) => seconds(b) - seconds(a) || (a < b ? -1 : a > b ? 1 : 0);
 
 /* Longest-first into `count` bins, always the least loaded; deterministic for any input order. */
@@ -165,10 +171,10 @@ export function packUnits(units, maxJobs = MAX_CI_JOBS){
   if(!units.length) return [];
   const webkit = units.filter(u => WEBKIT_SUITES.includes(u.suite));
   const rest = units.filter(u => !WEBKIT_SUITES.includes(u.suite));
-  const order = [...rest].sort((a, b) => b.seconds - a.seconds || (unitName(a) < unitName(b) ? -1 : 1));
-  const total = rest.reduce((n, u) => n + u.seconds, 0);
+  const order = [...rest].sort((a, b) => laneSeconds(b) - laneSeconds(a) || (unitName(a) < unitName(b) ? -1 : 1));
+  const total = rest.reduce((n, u) => n + laneSeconds(u), 0);
   const count = Math.min(maxJobs - (webkit.length ? 1 : 0), rest.length, Math.ceil(total / (PART_SECONDS * CI_LANES)));
-  const jobs = rest.length ? pack(order, count, u => u.seconds).sort((a, b) => b.load - a.load).map(b => b.items) : [];
+  const jobs = rest.length ? pack(order, count, laneSeconds).sort((a, b) => b.load - a.load).map(b => b.items) : [];
   return webkit.length ? [webkit, ...jobs] : jobs;
 }
 

@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SUITES, FILTER_TOOLS, ROOT, PORTABLE_CHECKS, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
-import {SUITE_SECONDS, unitName} from './shards.mjs';
+import {SUITE_SECONDS, SOLO_SUITES, unitName} from './shards.mjs';
 import {startServer, stopChild, own} from './session.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -117,12 +117,15 @@ try{
       const selected = FILTER_TOOLS[suite] && plan.tools.filter(t => FILTER_TOOLS[suite].includes(t));
       return {suite, tools: selected?.length ? selected : null};
     }).sort((a,b) => SUITE_SECONDS[b.suite] - SUITE_SECONDS[a.suite]);
-    const queue = units.map(unit => () => {
+    const start = unit => () => {
       const childEnv = {...env};
       if(unit.tools) childEnv.TEST_TOOLS = JSON.stringify(unit.tools);
       if(unit.shared) childEnv.TEST_SHARED = '1';
       return run(unitName(unit), [unit.suite], {cwd:HERE,childEnv});
-    });
+    };
+    const solo = unit => options.units && options.jobs > 1 && SOLO_SUITES.includes(unit.suite);
+    for(const unit of units.filter(solo)) await start(unit)();
+    const queue = units.filter(u => !solo(u)).map(start);
     if(options.portable) queue.unshift(...PORTABLE_CHECKS.map(check => () => run(check.name, check.args)));
     const worker = async () => { while(queue.length) await queue.shift()(); };
     await Promise.all(Array.from({length:Math.min(options.jobs,queue.length)}, worker));
