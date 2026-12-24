@@ -160,15 +160,14 @@ export const unitName = unit => unit.suite + (unit.part ? ' [' + unit.part + ']'
    reader checks (PORTABLE_SECONDS of work, run in that job's other lanes). */
 export const PORTABLE_SECONDS = 145;
 
-/* Longest-first packing into the least-loaded job. Enough jobs that no job's lanes hold more work than its longest unit. */
+/* Longest-first packing into the least-loaded job. Enough jobs that each lane holds about PART_SECONDS, up to the limit. */
 export function packUnits(units, maxJobs = MAX_CI_JOBS){
   if(!units.length) return [];
   const webkit = units.filter(u => WEBKIT_SUITES.includes(u.suite));
   const rest = units.filter(u => !WEBKIT_SUITES.includes(u.suite));
   const order = [...rest].sort((a, b) => b.seconds - a.seconds || (unitName(a) < unitName(b) ? -1 : 1));
   const total = rest.reduce((n, u) => n + u.seconds, 0);
-  const pace = Math.max(PART_SECONDS, ...rest.map(u => u.seconds));
-  const count = Math.min(maxJobs - (webkit.length ? 1 : 0), rest.length, Math.ceil(total / (pace * CI_LANES)));
+  const count = Math.min(maxJobs - (webkit.length ? 1 : 0), rest.length, Math.ceil(total / (PART_SECONDS * CI_LANES)));
   const jobs = rest.length ? pack(order, count, u => u.seconds).sort((a, b) => b.load - a.load).map(b => b.items) : [];
   return webkit.length ? [webkit, ...jobs] : jobs;
 }
