@@ -16,7 +16,7 @@ const ROOT = new URL('../..', import.meta.url).pathname;
 test('editor.js keyword regex covers every CONFIG_KEYS entry', () => {
   const src = readFileSync(ROOT + 'roadmap/editor.js', 'utf8');
   assert.match(src, /import \{[^}]*\bKEYS\b[^}]*\} from '\.\/parse\.js'/, 'editor.js takes the settings list from parse.js');
-  assert.match(src, /new RegExp\('\^\(' \+ KEYS \+ '\|links\)\\\\s\*:', 'i'\)/, 'the highlighter builds its keyword pattern from KEYS');
+  assert.match(src, /new RegExp\('\^\(' \+ KEYS \+ '\|links\|column\)\\\\s\*:', 'i'\)/, 'the highlighter builds its keyword pattern from KEYS');
   assert.equal(CONFIG_KEYS.source, '^(' + KEYS + ')$', 'CONFIG_KEYS is KEYS');
 });
 

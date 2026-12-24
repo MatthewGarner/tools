@@ -16,7 +16,7 @@ const CSS = `
 .pal-type button.pal-reset[hidden]{display:none}
 .pal-type [aria-invalid=true]{outline:2px solid var(--err)}
 .pal-set{display:grid;gap:8px}
-.pal-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 0 6px;margin:2px 0 5px;border-bottom:1px solid var(--border)}
+.pal-label{font:600 14px/1.3 var(--ui);color:var(--muted);padding:0 0 6px;margin:2px 0 5px;border-bottom:1px solid var(--border)}
 .pal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pal-grid>.pal-swatch{position:relative;display:block;margin:0}
 .pal-face{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--border);font:500 14px/1.2 var(--ui);cursor:pointer;box-sizing:border-box}

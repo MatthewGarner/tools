@@ -138,6 +138,8 @@
           <dd>Any hex colour. The paper gets a matching tint.</dd>
           <dt><code data-try="">paper: #0F1B2D</code></dt>
           <dd>The page colour. <code>ink: #F3F0E8</code> sets the text. Each one overrides the palette. Text that would be hard to read is made darker or lighter.</dd>
+          <dt><code data-try="">column: accent</code></dt>
+          <dd>Fills the side column in Spotlight, on the page and in exports. Values: <code>accent</code>, <code>plain</code> (default) or a hex colour such as <code>#604485</code>. Write it above the first horizon.</dd>
           <dt><code data-try="">style: focus</code></dt>
           <dd>Sets the view and every export. The view picker changes this setting. Values: <code>board</code> (Horizons), <code>focus</code> (Spotlight), <code>register</code> (Register), <code>grid</code> (Time grid).</dd>
           <dt><code data-try="">group: outcome</code></dt>
@@ -206,6 +208,10 @@
         </div>
         <details class="action-disclosure" id="appearance"><summary class="btn" aria-label="Appearance"><span>Appearance</span></summary><div class="action-menu">
         <button class="btn" id="customise" data-do="custom">Customise roadmap…</button>
+        <fieldset class="column-set" id="columnset" hidden><legend>Spotlight column</legend>
+          <div class="segmented" id="columnpicker"><button type="button" data-column="" aria-pressed="true">Plain</button><button type="button" data-column="accent" aria-pressed="false">Accent</button></div>
+          <label>Other colour <input type="color" id="columncustom"></label>
+        </fieldset>
         <div id="palettemenu"></div>
         </div></details>
         <button class="btn chapter-export" id="exportdeck" data-do="export" type="button" aria-label="Export deck">Export<span>deck</span></button>
@@ -304,7 +310,7 @@
     <p>Open <strong>Planner</strong> to try moving work, plan backwards from a deadline or see what depends on a cut. Review the changes before you apply them. An accepted scenario counts as one edit, so one undo takes it all back.</p>
     <p>Use <strong>Audience</strong> to save different views of the same work. Take a snapshot before a planning cycle and you can compare what's new, moved or dropped afterwards, then export the comparison as a slide. What changed since last time is usually the most useful thing to show.</p>
     <h3>Exports and backups</h3>
-    <p>Exports are 16:9, ready for a deck. <code>style:</code> sets the layout. <code>palette:</code>, <code>paper:</code>, <code>ink:</code> and <code>accent:</code> set the colour, and changing the style never changes them. You write the headline, because it's your claim to the room. Leave it blank and the deck leaves it out. If Now has too many items, the warning stays in the editor and off the slide.</p>
+    <p>Exports are 16:9, ready for a deck. <code>style:</code> sets the layout. <code>palette:</code>, <code>paper:</code>, <code>ink:</code>, <code>accent:</code> and <code>column:</code> set the colour, and changing the style never changes them. You write the headline, because it's your claim to the room. Leave it blank and the deck leaves it out. If Now has too many items, the warning stays in the editor and off the slide.</p>
     <p><strong>Plan options → Download backup</strong> keeps the decision history, proposals, evidence and artwork together. Ordinary Roadmap links, saved copies and templates only carry the source and view settings.</p>
     <h3>References</h3>
     <ul>

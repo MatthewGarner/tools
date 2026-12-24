@@ -132,7 +132,9 @@ export function setConfigKey(text, key, value){
   const lines = text.split(/\r?\n/);
   const re = new RegExp('^' + key + '\\s*:', 'i');
   const hits = [];
-  for(let i = 0; i < lines.length; i++)
+  // column: is a setting only above the first header; below it, the same words are a lane
+  const end = key === 'column' ? firstHeader(lines, model) : lines.length;
+  for(let i = 0; i < end; i++)
     if(re.test(lines[i].trim())) hits.push(i);
   if(hits.length){
     /* Clearing deletes EVERY matching line, not just the winner: delete the last
@@ -144,14 +146,12 @@ export function setConfigKey(text, key, value){
     return lines.join('\n');
   }
   if(!v) return text;
-  let at = lines.length;
-  for(let i = 0; i < lines.length; i++){
-    const t = lines[i].trim().replace(/:$/, '');
-    if(!t || t.startsWith('//')) continue;
-    if(model.horizons.some(h => h.toLowerCase() === t.toLowerCase())){ at = i; break; }
-  }
-  lines.splice(at, 0, line);
+  lines.splice(firstHeader(lines, model), 0, line);
   return lines.join('\n');
+}
+function firstHeader(lines, model){
+  const at = lines.findIndex(l => { const t = l.trim().replace(/:$/, '').trim().toLowerCase(); return model.horizons.some(h => h.toLowerCase() === t); });
+  return at < 0 ? lines.length : at;
 }
 export function setStyle(text, style){
   const lines=setConfigKey(text,'style',style).split('\n');

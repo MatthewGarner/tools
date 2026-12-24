@@ -269,7 +269,7 @@ async function runLegibilityCase(name, contextOptions, screenshotPath){
         const detail = receipt?.hidden ? dossier : receipt;
         const onScreen = rect => !!rect && rect.top < innerHeight && rect.bottom > 0;
         return {learningMove:text.includes('Put both pricing offers to 20 publishers'),
-          evaluation:text.includes(`EVALUATED ${expectedToday}`) &&
+          evaluation:text.includes(`Evaluated ${expectedToday}`) &&
             /follow from the current conditions on the evaluation date\. They are not a delivery commitment/.test(text),
           readableState:/unanswered/i.test(selected?.textContent || '') &&
             /unanswered/i.test(detail?.textContent || ''),

@@ -566,6 +566,7 @@ function doRefresh(){
   editor.setHorizons(model.horizons);
   renderWarnings(projected);
   if(!showingPlan())syncStylePicker(model);
+  syncColumn(model);
   syncGroupPicker(model);
   if(showingPlan()){
     // A visible source rail still owns the draft, even without the SVG.
@@ -713,7 +714,7 @@ function loadEditor(){
       open:openEditor, refresh(){ typed.cancel(); doRefresh(); }});
     if(model) live.setHorizons(model.horizons);
     if(model && !queued.length) sourceLink.painted();
-    wireSyntaxTry(document.querySelector('details.syntax'), live, [...KEYS.split('|'), 'links']);
+    wireSyntaxTry(document.querySelector('details.syntax'), live, [...KEYS.split('|'), 'links', 'column']);
     for(const text of queued.splice(0)) live.setText(text);
     return live;
   }, error => { loading = null; throw error; });
@@ -1103,7 +1104,7 @@ attachEditInPlace($('verdict').parentElement, {
   onCommit(kind, lineNo, oldRaw, newValue){
     handleVerdictCommit(kind, newValue, {
       getText: () => editor.getText(), setText: t => editor.setText(t),
-      configRe: new RegExp('^(' + KEYS + '|links)\\s*:', 'i'),
+      configRe: new RegExp('^(' + KEYS + '|links|column)\\s*:', 'i'),
       getLine: () => (model ? (roadmapVerdict(model) || {}).line : '') || '',
     });
   },
@@ -1193,6 +1194,15 @@ const syncAppearance = wireAppearance({
   editor, refresh, getModel: () => model, pageDefault: false, dark: isDark,
   setKey: setConfigKey, colors: (m, dark) => schemeColors(m, {dark}),
 });
+for(const b of $('columnpicker').querySelectorAll('button')) b.addEventListener('click', () => setColumn(b.dataset.column));
+$('columncustom').addEventListener('change', e => setColumn(e.target.value));
+function setColumn(value){ editor.setText(setConfigKey(editor.getText(), 'column', value)); refresh(); }
+/* Spotlight's side column: plain, the accent, or a colour of your own. Offered where the column is. */
+function syncColumn(m){
+  $('columnset').hidden = selectedStyle(m) !== 'focus';
+  for(const b of $('columnpicker').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.column === (m.column || '')));
+  if(document.activeElement !== $('columncustom')) $('columncustom').value = /^#/.test(m.column) ? m.column : schemeColors(m, {dark: isDark()}).rail.toLowerCase();
+}
 $('exportdeck').addEventListener('click',()=>showingPlan()?enterPlanner('export'):openSlidePreview());
 function zoomSlide(zoom){
   $('slidezoom').setAttribute('aria-pressed', String(zoom));

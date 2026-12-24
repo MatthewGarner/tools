@@ -3,7 +3,7 @@
 import {createEditorCore, StreamLanguage, Compartment, tags as t} from '../assets/editor-common.js';
 import {classifyTag, DEFAULT_HORIZONS, KEYS} from './parse.js';
 export {linkSource} from '../assets/source-link.js';
-const SETTING = new RegExp('^(' + KEYS + '|links)\\s*:', 'i');
+const SETTING = new RegExp('^(' + KEYS + '|links|column)\\s*:', 'i');
 
 function makeLang(horizons){
   const hset = new Set(horizons.map(h => h.toLowerCase()));
