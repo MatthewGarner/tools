@@ -72,7 +72,7 @@ export function showReview(slot,{demo,review},leave){
   <form autocomplete="off">
    <button type="button" id="jump"><span></span><b>Chart ↑</b></button>
    <section id="receipts">
-    <small>01 &nbsp; / &nbsp; Outcome</small>
+    <small>Outcome</small>
     <h2>What came back?</h2>
     <p>Enter amounts in <strong>${esc(unit)}</strong>. Leave receipts blank for a pending result. Enter 0 for no return.</p>
     ${betInputs}
@@ -80,7 +80,7 @@ export function showReview(slot,{demo,review},leave){
     <p class="hint">${review.verified?'The chosen figure matches the original inputs.':'These bets were reconstructed from the inputs alone. Check them against the actual decision.'}</p>
    </section>
    <section>
-    <small>02 &nbsp; / &nbsp; Judgement</small>
+    <small>Judgement</small>
     <h2>Would you do it again?</h2>
     ${reason?'<blockquote><b>Reason at the time</b><br>'+esc(reason)+'</blockquote>':''}
     <label>Evidence for this result<textarea name="evidence" required rows="2" placeholder="What changed? Where did you learn it?"></textarea></label>
