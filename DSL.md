@@ -39,7 +39,9 @@ The grammars share conventions, with tool-specific details in each section:
   ellipsis. A tab at the start of a line counts as two spaces; Paths says so once for the whole
   document, naming how many lines and which.
 - **Numbers** are a point (`120`) or a range (`30-50`, or `30–50` with an en-dash); some
-  fields take a trailing `%`.
+  fields take a trailing `%`. Tree, Bets, Rank and Fermi read an amount the same way: `k`, `M` and `B`,
+  an optional `£`, `$` or `€`, and commas or spaces between thousands (`1,500`, `1 500`, `1,50,000`).
+  A comma is never a decimal point, so `1,5` isn't read. Write `1.5`.
 - **`palette:`** is a whole colour scheme (paper, ink and accent, in a light and a dark form): `house`, `sage`, `ocean`,
   `slate`, `ember`, `plum`, `tide` or `plain`. **`accent:`**, **`paper:`** and **`ink:`** (each a 6-digit hex like `#C05621`)
   replace that colour of the palette; a lone `accent:` gets a paper tinted to suit it, and text is kept readable on any paper.
@@ -536,8 +538,8 @@ concentration note, or `off`), `unit:` (the money-unit label, e.g. `£k`),
   is stripped).
 - **Indent 2** — a **bet**: `Name: stake N, odds N-N%, payoff N-N`. The three attributes are
   comma-separated; each value is a point or a range (`odds` in `%`), written `400-900` or
-  `400 to 900`. Commas are read only as thousands separators in groups of three (`1,000` is
-  1000). An amount can end in `k`, `M` or `B`, and is read in the board's unit: with
+  `400 to 900`. Commas are read only as thousands separators (`1,000` is
+  1000). A `£`, `$` or `€` has to match the board, and on a `£k` board `£400` needs its letter (`£400k`). An amount can end in `k`, `M` or `B`, and is read in the board's unit: with
   `unit: £k`, `2k-5k` is 2 to 5. A letter on the second number alone covers both (`2-5k`). **Payoff is gross**: it is what comes back on a win, before the
   stake is taken off, so a win nets `payoff − stake` and a loss costs `stake`. Inputs print as
   written (`0.5-2.5` stays `0.5–2.5`).
@@ -744,7 +746,7 @@ when the full model is shown in a register.
   children without `p=` make it a *decision*; a node with no children is a *leaf* and
   **must carry a value** (a valueless leaf warns and is treated as 0).
 
-**What it warns about:** bad currency / palette / accent; an unreadable probability or one
+**What it warns about:** bad currency / palette / accent; an amount with a stray comma (`1,5`); an unreadable probability or one
 outside 0–1; an indent that isn't a multiple of 2; a leaf with no value; a p-less child among
 probabilistic siblings; a positive range wider than 1,000× (its average is driven by rare
 extremes and may print above its own top); a payoff past 999T (drawn in powers of ten); more than 20 options at the root (head-to-head shares are then worked out against the recommended option only, and the artefact says so).

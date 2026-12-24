@@ -3,8 +3,10 @@
    so identical models keep giving identical numbers. */
 import {mulberry32, gaussian, quantile} from '../assets/series.js';
 import {SENS_N} from './seeds.js';
+import {SCALE, readAmount, readDigits} from '../assets/amounts.js';
+import {normCdf} from '../assets/normal.js';
+export {normCdf};
 
-export const SUFFIX = {k: 1e3, m: 1e6, b: 1e9, t: 1e12};
 export const Z90 = 1.6448536;
 
 /* ---------- number formatting ---------- */
@@ -43,24 +45,11 @@ export function ratioStr(r){
   return String(Number((1 + e).toFixed(12)));
 }
 
-/* One number grammar, shared by the formula box and the range boxes. Digits may be grouped
-   by underscores, or by commas in threes (never a decimal comma); one decimal point, a
-   trailing dot is fine. The range boxes also take a sign (ASCII or the page's own minus),
-   an exponent (1e+6), a one-letter magnitude suffix, a leading £ $ € (dropped) or a trailing % (÷100). */
-const MANTISSA = /^(?:\d+(?:_\d+)*|\d{1,3}(?:,\d{3})+)?(?:\.(?:\d+(?:_\d+)*)?)?$/;
-export function readMantissa(text){
-  if(!/\d/.test(text) || !MANTISSA.test(text)) return NaN;
-  return parseFloat(text.replace(/[,_]/g, ''));
-}
+/* The formula box and the range boxes share the suite's number grammar (assets/amounts.js). A range box divides a
+   trailing % by 100. */
 export function readNumber(s){
-  const m = String(s).trim().match(/^([-−]?)([£$€]?)([-−]?)([\d.,_]+)(?:[eE]([-−+]?\d+))?\s*([kKmMbBtT]|%)?$/);
-  if(!m || (m[1] && m[3]) || (m[2] && m[6] === '%')) return null;   // a doubled sign, or a currency sign on a percent
-  const base = readMantissa(m[4]);
-  if(!isFinite(base)) return null;
-  const num = m[5] ? parseFloat(m[4].replace(/[,_]/g, '') + 'e' + m[5].replace('−', '-')) : base;
-  const pct = m[6] === '%', suffix = pct ? '' : m[6] || '';
-  const value = (m[1] || m[3] ? -1 : 1) * num * (SUFFIX[suffix.toLowerCase()] || 1) / (pct ? 100 : 1);
-  return isFinite(value) ? {value, suffix} : null;
+  const a = readAmount(s, {trillions: true});
+  return a && {value: a.value / (a.percent ? 100 : 1), suffix: a.suffix};
 }
 export function parseNum(s){
   const r = readNumber(s);
@@ -76,11 +65,11 @@ export function tokenize(src){
     if(/[0-9.]/.test(c)){
       let j = i;
       while(j < src.length && /[0-9._,]/.test(src[j])) j++;
-      const mantissa = readMantissa(src.slice(i, j));
+      const mantissa = readDigits(src.slice(i, j));
       if(!isFinite(mantissa)) throw {pos: i, msg: 'the number cannot be read'};
       let suf = '';
       if(j < src.length && /[kKmMbBtT]/.test(src[j]) && !/[A-Za-z0-9_]/.test(src[j+1] || '')){ suf = src[j]; j++; }
-      toks.push({t: 'num', v: mantissa * (SUFFIX[suf.toLowerCase()] || 1), pos: i, suf, text: src.slice(i, j)});
+      toks.push({t: 'num', v: mantissa * (SCALE[suf.toLowerCase()] || 1), pos: i, suf, text: src.slice(i, j)});
       i = j; continue;
     }
     if(/[A-Za-z_]/.test(c)){
@@ -407,24 +396,6 @@ export function divisorCrossings({ast, varNames, ranges, dists}, {seed, n = 2000
 /* ---------- exact answers for product-type formulas ---------- */
 export const Z80 = 1.2815515655446004;           // Φ⁻¹(0.90): P10 and P90 sit at ∓Z80 sigma
 
-/* The normal curve, to double precision (error below 1e-13). A Taylor series for the body, the
-   Lentz continued fraction beyond (the same pair timeline/mergebias.js uses; copied, not imported
-   across tools). Q(x) = P(Z > x) for x >= 0. */
-function bodyQ(x){
-  let term = x, sum = x;
-  for(let n = 1; n < 200 && Math.abs(term) > 1e-18; n++){ term *= x * x / (2 * n + 1); sum += term; }
-  return 0.5 - Math.exp(-x * x / 2) / Math.SQRT2 / Math.sqrt(Math.PI) * sum;
-}
-function tailQ(x){
-  const K = x < 3 ? 400 : x < 6 ? 120 : 40;
-  let f = 0; for(let k = K; k >= 1; k--) f = k / (x + f);
-  return Math.exp(-x * x / 2 - 0.5 * Math.log(2 * Math.PI)) / (x + f);
-}
-export function normCdf(z){
-  if(Number.isNaN(z)) return NaN;
-  const x = Math.abs(z), q = x < 2 ? bodyQ(x) : tailQ(x);
-  return z < 0 ? q : 1 - q;
-}
 /* 1 − Φ(z), without losing the small tail to subtraction */
 export function normSurvival(z){ return normCdf(-z); }
 

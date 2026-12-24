@@ -5,39 +5,14 @@ import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
 import {straySetting} from '../assets/other-settings.js';
 import {fmtBig as fmt} from '../assets/big-number.js';
 import {amountIn} from './format.js';
+import {readAmounts} from '../assets/amounts.js';
 
-const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
-
-/* "£2M", "-150k", "2M-5M", "2M–5M", "-1M to -0.5M" → {lo, hi} | null.
-   A minus sign (U+2212) and an en or em dash read as a hyphen. A letter on the second number alone covers both
-   ("800-900k" is 800k to 900k) while that still reads low to high: "500-2k" is 500 to 2,000. */
+/* "£2M", "-150k", "2M-5M", "-1M to -0.5M" → {lo, hi} | null. assets/amounts.js owns the spelling. */
 export function parseMoney(str){
-  const clean = s => s.replace(/[£$€,\s]/g, '');
-  str = str.replace(/[−–—]/g, '-');
-  const one = s => {
-    const m = clean(s).match(/^(-?\d*\.?\d+)([kKmMbB])?$/);
-    if(!m) return null;
-    const n = parseFloat(m[1]), scale = SUFFIX[(m[2] || '').toLowerCase()] || 1;
-    return {n, scale, value: n * scale};
-  };
-  const range = (a, b) => {
-    const ends = [a.scale === 1 && a.n <= b.n ? a.n * b.scale : a.value, b.value];
-    return {lo: Math.min(...ends), hi: Math.max(...ends)};
-  };
-  const s = str.trim();
-  if(/\sto\s/.test(s)){
-    const [a, b] = s.split(/\sto\s/);
-    const lo = one(a), hi = one(b);
-    return lo === null || hi === null ? null : range(lo, hi);
-  }
-  /* dash range only when both halves are plain non-negatives */
-  const dash = s.match(/^([^-\s]+)\s*-\s*([^-\s]+)$/);
-  if(dash){
-    const lo = one(dash[1]), hi = one(dash[2]);
-    if(lo !== null && hi !== null && lo.n >= 0 && hi.n >= 0) return range(lo, hi);
-  }
-  const v = one(s);
-  return v === null ? null : {lo: v.value, hi: v.value};
+  const read = readAmounts(str);
+  if(!read || read.some(a => a.percent)) return null;
+  const ends = read.map(a => a.value);
+  return {lo: Math.min(...ends), hi: Math.max(...ends)};
 }
 
 /* a probability point or range: 0.4, 0.3-0.45, 40%, 30% to 50% → {lo, hi} | null. A "%" anywhere
@@ -150,6 +125,8 @@ export function parse(text){
     const split = splitValue(body);
     if(split && !split.glued){ value = split.value; valueRaw = split.tail; label = body.slice(0, split.index).trim(); }
     else if(split) warn('"' + body + '": a colon between digits is read as part of the label, for example a time or a ratio. It is not read as a payoff. Write a space after the colon ("Label: value") to give the line a value.');
+    else if(/\d,\d/.test(body) && /:\s*[-−£$€\d][-−–—£$€\d.,\skmb]*(?:to[-−£$€\d.,\skmb]+)?$/i.test(body))
+      warn('"' + body.slice(body.lastIndexOf(':') + 1).trim() + '" can\'t be read as an amount, so it stays in the label. Use a comma only between thousands, such as 1,500, and a point for decimals.');
     if(!label){ warn('no label'); label = '(unnamed)'; }
 
     const node = {label, kind: 'leaf', value, valueRaw, p, pRaw, pParseValid, children: [], srcLine: ln};

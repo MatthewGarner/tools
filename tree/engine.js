@@ -7,41 +7,13 @@
    Choose once by expected value (min if requested, otherwise max,
    first on ties). Freeze that policy for spreads and pairwise wins. */
 import {isWideRange, wideRangeSentence} from './parse.js';
+import {rangeLaw, rangeMean, probabilityMean} from '../assets/averages.js';
+export {rangeLaw, rangeMean, probabilityMean};
 
-export const Z90 = 1.6448536;
 // Coarse scan brackets flips for bisection.
 const COARSE = 30;
 
 export const WORLDS = 60000;
-
-/* How a range is drawn from a standard normal z: sign * exp(mu + sign * sg * z), rising with z on both sides of zero,
-   or mu + sg * z when sign is 0. */
-export function rangeLaw({lo, hi}, isProb = false){
-  const sign = isProb ? 0 : lo > 0 ? 1 : hi < 0 ? -1 : 0;
-  const a = sign ? Math.log(Math.abs(lo)) : lo, b = sign ? Math.log(Math.abs(hi)) : hi;
-  return {sign, mu: (a + b) / 2, sg: Math.abs(b - a) / (2 * Z90)};
-}
-/* the exact mean of an authored amount under that law */
-export function rangeMean(range){
-  if(range.lo === range.hi) return range.lo;
-  const {sign, mu, sg} = rangeLaw(range);
-  return sign ? sign * Math.exp(mu + sg * sg / 2) : mu;
-}
-
-/* The normal distribution function (Abramowitz and Stegun 7.1.26, within 1.5e-7). */
-export function normCdf(z){
-  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + .3275911 * x);
-  const tail = t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x) / 2;
-  return z < 0 ? tail : 1 - tail;
-}
-/* the mean of an authored probability under the same law, with every draw limited to 0–1 as evaluate() limits it */
-export function probabilityMean({lo, hi}){
-  const clamp = x => Math.min(1, Math.max(0, x));
-  if(lo === hi) return clamp(lo);
-  const {mu, sg} = rangeLaw({lo, hi}, true), a = -mu / sg, b = (1 - mu) / sg;
-  const density = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
-  return clamp(mu * (normCdf(b) - normCdf(a)) - sg * (density(b) - density(a)) + 1 - normCdf(b));
-}
 
 /* A leaf's own spread is a known law, so its P10/P50/P90 are exact too (no sampling noise for a lone range);
    only mixtures — the nodes above leaves — are sampled. */

@@ -9,25 +9,19 @@ import {scanFences} from '../../assets/figure-fence.js';
 import {validateBrand} from '../brand.js';
 import {typography} from '../typography.js';
 import {markdownBlock} from '../../assets/markdown-block.js';
-import {parseNum} from '../../fermi/engine.js';
+import {readAmount,readEnds} from '../../assets/amounts.js';
 import {forecast,forecastCaption} from './forecast.js';
 import {boundary,boundaryCaption,replaceChance} from './boundary.js';
 
 function requireThat(ok,message,n){
  if(!ok)throw Error((n?'Line '+n+' · ':'')+message);
 }
-function number(text,n,plain=false){
- // Keep Fermi's own commas, suffixes and percent grammar for its leaves.
- const value=plain?(/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)?Number(text):NaN):parseNum(text);
- requireThat(Number.isFinite(value)&&Math.abs(value)<=1e15,
-  plain?'Use a number between −10¹⁵ and 10¹⁵.':'Use a number such as 150, 3.5k or 20%.',n);
+function finite(value,n,message='Use a number such as 150, 3.5k or 20%.'){
+ requireThat(Number.isFinite(value)&&Math.abs(value)<=1e15,message,n);
  return value;
 }
-// A letter or % on the second number alone covers both: 800 .. 900k, 30 .. 50%.
-// A larger first number keeps its own size: 500 .. 2k is 500 to 2,000.
-function shared(low,high){
- const tail=/\d\s*([kKmMbBtT%])$/.exec(high)?.[1];
- return tail&&/\d\.?$/.test(low)&&parseNum(low)<=parseNum(high.slice(0,-1))?low+tail:low;
+function plain(text,n){
+ return finite(/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)?Number(text):NaN,n,'Use a number between −10¹⁵ and 10¹⁵.');
 }
 function labelled(text,n){
  const pair=text.split('=').map(t=>t.trim());
@@ -71,7 +65,8 @@ function fermi(lines){
   }
   const range=rhs.split('..').map(s=>s.trim());
   requireThat(range.length<=2&&!/[£€$]/.test(rhs),'Write a number or low .. high. Put the unit on its own unit: line.',n);
-  const lo=number(range.length===1?range[0]:shared(...range),n),hi=range.length===1?lo:number(range[1],n);
+  const read=range.length===1?[readAmount(range[0],{trillions:true})]:readEnds(...range,{trillions:true});
+  const [lo,hi=lo]=(read??[null]).map(a=>finite(a?a.value/(a.percent?100:1):NaN,n));
   requireThat(lo<=hi,'Start a range with the lower number.',n);
   return {name,n,lo,hi,raw:rhs};
  });
@@ -147,7 +142,7 @@ function frontier(lines,axes){
   const [name,value]=labelled(text,n);
   const values=value.split(',').map(v=>v.trim());
   requireThat(values.length===2,'Separate two coordinates with one comma.',n);
-  const [x,y]=values.map(v=>number(v,n,true));
+  const [x,y]=values.map(v=>plain(v,n));
   return {name,x,y,n};
  });
  distinct(rows);
@@ -159,7 +154,7 @@ function frontier(lines,axes){
 function scenarios(lines){
  const rows=lines.map(({text,n})=>{
   const [name,rhs]=labelled(text,n);
-  return {name,n,value:number(rhs,n,true)};
+  return {name,n,value:plain(rhs,n)};
  });
  distinct(rows);
  for(const r of rows)r.delta=r.value-rows[0].value;

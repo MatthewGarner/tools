@@ -1,5 +1,4 @@
-import {Z90} from '../assets/series.js';
-import {averageAmount} from '../assets/averages.js';
+import {averageAmount, probabilityMean} from '../assets/averages.js';
 import {readNumber} from './parse.js';
 import {warningText} from './format.js';
 
@@ -9,24 +8,6 @@ export const LIMIT=16;
 const bit=i=>1<<i;
 const different=([a,b])=>a!==b;
 
-// E[max(0, Z - z)] for standard normal Z. The boundaries here are always
-// at least Z90 standard deviations from the centre. Integrate only the
-// clipped tail, with Simpson's rule. Past ten sigma the correction is <1e-22.
-function excess(z){
-  if(z>=10)return 0;
-  const n=2048, h=(10-z)/n;
-  let sum=(10-z)*Math.exp(-50);
-  for(let i=1;i<n;i++){
-    const x=z+i*h;
-    sum+=(i%2?4:2)*i*h*Math.exp(-x*x/2);
-  }
-  return h*sum/(3*Math.sqrt(2*Math.PI));
-}
-function boundedMean([lo,hi],top=Infinity){
-  if(lo===hi)return lo;
-  const centre=(lo+hi)/2, sigma=(hi-lo)/(2*Z90);
-  return centre+sigma*(excess(centre/sigma)-excess((top-centre)/sigma));
-}
 export function candidates(model){
   const flat=model.groups.flatMap(group=>group.bets.map(bet=>({bet,group:group.name,groupLine:group.srcLine})));
   if(!flat.length)throw Error('Add at least one bet to compare funding choices.');
@@ -40,7 +21,7 @@ export function candidates(model){
       throw Error('Narrow the payoff range for “'+label+'”. Rare extremes put the mean above its upper estimate.');
     // The engine draws odds independently of gross payoff. Moving the win
     // draws together changes loss risk but leaves this expectation intact.
-    const gross=boundedMean(bet.odds,100)*payoff/100;
+    const [lo,hi]=bet.odds, gross=probabilityMean({lo:lo/100,hi:hi/100})*payoff;
     return {i,bet,group,groupLine,label,gross,lowGross:bet.odds[0]*bet.payoff[0]/100,
       rangedStake:different(bet.stake),uncertain:different(bet.odds)||different(bet.payoff)};
   });

@@ -5,7 +5,9 @@
    decision, with keeping the choices made at the averages. Every other input stays at its average, which is exact for
    independent inputs while the probabilities sum to one. Where they have to be scaled to do so it is close, not exact.
    Limits: one input at a time, learned perfectly and at no cost. Two inputs known together can be worth more than their sum. */
-import {evalDet, normCdf, probabilityMean, rangeLaw} from './engine.js';
+import {evalDet} from './engine.js';
+import {probabilityMean, rangeLaw} from '../assets/averages.js';
+import {normCdf} from '../assets/normal.js';
 
 /* The slices: each has the probability of falling in it and the average value within it, so the slices average exactly what
    the range does. The two ends take everything beyond four standard deviations. */

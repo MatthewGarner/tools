@@ -14,45 +14,37 @@ import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
    durable authored id. */
 
 import {fmtBig as fmt} from '../assets/big-number.js';
+import {SCALE, readAmount, readAmounts} from '../assets/amounts.js';
 
 const CONFIG = new Set(['title', 'unit', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
-/* One number reader for stake, payoff and odds. The loose pattern only finds
-   the shape ("30-50", "30 to 50%", "120", "2k-5k"); readNumber then insists
-   each end is a real number: digits with at most one decimal point, and commas
-   only as thousands separators in groups of three. */
-const RANGE = /^(-?[\d.,]+)\s*([kmb]?)\s*(%?)\s*(?:(?:[-–]|(?<=\s)to\s)\s*(-?[\d.,]+)\s*([kmb]?)\s*(%?))?$/i;
-const SCALE = {k: 1e3, m: 1e6, b: 1e9};
 /* what one of the board's own units is worth, so "2k" on a £k board is 2 and "2M" is 2,000 */
 export function unitScale(unit){
   const m = String(unit).match(/^\s*(?:[£$€]|gbp\b|usd\b|eur\b)?\s*(?:(k|m|b)n?|(thousands?|000s?)|(millions?))(?![a-z])/i);
   return !m ? 1 : m[1] ? SCALE[m[1].toLowerCase()] : m[2] ? 1e3 : 1e6;
 }
-const PLAIN_NUMBER = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?$|^\.\d+$/;
-
+/* a plain figure with no unit, for a budget or a receipt: digits, one decimal point, commas as thousands separators */
 export function readNumber(token){
-  const text = String(token ?? '').trim(), negative = text.startsWith('-'), body = negative ? text.slice(1) : text;
-  if(!PLAIN_NUMBER.test(body)) return null;
-  const value = Number(body.replace(/,/g, ''));
-  return Number.isFinite(value) ? (negative ? -value : value) : null;
+  const text = String(token ?? '').trim(), a = /^-?[\d.,]+$/.test(text) ? readAmount(text) : null;
+  return a && a.value;
 }
 
-/* {lo, hi, isRange, percent, text} or null. `text` is the authored wording of the
-   value (ends joined by an en dash, no % sign) so surfaces can show it as written; an amount
-   written with k, M or B is shown in the board's unit. A letter on the second number alone
-   covers both while that still reads low to high: "500-2k" is 500 to 2,000. */
+/* {lo, hi, isRange, percent, text} or null. assets/amounts.js owns the spelling. `text` is the authored wording of the
+   value (ends joined by an en dash, no % sign) so surfaces can show it as written; an amount written with k, M or B is
+   shown in the board's unit. A currency sign has to be the board's own, and on a board counted in £k a bare "£400"
+   isn't read: it could be 400 or 0.4. */
 export function readRange(raw, unit = ''){
-  const m = String(raw ?? '').trim().match(RANGE);
-  if(!m) return null;
-  const isRange = m[4] !== undefined, percent = !!(m[3] || m[6]);
-  const a = readNumber(m[1]), b = isRange ? readNumber(m[4]) : a;
-  if(a === null || b === null || percent && (m[2] || m[5]) || isRange && m[3] && !m[6]) return null;
-  if(!m[2] && !m[5]) return {lo: a, hi: b, isRange, percent, text: isRange ? m[1] + '–' + m[4] : m[1]};
-  const own = unitScale(unit), sized = (n, s) => s ? Number((n * SCALE[s.toLowerCase()] / own).toPrecision(15)) : n;
-  const lo = sized(a, m[2] || (a <= b ? m[5] : '')), hi = isRange ? sized(b, m[5]) : lo;
+  const ends = readAmounts(raw);
+  if(!ends) return null;
+  const [a, b = a] = ends, isRange = ends.length === 2, percent = a.percent || b.percent, own = unitScale(unit);
+  if(percent && (a.suffix || b.suffix || a.percent && !b.percent)) return null;
+  const board = String(unit).match(/[£$€]/)?.[0];
+  for(const {symbol, suffix, n} of ends) if(symbol && (board && symbol !== board || own !== 1 && !suffix && n)) return null;
+  if(!a.suffix && !b.suffix) return {lo: a.n, hi: b.n, isRange, percent, text: ends.map(x => x.text).join('–')};
+  const sized = x => x.suffix ? Number((x.value / own).toPrecision(15)) : x.n;
+  const lo = sized(a), hi = sized(b);
   return {lo, hi, isRange, percent, text: isRange ? lo + '–' + hi : String(lo)};
 }
-
 /* attribute separator: a comma, unless it sits between two digits (a thousands
    separator, or a malformed number that is reported rather than split in two) */
 function splitAttrs(text){
