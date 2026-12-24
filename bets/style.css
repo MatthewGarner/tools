@@ -2,7 +2,7 @@
   box-shadow:var(--shadow);padding:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 #cmhost .cm-editor{min-height:440px}
-.stage .preview{--reserve-ar: 960 / 564}   /* load-grace: default example's viewBox — see workspace.css */
+.stage .preview{--reserve-ar: 1240 / 785}   /* load-grace: default example's viewBox — see workspace.css */
 
 /* Board / Quadrant — the shared .segmented control (Swiss 6c) supplies the
    whole visual language; .vtseg survives only as the suites' handle. */

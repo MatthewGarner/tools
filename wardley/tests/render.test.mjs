@@ -47,15 +47,16 @@ test('field: neutral ruler, dependency projection, metrics and factual readout',
   assert.ok(s.includes('data-evolution-ruler'));
   assert.ok(s.includes('data-dependency-projection'));
   assert.ok(!s.includes('VISIBLE ↑'), 'the DSL has no measured visibility value');
-  /* every stage name is a centred uppercase micro on the one ruler */
-  for(const w of ['GENESIS', 'CUSTOM', 'PRODUCT', 'COMMODITY'])
-    assert.match(s, new RegExp('text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.3"[^>]*>' + w + '<'), w);
+  /* every stage name is centred under its own column on the one ruler */
+  for(const w of ['Genesis', 'Custom', 'Product', 'Commodity'])
+    assert.match(s, new RegExp('text-anchor="middle" font-size="13" font-weight="650"[^>]*>' + w + '<'), w);
+  assert.equal((s.match(/data-stage-boundary/g) || []).length, 3);
   /* …and they all share one baseline, beneath the ruler */
-  const ys = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle" font-size="12"/g)].map(m => +m[1]);
+  const ys = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle" font-size="13"/g)].map(m => +m[1]);
   assert.equal(ys.length, 4);
   assert.equal(new Set(ys).size, 1, 'stage labels sit on one baseline');
   assert.match(s, /has <tspan class="vfig"[^>]*>1 direct dependant/);
-  assert.match(s, /Horizontal positions are current claims\./);
+  assert.match(s, /how evolved each part is today\. It is not a delivery forecast\./);
   wellFormed(s);
   assert.ok(!s.includes('NaN'));
 });
@@ -99,9 +100,9 @@ Reading -> Recommendations
 Reading -> Fresh thing`);
   const s = renderMap(cur, mapLayout(cur), ctx, {compare: {prev, label: 'March'}});
   assert.match(s, /data-strategic-diff/);
-  assert.match(s, /WAS CUSTOM · 0\.3 → PRODUCT · 0\.55/);
+  assert.match(s, /was Custom · 0\.3, now Product · 0\.55/);
   assert.match(s, /NEW · Fresh thing/);
-  assert.match(s, /DROPPED · Old thing/);
+  assert.match(s, /Dropped: Old thing/);
   wellFormed(s);
 });
 
@@ -109,15 +110,15 @@ test('compare: a small exact-coordinate change remains an auditable move', () =>
   const prev = parse('anchor: A\nB @ 0.50\nA -> B');
   const cur = parse('anchor: A\nB @ 0.51\nA -> B');
   const s = renderMap(cur, mapLayout(cur), ctx, {compare: {prev, label: 'x'}});
-  assert.match(s, /WAS PRODUCT · 0\.5 → PRODUCT · 0\.51 · B/);
+  assert.match(s, /B: was Product · 0\.5, now Product · 0\.51/);
 });
 
 test('markdown lists exact claims, ghosts and carries the live link', async () => {
   const {toMarkdown} = await import('../render.js');
   const m = parse(SRC);
   const md = toMarkdown(m, mapLayout(m), 'https://example.com/#z');
-  assert.match(md, /\*\*Recommendations\*\*: CUSTOM · 0\.38/);
-  assert.match(md, /\*\*Push gateway\*\*: UNPLACED/);
+  assert.match(md, /\*\*Recommendations\*\*: Custom · 0\.38/);
+  assert.match(md, /\*\*Push gateway\*\*: Unplaced/);
   assert.match(md, /example\.com/);
   assert.match(md, /3 dependencies/);
   assert.match(md, /does not measure visibility/);
@@ -142,7 +143,7 @@ test('readout: describes the exact direct-dependant fact at every evolution posi
   const {mapReadout} = await import('../render.js');
   const exec = parse('anchor: N\nA @ product\nB @ commodity\nN -> A -> B');
   assert.match(mapReadout(exec, mapLayout(exec)).verdict, /A has 1 direct dependant/);
-  assert.match(mapReadout(exec, mapLayout(exec)).verdict, /not a delivery forecast/);
+  assert.match(mapReadout(exec, mapLayout(exec)).verdict, /sits at product, 0\.63\./);
   assert.equal(mapReadout(exec, mapLayout(exec)).fig, '1 direct dependant');
   const disco = parse('anchor: N\nA @ genesis\nB @ custom\nN -> A\nN -> B');
   assert.match(mapReadout(disco, mapLayout(disco)).verdict, /A has 1 direct dependant|B has 1 direct dependant/);
@@ -166,11 +167,12 @@ App B @ product
 Need -> App A -> Core engine
 Need -> App B -> Core engine`;
 
-test('readout band: a factual display line with no label above it, key figure in field ink', () => {
+test('readout band: a factual display line with no label above it, one coloured key figure', () => {
   const s = draw(BET_SRC, {}, brandCtx);
   assert.ok(!s.includes('>VERDICT<'), 'the page shows no label above the verdict, so neither does the export');
-  assert.ok(s.includes("font-size=\"20\" font-weight=\"700\" letter-spacing=\"-0.3\""), '20px field display line');
-  const tspans = s.match(/<tspan class="vfig" fill="#222">/g) || [];
+  assert.match(s, /font-size="36"[^>]*>Core engine has/, 'the answer leads at display size');
+  assert.ok(s.indexOf('Core engine has') < s.indexOf('data-wardley-strategic-field="" data-dependency'), 'above the map');
+  const tspans = s.match(/<tspan class="vfig" fill="#D62015">/g) || [];
   assert.equal(tspans.length, 1, 'exactly ONE factual figure');
   assert.ok(s.includes(">2 direct dependants</tspan>"), 'and it is the direct count');
 });
@@ -206,9 +208,10 @@ test('narrow: source-order Strategic Ledger exposes complete dependency facts wi
   assert.ok(s.includes('data-track=""'));                          // per-card strip track
   assert.equal((s.match(/data-drag="evo"/g) || []).length, 3);     // every component draggable
   assert.match(s, /data-strategic-ledger/);
-  assert.match(s, /NEEDS · Catalogue DB/);
-  assert.match(s, /NEEDED BY · Reading/);
-  assert.match(s, /FROM · Reading/);
+  assert.match(s, /Needs Catalogue DB/);
+  assert.match(s, /Needed by Reading/);
+  assert.doesNotMatch(s, /Serves /, 'one user need is not repeated on every row');
+  assert.match(draw('anchor: Reading\nanchor: Writing\nA @ custom\nB @ product\nReading -> A -> B\nWriting -> B', {}, narrowCtx), /Serves Reading/);
   const rows = [...s.matchAll(/data-strategic-row="(\d+)"/g)].map(m => +m[1]);
   assert.deepEqual(rows, [...rows].sort((a,b) => a-b), 'phone DOM follows source order');
   assert.match(s, /width="390"/);
@@ -217,10 +220,11 @@ test('narrow: source-order Strategic Ledger exposes complete dependency facts wi
   assert.ok(!s.includes('NaN'));
 });
 
-test('narrow: ghost card is dashed and invites placement', () => {
+test('narrow: a ghost row is dashed and invites placement', () => {
   const s = draw(SRC, {}, narrowCtx);
-  assert.match(s, /stroke-dasharray[^>]*>[^]*?Push gateway/);
-  assert.match(s, /UNPLACED/);
+  assert.match(s, /Push gateway[^]*?<circle[^>]*stroke-dasharray/);
+  assert.match(s, /Unplaced/);
+  assert.match(draw(SRC, {edit:true}, narrowCtx), /Tap the line to place it/);
 });
 
 test('narrow: hostile names escaped, name edit hooks live', () => {
@@ -232,7 +236,7 @@ test('narrow: hostile names escaped, name edit hooks live', () => {
 
 test('wide render ignores ctx.width above the threshold (exports stay pinned)', () => {
   const wide = draw(SRC, {}, {...ctx, width: 900});
-  assert.ok(wide.includes('GENESIS'));
+  assert.ok(wide.includes('>Genesis<'));
   assert.match(wide, /width="1200"/);
 });
 
@@ -246,10 +250,10 @@ test('edit gating: clean output has no action planes; live output restores all c
   assert.equal((edit.match(/componentmenu/g) || []).length, 3);           // one per component
   wellFormed(edit);
 });
-test('narrow edit: add-card precedes the evidence band; menu and ruler hit planes never overlap', () => {
+test('narrow edit: the answer leads and add-card ends the list; menu and ruler hit planes never overlap', () => {
   const s = draw(SRC, {edit: true}, narrowCtx);
-  assert.match(s, /ADD COMPONENT/);
-  assert.ok(s.indexOf('ADD COMPONENT') < s.search(/direct dependant|No evolution/), 'add-card before the readout verdict');
+  assert.ok(s.lastIndexOf('data-strategic-row') < s.indexOf('+ Add component'), 'add-card follows the last row');
+  assert.ok(s.search(/direct dependant|No evolution/) < s.indexOf('data-strategic-row'), 'the answer leads');
   const track = s.match(/<rect data-track=""[^>]*x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
   const menu = s.match(/data-edit="componentmenu"[^>]*><rect data-hit="" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
   assert.ok(track && menu, 'both thumb planes exist');
@@ -270,9 +274,9 @@ test('edit+compare: add zones clear the dropped-claim receipt as well as the fie
   const cur = parse('anchor: N\nA @ custom\nN -> A');
   const s = renderMap(cur, mapLayout(cur), ctx,
     {edit: true, compare: {prev, label: 'Jan'}});
-  const dropped = s.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*>DROPPED · Deep<\/text>/);
+  const dropped = s.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*>Dropped: Deep<\/text>/);
   const fieldTop = +s.match(/data-dependency-projection="" transform="translate\(0 ([\d.]+)\)"/)[1];
-  const addY = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>ADD<\/text>/g)].map(m => +m[1]);
+  const addY = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>\+ Add<\/text>/g)].map(m => +m[1]);
   assert.ok(dropped && addY.length === 4);
   assert.ok(Math.min(...addY) + fieldTop - +dropped[1] >= 30, 'add controls clear the dropped claim receipt');
 });
@@ -281,7 +285,7 @@ test('add-zones sit as one row below the lowest pill in a crowded column', () =>
   // a fixed-y zone used to collide with it (Catalogue DB in the default example)
   const doc = 'anchor: N\nAlpha @ 0.85\nBravo @ 0.85\nN -> Alpha\nN -> Bravo';
   const s = draw(doc, {edit: true});
-  const plusY = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>ADD<\/text>/g)].map(m => +m[1]);
+  const plusY = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>\+ Add<\/text>/g)].map(m => +m[1]);
   assert.equal(plusY.length, 4);                                    // one per stage
   assert.ok(plusY.every(y => Math.abs(y - plusY[0]) < 0.01), 'zones share one baseline');
   const pillY = [...s.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>(?:Alpha|Bravo)<\/text>/g)].map(m => +m[1]);
@@ -347,15 +351,22 @@ test('an export leaves the authoring warning out and closes the band under the a
   const m = parse(src);
   assert.ok(m.warnings.some(w => /no position/.test(w)), 'known positive: the source warns');
   const gap = svg => {
-    const axis = +svg.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*>EVOLUTION/)[1];
+    const height = +svg.match(/viewBox="0 0 \d+ (\d+)"/)[1];
+    const axis = +svg.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*>Evolution</)[1];
     const field = +svg.match(/data-wardley-strategic-field="" data-dependency-projection="" transform="translate\(0 ([\d.]+)\)"/)[1];
-    const rule = svg.match(/<line x1="\d+" y1="([\d.]+)" x2="\d+" y2="\1" stroke="#ddd"\/>/g).map(l => +l.match(/y1="([\d.]+)"/)[1]).filter(y => y > field + axis).sort((a, b) => a - b)[0];
-    return rule - (field + axis);
+    return height - (field + axis);
   };
   const exported = renderMap(m, mapLayout(m), ctx, {intent: 'native'});
   assert.doesNotMatch(exported, /has no position|add &quot;@|drag it/);
-  assert.match(exported, /UNPLACED/, 'the node carries its own label');
-  assert.ok(gap(exported) <= 40, 'axis label to the verdict rule is ' + gap(exported));
+  assert.match(exported, /Unplaced/, 'the node carries its own label');
+  assert.ok(gap(exported) <= 40, 'axis label to the foot is ' + gap(exported));
   const live = renderMap(m, mapLayout(m, 'live-wide'), ctx, {intent: 'live-wide', edit: true});
   assert.match(live, /has no position/, 'the live view still shows the warning');
+});
+
+test('a stage label always fits the room its component reserves', () => {
+  const measure = (t, f) => String(t).length * (+f.match(/(\d+)px/)[1]) * .58;
+  const layout = layoutMap(parse('anchor: N\nDB @ commodity\nN -> DB'), {measure, intent: 'native'});
+  const node = layout.nodes.find(n => !n.anchor);
+  assert.ok(node.cardW >= measure('Commodity · 0.88', '12px x'));
 });

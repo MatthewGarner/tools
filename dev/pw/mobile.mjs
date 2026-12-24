@@ -1262,7 +1262,7 @@ if(scope.wants("why")){
   /* Layout identity belongs to the SVG root, so inspect outerHTML rather than
      accidentally discarding its data-readiness-layout contract. */
   const lens = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  ok(lens.includes('data-readiness-layout="stack"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED'),
+  ok(lens.includes('data-readiness-layout="stack"') && lens.includes('>Delivering<') && lens.includes('>Testing<') && lens.includes('>No active solution<'),
     'why: Delivery Lens phone preserves its stacked readiness ledger and factual columns');
   ok(lens.includes('Grow referral revenue → Sharing feels braggy'),
     'why: Delivery Lens phone keeps the complete outcome-to-opportunity path visible');

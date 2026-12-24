@@ -22,10 +22,10 @@ Platform
 const model = parse(SRC);
 const sim = simulate(model);
 
-test('title + P(LOSES MONEY) present', () => {
+test('title + chance of losing money present', () => {
   const svg = renderQuadrant(model, sim, CTX);
   assert.match(svg, /Q3 portfolio/);
-  assert.match(svg, /P\(LOSES MONEY\)/i);
+  assert.match(svg, /lose money/);
 });
 
 test('every bet name rendered & escaped', () => {
@@ -58,8 +58,8 @@ test('dashed ring for a no-kill bet, none for a bet with a kill', () => {
 
 test('axis titles present', () => {
   const svg = renderQuadrant(model, sim, CTX);
-  assert.match(svg, /ODDS OF SUCCESS/);
-  assert.match(svg, /P50 EV/);
+  assert.match(svg, /Odds of success/);
+  assert.match(svg, /EV P50/);
   assert.doesNotMatch(svg, /NET EV/);
 });
 
@@ -67,8 +67,8 @@ test('probability thresholds are quiet rules, not shaded zones', () => {
   const svg = renderQuadrant(model, sim, CTX);   // Billing rewrite is 90-100%
   assert.doesNotMatch(svg, /data-zone=/);
   assert.equal((svg.match(/data-allocation-guide=""/g) || []).length, 5);
-  assert.match(svg, /HIGH ODDS OF SUCCESS: 90% OR MORE/);
-  assert.match(svg, /LOW ODDS OF SUCCESS: 10% OR LESS/);
+  assert.match(svg, /High odds: 90% or more/);
+  assert.match(svg, /Low odds: 10% or less/);
 });
 
 test('a label near break-even reserves the zero-rule gutter', () => {
@@ -94,7 +94,7 @@ test('paired condition receipt and accessible structured summary survive both wi
   for(const svg of [renderQuadrant(model, sim, CTX), renderQuadrant(model, sim, {...CTX, width: 390})]){
     assert.match(svg, /data-condition="independent"/);
     assert.match(svg, /data-condition="shared"/);
-    assert.match(svg, /SHARED-OUTCOME STRESS/);
+    assert.match(svg, />Shared-outcome stress</);
     assert.match(svg, /<title id="bets-quadrant-title">Q3 portfolio<\/title>/);
     assert.match(svg, /<desc id="bets-quadrant-desc">Risk-return view\./);
   }
@@ -103,10 +103,10 @@ test('paired condition receipt and accessible structured summary survive both wi
 test('unscored bets are listed but never plotted or counted as stake', () => {
   const m = parse('G\n  Invalid: stake 200, odds 120%, payoff 300');
   const svg = renderQuadrant(m, simulate(m), CTX);
-  assert.match(svg, /NOT SCORED · B01 Invalid/);
-  assert.match(svg, /TOTAL STAKE 0/);
+  assert.match(svg, /Not scored: B01 Invalid/);
+  assert.match(svg, /Total stake 0/);
   assert.equal((svg.match(/<circle(?![^>]*data-legend)/g) || []).length, 0);
-  assert.doesNotMatch(svg, /P\(LOSES MONEY\) 0%/);
+  assert.doesNotMatch(svg, /0% chance of losing|650">0%</);
 });
 
 test('loss is carried by the affected allocation mark, not a washed-out region', () => {
@@ -157,8 +157,8 @@ test('read-only view: no edit hooks', () => {
 
 test('lane legend carries lane names', () => {
   const svg = renderQuadrant(model, sim, CTX);
-  assert.match(svg, /GROWTH/);
-  assert.match(svg, /PLATFORM/);
+  assert.match(svg, /Growth/);
+  assert.match(svg, /Platform/);
 });
 
 /* ---------------- greedy label placement ---------------- */
@@ -267,7 +267,7 @@ test('dense mode replaces direct labels with source-order IDs and a full in-plan
   assert.equal(NAME_ONLY_THRESHOLD, 9);
   const svgCrowded = renderQuadrant(crowdedModel, crowdedSim, CTX);   // 12 bets
   assert.match(svgCrowded, /data-quadrant-key=""/);
-  assert.match(svgCrowded, />KEY</, 'a key listing every bet is headed KEY');
+  assert.match(svgCrowded, />Key</, 'a key listing every bet is headed Key');
   assert.doesNotMatch(svgCrowded, /WITH A NUMBER/);
   for(const id of ['B01', 'B06', 'B12']) assert.ok(svgCrowded.includes(id));
   assert.ok(svgCrowded.includes('· pays'), 'the key retains stake/odds/payoff detail');
@@ -301,8 +301,8 @@ test('crowded portfolio golden-shape sanity: a bubble + label per bet, well-form
 
 test('on a phone the two zone captions do not run into each other', () => {
   const svg = renderQuadrant(model, sim, {...CTX, width: 390});
-  const caps = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>((?:LOW|HIGH) ODDS[^<]*|\d0% OR (?:LESS|MORE))<\/text>/g)]
-    .map(m => { const size = +/font-size="([\d.]+)"/.exec(m[0])[1], w = measure(m[3], '700 ' + size + 'px x') + m[3].length * .06 * size, x = +m[1];
+  const caps = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>((?:Low|High) odds[^<]*|\d0% or (?:less|more))<\/text>/g)]
+    .map(m => { const size = +/font-size="([\d.]+)"/.exec(m[0])[1], w = measure(m[3], size + 'px x'), x = +m[1];
       return /text-anchor="end"/.test(m[0]) ? {t: m[3], x0: x - w, x1: x, y: +m[2]} : {t: m[3], x0: x, x1: x + w, y: +m[2]}; });
   assert.ok(caps.length >= 2, 'both zones keep a caption');
   for(const a of caps) for(const b of caps) if(a !== b && a.y === b.y)

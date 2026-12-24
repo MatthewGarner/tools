@@ -1,9 +1,10 @@
 /* Pure Wardley layout. Authored evolution x is immutable: density changes
    card treatment and vertical allocation only. */
 import {wrapText} from '../assets/svg.js';
+import {stageOf} from './parse.js';
 import {SANS, useFace} from './face.js';
 
-const ROW_GAP = 92;
+const ROW_GAP = 100;
 const CARD_GAP = 12;
 const AXIS_CLEAR = 74;
 const fallbackMeasure = text => String(text).length * 7;
@@ -14,7 +15,18 @@ function optionsOf(options){
   if(options && ('w' in options || 'pad' in options) && !options.geom && !options.measure && !options.intent)
     return {measure:fallbackMeasure,intent:'native',geom:options};
   return {measure:options?.measure || fallbackMeasure,intent:options?.intent || 'native',
-    geom:options?.geom || {w:1200,pad:56,rowGap:ROW_GAP}};
+    geom:options?.geom || {w:1200,pad:32,rowGap:ROW_GAP}};
+}
+/* A named stage is a compact claim; a direct `@ 0.3333` is an exact coordinate
+   and must never be rounded into a different one. */
+export function stageText(value){
+  const node = value && typeof value === 'object' ? value : null;
+  const x = node ? node.x : value;
+  if(x === null || x === undefined) return 'Unplaced';
+  const position = node && !node.stage && node.positionRaw !== null && node.positionRaw !== undefined
+    ? node.positionRaw : Number(x).toFixed(2);
+  const name = stageOf(x).name;
+  return name[0].toUpperCase() + name.slice(1) + ' · ' + position;
 }
 function overlaps(a,b){
   return a.cardX < b.cardX+b.cardW+CARD_GAP && a.cardX+a.cardW+CARD_GAP > b.cardX;
@@ -42,7 +54,7 @@ function labelWrap(text, font, width, measure){
 
 export function layoutMap(model, options = {}){
   options = useFace(options, model);
-  const {measure,intent,geom}=optionsOf(options),w=geom.w||1200,pad=geom.pad??56,rowGap=geom.rowGap||ROW_GAP;
+  const {measure,intent,geom}=optionsOf(options),w=geom.w||1200,pad=geom.pad??32,rowGap=geom.rowGap||ROW_GAP;
   const px=x=>pad+x*(w-2*pad);
   const names=new Map(),anchorKeys=new Set(model.anchors.map(a=>a.name.toLowerCase()));
   model.anchors.forEach(a=>names.set(a.name.toLowerCase(),a.name));
@@ -87,16 +99,16 @@ export function layoutMap(model, options = {}){
 
   const nodes=new Map();
   for(const [key,component] of model.components){
-    const id=ids.get(key),rawW=measure(component.name,'600 13px '+SANS)+26;
-    const fullLines=labelWrap(component.name,'600 13px '+SANS,184,measure);
+    const id=ids.get(key),rawW=measure(component.name,'650 14px '+SANS)+26;
+    const fullLines=labelWrap(component.name,'650 14px '+SANS,184,measure);
     /* A field may grow vertically, but it must never replace the actual claim
        with an opaque W-number and a remote key. All views carry the label. */
     const useKey=false;
     const lines=fullLines;
-    const cardW=Math.max(96,Math.min(210,Math.max(...lines.map(line=>measure(line,'600 13px '+SANS)))+26));
-    /* Title and exact evolution claim have separate baselines. The small
-       position line is factual, not a badge squeezed into title descenders. */
-    const cardH=Math.max(44,28 + lines.length * 16);
+    const cardW=Math.max(96,Math.min(210,Math.max(measure(stageText(component),'12px '+SANS),...lines.map(line=>measure(line,'650 14px '+SANS)))+26));
+    /* The point sits on the top edge at the exact position; the name and its
+       stage hang below it, one baseline each. */
+    const cardH=30 + lines.length * 17;
     const authoredPx=component.x===null?pad+84:px(component.x);
     const cardX=Math.max(4,Math.min(w-cardW-4,authoredPx-cardW/2));
     nodes.set(key,{name:component.name,id,x:component.x,stage:component.stage,ghost:component.ghost,
@@ -107,11 +119,11 @@ export function layoutMap(model, options = {}){
   for(const anchor of model.anchors){
     const key=anchor.name.toLowerCase(),kids=activeEdges.filter(e=>e.from===key).map(e=>nodes.get(e.to)).filter(Boolean);
     const authoredPx=kids.length?kids.reduce((sum,node)=>sum+node.px,0)/kids.length:w/2;
-    const lines=labelWrap(anchor.name,'600 13px '+SANS,220,measure);
-    const cardW=Math.max(100,Math.min(246,Math.max(...lines.map(line=>measure(line,'600 13px '+SANS)))+26));
+    const lines=labelWrap(anchor.name,'650 14px '+SANS,220,measure);
+    const cardW=Math.max(100,Math.min(246,Math.max(...lines.map(line=>measure(line,'650 14px '+SANS)))+26));
     nodes.set(key,{name:anchor.name,id:'A'+String(model.anchors.indexOf(anchor)+1).padStart(2,'0'),x:null,
       stage:null,ghost:false,anchor:true,srcLine:anchor.srcLine,order:-1,positionRaw:null,row:0,px:authoredPx,y:0,
-      cardX:Math.max(4,Math.min(w-cardW-4,authoredPx-cardW/2)),cardW,cardH:lines.length>1?46:28,
+      cardX:Math.max(4,Math.min(w-cardW-4,authoredPx-cardW/2)),cardW,cardH:14+lines.length*18,
       lines,useKey:false,leaderX:authoredPx});
   }
 
@@ -119,7 +131,7 @@ export function layoutMap(model, options = {}){
      real occupied height determine where the next begins. */
   const rowGroups=new Map();
   for(const node of nodes.values()){const list=rowGroups.get(node.row)||[];list.push(node);rowGroups.set(node.row,list);}
-  let base=12;
+  let base=model.anchors.length?24:12;
   for(const row of [...rowGroups.keys()].sort((a,b)=>a-b)){
     const list=rowGroups.get(row).sort((a,b)=>a.px-b.px||sourceCmp(a,b)),levels=[];
     for(const node of list){

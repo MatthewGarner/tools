@@ -33,14 +33,13 @@ test('BT-1 whenever the Lantern shared median is a split, every surface prints i
     if(pf.split){
       splits++;
       assert.ok(pf.split.lo < pf.split.hi);
-      assert.match(text(renderBoard(m, s, CTX)), /MEDIAN OUTCOME [−+]?\d+ or [−+]?\d+/, 'board receipt');
-      assert.match(text(renderBoard(m, s, CTX)), /BELOW ZERO · MEDIAN [−+]?\d+ or [−+]?\d+/, 'outcome rail');
+      assert.match(text(renderBoard(m, s, CTX)), /P50 [−+]?\d+ or [−+]?\d+/, 'board receipt');
       assert.match(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})), /P50 [−+]?\d+ or [−+]?\d+/, 'slide');
-      assert.match(text(renderQuadrant(m, s, CTX)), /MEDIAN OUTCOME [−+]?\d+ or [−+]?\d+/, 'quadrant');
+      assert.match(text(renderQuadrant(m, s, CTX)), /P50 [−+]?\d+ or [−+]?\d+/, 'quadrant');
       assert.match(markdown(m, s, ''), /median outcome split: about even odds of \*\*[−+]?\d+ or [−+]?\d+/i, 'markdown');
       assert.match(renderBoard(m, s, CTX), /median outcome split: about even odds of [−+]?\d+ or [−+]?\d+/, 'alt text');
       assert.match(renderBoard(m, s, CTX), /data-median-split/, 'two notches joined by a hairline');
-    } else assert.doesNotMatch(text(renderBoard(m, s, CTX)), /SHARED-OUTCOME STRESS \| P\(LOSES MONEY\) \d+% \| MEDIAN OUTCOME [−+]?\d+ or/);
+    } else assert.doesNotMatch(text(renderBoard(m, s, CTX)), /P50 [−+]?\d+ or/);
   }
   assert.ok(splits >= 20, 'the detector still finds the gap on at least half of 40 seeds (' + splits + ')');
   assert.ok(simulate(m).scenarios.shared.split, 'the default seed splits');
@@ -63,10 +62,10 @@ test('BT-5 P(loses money) never prints a flat 0% or 100% for something possible'
   assert.ok(los.portfolio.pLoss < 0.005 && his.portfolio.pLoss > 0.995, 'the fixtures sit at the edges');
   for(const [m, s, want] of [[lo, los, '<1%'], [hi, his, '>99%']]){
     const t = text(renderBoard(m, s, CTX));
-    assert.ok(t.includes('P(LOSES MONEY) ' + want), 'board prints ' + want);
-    assert.ok(text(renderBoard(m, s, {...CTX, width: 390})).includes('P(LOSES MONEY) ' + want), 'narrow board');
-    assert.ok(text(renderQuadrant(m, s, CTX)).includes('P(LOSES MONEY) ' + want), 'quadrant');
-    assert.ok(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})).includes('P(LOSES MONEY) ' + want), 'slide');
+    assert.ok(t.includes(want + ' chance of losing money'), 'board prints ' + want);
+    assert.ok(text(renderBoard(m, s, {...CTX, width: 390})).replaceAll(' | ', ' ').includes(want + ' chance of losing money'), 'narrow board');
+    assert.ok(text(renderQuadrant(m, s, CTX)).includes(want + ' chance of losing money'), 'quadrant');
+    assert.ok(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})).includes(want + ' chance of losing money'), 'slide');
     assert.ok(markdown(m, s, '').includes('P(loses money) **' + want + '**'), 'markdown');
     assert.ok(renderBoard(m, s, CTX).includes(want.replace('<', '&lt;').replace('>', '&gt;') + ' lose money'), 'alt text');
   }
@@ -74,16 +73,16 @@ test('BT-5 P(loses money) never prints a flat 0% or 100% for something possible'
 
 test('BT-5 an exact 0% and 100% survive only when nothing is left to chance', () => {
   const none = parse('G\n  A: stake 10, odds 100%, payoff 50'), all = parse('G\n  A: stake 10, odds 0%, payoff 50');
-  assert.ok(text(renderBoard(none, simulate(none), CTX)).includes('P(LOSES MONEY) 0%'));
-  assert.ok(text(renderBoard(all, simulate(all), CTX)).includes('P(LOSES MONEY) 100%'));
+  assert.ok(text(renderBoard(none, simulate(none), CTX)).includes('0% chance of losing money'));
+  assert.ok(text(renderBoard(all, simulate(all), CTX)).includes('100% chance of losing money'));
   const near = parse('G\n  A: stake 10-11, odds 100%, payoff 50');
-  assert.ok(text(renderBoard(near, simulate(near), CTX)).includes('P(LOSES MONEY) <1%'), 'ranges leave chance, so never a flat 0%');
+  assert.ok(text(renderBoard(near, simulate(near), CTX)).includes('<1% chance of losing money'), 'ranges leave chance, so never a flat 0%');
 });
 
 test('BT-5 whole percent between 1% and 99%', () => {
   const t = board(LANTERN);
-  assert.match(t, /P\(LOSES MONEY\) 48%/);
-  assert.match(t, /P\(LOSES MONEY\) 54%/);
+  assert.match(t, /48% chance of losing money/);
+  assert.match(t.replaceAll(' | ', ' '), /54% if the bets/);
 });
 
 /* ---------- BT-6: no signed zero ---------- */
@@ -128,18 +127,18 @@ test('BT-8 concentration: none for one bet, every bet over the line named, "one 
 
 /* ---------- BT-9, BT-10, BT-11, BT-14, BT-15 ---------- */
 test('BT-9 the wide receipt keeps the whole shared-scenario condition', () => {
-  assert.match(board(LANTERN), /If realised wins and losses move together,(?: \|)? parameter(?: \|)? ranges(?: \|)? stay independent/);
+  assert.match(board(LANTERN).replaceAll(' | ', ' '), /If realised wins and losses move together, parameter ranges stay independent/);
 });
 test('BT-10 the narrow quadrant describes the scenario the way the board does', () => {
   const m = parse(LANTERN), t = text(renderQuadrant(m, simulate(m), {...CTX, width: 400}));
   assert.doesNotMatch(t, /Whole portfolio moves together/);
   assert.match(t.replaceAll(' | ', ' '), /If realised wins and losses move together, parameter ranges stay independent/);
 });
-test('BT-11 no bare "ALL FIGURES" without a unit, on board and quadrant', () => {
+test('BT-11 no bare "All figures" without a unit, on board and quadrant', () => {
   const src = 'title: T\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k', m = parse(src), s = simulate(m);
-  assert.doesNotMatch(text(renderBoard(m, s, CTX)), /ALL FIGURES/);
-  assert.doesNotMatch(text(renderQuadrant(m, s, CTX)), /ALL FIGURES/);
-  assert.match(board('unit: £k\n' + src.slice(9)), /ALL FIGURES £K/);
+  assert.doesNotMatch(text(renderBoard(m, s, CTX)), /All figures/);
+  assert.doesNotMatch(text(renderQuadrant(m, s, CTX)), /All figures/);
+  assert.match(board('unit: £k\n' + src.slice(9)), /All figures £k/);
 });
 test('BT-14 per-bet columns are headed EV on the board and the slide; bare P50 stays for the portfolio', () => {
   const m = parse(LANTERN), s = simulate(m);
@@ -147,9 +146,9 @@ test('BT-14 per-bet columns are headed EV on the board and the slide; bare P50 s
     assert.match(t, /EV P10 \| EV P50 \| EV P90/);
   assert.match(text(renderBoard(m, s, CTX)), /\| P50 [−+]\d+ \|/, 'portfolio outcomes keep P50');
 });
-test('BT-15 the narrow quadrant counts every bet and only lanes that hold bets', () => {
+test('BT-15 the narrow quadrant counts every bet, scored or not', () => {
   const src = 'G\n  A: stake 10, odds 50%, payoff 30\n  Bad: stake 10\nEmpty\nOther\n  C: stake 10, odds 50%, payoff 30', m = parse(src);
-  assert.match(text(renderQuadrant(m, simulate(m), {...CTX, width: 400})), /3 bets · 2 lanes/);
+  assert.match(text(renderQuadrant(m, simulate(m), {...CTX, width: 400})), /3 bets/);
 });
 
 /* ---------- BT-12, BT-13, BT-23: comparison ---------- */
@@ -174,10 +173,10 @@ test('BT-23 a snapshot in another unit draws no ghost band and says why', () => 
   const prevModel = parse('title: T\nunit: £k\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k');
   const compare = {...betsDiffView(betsDiff(prevModel, m), 'snap'), prevSim: simulate(prevModel), previousUnit: '£k'};
   const t = text(renderBoard(m, s, {...CTX, compare}));
-  assert.doesNotMatch(t, /SNAPSHOT P10–P90/);
+  assert.doesNotMatch(t, /Snapshot P10–P90/);
   assert.match(t, /snapshot was in £k, so its outcome band is not drawn/);
   const same = text(renderBoard(m, s, {...CTX, compare: {...compare, previousUnit: '£m'}}));
-  assert.match(same, /SNAPSHOT P10–P90/);
+  assert.match(same, /Snapshot P10–P90/);
 });
 
 /* ---------- BT-22 ---------- */
@@ -236,15 +235,15 @@ test('BT-Q1 the page says when the shared scenario lowers the chance of a loss, 
   assert.ok(s.scenarios.shared.pLoss < s.portfolio.pLoss);
   assert.ok(Math.round(s.scenarios.shared.p90) - Math.round(s.scenarios.shared.p10) <= Math.round(s.portfolio.p90) - Math.round(s.portfolio.p10), 'fixture: the shared width is not larger');
   const stops = /Moving together lowers the chance of a loss here \(\d+% against \d+%\)\.(?! and)/;
-  assert.match(text(renderBoard(m, s, CTX)), stops);
+  assert.match(text(renderBoard(m, s, CTX)).replaceAll(' | ', ' '), stops);
   assert.doesNotMatch(text(renderBoard(m, s, CTX)), /widens the swing/);
   assert.match(markdown(m, s, ''), stops);
-  assert.match(text(renderBoard(m, s, {...CTX, width: 390})), /Moving together lowers the chance of a loss here/);
+  assert.match(text(renderBoard(m, s, {...CTX, width: 390})).replaceAll(' | ', ' '), /Moving together lowers the chance of a loss here/);
   /* wider: three likely wins; sharing the draw lowers P(loss) (14% against 37%) and stretches the range */
   const wider = parse('G\n  A: stake 100, odds 85%, payoff 130\n  B: stake 100, odds 85%, payoff 130\n  C: stake 100, odds 85%, payoff 130'), ws = simulate(wider);
   const [ind, sh] = [ws.portfolio, ws.scenarios.shared];
   if(Math.round(sh.pLoss * 100) < Math.round(ind.pLoss * 100) && Math.round(sh.p90) - Math.round(sh.p10) > Math.round(ind.p90) - Math.round(ind.p10)){
-    assert.match(text(renderBoard(wider, ws, CTX)), /lowers the chance of a loss here \(\d+% against \d+%\) and widens the swing\./);
+    assert.match(text(renderBoard(wider, ws, CTX)).replaceAll(' | ', ' '), /lowers the chance of a loss here \(\d+% against \d+%\) and widens the swing\./);
   } else assert.fail('fixture does not lower P(loss) and widen the range: ' + JSON.stringify([ind.pLoss, sh.pLoss, ind.p90 - ind.p10, sh.p90 - sh.p10]));
   const lantern = parse(LANTERN);
   assert.doesNotMatch(text(renderBoard(lantern, simulate(lantern), CTX)), /Moving together lowers/, 'silent when it does not');

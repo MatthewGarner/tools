@@ -25,28 +25,28 @@ const sim = simulate(model);
 
 test('board carries lane names, title, and every slip name', () => {
   const svg = renderBoard(model, sim, CTX);
-  assert.match(svg, /GROWTH/);
-  assert.match(svg, /PLATFORM/);
+  assert.match(svg, /Growth/);
+  assert.match(svg, /Platform/);
   assert.match(svg, /Search revamp/);
   assert.match(svg, /Billing rewrite/);
 });
 
 test('header carries both named condition readings with P(loses money) and median outcome', () => {
   const svg = renderBoard(model, sim, CTX);
-  assert.equal([...svg.matchAll(/P\(LOSES MONEY\)/g)].length >= 2, true);
-  assert.match(svg, /INDEPENDENT BASELINE/);
-  assert.match(svg, /SHARED-OUTCOME STRESS/);
-  assert.match(svg, /MEDIAN/);
+  assert.equal([...svg.matchAll(/lose money/g)].length >= 2, true);
+  assert.match(svg, />Independent baseline</);
+  assert.match(svg, />Shared-outcome stress</);
+  assert.match(svg, />P50 [−+0]/);
   assert.doesNotMatch(svg, /NET EV/i);
 });
 
 test('unscored rows are explicit and cannot create a fake safe portfolio result', () => {
   const m = parse('G\n  Invalid: stake 20-10, odds 50%, payoff 30');
   const svg = renderBoard(m, simulate(m), CTX);
-  assert.match(svg, /NOT SCORED/);
-  assert.match(svg, /NOT AVAILABLE/);
-  assert.match(svg, /NO SCOREABLE BETS/);
-  assert.doesNotMatch(svg, /P\(LOSES MONEY\) 0%/);
+  assert.match(svg, /Not scored/);
+  assert.match(svg, /not available/);
+  assert.match(svg, /No scoreable bets/);
+  assert.doesNotMatch(svg, />0%</);
 });
 
 test('condition readings survive the narrow relayout and accessible summary', () => {
@@ -59,9 +59,9 @@ test('condition readings survive the narrow relayout and accessible summary', ()
 
 test('audit badges render for known audits (loser + certainty + no-kill)', () => {
   const svg = renderBoard(model, sim, CTX);
-  assert.match(svg, /LOSES AT P50/);        // Sure loser
-  assert.match(svg, /ODDS IMPLY CERTAINTY/); // Billing rewrite 90-100
-  assert.match(svg, /NO KILL CRITERION/);
+  assert.match(svg, /Loses at P50/);        // Sure loser
+  assert.match(svg, /Odds imply certainty/); // Billing rewrite 90-100
+  assert.match(svg, /No kill criterion/);
 });
 
 test('wide rows give every bet one protected exposure range and median notch', () => {
@@ -95,8 +95,6 @@ test('more than eight bets renders an exhaustive full register in ledger mode', 
   const src = `Dense\n` + Array.from({length: 10}, (_, i) =>
     `  Bet ${i + 1}: stake ${i + 1}, odds 30-50%, payoff ${20 + i}-${40 + i}`).join('\n');
   const m = parse(src), s = simulate(m), svg = renderBoard(m, s, CTX);
-  assert.match(svg, /PORTFOLIO LEDGER/);
-  assert.match(svg, /FULL BET REGISTER · SOURCE ORDER/);
   assert.equal([...svg.matchAll(/data-row="bet"/g)].length, 10);
   for(let i = 1; i <= 10; i++) assert.ok(svg.includes('Bet ' + i));
 });
@@ -186,7 +184,7 @@ test('concentration: >=40%-stake bet gets a named note on both layouts', () => {
   const wide = renderBoard(model, sim, CTX);
   const narrow = renderBoard(model, sim, {...CTX, width: 390});
   for(const svg of [wide, narrow]){
-    assert.match(svg, /Billing rewrite is 48% of total stake/);
+    assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /Billing rewrite is 48% of total stake/);
     assert.ok(svg.includes(pct + '%'), 'note quotes the rounded share');
   }
 });
@@ -241,8 +239,8 @@ test('compare: NEW pill hugs the end of a short, unwrapped first name line', () 
   const m = NEW_PILL_RE.exec(svg);
   assert.ok(m, 'NEW pill rect found');
   // "Fresh angle" (11 chars) under the test measure (13px * 0.55/char = 7.15/char):
-  // C.name(84) + 11*7.15(78.65) + 8 = 170.65 — nowhere near the 282 clamp.
-  assert.equal(m[1], '170.65');
+  // C.name(74) + 11*7.15(78.65) + 8 = 160.65 — nowhere near the 282 clamp.
+  assert.equal(m[1], '160.65');
 });
 
 test('compare: NEW pill clamps clear of a long wrapping first name line', () => {
@@ -259,7 +257,7 @@ Platform
   const m = NEW_PILL_RE.exec(svg);
   assert.ok(m, 'NEW pill rect found');
   // first line wraps to "Overinvesting in legacy billing" (31 chars * 7.15 = 221.65);
-  // C.name(84) + 221.65 + 8 = 313.65, clamped down to C.nameEnd - 40 (282).
+  // C.name(74) + 221.65 + 8 = 303.65, clamped down to C.nameEnd - 40 (282).
   assert.equal(m[1], '282');
 });
 
@@ -276,12 +274,12 @@ test('compare: moved odds show "was <old odds>"', () => {
 
 test('compare: ghost portfolio band draws the snapshot P10-P90', () => {
   const svg = renderBoard(curModel, curSim, compareCtx);
-  assert.match(svg, /SNAPSHOT P10.P90/);
+  assert.match(svg, /Snapshot P10.P90/);
 });
 
 test('compare: narrow layout carries the same headline + NEW + KILLED markers', () => {
   const svg = renderBoard(curModel, curSim, {...compareCtx, width: 390});
-  assert.match(svg, /Since 2026-06-01: 1 new · 1 killed · odds moved on 1\./);
+  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /Since 2026-06-01: 1 new · 1 killed · odds moved on 1\./);
   assert.match(svg, />NEW</);
   assert.match(svg, />KILLED</);
   assert.ok(!/NaN|undefined/.test(svg), 'no NaN/undefined in narrow compare');
@@ -302,7 +300,7 @@ test('compare absent: no NEW/KILLED/Since leakage, board unchanged', () => {
     assert.ok(!/Since /.test(svg), 'no compare headline without ctx.compare');
     assert.ok(!/>NEW</.test(svg), 'no NEW marker without ctx.compare');
     assert.ok(!/>KILLED</.test(svg), 'no KILLED marker without ctx.compare');
-    assert.ok(!/SNAPSHOT P10/.test(svg), 'no ghost band without ctx.compare');
+    assert.ok(!/Snapshot P10/.test(svg), 'no ghost band without ctx.compare');
   }
 });
 
@@ -322,16 +320,14 @@ test('a pane a little short of the full board gets a board that fits it, with ev
   }
 });
 
-test('two medians wrap inside their own reading', () => {
+test('two medians share one label under their range', () => {
   const split = {...sim, portfolio: {...sim.portfolio, split: {lo: -360, hi: 300}, p10: -380, p90: 790}};
   const svg = renderBoard(model, split, {...CTX, measure: s => String(s).length * 7});
-  const lines = [...svg.matchAll(/>(MEDIAN OUTCOME[^<]*)</g)].map(m => m[1]);
-  assert.ok(lines.length && lines.every(l => l.length * 7 <= 301), lines.join(' | '));
-  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /MEDIAN OUTCOME −360 or \+300 · P10 −380 · P90 \+790/);
+  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /P10 −380 P50 −360 or \+300 (?:0 )?P90 \+790/);
 });
 
 test('an audit note stops short of the row\u2019s menu', () => {
   const svg = renderBoard(model, sim, {...CTX, edit: true});
-  const note = +/<text data-mc="" x="([\d.]+)"[^>]*>LOSES AT P50</.exec(svg)[1], dots = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>⋯</g)].map(m => +m[1]);
+  const note = +/<text data-mc="" x="([\d.]+)"[^>]*>Loses at P50</.exec(svg)[1], dots = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>⋯</g)].map(m => +m[1]);
   assert.ok(dots.length === 3 && dots.every(x => note <= x - 12), note + ' against ' + dots);
 });

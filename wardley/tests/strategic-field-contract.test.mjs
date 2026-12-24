@@ -39,7 +39,7 @@ test('dependency relationships are direct straight lines between value-chain nod
   assert.doesNotMatch(edge[1], /\b[CSQTA]\b/, 'the line contains no curve or arc command');
 });
 
-test('every rendered component carries its exact authored evolution position while palette stays a single document rule', () => {
+test('every rendered component carries its exact authored evolution position and the accent marks positions only', () => {
   const model = parse(source);
   const layout = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM});
   const svg = renderMap(model, layout, {
@@ -47,11 +47,9 @@ test('every rendered component carries its exact authored evolution position whi
     colors: {...ctx.colors, accent:'#7b4a18'},
   }, {intent:'native'});
   assert.match(svg, /data-evolution-pin="" data-authored-x="0\.375"/, 'the named custom stage resolves to its exact authored coordinate');
-  assert.match(svg, /data-document-accent=""[^>]*stroke="#7b4a18"/);
-  assert.equal((svg.match(/#7b4a18/g) || []).length, 1, 'accent has one restrained document role');
-  const accentY = +svg.match(/data-document-accent=""[^>]*y1="([\d.]+)"/)[1];
-  const metricY = +svg.match(/<text x="56" y="([\d.]+)" font-size="12"[^>]*>Horizontal positions are current claims\./)[1];
-  assert.ok(accentY <= metricY - 12, 'the rule uses the title/metadata gutter rather than striking the metric text');
+  const placed = layout.nodes.filter(node => !node.anchor && node.x !== null).length;
+  assert.equal((svg.match(/data-evolution-pin[^>]*fill="#7b4a18"/g) || []).length, placed);
+  assert.equal((svg.match(/#7b4a18/g) || []).length, placed, 'accent has one role: where a component sits');
 });
 
 test('phone Strategic Ledger keeps source-order rows and exposes factual dependency context', () => {
@@ -59,9 +57,9 @@ test('phone Strategic Ledger keeps source-order rows and exposes factual depende
   assert.match(svg, /data-strategic-ledger/);
   const lines = [...svg.matchAll(/data-strategic-row="(\d+)"/g)].map(m => +m[1]);
   assert.deepEqual(lines, [...lines].sort((a, b) => a - b));
-  assert.match(svg, /NEEDS · Catalogue DB/);
-  assert.match(svg, /NEEDED BY · Reading/);
-  assert.match(svg, /CUSTOM · 0\.38/);
+  assert.match(svg, /Needs Catalogue DB/);
+  assert.match(svg, /Needed by Reading/);
+  assert.match(svg, /Custom · 0\.38/);
 });
 
 test('direct numeric positions, tied ghost source order, and diagnostics remain exact in every factual projection', () => {
@@ -71,7 +69,7 @@ Need -> Core`;
   const numericModel = parse(numeric), numericLayout = layoutMap(numericModel, {measure:ctx.measure, intent:'native', geom:GEOM});
   for(const intent of ['native', 'live-narrow']){
     const svg = renderMap(numericModel, numericLayout, {...ctx, intent}, {intent});
-    assert.match(svg, /CUSTOM · 0\.3333/, intent + ' keeps a direct numeric source claim exact');
+    assert.match(svg, /Custom · 0\.3333/, intent + ' keeps a direct numeric source claim exact');
   }
   const tied = render('anchor: Need\nNeed -> Zed ghost -> Alpha ghost', 'live-narrow');
   assert.ok(tied.indexOf('Need') < tied.indexOf('Zed ghost') && tied.indexOf('Zed ghost') < tied.indexOf('Alpha ghost'),
@@ -123,7 +121,7 @@ test('wide edit planes remain physically separate and comparison retains exact d
   const cur = parse('anchor: Need\nCore @ 0.3349\nNeed -> Core');
   const layout = layoutMap(cur, {measure:ctx.measure, intent:'native', geom:GEOM});
   const diff = renderMap(cur, layout, {...ctx, intent:'native'}, {intent:'native', compare:{prev, label:'Before'}});
-  assert.match(diff, /WAS CUSTOM · 0\.3333 → CUSTOM · 0\.3349 · Core/,
+  assert.match(diff, /Core: was Custom · 0\.3333, now Custom · 0\.3349/,
     'a precise authored movement remains visible even below a visually convenient rounding threshold');
 });
 
@@ -133,7 +131,7 @@ test('comparison facts remain textual in the exported field', () => {
   const layout = layoutMap(cur, {measure:ctx.measure, intent:'native', geom:GEOM});
   const svg = renderMap(cur, layout, {...ctx, intent:'native'}, {intent:'native', compare:{prev, label:'March'}});
   assert.match(svg, /data-strategic-diff/);
-  assert.match(svg, /WAS CUSTOM · 0\.38 → PRODUCT · 0\.63/);
+  assert.match(svg, /was Custom · 0\.38, now Product · 0\.63/);
   assert.match(svg, /NEW · Fresh cache/);
-  assert.match(svg, /DROPPED · Old cache/);
+  assert.match(svg, /Dropped: Old cache/);
 });

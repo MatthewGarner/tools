@@ -262,8 +262,8 @@ if(scope.wants("wardley")){
     await until(async () => {
       const library = await mpage.locator('#preview svg g[data-drag][data-name="Library"]').textContent();
       const recommendations = await mpage.locator('#preview svg g[data-drag][data-name="Recommendations"]').textContent();
-      return library.includes('NEEDS · Notification service') && !library.includes('Recommendations') &&
-        recommendations.includes('NEEDED BY · Book clubs');
+      return library.includes('Needs Notification service') && !library.includes('Recommendations') &&
+        recommendations.includes('Needed by Book clubs');
     }));
   check('wardley needs: coarse toggle does NOT focus the editor', await mpage.evaluate(() =>
     !document.activeElement || !document.activeElement.closest('.cm-editor')));
@@ -283,7 +283,7 @@ if(scope.wants("wardley")){
   check('wardley needs: the phone ledger redraws the added dependency fact',
     await until(async () => {
       const bookClubs = await mpage.locator('#preview svg g[data-drag][data-name="Book clubs"]').textContent();
-      return /NEEDS · [\s\S]*Catalogue DB(?=NEEDED BY ·)/.test(bookClubs) && !bookClubs.includes('NEEDED BY · Catalogue DB');
+      return /Needs [\s\S]*Catalogue DB(?=Needed by )/.test(bookClubs) && !bookClubs.includes('Needed by Catalogue DB');
     }));
 
   // WIDE map, still coarse (tablet-shaped): the added edge is a drawn arrow,

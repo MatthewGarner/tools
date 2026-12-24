@@ -31,11 +31,11 @@ test('Delivery Lens: derived readiness columns, audit facts, and no-why integrit
   const svg = run(renderMap);
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
   assert.ok(!svg.includes('NaN'));
-  assert.ok(svg.includes('DELIVERING') && svg.includes('TESTING') && svg.includes('UNADDRESSED'));
+  assert.ok(svg.includes('>Delivering<') && svg.includes('>Testing<') && svg.includes('>No active solution<'));
   assert.ok(svg.includes('Resume where you left off'));
   assert.ok(svg.includes('Choosing the next book is work'), 'unaddressed opportunity remains named');
-  assert.ok(svg.includes('UNTESTED BET'), 'reading reminders flagged');
-  assert.ok(svg.includes('NO WHY') && svg.includes('INTEGRITY EXCEPTION'), 'orphan remains a factual exception');
+  assert.ok(svg.includes('No assumption tested yet'), 'reading reminders flagged');
+  assert.ok(svg.includes('>No opportunity behind it<') && svg.includes('data-readiness-integrity="exception"'), 'orphan remains a factual exception');
   assert.doesNotMatch(svg, /\bNOW\b|\bNEXT\b|\bLATER\b/, 'delivery readiness is not a timeline');
 });
 
@@ -56,14 +56,14 @@ test('Delivery Lens: a deeper unaddressed opportunity keeps its authored identit
 test('Delivery Lens: broken assumption stays an alert fact in error colour', () => {
   const doc = 'outcome: O\n  Need\n    Shaky [delivering]\n      ? belief [broken]';
   const svg = run(renderMap, doc);
-  assert.ok(svg.includes('BROKEN ASSUMPTION'));
+  assert.ok(svg.includes('Rests on a broken assumption'));
   assert.ok(svg.includes('#b33'), 'err colour used');
 });
 
 test('Delivery Lens: broken-assumption solution stays a live, editable ledger row', () => {
   const doc = 'outcome: O\n  Need\n    Shaky [delivering]\n      ? belief [broken]';
   const svg = run(renderMap, doc, {edit: true});
-  assert.ok(svg.includes('BROKEN ASSUMPTION'), 'badge stays legible');
+  assert.ok(svg.includes('Rests on a broken assumption'), 'badge stays legible');
   assert.ok(svg.includes('data-edit="cardmenu-solution"') && svg.includes('data-edit="label"'),
     'stays fully editable without turning a live claim into a ghost');
   assert.ok(!svg.includes('worldState'), 'never roadmap\'s worldState vocabulary');
@@ -71,8 +71,8 @@ test('Delivery Lens: broken-assumption solution stays a live, editable ledger ro
 
 test('Delivery Lens: healthy rows do not inherit broken-assumption alert treatment', () => {
   const svg = run(renderMap);   // DOC: testing+untested, delivering+holds, delivering+no-why — no broken assumption anywhere
-  assert.ok(svg.includes('UNTESTED BET'));
-  assert.ok(svg.includes('NO WHY'));
+  assert.ok(svg.includes('No assumption tested yet'));
+  assert.ok(svg.includes('No opportunity behind it'));
   assert.doesNotMatch(svg, /#b33/, 'no-why is an integrity fact; only a broken claim earns alert colour');
   assert.doesNotMatch(svg, /data-readiness-audit="broken assumption"/);
   assert.doesNotMatch(svg, /stroke-dasharray/, 'readiness remains a ruled ledger, not a ghost-card view');
@@ -81,8 +81,8 @@ test('Delivery Lens: healthy rows do not inherit broken-assumption alert treatme
 test('Delivery Lens: no-why + broken-assumption composite keeps both facts', () => {
   const doc = 'outcome: O\n  Orphan [delivering]\n    ? belief [broken]';
   const svg = run(renderMap, doc);
-  assert.ok(svg.includes('NO WHY') && svg.includes('INTEGRITY EXCEPTION'));
-  assert.ok(svg.includes('BROKEN ASSUMPTION'), 'BROKEN ASSUMPTION badge kept');
+  assert.ok(svg.includes('>No opportunity behind it<') && svg.includes('data-readiness-integrity="exception"'));
+  assert.ok(svg.includes('Rests on a broken assumption'), 'broken assumption kept');
   assert.match(svg, /data-readiness-column="no-why"/);
 });
 
@@ -91,12 +91,13 @@ test('Causal Tree: rooted cards retain claims and wrap authored long assumptions
   assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
   assert.ok(!svg.includes('NaN'));
   for(const stage of ['outcome','opportunity','solution','assumption']) assert.ok(svg.includes('data-causal-stage="' + stage + '"'));
-  assert.ok(svg.includes('DELIVERING') && svg.includes('TESTING') && svg.includes('HOLDS'));
-  assert.ok(svg.includes('>a deliberately</text>'));
-  assert.ok(svg.includes('>whose authored</text>'));
-  assert.ok(svg.includes('>the assumption</text>'));
+  assert.ok(svg.includes('>Delivering<') && svg.includes('>Testing<') && svg.includes('>Holds<'));
+  const wrapped = [...svg.split('data-causal-node="13"').at(-1).matchAll(/font-size="13" font-weight="500"[^>]*>([^<]*)</g)].map(m => m[1]);
+  assert.ok(wrapped.length > 2 && wrapped.every(line => line.length * 7 <= 224 - 28 - 26), 'each line fits its column');
+  assert.match(wrapped.join(' '), /a deliberately long assumption whose authored words must wrap within the assumption rail/);
   assert.ok(!svg.includes('>a deliberately long assumption whose authored words must wrap within the assumption rail<'), 'row wrapped, not overflowing');
-  assert.doesNotMatch(svg, /stroke-dasharray/, 'claims are connected by quiet rules, not dashed cards');
+  assert.doesNotMatch(svg, /<path[^>]*stroke-dasharray/, 'claims are connected by quiet rules');
+  assert.equal((svg.match(/stroke-dasharray/g) || []).length, (svg.match(/>No solution yet</g) || []).length, 'only an opportunity nobody has answered is dashed');
 });
 
 test('Causal Tree: state remains explicit in wide and phone layouts without ornamental fills', () => {
@@ -113,13 +114,13 @@ test('Causal Tree: state control has a separate full-height edit target', () => 
   const m = parse(DOC);
   const svg = renderOst(m, project(m), ctx({edit: true}));
   assert.match(svg, /<rect data-edit="status"[^>]*data-hit=""[^>]*height="44"/);
-  assert.match(svg, /<text data-causal-state="testing"[^>]*>TESTING<\/text>/);
+  assert.match(svg, /<text data-causal-state="testing"[^>]*>Testing<\/text>/);
 });
 
 test('Causal Tree: minimal token contexts do not leak undefined paint', () => {
   const svg = run(renderOst);
   assert.ok(!svg.includes('undefined'));
-  assert.ok(svg.includes('DELIVERING'));
+  assert.ok(svg.includes('>Delivering<'));
 });
 
 test('Causal Tree: only a broken claim earns error colour', () => {
@@ -128,13 +129,13 @@ test('Causal Tree: only a broken claim earns error colour', () => {
     status:{done:'#3a3', doing:'#0C7FAE', risk:'#9A6A00', blocked:'#B3403A'}}});
   assert.doesNotMatch(svg, /#3a3/);
   const broken = run(renderOst, 'outcome: O\n  N\n    S [delivering]\n      ? B [broken]');
-  assert.match(broken, /fill="#b33"[^>]*>BROKEN<\/text>/);
+  assert.match(broken, /fill="#b33"[^>]*>Broken<\/text>/);
 });
 
 test('Causal Tree: shipped claims stay legible and authored text escapes in both views', () => {
   const doc = 'outcome: O\n  Need & <more>\n    Old thing [shipped]\n    Live [delivering]';
   const ost = run(renderOst, doc);
-  assert.ok(ost.includes('SHIPPED'));
+  assert.ok(ost.includes('>Shipped<'));
   assert.ok(ost.includes('Need &amp; &lt;more&gt;'));
   assert.ok(run(renderMap, doc).includes('Need &amp; &lt;more&gt;'));
 });
@@ -162,7 +163,8 @@ test('palette shifts the paper for both projections while readiness stays semant
   const ledger = run(renderMap, doc);
   assert.ok(field.includes('fill="#FBF4EC"'));
   assert.ok(ledger.includes('fill="#FBF4EC"'));
-  assert.doesNotMatch(field, /#B04E1E/);
+  assert.match(field, /<path data-causal-link="2:3"[^>]*stroke="#B04E1E"/i, 'the accent marks committed work');
+  assert.doesNotMatch(field, /<path data-causal-link="1:2"[^>]*#B04E1E/i);
   assert.doesNotMatch(ledger, /#B04E1E/);
 });
 

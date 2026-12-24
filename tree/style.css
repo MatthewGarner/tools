@@ -6,30 +6,7 @@
 .method{color:var(--muted);font-size:12.5px}
 @media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
 
-/* One surface: the editor, the tree and its actions sit on the page's paper, divided by a hairline. */
-.workspace{margin-top:0;background:transparent;border-top:1px solid var(--border)}
-.source-location{background:var(--bg)}
 .stage .preview svg{margin-inline:auto}
-@media (min-width:901px){
-  .rail{padding:18px 24px 24px 0}
-  .stage{padding:18px 0 0}
-  .workspace.collapsed::before,.workspace.focus-artefact::before{display:none}
-  .workspace.collapsed .stage,.workspace.focus-artefact .stage{padding-left:0}
-  .stage > :not(.preview,.explore-bar){margin-left:32px}
-}
-@media (max-width:900px){
-  .stage{padding:10px 0 0 !important;background:transparent;border:0}
-  .stage > :not(.preview,.explore-bar){margin-inline:16px}
-  .rail{background:transparent;border-width:1px 0 0 !important;padding-inline:16px !important}
-}
-/* the row under the tree: the view on the left, what you take away on the right; only the filled button is boxed */
-.stage .actions{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);gap:6px}
-.stage .actions :is(.btn:not(.primary),summary.btn){border-color:transparent;padding-inline:11px}
-.stage .action-menu .btn{padding-inline:12px}
-.stage .actions .zoomctl{border-color:var(--border);margin-right:4px}
-.stage .actions .zoomctl button + button{border-color:var(--border)}
-.stage .actions .method{flex-basis:100%;font-size:13px}
-@media (min-width:1100px){.stage .actions #appearance{margin-left:auto}}
 
 /* node markers are card-menu targets (rename / edit value or probability /
    add child / remove branch) in edit mode. The hit rect carries its own

@@ -1518,14 +1518,14 @@ for(const theme of FLOW_THEMES){
   const field = await page.locator('#preview svg').innerHTML();
   check('why(' + theme + '): Causal Tree retains the rooted source topology and explicit assumption claims',
     ['outcome', 'opportunity', 'solution', 'assumption'].every(stage => field.includes('data-causal-stage="' + stage + '"')) &&
-    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTIONS'));
+    field.includes('data-causal-assumption-band') && field.includes('>Assumptions<'));
   await page.locator('#viewmap').click();
   await page.waitForTimeout(500);
   /* The Lens identity is a root-SVG contract; innerHTML cannot observe root
      attributes and would turn this into a permanent false negative. */
   const lens = await page.locator('#preview svg').evaluate(el => el.outerHTML);
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
-    lens.includes('data-readiness-ledger="why"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED') &&
+    lens.includes('data-readiness-ledger="why"') && lens.includes('>Delivering<') && lens.includes('>Testing<') && lens.includes('>No active solution<') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
     (await page.locator('#viewnote').textContent()).includes('Check capacity separately before making a commitment'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
@@ -1545,7 +1545,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return /Since /.test(svg) && /data-causal-narrative-line/.test(svg) && />NEW<\/text>/.test(svg);
+    return /Since /.test(svg) && /data-causal-narrative-line/.test(svg) && />New<\/text>/.test(svg);
   })());
   check('why(' + theme + '): no console errors', errors.length === 0);
   await page.close();
@@ -1815,10 +1815,10 @@ for(const theme of FLOW_THEMES){
   /* Allocation Field is a root-SVG contract; innerHTML cannot observe its
      data surface and would turn the regression into a false negative. */
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('PORTFOLIO'));
+  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('Independent baseline'));
   check('bets(' + theme + '): board uses the Allocation Field surface, not legacy cards',
     svg.includes('data-bets-surface="allocation-field"') && !svg.includes('data-bet-card'));
-  check('bets(' + theme + '): audits stamp the flagged bet', /NO KILL CRITERION/.test(svg) && /ODDS IMPLY CERTAINTY/.test(svg));
+  check('bets(' + theme + '): audits stamp the flagged bet', /No kill criterion/.test(svg) && /Odds imply certainty/.test(svg));
   check('bets(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   const editorSource=()=>page.locator('.cm-content').textContent();
   const fullBoard=await editorSource();
@@ -1847,7 +1847,7 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(300);
   const qsvg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
   check('bets(' + theme + '): quadrant view renders a bubble', qsvg.includes('<circle'));
-  check('bets(' + theme + '): quadrant axis title present', qsvg.includes('ODDS OF SUCCESS'));
+  check('bets(' + theme + '): quadrant axis title present', qsvg.includes('Odds of success'));
   check('bets(' + theme + '): quadrant is a rule-led Allocation Plane, not shaded zones',
     qsvg.includes('data-allocation-guide') && !qsvg.includes('data-zone'));
   if(theme === 'dark') check('bets(dark): quadrant lanes are the page accent then ember, not ocean',
@@ -1860,7 +1860,7 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(300);
   const backSvg = await page.locator('#preview svg').innerHTML();
   check('bets(' + theme + '): toggling back to Board restores the ledger',
-    backSvg.includes('Referral flow v2') && backSvg.includes('PORTFOLIO'));
+    backSvg.includes('Referral flow v2') && backSvg.includes('Independent baseline'));
   check('bets(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('bets(' + theme + '): no console errors', errors.length === 0);
   /* a document with a stray indented line: the warning names the line, in words, never "[object Object]".

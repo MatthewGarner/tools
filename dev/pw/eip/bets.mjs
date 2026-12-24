@@ -164,7 +164,7 @@ if(scope.wants("bets")){
   await p.waitForTimeout(600);
   const tKill = await p.evaluate(() => localStorage.getItem('bets-src'));
   check('bets: empty kill value removes the kill line', !/kill:.*Signups per referral/.test(tKill));
-  check('bets: the bet now reads NO KILL CRITERION', (await p.locator('#preview svg').innerHTML()).includes('NO KILL CRITERION'));
+  check('bets: the bet now reads No kill criterion', (await p.locator('#preview svg').innerHTML()).includes('No kill criterion'));
   await undo();
   check('bets: one undo restores the removed kill line', (await p.evaluate(() => localStorage.getItem('bets-src'))) === baseline);
 
@@ -312,7 +312,7 @@ if(scope.wants("bets")){
   await until(async () => (await ap.locator('#snapsel option').count()) > 1);
   await ap.locator('#snapsel').selectOption({index: 1});
   check('bets unit: same-unit snapshot draws its ghost band (positive control)',
-    await until(async () => (await ap.locator('#preview svg').innerHTML()).includes('SNAPSHOT P10–P90')));
+    await until(async () => (await ap.locator('#preview svg').innerHTML()).includes('Snapshot P10–P90')));
   await ap.evaluate(src => localStorage.setItem('bets-src', src), KILO.replace('£k', '£m'));
   await ap.goto(aurl, {waitUntil: 'networkidle'});
   await ap.getByText('History', {exact: true}).click();
@@ -321,7 +321,7 @@ if(scope.wants("bets")){
   check('bets unit: the comparison line says the snapshot was in another unit',
     await until(async () => /The snapshot was in £k, so its outcome band is not\s+drawn\./.test((await ap.evaluate(() => [...document.querySelectorAll('#preview svg text')].map(t => t.textContent).join(' '))).replace(/\s+/g, ' '))));
   check('bets unit: no ghost band is drawn on the live ruler for a snapshot in another unit',
-    !(await ap.locator('#preview svg').innerHTML()).includes('SNAPSHOT P10–P90'));
+    !(await ap.locator('#preview svg').innerHTML()).includes('Snapshot P10–P90'));
   await ap.evaluate(() => localStorage.removeItem('bets-snaps'));
   check('bets authored/unit: no console/page errors', aerrs.length === 0);
   await ap.close();

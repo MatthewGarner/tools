@@ -18,14 +18,15 @@ const source = `title: A deliberately long allocation review title that must sta
 const model = parse(source), sim = simulate(model);
 
 test('live wide views measure authored titles and use unambiguous probability captions', () => {
+  const long = {...model, title: Array(4).fill(model.title).join(', then ')};
   for(const render of [renderBoard, renderQuadrant]){
-    const svg = render(model, sim, ctx);
+    const svg = render(long, sim, ctx);
     assert.ok((svg.match(/data-bets-title-line=""/g) || []).length >= 2,
       'a wide title must be measured rather than emitted as one unbounded text node');
   }
   const plane = renderQuadrant(model, sim, ctx);
-  assert.match(plane, /LOW ODDS OF SUCCESS: 10% OR LESS/);
-  assert.match(plane, /HIGH ODDS OF SUCCESS: 90% OR MORE/);
+  assert.match(plane, /Low odds: 10% or less/);
+  assert.match(plane, /High odds: 90% or more/);
 });
 
 test('phone Board preserves long unbroken source and routes coarse editing through one menu plane', () => {
@@ -51,7 +52,7 @@ test('Copy PNG either keeps every admitted source line with both portfolio rails
 
   const regular = renderBetsPresentation(model, sim, ctx);
   assert.match(regular, /END-KILL/, 'the complete measured kill text is retained');
-  assert.equal((regular.match(/data-portfolio-exposure=""/g) || []).length, 2,
+  assert.equal((regular.match(/data-condition-receipt=""/g) || []).length, 2,
     'a normal plate always retains both named outcome ranges');
 });
 
@@ -62,10 +63,10 @@ test('Copy PNG measures exception receipts and discloses the actual selection si
   assert.ok(unscored.length >= 2,
     'three malformed positions wrap into measured receipt lines rather than one overflowing right-aligned string');
   for(const id of ['B01', 'B02', 'B03']) assert.match(unscored.map(line => line[2]).join(' '), new RegExp(id));
-  const positionY = +(svg.match(/<text x="96" y="([\d.]+)"[^>]*>POSITION<\/text>/) || [])[1];
+  const positionY = +(svg.match(/<text x="96" y="([\d.]+)"[^>]*>Bet<\/text>/) || [])[1];
   assert.ok(Math.max(...unscored.map(line => +line[1])) < positionY - 20,
     'measured malformed-source receipts reserve a quiet gap before the table header');
-  assert.match(svg, /1-POSITION SELECTION/);
+  assert.match(svg, /1 of 4 bets shown/);
 });
 
 test('Copy PNG refuses an all-unscored receipt before its source facts leave the plate', () => {
@@ -75,6 +76,6 @@ test('Copy PNG refuses an all-unscored receipt before its source facts leave the
   const svg = renderBetsPresentation(m, simulate(m), ctx);
   assert.match(svg, /data-bets-density-refusal=""/,
     'a measured all-unscored receipt must refuse before it can pass the 16:9 footer');
-  assert.doesNotMatch(svg, /<text[^>]*>POSITION<\/text>/,
+  assert.doesNotMatch(svg, /<text[^>]*>Bet<\/text>/,
     'a refusal contains no table header beyond the physical plate');
 });

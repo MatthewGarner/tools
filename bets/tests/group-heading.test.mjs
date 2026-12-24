@@ -10,8 +10,8 @@ test('a long group heading wraps inside the board', () => {
   const m = parse(heading + '\n  A: stake 10, odds 40-60%, payoff 20-30');
   const colors = {ink: '#111', muted: '#666', accent: '#c05621', accentInk: '#8e4a1e', bg: '#fff', card: '#fff', border: '#ddd', err: '#b33', track: '#eee', status: {}, statusInk: {}};
   const svg = renderBoard(m, simulate(m), {colors, measure: t => t.length * 6, intent: 'native'});
-  const lines = [...svg.matchAll(/<text x="40" y="[\d.]+" font-size="12"[^>]*letter-spacing="0.14em"[^>]*>([^<]*)</g)].map(x => x[1]);
+  const lines = [...svg.matchAll(/<text x="32" y="[\d.]+" font-size="14" font-weight="650"[^>]*>([^<]*)</g)].map(x => x[1]).filter(l => !/^(Total|Independent|Shared)/.test(l));
   assert.ok(lines.length >= 2, 'wrapped onto several lines');
-  assert.equal(lines.join(' '), heading.toUpperCase());
-  for(const l of lines) assert.ok(l.length * 6 * 1.16 <= 1160, 'inside the ledger');
+  assert.equal(lines.join(' '), heading);
+  for(const l of lines) assert.ok(l.length * 6 <= 290, 'clear of the stake column');
 });
