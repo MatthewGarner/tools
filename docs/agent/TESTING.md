@@ -44,8 +44,8 @@ remove them on purpose. Checks that belong to no tool go after `scope.unscoped()
 they run once. After a large change to suite length, refresh the timings and floors
 with `node dev/ci-timings.mjs <run id>` from a green full run. Node tests run side by
 side through `dev/node-gate.mjs`, so they must not share files or ports; a test that
-reads `performance.now()` runs alone afterwards. A browser suite that measures animation as it
-happens belongs in `SOLO_SUITES`. When a piece fails beside others, CI
+reads `performance.now()` runs alone afterwards. Browser checks that measure
+animation or response time belong in `SOLO`. When a piece fails beside others, CI
 runs it once more alone: a second failure fails the job, a pass leaves an
 "Intermittent failure" warning and both logs. Treat that warning as a bug to fix.
 

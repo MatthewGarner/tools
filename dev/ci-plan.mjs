@@ -18,7 +18,7 @@ export function matrixFor(plan){
   const matrix = packUnits(units).map(job => {
     const webkit = job.some(u => WEBKIT_SUITES.includes(u.suite));
     const name = unitName(job[0]).replace('.mjs', '') + (job.length > 1 ? ' +' + (job.length - 1) : '');
-    return {name, units: JSON.stringify(job.map(({suite, part, tools, shared}) => ({suite, part, tools, shared}))),
+    return {name, units: JSON.stringify(job.map(({suite, part, tools, shared, solo}) => ({suite, part, tools, shared, solo}))),
       browsers: webkit ? 'chromium webkit' : 'chromium', cachekey: webkit ? 'chromium-webkit' : 'chromium', webkit};
   });
   // GitHub rejects empty matrices. A successful explicit no-work job still

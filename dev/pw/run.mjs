@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SUITES, FILTER_TOOLS, ROOT, PORTABLE_CHECKS, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
-import {SUITE_SECONDS, SOLO_SUITES, unitName} from './shards.mjs';
+import {SUITE_SECONDS, unitName} from './shards.mjs';
 import {startServer, stopChild, own} from './session.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -124,7 +124,7 @@ try{
       if(unit.shared) childEnv.TEST_SHARED = '1';
       return run(unitName(unit), [unit.suite], {cwd:HERE,childEnv});
     };
-    const solo = unit => options.units && options.jobs > 1 && SOLO_SUITES.includes(unit.suite);
+    const solo = unit => unit.solo;   // only a CI plan marks these (dev/pw/shards.mjs)
     for(const unit of units.filter(solo)) await start(unit)();
     const queue = units.filter(u => !solo(u)).map(start);
     if(options.portable) queue.unshift(...PORTABLE_CHECKS.map(check => () => run(check.name, check.args)));

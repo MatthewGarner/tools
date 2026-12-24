@@ -122,11 +122,16 @@ export const MAX_CI_JOBS = 12;
 /* Suites running side by side in one job. GitHub's runner has four cores and these suites mostly wait on timers. */
 export const CI_LANES = 3;
 
-/* Suites that measure animation frames as they happen. In CI each runs alone, before its job starts
-   other pieces side by side, so a busy neighbour cannot change what it measures. */
-export const SOLO_SUITES = ['motion.mjs'];
-/* What a unit costs its job: a solo suite holds every lane while it runs. */
-export const laneSeconds = unit => unit.seconds * (SOLO_SUITES.includes(unit.suite) ? CI_LANES : 1);
+/* Work that measures frames or response times as they happen, by suite: every tool ('all') or the named ones,
+   which then get a part of their own. In CI it runs alone, before its job starts other pieces side by side,
+   so a busy neighbour cannot change what it measures. */
+export const SOLO = {'motion.mjs': 'all', 'paths-budget.mjs': 'all', 'smoke.mjs': ['rank']};
+
+/* How long a job takes: its solo work in turn, then the rest across the lanes. */
+export function jobSeconds(units){
+  const solo = units.filter(u => u.solo), rest = units.filter(u => !u.solo), sum = list => list.reduce((n, u) => n + u.seconds, 0);
+  return sum(solo) + Math.max(0, sum(rest) / CI_LANES, ...rest.map(u => u.seconds));
+}
 
 const heaviestFirst = seconds => (a, b) => seconds(b) - seconds(a) || (a < b ? -1 : a > b ? 1 : 0);
 
@@ -148,16 +153,21 @@ export function suiteUnits(suite, selected = [], {seconds = CI_SECONDS, toolSeco
   if(typeof seconds[suite] !== 'number') throw new Error('No CI seconds for suite ' + suite);
   const full = !selected.length;
   const tools = supported && (full ? supported : supported.filter(t => selected.includes(t)));
-  const whole = {suite, tools: full || !tools?.length ? null : [...tools], shared: false, seconds: seconds[suite]};
+  const alone = SOLO[suite];
+  const whole = {suite, tools: full || !tools?.length ? null : [...tools], shared: false, solo: !!alone, seconds: seconds[suite]};
   const times = toolSeconds[suite];
   if(!times || !tools?.length) return [whole];
   for(const t of tools) if(typeof times[t] !== 'number') throw new Error('No CI seconds for ' + t + ' in ' + suite);
-  const cost = t => times[t], total = tools.reduce((n, t) => n + cost(t), 0);
-  const count = Math.min(tools.length, Math.ceil(total / PART_SECONDS));
-  if(count < 2) return [full ? whole : {...whole, seconds: total}];
-  return pack([...tools].sort(heaviestFirst(cost)), count, cost)
-    .map((bin, i) => ({suite, part: (i + 1) + '/' + count, tools: bin.items.sort(), shared: full && i === 0,
-      seconds: bin.load + (full && i === 0 ? times.shared ?? 0 : 0)}));
+  const cost = t => times[t], sum = list => list.reduce((n, t) => n + cost(t), 0);
+  const quiet = Array.isArray(alone) ? tools.filter(t => alone.includes(t)) : [];
+  const others = tools.filter(t => !quiet.includes(t));
+  const bins = others.length ? pack([...others].sort(heaviestFirst(cost)), Math.min(others.length, Math.ceil(sum(others) / PART_SECONDS)), cost) : [];
+  const parts = [...bins.map(b => b.items), ...(quiet.length ? [quiet] : [])];
+  return parts.map((items, i) => {
+    const shared = full && i === 0;
+    return {suite, ...(parts.length > 1 && {part: (i + 1) + '/' + parts.length}), tools: full && parts.length === 1 ? null : [...items].sort(),
+      shared: shared && parts.length > 1, solo: items === quiet || alone === 'all', seconds: sum(items) + (shared ? times.shared ?? 0 : 0)};
+  });
 }
 
 export const unitName = unit => unit.suite + (unit.part ? ' [' + unit.part + ']' : '');
@@ -166,16 +176,29 @@ export const unitName = unit => unit.suite + (unit.part ? ' [' + unit.part + ']'
    reader checks (PORTABLE_SECONDS of work, run in that job's other lanes). */
 export const PORTABLE_SECONDS = 145;
 
-/* Longest-first packing into the least-loaded job. Enough jobs that each lane holds about PART_SECONDS, up to the limit. */
+/* Longest-first, each unit to the least-loaded job among those it does not make the slowest. Enough jobs that each lane holds about
+   PART_SECONDS, up to the limit. */
 export function packUnits(units, maxJobs = MAX_CI_JOBS){
   if(!units.length) return [];
   const webkit = units.filter(u => WEBKIT_SUITES.includes(u.suite));
   const rest = units.filter(u => !WEBKIT_SUITES.includes(u.suite));
-  const order = [...rest].sort((a, b) => laneSeconds(b) - laneSeconds(a) || (unitName(a) < unitName(b) ? -1 : 1));
-  const total = rest.reduce((n, u) => n + laneSeconds(u), 0);
+  const weight = u => u.seconds * (u.solo ? CI_LANES : 1);   // solo work holds every lane
+  const order = [...rest].sort((a, b) => weight(b) - weight(a) || (unitName(a) < unitName(b) ? -1 : 1));
+  const total = rest.reduce((n, u) => n + weight(u), 0);
   const count = Math.min(maxJobs - (webkit.length ? 1 : 0), rest.length, Math.ceil(total / (PART_SECONDS * CI_LANES)));
-  const jobs = rest.length ? pack(order, count, laneSeconds).sort((a, b) => b.load - a.load).map(b => b.items) : [];
-  return webkit.length ? [webkit, ...jobs] : jobs;
+  const jobs = Array.from({length: count}, () => []);
+  const load = job => job.reduce((n, u) => n + weight(u), 0);
+  for(const unit of order){
+    const slowest = Math.max(...jobs.map(jobSeconds));
+    let best = null;
+    for(const job of jobs){
+      const score = [Math.max(slowest, jobSeconds([...job, unit])), load(job)];
+      if(!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1])) best = {job, score};
+    }
+    best.job.push(unit);
+  }
+  const filled = jobs.filter(j => j.length).sort((a, b) => jobSeconds(b) - jobSeconds(a));
+  return webkit.length ? [webkit, ...filled] : filled;
 }
 
 /* Local ordering hints, not CI budgets. CI packing uses the measured run above. */

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
-import {ALL_SUITES, SUITE_SECONDS, CI_SECONDS, TOOL_SECONDS, PART_SECONDS, CI_LANES, MAX_CI_JOBS, WEBKIT_SUITES, SOLO_SUITES, laneSeconds, suiteUnits, unitName, packUnits} from './pw/shards.mjs';
+import {ALL_SUITES, SUITE_SECONDS, CI_SECONDS, TOOL_SECONDS, PART_SECONDS, MAX_CI_JOBS, WEBKIT_SUITES, SOLO, jobSeconds, suiteUnits, unitName, packUnits} from './pw/shards.mjs';
 import {FILTER_TOOLS} from './test-plan.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -85,16 +85,21 @@ test('every unit lands in exactly one job, within MAX_CI_JOBS', () => {
 test('no job is planned to take much longer than the longest single piece (the drift guard)', () => {
   const units = unitsOf(), pace = Math.max(PART_SECONDS, ...units.map(u => u.seconds));
   for(const job of packUnits(units)){
-    const planned = job.reduce((n, u) => n + laneSeconds(u), 0) / CI_LANES;
+    const planned = jobSeconds(job);
     assert.ok(planned <= pace * 1.15, unitName(job[0]) + ' job plans ' + Math.round(planned) + 's against ' + pace + 's');
   }
 });
 
-test('a suite that measures live animation is packed as if it filled the whole job', () => {
-  for(const suite of SOLO_SUITES){
-    assert.ok(ALL_SUITES.includes(suite), suite);
-    assert.equal(laneSeconds(suiteUnits(suite)[0]), CI_SECONDS[suite] * CI_LANES);
+test('work that measures live timing is planned alone, and a job waits for it first', () => {
+  for(const [suite, tools] of Object.entries(SOLO)){
+    const solo = unitsOf([suite]).filter(u => u.solo);
+    assert.equal(solo.length, 1, suite);
+    if(tools !== 'all') assert.deepEqual(solo[0].tools, tools, suite);
   }
+  assert.ok(unitsOf().filter(u => u.solo).length === Object.keys(SOLO).length);
+  const unit = (seconds, solo = false) => ({seconds, solo});
+  assert.equal(jobSeconds([unit(60, true), unit(30), unit(30), unit(30)]), 90);
+  assert.equal(jobSeconds([unit(100), unit(20)]), 100);
 });
 
 test('packing is deterministic, and a subset packs only that subset', () => {
