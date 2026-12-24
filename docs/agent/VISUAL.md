@@ -97,3 +97,7 @@ Keep identity selectors prefixed `mg-`. Tool actions belong in `[data-tool-heade
 `assets/identity-tools.css` maps the HTML shell's colours on body; root renderer tokens,
 Chapter font/palette selections and SVG text measurements remain independent. A late
 identity font load may move a workspace, so its existing fit controller reconciles after fonts settle.
+
+Alarm and Decision tree (December 2026) are the worked examples of these principles: Alarm for a page of sliders
+and pictures, Decision tree for an editor beside a drawing. In a drawing, give each row of text its own
+baseline and measure a label against the room it has before choosing its wording.

@@ -67,57 +67,64 @@
   </header>
 
   <main id="main" tabindex="-1">
-  <div class="card">
-    <div class="chips" id="presets"><span class="lead">Try:</span>
-      <button class="chip" data-preset="alert-fatigue" aria-pressed="false">Alert fatigue</button>
-      <button class="chip" data-preset="vendor-claim" aria-pressed="false">Vendor claim</button>
-      <button class="chip" data-preset="screening" aria-pressed="false">Screening</button>
-      <button class="chip" data-preset="capacity-test" aria-pressed="false">Capacity test</button>
-      <span class="claim-slot"><button class="btn primary chip" id="claimBtn" aria-haspopup="dialog" aria-expanded="false">Pin a claim…</button></span>
-      <span class="chip claimed" id="claimChip" hidden></span>
+  <div class="bench">
+    <div class="picture">
+      <p class="lede">A detector scores every case and raises the alarm above a threshold. Drag the threshold to see how many of its alarms are real.</p>
+      <div class="answer">
+        <div class="verdict-block" id="verdictAlarm" aria-live="polite" aria-atomic="true" hidden></div>
+        <p class="verdict-miss" id="verdictMiss"></p>
+      </div>
+      <div id="distwrap" aria-label="Score curves with a threshold that you can drag"></div>
     </div>
 
-    <div id="distwrap" aria-label="Score curves with a threshold that you can drag"></div>
-
-    <div class="controls">
-      <div class="ctl"><label>Base rate <output id="baseRateOut"></output></label>
+    <aside class="knobs" aria-label="Settings">
+      <div class="knob"><label for="baseRate">Base rate</label><output id="baseRateOut" for="baseRate"></output>
         <input type="range" id="baseRate" min="-3" max="-0.30103" step="0.01" value="-1.699"
-          aria-label="Base rate of real issues, log scale"></div>
-      <div class="ctl"><label>Detector quality d′ <output id="dprimeOut"></output></label>
+          aria-label="Base rate of real issues, log scale">
+        <p>How common real issues are.</p></div>
+      <div class="knob"><label for="dprime">Detector quality</label><output id="dprimeOut" for="dprime"></output>
         <input type="range" id="dprime" min="0" max="6.2" step="0.05" value="2"
-          aria-label="Detector quality, d-prime"></div>
-      <div class="ctl"><label>Alarm threshold <output id="thresholdOut"></output></label>
+          aria-label="Detector quality, d-prime">
+        <p>How far apart it scores real and benign cases (d′).</p></div>
+      <div class="knob"><label for="threshold">Alarm threshold</label><output id="thresholdOut" for="threshold"></output>
         <input type="range" id="threshold" min="-3" max="6" step="0.05" value="1.2"
-          aria-label="Alarm threshold. You can also drag it on the plot."></div>
-    </div>
-  </div>
+          aria-label="Alarm threshold. You can also drag it on the plot.">
+        <p>A case that scores above this sets off the alarm.</p></div>
+      <h2>Try an example</h2>
+      <div class="chips" id="presets">
+        <button class="chip" data-preset="alert-fatigue" aria-pressed="false">Alert fatigue</button>
+        <button class="chip" data-preset="vendor-claim" aria-pressed="false">Vendor claim</button>
+        <button class="chip" data-preset="screening" aria-pressed="false">Screening</button>
+        <button class="chip" data-preset="capacity-test" aria-pressed="false">Capacity test</button>
+      </div>
+      <div class="claim-slot">
+        <button class="btn" id="claimBtn" aria-haspopup="dialog" aria-expanded="false">Pin a claim…</button>
+        <span class="claimed" id="claimChip" hidden></span>
+      </div>
+    </aside>
 
-  <div class="card">
-    <h2>1,000 cases</h2>
-    <p class="cardintro">What happens to 1,000 cases, on average. Filled dots are real issues and rings are benign. A case above the threshold sets off the <b>alarm</b>. Below it, everything stays <b>quiet</b>.</p>
-    <div id="gatewrap"><canvas id="gate" aria-label="1,000 cases passing through the detector into alarm and quiet bins"></canvas></div>
-    <div class="actions">
-      <button class="btn" id="replay">Replay</button>
-      <span class="method" id="animnote"></span>
-    </div>
-  </div>
-
-  <div class="card readout">
-    <div class="verdict-block" id="verdictAlarm" aria-live="polite" aria-atomic="true" hidden></div>
-    <p class="verdict-miss" id="verdictMiss"></p>
-    <div id="boxwrap"></div>
-    <div class="actions">
-      <button class="btn" id="copypng">Copy PNG</button>
-      <details class="action-disclosure">
-        <summary class="btn">Export</summary>
-        <div class="action-menu">
-          <button class="btn" id="copydoc">Copy as Markdown</button>
-          <button class="btn" id="dlpng">Download PNG</button>
-          <button class="btn" id="dlsvg">Download SVG</button>
-        </div>
-      </details>
-    </div>
-    <p class="method" id="exportstatus" role="status" aria-live="polite" hidden></p>
+    <section class="cases" aria-labelledby="casesTitle">
+      <div class="cases-head">
+        <h2 id="casesTitle">1,000 cases, on average</h2>
+        <p class="key"><span class="k-real">Real issue</span><span class="k-benign">Benign case</span></p>
+        <button class="btn" id="replay">Replay</button>
+      </div>
+      <div id="gatewrap"><div id="bins"></div><canvas id="gate" aria-hidden="true"></canvas></div>
+      <p class="method" id="animnote" role="status"></p>
+      <div id="boxwrap"></div>
+      <div class="actions">
+        <button class="btn primary" id="copypng">Copy PNG</button>
+        <details class="action-disclosure">
+          <summary class="btn">Export</summary>
+          <div class="action-menu">
+            <button class="btn" id="copydoc">Copy as Markdown</button>
+            <button class="btn" id="dlpng">Download PNG</button>
+            <button class="btn" id="dlsvg">Download SVG</button>
+          </div>
+        </details>
+      </div>
+      <p class="method" id="exportstatus" role="status" aria-live="polite" hidden></p>
+    </section>
   </div>
 
   <div class="about">

@@ -817,7 +817,8 @@ for(const theme of FLOW_THEMES){
     /in [\d,]+ (alarms|cases)/.test(before));
   check('alarm(' + theme + '): counts, percentages and dots are labelled as the average, not one sample',
     /precision/i.test(await page.locator('#boxwrap').innerText()) &&
-    /1,000 cases, on average/i.test(await page.locator('#boxwrap').innerText()));
+    /1,000 cases, on average/i.test(await page.locator('.cases h2').innerText()) &&
+    /^\d+ alarms?\s*\d+ real, \d+ false/.test((await page.locator('#bins').innerText()).trim()));
   await page.locator('#threshold').evaluate(e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await page.waitForTimeout(300);
   const after = (await page.locator('#verdictAlarm').innerText()).trim();

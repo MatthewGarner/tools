@@ -6,7 +6,7 @@ import {mountRecentSave} from '../assets/recent-work.js';
    distribution SVG, the gate canvas, the natural-frequency verdict. Engine, layout
    and renderers are pure; this file owns the DOM, pointer drag, presets, hash. */
 import {LIMITS, population, classify, derived, verdicts, fromClaim, markdown} from './engine.js';
-import {renderDistributions, renderBox, renderArtefact, tFromSvgX} from './render.js';
+import {renderDistributions, renderBins, renderBox, renderArtefact, tFromSvgX} from './render.js';
 import {layoutFlow, makeDriver} from './gate-canvas.js';
 import {readHashState, writeHashState} from '../assets/series.js';
 import {onThemeChange} from '../assets/app-common.js';
@@ -23,8 +23,7 @@ import {useHouseLive} from './face.js';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const DIST_W = 900, DIST_H = 220;   // DIST_W: pinned export width + on-screen floor
-let lastDistW = DIST_W;             // live measured distribution width (drag reads this)
+let lastDistW = 900;                // live measured distribution width (drag reads this)
 const POP = population();                              // built once; classify re-derives
 const driver = makeDriver($('gate'));
 const distPaint = mountMotion($('distwrap'));          // reveal: the curves draw on first load
@@ -38,7 +37,7 @@ const PRESETS = {
 };
 
 let claimed = null;                                    // {sens, spec} while a claim is pinned
-let lastDistSvg = '', lastBoxHtml = '', lastLayout = null, lastParams = null, lastCounts = null;
+let lastDistSvg = '', lastBoxHtml = '', lastBinsHtml = '', lastLayout = null, lastParams = null, lastCounts = null;
 let hashTimer = null, booted = false;
 
 function readParams(){
@@ -67,23 +66,26 @@ function doRefresh(){
   const {dots, counts} = classify(POP, p);
   lastCounts = counts;
 
-  lastDistW = Math.max(distwrap.clientWidth || DIST_W, 520);   // native at the container width, floored at 520 (style.css min-width: the phone PANS instead of compressing labels); export stays pinned at DIST_W
-  const distSvg = renderDistributions(p, C, {w: lastDistW, h: DIST_H});
+  lastDistW = Math.max(distwrap.clientWidth || 900, 280);   // drawn at the container width, so authored px are displayed px on a phone too
+  const distSvg = renderDistributions(p, C, {w: lastDistW, h: lastDistW < 520 ? 210 : 270});
   distPaint(distSvg, REVEAL); lastDistSvg = distSvg;   // curves draw on first load; later renders just swap
   if(restoreThresholdFocus) distwrap.querySelector('[data-drag="threshold"]')?.focus({preventScroll: true});
 
   const v = verdicts(p);
-  const boxHtml = renderBox(counts, v.rates);
+  const boxHtml = renderBox(v.rates);
   if(boxHtml !== lastBoxHtml){ $('boxwrap').innerHTML = boxHtml; lastBoxHtml = boxHtml; }
   paintVerdict($('verdictAlarm'), v.alarm, v.alarmFig);
   $('verdictMiss').textContent = v.miss;
 
   // build layout + draw the settled frame immediately (numbers never wait on animation)
-  const g = $('gate'), dpr = devicePixelRatio || 1, w = g.clientWidth || 640, h = 360;
-  const dotR = w < 480 ? 2 : w >= 1000 ? 3.5 : 3;   // r=3.5 keeps ink density at the wide (~1084) canvas
-  if(g.width !== Math.round(w * dpr)){ g.width = Math.round(w * dpr); g.height = h * dpr; }
-  lastLayout = layoutFlow(dots, [{split: d => d.alarm, fail: 'Quiet'}], {w, h, dotR}, {passLabel: 'ALARM'});
-  lastLayout.dotR = dotR;
+  const g = $('gate'), dpr = devicePixelRatio || 1, w = $('gatewrap').clientWidth || 640, pitch = w < 480 ? 10 : 15;
+  lastLayout = layoutFlow(dots, [{split: d => d.alarm}], {w, pitch});
+  lastLayout.dotR = pitch < 15 ? 3 : 4.25;
+  const pxW = Math.round(w * dpr), pxH = Math.round(lastLayout.h * dpr);
+  if(g.width !== pxW || g.height !== pxH){ g.width = pxW; g.height = pxH; g.style.height = lastLayout.h + 'px'; }
+  const binsHtml = renderBins(counts);
+  if(binsHtml !== lastBinsHtml){ $('bins').innerHTML = binsHtml; lastBinsHtml = binsHtml; }
+  [...$('bins').children].forEach((el, k) => { el.style.top = lastLayout.bins[k].y + 'px'; });
   driver.draw(lastLayout, dotColors(C), 1);
 
   clearTimeout(hashTimer);
@@ -96,7 +98,7 @@ const refresh = rafBatched(() => {
 });
 function refreshThenAnimate(){ animateAfterRefresh = true; refresh(); }
 
-function dotColors(C){ return {real: C.accent, benign: C.muted, binLabel: C.muted}; }
+function dotColors(C){ return {real: C.accent, falseAlarm: C.ink, benign: C.muted}; }
 
 /* the flight: dots animate start → bins once, then settle. Reduced motion = the
    settled frame only. Debounced off slider input so a drag doesn't re-fly each tick. */
@@ -244,7 +246,7 @@ const modelHref = () => location.origin + location.pathname + '#' + btoa(JSON.st
 const slug = () => 'alarm-b' + (lastParams ? Math.round(lastParams.baseRate * 1000) : 'x');
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
   getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
-visualType({setFaces, redraw: () => { lastDistSvg = lastBoxHtml = ''; if(booted) doRefresh(); }});
+visualType({setFaces, redraw: () => { lastDistSvg = lastBoxHtml = lastBinsHtml = ''; if(booted) doRefresh(); }});
 loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = ''; if(booted) doRefresh(); }, () => {
   const line = $('exportstatus');
   line.textContent = 'The font did not load, so exports are not available. Reload the page to try again.'; line.hidden = false;

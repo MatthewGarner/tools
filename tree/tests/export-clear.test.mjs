@@ -58,7 +58,7 @@ test('XT-3: a clipped label is cut at a word boundary, with its ellipsis', () =>
   const m = parse('Root\n  ' + label + ': 10\n  B: 5');
   const svg = render(m, evaluate(m), ctx());
   assert.match(svg, /…<\/tspan>/, 'a clipped line is drawn');
-  const cardLines = [...svg.matchAll(/<text x="[\d.]+" y="[\d.]+" font-size="13"[^>]*>(?:<tspan[^>]*>)?([^<]*)/g)].map(x => x[1]);
+  const cardLines = [...svg.matchAll(/<text x="[\d.]+" y="[\d.]+" font-size="14"[^>]*>(?:<tspan[^>]*>)?([^<]*)/g)].map(x => x[1]);
   const kept = cardLines.filter(l => l !== 'Root' && l !== 'B').join(' ').replace(/…$/, '');
   assert.ok(label.startsWith(kept.trim()), 'the kept words are the start of the label: ' + kept);
   assert.ok(label[kept.trim().length] === ' ', 'the cut falls on a word boundary, not inside a word');

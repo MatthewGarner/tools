@@ -395,9 +395,9 @@ check('E0 both built-in examples were extracted from tree/app.js', EXAMPLES.leng
   check('W5 two top-level lines ("A: 10", "B: 20"): the printed node count equals the node cards drawn (the synthetic "Decision" root is drawn and counted)', printedNodes === cards, printedNodes + ' NODES printed, ' + cards + ' cards drawn');
   // "1M" for 1.00M: 3 s.f. figures drop trailing zeros
   check('W6 recorded: fmt drops trailing zeros, so an EV of 1,001,234 prints "1M" beside "1.07M" (looks like a round authored number)', fmt(1001234) === '1M');
-  // midpoint vs MC label on cards: chance-outcome leaves under the chosen option print "EXPECTED" not "ALTERNATIVE"
+  // midpoint vs MC label on cards: chance-outcome leaves under the chosen option are not labelled "alternative"
   const bm = parse(EXAMPLES[0].src), br = evaluate(bm), bt = texts(svgOf(bm, br));
-  check('W7 Bid or no bid: the Win leaf card prints its own payoff mean ("EXPECTED £3.29M" = exact ' + fmt(lnMean(2e6, 5e6)) + ')', bt.includes('Win | p=0.3–0.45 | £2M … £5M | EXPECTED £' + fmt(lnMean(2e6, 5e6))));
+  check('W7 Bid or no bid: the Win leaf card prints its own payoff mean ("£3.29M expected" = exact ' + fmt(lnMean(2e6, 5e6)) + ')', bt.includes('Win | p=0.3–0.45 | £2M … £5M | £' + fmt(lnMean(2e6, 5e6))));
   // the explanatory sentence under the verdict
   check('W8 the verdict\'s P10/P90 are of the recommended option\'s expected value under parameter uncertainty, and the page says so ("compares model assumptions, not the probability of a successful outcome")', /This compares model assumptions, not the probability/.test(bt.replace(/ \| /g, ' ')));
   // authored verdict removes evidence sentence
