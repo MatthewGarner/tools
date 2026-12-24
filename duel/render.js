@@ -78,7 +78,7 @@ export function markdown(state, href){
   const settled = settledness(n, state.duels);
   const ls = loops(n, state.duels);
   const remaining = Math.max(0, minDuels(n) - active(state.duels).length);
-  const verdict = verdictParts(order, settled, ls, remaining);
+  const verdict = verdictParts(order, settled, ls, remaining, state.items);
   const text = value => String(value || '').replace(/([\\`*_[\]<>])/g, '\\$1');
   const out = ['# ' + text(state.q || 'Pairwise ranking'), '',
     '## Result', '', verdict.line, '',

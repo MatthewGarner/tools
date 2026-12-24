@@ -94,7 +94,7 @@ function renderWide(model, sim, ctx){
   const parts = [], body = [];
 
   const lead = heading({model, conditions, concentration: conc, facts: factsLine({totalStake, flagged, unit: model.unit}), x: C.left, width: C.right - C.left,
-    top: 36, c, measure, titleSize: 20, size: 36});
+    top: 36, c, measure, titleSize: 20, size: 42});
   parts.push(lead.svg);
   let y = lead.y;
   if(compare){

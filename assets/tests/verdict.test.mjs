@@ -78,6 +78,18 @@ test('svgVerdict emits the display line and exactly one brand tspan, with no lab
   assert.equal(height % 32, 10, 'the first baseline is 10px below y, then one 32px advance a line');
 });
 
+test('a wrapped headline fills its lines evenly, and keeps a number with its word', () => {
+  const lines = (line, width, fig = '') => [...svgVerdict({x: 0, y: 0, width, line, fig, ...C, font: FONT, measure}).svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(m => m[1].replace(/<[^>]*>/g, ''));
+  const said = 'The average item takes 12 days: 4 days working and 8 days waiting.';
+  for(let width = 260; width < 1000; width += 20){
+    const got = lines(said, width, '12 days');
+    assert.equal(got.join(' '), said, 'every word survives');
+    if(got.length === 2) assert.ok(Math.min(...got.map(l => l.length)) > said.length * .3, width + ': ' + got.join(' / '));
+    assert.ok(got.some(l => l.includes('12 days')), width + ': ' + got.join(' / '));
+    if(width >= 520) assert.ok(!got.slice(0, -1).some(l => /\d$/.test(l)), width + ': ' + got.join(' / '));
+  }
+});
+
 test('svgVerdict marks the figure once even when the text repeats it', () => {
   const {svg} = svgVerdict({x: 0, y: 0, width: 4000,
     line: '3 of 7 tracks land; 3 of 7 slip.', fig: '3 of 7', ...C, font: FONT, measure});

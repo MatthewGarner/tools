@@ -27,13 +27,13 @@ main{display:flex;flex-direction:column;gap:20px}
 #reveal{margin-top:32px;border-top:1px solid var(--border);padding-top:20px}
 #reveal h3{font:400 28px/1.2 'Instrument Serif',Georgia,serif;margin:0 0 12px}
 #reveal h3:focus{outline:none}
-.rvl-none{color:var(--muted);font-size:15px;margin:0}
+.rvl-none{color:var(--muted);font-size:16px;margin:0}
 .rvl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px 40px}
 .rvl-card{border-top:1px solid var(--border);padding:12px 0 0}
 .rvl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
 .rvl-name{font-weight:600;font-size:16px}
 .rvl-move{font-size:16px;font-variant-numeric:tabular-nums}
-.rvl-card p{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+.rvl-card p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
 .rvl-card.lesson p{color:var(--ink)}
 .rvl-ledger{margin-top:20px;font-size:14px;line-height:1.5;color:var(--muted);display:flex;gap:4px 16px;flex-wrap:wrap}
 .rvl-ledger .chip{all:unset;color:var(--st-risk-ink)}
@@ -42,7 +42,7 @@ main{display:flex;flex-direction:column;gap:20px}
    artefact that proves it, rather than in a competing conclusion card. */
 .receipt{border-top:1px solid var(--border);margin-top:28px;padding-top:20px}
 .receipt h2{margin:0 0 6px}
-.lessons{font-size:15px;line-height:1.55;color:var(--ink);margin:0;max-width:75ch}
+.lessons{font-size:16px;line-height:1.55;color:var(--ink);margin:0;max-width:75ch}
 .lessons s{color:var(--muted);text-decoration-color:var(--err)}
 
 /* Actions after the verdict are deliberately a utility band: available, but

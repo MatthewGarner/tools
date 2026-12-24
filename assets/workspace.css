@@ -89,7 +89,7 @@
   position:absolute;z-index:4;top:56px;left:var(--workspace-rail-width);width:44px;min-height:44px;margin:0;padding:0;transform:translateX(-50%);
   border:0;border-radius:0;background:transparent;color:var(--muted);cursor:pointer;font:0/1 var(--ui);letter-spacing:0;opacity:.48;
 }
-.railtab::after{content:'‹';font:400 22px/1 var(--ui)}
+.railtab::after{content:'‹';font:400 20px/1 var(--ui)}
 .workspace:hover .railtab,.railtab:hover,.railtab:focus-visible{opacity:1}
 .railtab:hover{color:var(--accent-ink);background:var(--track)}
 .railtab:focus-visible{color:var(--accent-ink)}
@@ -100,7 +100,7 @@
   content:'';position:absolute;left:0;top:12px;width:2px;height:20px;background:var(--accent);
 }
 .workspace.collapsed .railtab::after,.workspace.focus-artefact .railtab::after{
-  content:'›';position:relative;font:400 22px/1 var(--ui);
+  content:'›';position:relative;font:400 20px/1 var(--ui);
 }
 /* Reading is a deliberate arrival state, not a hidden preference. The old
    focus-artefact affordance was a slim chevron, which makes the source look
@@ -116,7 +116,6 @@
 /* the arrival and collapsed states restyle the tab at higher specificity than .railtab:hover, which left it silent under the pointer */
 .workspace[data-workspace-view='reading'] .railtab:hover,.workspace.collapsed .railtab:hover,.workspace.focus-artefact .railtab:hover{background:var(--track);opacity:1}
 .workspace[data-workspace-view='reading'] .railtab::after{content:''}
-.workspace[data-workspace-view='reading'] .stage{padding-top:62px}
 .stage{
   min-width: 0;
   background:transparent; border:0; border-radius:0;
@@ -152,7 +151,7 @@
    get it via aria-live (set on the element in each tool's markup); sighted
    users get it too, so the answer is never SVG-text-only. Empty until a
    render computes one. */
-.verdict{font:700 15px/1.5 var(--ui);
+.verdict{font:700 16px/1.5 var(--ui);
   color: var(--ink); margin: 10px 2px 0; max-width: 74ch}
 .verdict:empty{display: none}
 .verdict p{margin: 0 0 8px}
@@ -212,7 +211,7 @@ footer{margin: 48px 0 8px}
 @media (pointer: coarse){ .eip-input{font-size: 16px} }
 .eip-input.invalid{border-color: var(--err); animation: eip-shake .3s}
 .eip-err{position:fixed;z-index:61;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:5px 8px;
-  background:var(--card);color:var(--err);border:1px solid var(--err);font-size:12.5px;line-height:1.4}
+  background:var(--card);color:var(--err);border:1px solid var(--err);font-size:13px;line-height:1.4}
 .eip-err:empty{width:1px;height:1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0)}
 @keyframes eip-shake{
   20%{transform: translateX(-3px)} 40%{transform: translateX(3px)}

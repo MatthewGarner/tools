@@ -372,7 +372,7 @@ export function renderOverlay(model, stats, ctx, opts = {}){
   });
   /* The finding is drawn into the artefact, so an export carries it wherever it is pasted: ink, with one coloured key figure. */
   if(vv.line){
-    const size = narrow ? 28 : 36;
+    const size = narrow ? 28 : 42;
     const block = svgVerdict({x: PAD, y: y + 4, width: panelW, line: vv.line, fig: vv.fig,
       ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink,
       font: SERIF, numberFont: SERIF, measure, size,

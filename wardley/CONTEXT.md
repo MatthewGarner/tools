@@ -9,7 +9,8 @@ changing strategic claims auditable. Roadmap owns committed delivery; Paths owns
 outcome-contingent investment decisions.
 
 The field follows the map's visual grammar: a user need anchors the top, direct
-dependency lines run downward behind the label planes, and one Genesis-to-Commodity
+dependency lines run from point to point, each label stands where it crosses the fewest
+of them, a point grows with the parts that depend on it, and one Genesis-to-Commodity
 ruler names horizontal evolution. A relationship is one straight segment—not a
 curved or routed flowchart connector—and evolution is never a maturity or timeline
 axis.

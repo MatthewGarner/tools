@@ -159,3 +159,11 @@ test('impliedOrder: two level items that met are never listed loser first, whate
   }
   assert.ok(checked > 100, String(checked));
 });
+
+test('the line names what came first, and stops short of it while first place is shared', () => {
+  const items = ['Alpha', 'Beta', 'Gamma'], line = (duels, left) => verdictParts(impliedOrder(3, duels), settledness(3, duels), [], left, items);
+  const d = (a, b, w) => ({a, b, w});
+  assert.deepEqual(line([d(0,1,0), d(1,2,1), d(0,2,0)], 0), {line: 'Alpha comes first. Each option beat the one below it.', fig: 'Alpha'});
+  assert.equal(line([d(0,1,0), d(1,2,1)], 1).line, 'Alpha comes first. 1 comparison remains.');
+  assert.doesNotMatch(line([], 5).line, /Alpha/);
+});

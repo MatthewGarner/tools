@@ -16,15 +16,15 @@
 .check-pair>div{border-top:2px solid var(--border);padding:10px 0 0;display:grid;align-content:start;gap:4px}
 .check-pair>div+div{color:var(--accent-ink);border-color:var(--accent)}
 .check-pair strong{font:500 clamp(23px,3.2vw,32px)/1.1 var(--mg-serif);letter-spacing:-.025em}
-.check-pair span{font-weight:500;font-size:15px}
-.check-out h3{margin:12px 0 6px;font:600 17px/1.35 var(--ui);letter-spacing:0;text-transform:none}
-.check-out dl{margin:0;display:grid;grid-template-columns:fit-content(38%) minmax(0,1fr);font-size:15px}
+.check-pair span{font-weight:500;font-size:16px}
+.check-out h3{margin:12px 0 6px;font:600 18px/1.35 var(--ui);letter-spacing:0;text-transform:none}
+.check-out dl{margin:0;display:grid;grid-template-columns:fit-content(38%) minmax(0,1fr);font-size:16px}
 .check-out dl>div{display:contents}
 .check-out .check-highlight{color:var(--accent-ink);font-weight:600}
 .check-out :is(dt,dd){margin:0;padding:7px 0;border-top:1px solid var(--border)}
 .check-out dt{font-weight:600;padding-right:18px}
-.check-method{max-width:72ch;margin:10px 0;color:var(--muted);font-size:15px}
-.check-actions :is(a,button):not(.btn,[hidden]){min-width:44px;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:none;color:var(--accent-ink);font:600 15px var(--ui);cursor:pointer}
+.check-method{max-width:72ch;margin:10px 0;color:var(--muted);font-size:16px}
+.check-actions :is(a,button):not(.btn,[hidden]){min-width:44px;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:none;color:var(--accent-ink);font:600 16px var(--ui);cursor:pointer}
 .check-actions :is(a,button):not(.btn):hover{text-decoration:underline}
 .rank-check textarea{display:block;width:100%;box-sizing:border-box;min-height:120px;font-size:16px}
 @media(max-width:640px){

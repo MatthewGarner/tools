@@ -55,7 +55,7 @@
   .model-trace{display:flex;gap:20px;justify-content:space-between;align-items:center;padding:0 0 14px;border-bottom:1px solid var(--border)}
   .trace-copy{min-width:0}.trace-label,.source-kicker,.inspector-kicker{display:block;margin:0 0 7px}
   #modeltrace{display:block;font-family:var(--ui);white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color:var(--ink)}
-  #modelmeta{margin:6px 0 0;overflow-wrap:anywhere;font-size:12.5px;color:var(--muted)}
+  #modelmeta{margin:6px 0 0;overflow-wrap:anywhere;font-size:13px;color:var(--muted)}
   .trace-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none}.trace-actions .scentabs{margin:0}
   .trace-actions .pagemode{margin:0}.model-source{padding:18px 0 22px;border-bottom:1px solid var(--border)}
   .source-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.source-head .source-kicker{margin:0}
@@ -65,7 +65,7 @@
   .analysis-stage[data-boot]{min-height:963px}
   @media (max-width:1020px){.analysis-stage[data-boot]{min-height:1830px}}
   /* the "Updating estimate" line overlays the stage's top padding: it never moves the page */
-  #estimate-status{position:absolute;inset:0 0 auto 0;z-index:3;margin:0;padding:5px 0;background:var(--bg);border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.4}
+  #estimate-status{position:absolute;inset:0 0 auto 0;z-index:3;margin:0;padding:5px 0;background:var(--bg);border-bottom:1px solid var(--border);font-size:13px;line-height:1.4}
   @media (max-width:640px){#estimate-status{padding-inline:12px}}.analysis-stage .placeholder{margin:0}
   #results{grid-template-columns:minmax(0,1fr) minmax(220px,270px);gap:44px;align-items:start}
   .analysis-main{min-width:0}.result-review{border-left:1px solid var(--border);padding-left:20px;min-width:0}.result-review h2{margin:0 0 8px;font-size:16px}.result-review p{margin:0;color:var(--muted);font-size:13px;line-height:1.48}.result-review dl{margin:18px 0 0}.result-review dl div{padding:9px 0;border-top:1px solid var(--border)}.result-review dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.4}
@@ -90,35 +90,35 @@
   .cmp .swA{background:var(--accent)}
   .cmp .swB{background:var(--accent2)}
   .cmp b{font-variant-numeric:tabular-nums}
-  .cmp .note{color:var(--muted);font-size:12.5px}
+  .cmp .note{color:var(--muted);font-size:13px}
   .mono{font-family:var(--ui)}
   #formula{
-    width:100%;font-size:16.5px;padding:11px 13px;border:1px solid var(--border);
+    width:100%;font-size:16px;padding:11px 13px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
   }
   #formula:focus-visible, input:focus-visible{border-color:var(--accent)}
   #formula{resize:vertical;line-height:1.5;overflow-wrap:anywhere}.estimate-context{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}.estimate-context label{font-size:13px}.estimate-context input,.estimate-context textarea{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.5;min-height:44px}.estimate-context textarea{resize:vertical}.result-context h2{font-size:24px;line-height:1.3;margin:0 0 8px;overflow-wrap:anywhere}.result-context p{font-size:14px;color:var(--muted);margin:0 0 18px}@media(max-width:600px){.estimate-context{grid-template-columns:1fr}}
   .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
   .chip.on{border-color:var(--accent);color:var(--accent-ink)}
-  #err{color:var(--err);font-size:13.5px;margin-top:10px;display:none}
+  #err{color:var(--err);font-size:14px;margin-top:10px;display:none}
   #vars{margin-top:18px;display:none}
   .vhead{display:grid;grid-template-columns:1fr 96px 12px 96px 100px 56px 140px;gap:8px;align-items:end;margin-bottom:6px}
   .vrow{display:grid;grid-template-columns:1fr 96px 12px 96px 100px 56px 140px;gap:8px;align-items:center;
     padding:5px 0}
-  .vname{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vname{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vrow input{
-    width:100%;font-size:14.5px;padding:7px 9px;border:1px solid var(--border);
+    width:100%;font-size:14px;padding:7px 9px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
     font-family:var(--ui);
   }
   .vrow select{
-    width:100%;font-size:12.5px;padding:7px 4px;border:1px solid var(--border);
+    width:100%;font-size:13px;padding:7px 4px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--muted);font-family:inherit;
   }
-  .vsource{font-size:12.5px!important}
-  .vreceipt{grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.35;margin-top:-4px}
+  .vsource{font-size:13px!important}
+  .vreceipt{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.35;margin-top:-4px}
   .vadopt{grid-column:1/-1;justify-self:start;margin-top:-2px}
-  .provenance{margin:10px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .provenance{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
   .spark{display:block;width:56px;height:26px}
   .dash{color:var(--muted);text-align:center}
   #results{display:none}
@@ -127,7 +127,7 @@
   @media (prefers-reduced-motion: no-preference){#results{transition:opacity var(--dur-fast) var(--ease-out),filter var(--dur-fast) var(--ease-out)}}
   .result-context h2{margin:0;font-size:20px;font-weight:400;color:var(--muted)}#resultunit{margin:4px 0 0;font-size:13px;color:var(--muted)}
   /* the sentence is the answer: said once, first and large. The chart under it carries the three figures. */
-  .analysis-main .verdict-block{margin:10px 0 0}.verdict-block .vline{font-size:36px;line-height:1.14;max-width:26em}
+  .analysis-main .verdict-block{margin:10px 0 0}.verdict-block .vline{font-size:44px;line-height:1.1;max-width:26em;text-wrap:balance}
   .analysis-main .vcopy{margin-left:-16px}
   @media (pointer:fine){.analysis-main .vcopy{display:block;margin-bottom:-46px}}   /* it shows on hover: no empty band under the sentence */
   .chartblock{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:center;margin-top:26px}
@@ -138,9 +138,9 @@
   .tile{position:absolute;top:0;left:var(--at,0);min-width:44px;height:48px;border:0;border-bottom:2px solid transparent;padding:0 2px;background:none;color:inherit;
     text-align:center;font:inherit;white-space:nowrap;cursor:pointer}
   .tile:hover,.tile[aria-pressed="true"]{border-color:var(--accent)}
-  .tile .tl{display:block;font:400 12px/1.3 var(--ui);color:var(--muted)}
-  .tile .tv{display:block;font-family:var(--ui);font-variant-numeric:tabular-nums;font-weight:600;font-size:17px;line-height:1.3}
-  .tile.mid .tv{font-size:21px;line-height:1.1;color:var(--brand-text)}
+  .tile .tl{display:block;font:400 13px/1.3 var(--ui);color:var(--muted)}
+  .tile .tv{display:block;font-family:var(--ui);font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;line-height:1.3}
+  .tile.mid .tv{font-size:20px;line-height:1.1;color:var(--brand-text)}
   .tiles.flat{display:flex;gap:28px}.tiles.flat .tile{position:static}
   /* the shared .segmented control owns the three toggles here; only their
      placement in the surrounding rows is fermi's business (Swiss 6c) */
@@ -159,9 +159,9 @@
   .cfrow input{font-size:14px;padding:6px 9px;border:1px solid var(--border);border-radius:0;
     background:var(--bg);color:var(--ink);
     font-family:var(--ui)}
-  .cfrow .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+  .cfrow .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px}
   .cfrow .del:hover{color:var(--err)}
-  .cftail{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+  .cftail{color:var(--muted);font-size:13px;margin:8px 0 0}
   #cfdebtbox{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--border)}
   .cfdebttoggle{display:inline-flex;gap:9px;align-items:center;font-size:14px;font-weight:600;
     color:var(--ink);cursor:pointer;min-height:24px}
@@ -177,21 +177,21 @@
   #hist{display:block;width:100%;height:220px;cursor:crosshair;touch-action:pan-y}
   #tip{
     position:absolute;pointer-events:none;display:none;background:var(--ink);color:var(--bg);
-    font-size:12.5px;padding:4px 9px;border-radius:0;white-space:nowrap;
+    font-size:13px;padding:4px 9px;border-radius:0;white-space:nowrap;
     font-variant-numeric:tabular-nums;transform:translate(-50%,-130%);z-index:8;
   }
   @media (max-width:560px){.replaybtn{justify-content:flex-start!important;margin-left:-11px}}
   .replaybtn{display:inline-flex;justify-content:center;min-width:11.5em;border-color:transparent;padding-inline:10px;user-select:none;-webkit-user-select:none}   /* the same width as Skip: the label never moves it */
   /* beside the button that starts it: two lines fit the button's height, so the words arriving never move the chart */
-  .pourverdict{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted);min-height:2.9em;display:flex;align-items:center}
+  .pourverdict{margin:0;font-size:14px;line-height:1.45;color:var(--muted);min-height:2.9em;display:flex;align-items:center}
   .pourverdict:empty{visibility:hidden}
   @media (max-width:1020px){.chartblock > .pourverdict{grid-column:1/-1;order:3;min-height:0}.pourverdict:empty{display:none}}
   .pourverdict b{color:var(--ink);font-weight:600}
   /* the confession — "what must be true" */
-  .confessverdict{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  .confessverdict{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
   .confessverdict b{color:var(--ink);font-weight:600}
   .confessverdict b.over{color:var(--err)}
-  .cghost{display:flex;align-items:center;gap:10px;padding:1px 0 7px;font-size:12.5px;color:var(--muted)}
+  .cghost{display:flex;align-items:center;gap:10px;padding:1px 0 7px;font-size:13px;color:var(--muted)}
   .export-status{margin:12px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
   #confesscards{margin:6px 0 0}#confesscards .cghost{padding:0}.ctxt .cn{color:var(--ink);font-weight:600}
   .cspark{width:56px;height:26px;flex:none;opacity:.9}
@@ -201,26 +201,26 @@
     background:var(--card);color:var(--ink);cursor:pointer;flex:none}
   .adopt:hover{border-color:var(--ink)}
   .warn{color:var(--err);font-size:13px;margin-top:8px;display:none}
-  .thresh{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:14.5px}
+  .thresh{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:14px}
   .thresh input{
     width:112px;font-size:14px;padding:6px 9px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
     font-family:var(--ui);
   }
-  .thresh b{font-variant-numeric:tabular-nums;font-size:15.5px}
-  .thresh .hint{color:var(--muted);font-size:12.5px}
+  .thresh b{font-variant-numeric:tabular-nums;font-size:16px}
+  .thresh .hint{color:var(--muted);font-size:13px}
   h2{font-family:var(--mg-display);font-weight:600;font-size:18px;margin:26px 0 4px}
   #sens{margin-top:30px;padding-top:22px;border-top:1px solid var(--border)}#sens h2{margin:0;font-size:20px}
   .senshint{color:var(--muted);font-size:14px;margin:4px 0 14px}
   .srow{display:grid;grid-template-columns:minmax(0,180px) 1fr 104px;gap:16px;
     align-items:center;padding:5px 0}
-  .shead{font-size:12px;color:var(--muted)}.shead :last-child{text-align:right}
+  .shead{font-size:13px;color:var(--muted)}.shead :last-child{text-align:right}
   .srow .sn{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .srow .track{height:8px;border-radius:0;overflow:hidden}
   .srow .bar{height:100%;background:var(--accent);border-radius:0;transform-origin:0 50%;transform:scaleX(var(--share,1))}
-  .srow .sp{font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums;
+  .srow .sp{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;
     color:var(--muted)}
-  .method{color:var(--muted);font-size:12.5px}
+  .method{color:var(--muted);font-size:13px}
   .analysis-main .actions{margin-top:26px;padding-top:14px;border-top:1px solid var(--border);gap:6px}.analysis-main .actions .btn:not(.primary){border-color:transparent;padding-inline:11px}
   .analysis-main .actions .btn:not(.primary):hover{border-color:var(--ink)}.analysis-main .actions .method{flex-basis:100%;font-size:13px}
   @media (max-width:1020px){
@@ -238,7 +238,7 @@
   }
   @media (max-width:640px){
     .fermi-sheet .about{padding-inline:16px}#driverwrap{margin-inline:-16px}#cfwrap svg{width:100%;margin:-8px 0 0}#cfwrap{margin-inline:-16px}
-    .fermi-sheet{margin-inline:-16px}.model-source,.analysis-stage{padding-inline:16px}.analysis-main .verdict-block .vline{font-size:28px;line-height:1.18}
+    .fermi-sheet{margin-inline:-16px}.model-source,.analysis-stage{padding-inline:16px}.analysis-main .verdict-block .vline{font-size:32px;line-height:1.14}
     .histwrap{margin-inline:-6px}
   }
   @media (max-width:560px){
@@ -320,7 +320,7 @@
   </div>
   <section class="model-trace" aria-label="Current model">
     <div class="trace-copy"><code id="modeltrace">households * share_with_piano * tunings_per_year / (tunings_per_day * working_days)</code><p id="modelmeta">5 ranged inputs · Stated here (5)</p></div>
-    <div class="trace-actions"><div class="scentabs" id="scentabs" data-capability="history.scenario-compare"></div><div class="pagemode segmented" role="tablist" aria-label="Tool mode">
+    <div class="trace-actions"><div class="scentabs" id="scentabs" data-capability="history.scenario-compare"></div><div class="pagemode viewtabs" role="tablist" aria-label="Tool mode">
       <button id="modeest" class="on" role="tab" data-capability="views.estimate" aria-selected="true">Estimate</button>
       <button id="modecf" role="tab" data-capability="views.cashflow" aria-selected="false">Cashflow</button>
     </div><button class="btn" id="editmodel">Edit formula &amp; ranges</button></div>
@@ -405,7 +405,7 @@
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
       <p class="warn" id="warn"></p>
       <div class="chartblock">
-      <div class="chartbar"><div class="viewseg segmented" role="tablist" aria-label="Result view">
+      <div class="chartbar"><div class="viewseg viewtabs" role="tablist" aria-label="Result view">
         <button id="viewdist" class="on" role="tab" data-capability="views.distribution" aria-selected="true">Distribution</button>
         <button id="viewtree" role="tab" data-capability="views.driver-tree" aria-selected="false">Driver tree</button>
       </div>

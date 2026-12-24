@@ -11,7 +11,7 @@
 #fcDialog::backdrop{background:rgb(24 21 32 / .42)}
 .observatory-settings{border-bottom:1px solid var(--border);padding-block:6px 0;gap:10px}
 #stylepicker{gap:clamp(10px,2cqi,34px)}
-#stylepicker button,#scenarioList{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font:540 15px/1.2 'DM Sans',sans-serif;min-height:48px;padding:0;white-space:nowrap}
+#stylepicker button,#scenarioList{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font:540 16px/1.2 'DM Sans',sans-serif;min-height:48px;padding:0;white-space:nowrap}
 #stylepicker button[aria-pressed=true],#scenarioList{color:var(--accent);font-weight:660}
 #scenarioList{margin-left:auto;background:none;border:none}
 .observatory-settings .appearance{margin-left:12px}
@@ -34,9 +34,9 @@
 body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 h2,h3,p,pre{margin:0}
 h2{font:400 34px/1.08 var(--display);letter-spacing:-.025em}
-h3{font-weight:640;font-size:17px;letter-spacing:-.025em}
+h3{font-weight:640;font-size:18px;letter-spacing:-.025em}
 p,small{color:var(--muted);overflow-wrap:anywhere}
-small{display:block;font-size:12px;font-weight:440;line-height:1.45}
+small{display:block;font-size:13px;font-weight:440;line-height:1.45}
 sup{font:500 13px var(--sans);color:var(--muted);vertical-align:middle;letter-spacing:0}
 strong{font-weight:650}
 .skip:focus{top:0}
@@ -85,7 +85,7 @@ input[type=range]:disabled{cursor:default}
 #anchor button{margin:-10px 0;padding:0;color:var(--accent)}
 #anchor b,.legend b{display:inline-block;flex:none;width:8px;height:8px;transform:rotate(45deg);background:var(--ink);margin-inline:2px}
 .figure{min-width:0}
-.caption{color:var(--muted);font-size:12px;padding:0 0 10px;flex-wrap:wrap;gap:5px}
+.caption{color:var(--muted);font-size:13px;padding:0 0 10px;flex-wrap:wrap;gap:5px}
 .caption span:first-child{color:var(--ink);font-weight:590;font-size:14px}
 #plot{height:195px;position:relative;isolation:isolate}
 #plot svg{display:block;width:100%;height:100%;overflow:visible}
@@ -95,11 +95,11 @@ input[type=range]:disabled{cursor:default}
 .fit{width:calc(var(--first) - 5px)}
 .fit button{font-size:13px;padding:0;color:var(--muted)}
 .confidence select{padding:0 2px;width:auto;border:none;font-size:16px;font-weight:650;margin-left:-5px}
-.jump{padding:0 4px;color:var(--accent);font-size:15px;gap:4px}
+.jump{padding:0 4px;color:var(--accent);font-size:16px;gap:4px}
 #distance{color:var(--muted);font-size:13px}
 .mobile{display:none}
 .tablehead{gap:6px;padding:23px 0 15px}
-.legend{margin-left:24px;gap:7px;color:var(--muted);font-size:12px}
+.legend{margin-left:24px;gap:7px;color:var(--muted);font-size:13px}
 .legend i{border-radius:100%;height:8px;width:8px;background:var(--accent)}
 .legend span{border-left:2px solid var(--accent);height:12px;margin-left:8px}
 .legend b{margin-left:10px;width:7px;height:7px}
@@ -108,7 +108,7 @@ input[type=range]:disabled{cursor:default}
 .item{display:flex;align-items:center;border-top:1px solid var(--sub);position:relative}
 .item-body{flex:1;display:grid;grid-template-columns:var(--first) 1fr;min-width:0;gap:0;text-align:left;padding:9px 0;min-height:58px;border-radius:0}
 .item-label{padding-right:12px;overflow-wrap:anywhere;min-width:0}
-.item-label strong{display:block;font-size:15px;font-weight:580;letter-spacing:-.016em}
+.item-label strong{display:block;font-size:16px;font-weight:580;letter-spacing:-.016em}
 .item-label .icon{margin-left:6px;color:var(--muted)}
 .item-label small{margin-top:2px}
 .item.selected,.item:hover{background:var(--soft)}
@@ -129,7 +129,7 @@ input[type=range]:disabled{cursor:default}
 .bar.ghost{color:var(--muted);height:1px;opacity:.62;top:21px}
 .bar.ghost:before{height:5px;width:5px;left:-2px}
 .bar.ghost:after{height:7px;width:1px}
-.track em{position:absolute;transform:translate(-50%,-11px);font:600 11px var(--numbers);color:var(--accent)}
+.track em{position:absolute;transform:translate(-50%,-11px);font:600 13px var(--numbers);color:var(--accent)}
 .ruler{position:absolute;inset:0 var(--end) 0 var(--first);pointer-events:none}
 .ruler i,.ruler b{position:absolute;height:100%;border-left:1px dashed var(--sub);z-index:-1}
 .ruler b{left:var(--marker);border-color:var(--ink);opacity:.52;z-index:0}
@@ -163,7 +163,7 @@ input[type=range]:disabled{cursor:default}
 .modalTitle .square{margin-right:-10px}
 form p{margin:10px 0 14px}
 form h3{margin:19px 0 8px}
-.row,.line{font-size:15px;padding:13px 6px;text-align:left;border-radius:0;border-bottom:1px solid var(--sub);width:100%;justify-content:space-between;min-width:0;overflow-wrap:anywhere}
+.row,.line{font-size:16px;padding:13px 6px;text-align:left;border-radius:0;border-bottom:1px solid var(--sub);width:100%;justify-content:space-between;min-width:0;overflow-wrap:anywhere}
 .row strong,.line strong{white-space:nowrap}
 .row small,.line small{font-size:13px;margin-top:4px}
 form label{display:block;color:var(--muted);font-weight:550;margin:10px 0;min-width:0}
@@ -184,7 +184,7 @@ input[type=date]{appearance:none}
  #fcSurface{margin:0;width:100%}
  #fcTools{border:0;border-top:1px solid var(--border);padding:20px 0 0;margin-top:18px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:28px}
  #fcTools>section+section{border:0;margin:0;padding:0}
- #test-score{display:block;color:var(--accent);font-size:17px;margin:10px 0}
+ #test-score{display:block;color:var(--accent);font-size:18px;margin:10px 0}
  .mobile{display:inline-flex;margin-left:auto;color:var(--accent);padding:0}
 }
 @container forecast (max-width:740px){
@@ -205,7 +205,7 @@ input[type=date]{appearance:none}
  .confidence{margin:8px 0 0;padding:5px 0;gap:3px;font-size:13px}
  .confidence select,.jump{font-size:14px}
  .tablehead{padding:14px 0 9px}
- .tablehead h2{font-size:30px}
+ .tablehead h2{font-size:28px}
  .item-label strong{font-size:14px}
  .item-label small{font-size:11.5px}
  .item-body{min-height:64px}
@@ -226,29 +226,29 @@ input[type=date]{appearance:none}
 .compare>span:last-child,.compare>span:nth-child(2){text-align:right}
 form[data-form=library] .split{gap:0}
 form[data-form=library] .compare:not(button){padding-right:44px}
-.compare.key{font-size:12px;color:var(--muted)}
+.compare.key{font-size:13px;color:var(--muted)}
 #fcTools .note{margin:8px 0 5px;font-size:13px;line-height:1.45;padding-left:10px;border-left:2px solid var(--border)}
 .fit button{min-height:44px}
 #prob{max-width:100%}
 #prob.long{font-size:clamp(52px,5cqi,82px)}
 &[data-font="DM Sans"] #prob{font-size:clamp(55px,5.6cqi,90px);font-weight:500}
 &[data-font="DM Sans"] #prob.long{font-size:clamp(38px,3.5cqi,54px)}
-&[data-font="DM Sans"] h2{font-size:27px}
+&[data-font="DM Sans"] h2{font-size:28px}
 &[data-font="DM Sans"] #fcTitle{font-weight:550;letter-spacing:-.05em}
 @container forecast (max-width:590px){
  .confidence .mobile{font-size:13px;width:auto;gap:3px}
  .confidence .mobile .icon{display:none}
  #prob.long,&[data-font="DM Sans"] #prob{font-size:48px}
  &[data-font="DM Sans"] #prob.long{font-size:35px}
- #fcToday{font-size:12px}
- .caption{font-size:12px}
+ #fcToday{font-size:13px}
+ .caption{font-size:13px}
  .compare{gap:6px;grid-template-columns:minmax(0,1fr) 46px 80px;font-size:13px}
- .compare.key{font-size:11px}
+ .compare.key{font-size:13px}
 }
   @container forecast (max-width:390px){
     .confidence .jump .icon{display:none}
-    .confidence .mobile{font-size:12px}
-    .confidence{font-size:12px}
+    .confidence .mobile{font-size:13px}
+    .confidence{font-size:13px}
     .confidence select,.jump{font-size:13px}
     .by{font-size:16px}
     #prob{font-size:54px}
@@ -274,7 +274,7 @@ form[data-form=library] .compare:not(button){padding-right:44px}
   #fcHeader #fcToday{margin-block:-4px}
 }
 @container forecast (max-width:590px){
-  #stylepicker button{flex-direction:column;gap:3px;font-size:12px;min-height:56px;justify-content:center}
+  #stylepicker button{flex-direction:column;gap:3px;font-size:13px;min-height:56px;justify-content:center}
   #fcHeader{display:block}
   #fcHeader #fcTitle{display:flex;font-size:36px}
   #forecast,#fcHeader,#fcBanner,.observatory-settings{padding-inline:14px}
@@ -283,6 +283,6 @@ form[data-form=library] .compare:not(button){padding-right:44px}
   .forecast-ui #fcSpace{margin-top:18px}
   .forecast-ui #fcTools>section+section{margin-top:15px}
 }
-.line.key{font-size:12px;color:var(--muted);padding-block:8px;overflow-wrap:normal}
+.line.key{font-size:13px;color:var(--muted);padding-block:8px;overflow-wrap:normal}
 .split.line.key>span:last-child{text-align:right}
 .split.line.total{font-weight:600}

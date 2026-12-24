@@ -433,7 +433,7 @@ export function renderPlansNarrow(projection, ctx){
   let y = header.height, content = '<g data-kind="plans-narrow">';
   const readoutLine = data.readout ? boundedTokens(data.readout.line,
     width - NARROW_PAD * 2, measure, '700 17px ' + SANS) : '';
-  const readout = data.readout ? svgVerdict({numberFont:String(MONO_FONT), x:NARROW_PAD, y:y + 2, width:width - NARROW_PAD * 2,
+  const readout = data.readout ? svgVerdict({x:NARROW_PAD, y:y + 2, width:width - NARROW_PAD * 2,
     line:readoutLine, fig:data.readout.fig, ink:C.ink, muted:C.muted,
     brandText:C.brandText, font:SANS, measure, size:17}) : {svg:'', height:0};
   if(readout.svg){ content += '<g data-kind="artifact-verdict">' + readout.svg + '</g>'; y += readout.height + 20; }

@@ -470,7 +470,7 @@ $('boardpanel').addEventListener('click', e => {
     if(loaded){doc=loaded;reached=new Set([doc.phase||'REGISTER']);render();return;}
   }
   if(list.length || pendingDeletion){ doc = null; render(); }
-  else { doc = exampleDoc(); seed = unchangedSeed(doc); render(); }   // greet with a populated register, not a blank form
+  else { doc = exampleDoc(); seed = unchangedSeed(doc); view = 'register'; render(); }   // greet with a finished register, not a form
 })();
 
 mountRecentSave({getState:()=>doc&&withoutHandoffMeta(doc),getHash:toSnapshotLink,note:'Opens as a separate register. Use Save as new there to keep editing it in Premortem.'});

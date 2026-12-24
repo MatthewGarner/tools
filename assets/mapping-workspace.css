@@ -7,7 +7,7 @@
 .mapping-workspace .review-region .decision-margin{grid-column:2;margin:0;padding-top:8px}
 /* the answer leads the drawing, in the reading serif */
 .mapping-workspace .stage .review-verdict{margin-block:4px 0;padding:0;border:0}
-.mapping-workspace #verdict .vline{font-family:var(--visual-display,'Instrument Serif',Georgia,serif);font-size:clamp(27px,3vw,36px);font-weight:400;line-height:1.18;letter-spacing:-.01em;max-width:26em;margin:0}
+.mapping-workspace #verdict .vline{font-family:var(--visual-display,'Instrument Serif',Georgia,serif);font-size:clamp(32px,3.2vw,44px);font-weight:400;line-height:1.18;letter-spacing:-.01em;max-width:26em;margin:0}
 .mapping-workspace #verdict .vline .fig{font-family:inherit;font-weight:400}
 .mapping-workspace .decision-margin{margin:14px 0 0;padding:4px 0 2px 14px;border-left:2px solid var(--accent);max-width:58ch}
 .mapping-workspace .decision-margin[hidden]{display:none}
@@ -40,7 +40,6 @@
   }
   .mapping-workspace.collapsed .railtab::before{display:none}
   .mapping-workspace.collapsed .railtab::after{content:'\00a0›';font:inherit}
-  .mapping-workspace.collapsed .stage{padding-top:62px}
 }
 
 .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

@@ -27,7 +27,7 @@ test('a rare, severe risk is listed above a likely, small one that costs less on
   const doc = {entries: [small, severe]}, x = exposure(doc.entries);
   assert.ok(x.get(severe.id).p50 < x.get(small.id).p50 && x.get(severe.id).mean > x.get(small.id).mean);
   assert.deepEqual(ranked(doc.entries, x).map(e => e.text), ['Severe', 'Small']);
-  assert.match(renderRegister(doc, x), /Severe carries the highest average exposure/);
+  assert.match(renderRegister(doc, x), /Review first, at <b>[^<]+<\/b> average exposure: Severe\./);
   assert.match(markdown(doc, x), /\| 1 \| Severe .*\n\| 2 \| Small /);
   assert.ok(Math.abs(x.portfolio.mean - x.get(severe.id).mean - x.get(small.id).mean) < 1e-9, 'the portfolio average is the sum of the rows');
 });

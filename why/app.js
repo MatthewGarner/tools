@@ -316,6 +316,10 @@ function showSourceLine(line){
   editor.view.focus();
 }
 previewEl.addEventListener('click', e => { const t = e.target.closest?.('[data-warn-source]'); if(t) showSourceLine(+t.dataset.warnSource); });
+previewEl.addEventListener('click', e => {
+  const menu = e.target.closest?.('[data-menu-area]')?.parentElement.querySelector('[data-menu]');
+  if(menu) menu.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: e.clientX, clientY: e.clientY}));
+});
 previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data-warn-source]'); if(t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); showSourceLine(+t.dataset.warnSource); } });
 
 /* ---------- boot ---------- */

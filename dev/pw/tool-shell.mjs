@@ -130,6 +130,7 @@ const LEGACY = {
 };
 /* Premortem: the Frame step's first field is the effort's name; Signal vs noise: the noise slider (2, 4, 6) */
 const framed = '#phasepanel input';
+const workshop = async p => { const tab = p.locator('#viewtoggle [data-view=wizard][aria-pressed=false]'); if(await tab.isVisible()) await tab.click(); };
 const noiseLevels = ['', '2', '4', '6'];
 /* Energy: each page is driven by one range input */
 const rangeModel = (selector, values) => ({
@@ -152,10 +153,10 @@ Object.assign(MODEL, {
     const titles = await p.locator('#preview .qtitle').allTextContents();
     return titles.length === 1 && titles[0] === 'Your question' && await p.locator('#preview svg').count() === 0;
   }},
-  premortem: {
-    async edit(p, n){ await p.locator(framed).first().fill(['', 'shell-one', 'shell-two', 'shell-three'][n]); },
-    read: async p => { const v = await p.locator(framed).first().inputValue(); return v === 'shell-one' ? 'one' : v === 'shell-two' ? 'two' : /^legacy-/.test(v) ? v : 'other'; },
-    isBlank: async p => (await p.locator(framed).first().inputValue()) === '',
+  premortem: {   // the example opens on its finished register; the title is on the Workshop face
+    async edit(p, n){ await workshop(p); await p.locator(framed).first().fill(['', 'shell-one', 'shell-two', 'shell-three'][n]); },
+    read: async p => { await workshop(p); const v = await p.locator(framed).first().inputValue(); return v === 'shell-one' ? 'one' : v === 'shell-two' ? 'two' : /^legacy-/.test(v) ? v : 'other'; },
+    isBlank: async p => await workshop(p) === undefined && (await p.locator(framed).first().inputValue()) === '',
   },
   'signal-vs-noise': {
     async edit(p, n){ await p.locator('#noise').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }, noiseLevels[n]); },
@@ -176,7 +177,7 @@ const ready = async p => {
   // This suite reads and dispatches real CodeMirror transactions. Ask the
   // folded forecast for its editor before accessing the document.
   if(['/paths/','/proxy/'].includes(new URL(p.url()).pathname)&&!await p.locator('.cm-content').count()){
-    const tab=p.locator('#workbench-bar #railtab');
+    const tab=p.locator('#railtab');
     await tab.waitFor();
     const folded=await tab.getAttribute('aria-expanded')==='false';
     if(folded)await tab.click();
@@ -479,6 +480,7 @@ for(const dir of SHELLS){
     if(dir === 'premortem'){
       const big = await open(dir, laptopOpts);
       await big.page.evaluate(() => navigator.clipboard.writeText('sentinel'));
+      await workshop(big.page);
       await big.page.evaluate(() => {
         const field = document.querySelector('#phasepanel input'), noise = Array.from(crypto.getRandomValues(new Uint8Array(40000)), b => String.fromCharCode(33 + b % 90)).join('');
         field.removeAttribute('maxlength'); field.value = noise; field.dispatchEvent(new Event('input', {bubbles: true}));
@@ -496,7 +498,7 @@ for(const dir of SHELLS){
       if(dir === 'gauge') await wc.addInitScript(() => { if(!localStorage.getItem('__seeded')){ localStorage.setItem('__seeded', '1'); localStorage.setItem('gauge-saved', JSON.stringify([{name: 'Weekly question set', src: 'title: Weekly questions\nWill requests arrive on time? :: prob'}])); } });
       await wp.goto(originOf(dir) + '/' + dir + '/', {waitUntil: 'networkidle'}); await ready(wp);
       /* Premortem's example register is not stored until the reader changes it (an untouched example is not work) */
-      if(dir === 'premortem'){ await wp.fill('[data-field="title"]', 'Launch premortem'); await wp.waitForFunction(() => !!localStorage.getItem('premortem:index')); }
+      if(dir === 'premortem'){ await workshop(wp); await wp.fill('[data-field="title"]', 'Launch premortem'); await wp.waitForFunction(() => !!localStorage.getItem('premortem:index')); }
       await fileItem(wp, 'Your work…');
       const wd = wp.getByRole('dialog', {name: panelName}); await wd.waitFor();
       const titles = await sectionTitles(wd), row = wd.locator('section[data-sec=workspaces] li').first();

@@ -46,11 +46,11 @@ try{
   await checkModelLink(page);
   await page.locator('#preview svg').first().waitFor();
   await page.locator('#railtab').tap();
-  const visibleReturn = await page.getByRole('button',{name:'Read roadmap', exact:true}).evaluate(b => {
+  const visibleReturn = await page.getByRole('button',{name:'Hide source', exact:true}).evaluate(b => {
     const r = b.getBoundingClientRect();
     return Number.parseFloat(getComputedStyle(b).fontSize) >= 14 && r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight;
   });
-  assert.ok(visibleReturn, 'Read roadmap has visible text and a reachable touch target');
+  assert.ok(visibleReturn, 'Hide source has visible text and a reachable touch target');
   await page.waitForFunction(() => {
     const el = document.activeElement;
     if(!el.matches('.cm-content')) return false;

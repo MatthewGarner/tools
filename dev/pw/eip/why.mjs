@@ -252,8 +252,13 @@ if(scope.wants("why")){
   const secondLine = p.locator('#preview svg g[data-causal-node="3"] text:not([data-edit]):not([data-causal-state])').first();
   const secondBox = await secondLine.boundingBox();
   await p.mouse.click(secondBox.x + secondBox.width / 2, secondBox.y + secondBox.height / 2);
-  check('why: visible second Field label line opens its row menu without a source write', await until(async () =>
-    (await p.locator('.eip-pop').count() === 1 && (await sourceBaseline(p, 'why-src')) === baseline)));
+  const opened = await until(async () =>
+    (await p.locator('.eip-pop').count() === 1 && (await sourceBaseline(p, 'why-src')) === baseline));
+  check('why: visible second Field label line opens its row menu without a source write', opened);
+  await p.keyboard.press('Escape');
+  await until(async () => await p.locator('.eip-pop').count() === 0);
+  await p.mouse.click(secondBox.x + 6, secondBox.y + secondBox.height / 2);
+  check('why: the left end of a wrapped label line opens the same menu', await until(async () => await p.locator('.eip-pop').count() === 1));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
   const state = p.locator('#preview svg [data-causal-state="testing"]');

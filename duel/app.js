@@ -15,6 +15,9 @@ const $ = id => document.getElementById(id);
 const EXAMPLE = {q: 'Which should we build first?',
   items: ['Resume position', 'Curated shelves', 'Reading reminders', 'Book clubs', 'Progress cards']};
 
+/* What five options look like once every pair is judged: shown beside the form until a ranking starts, and never saved. */
+const FINISHED = {...EXAMPLE, finished: true, duels: [[0,1],[0,2],[0,3],[0,4],[2,1],[2,3],[2,4],[1,3],[4,1],[4,3]].map(([w, l]) => ({a: w, b: l, w}))};
+
 let state = {q: '', items: [], duels: [], finished: false};
 let curPair = null;
 const writeHash = debounced(() => writeHashState(state), 300);
@@ -25,10 +28,12 @@ function render(){
   const started = n() >= 3;
   $('setupcard').hidden = started;
   $('duelcard').hidden = !started;
-  $('readoutcard').hidden = !started;
+  $('main').classList.toggle('sample', !started);
+  $('sampleof').hidden = started;
+  $('readoutactions').hidden = !started;
   $('main').classList.toggle('started', started);
   if(!started) $('main').classList.remove('done');
-  if(!started){ curPair = null; paintVerdict($('verdict'), '', ''); return; }
+  if(!started){ curPair = null; paintReadout(FINISHED); return; }
 
   curPair = state.finished ? null : nextPair(n(), state.duels);
   $('main').classList.toggle('done', !curPair);   // no pair left to judge: the order leads
@@ -46,18 +51,20 @@ function render(){
   $('keep').hidden = !(state.finished || (!curPair && active(state.duels).length < budget(n()) * 3));
   $('duelbrief').disabled = $('undo').disabled = active(state.duels).length === 0;
 
-  // readout
-  const order = impliedOrder(n(), state.duels);
-  const ls = loops(n(), state.duels);
-  const settled = settledness(n(), state.duels);
-  const remaining = Math.max(0, minDuels(n()) - active(state.duels).length);
-  const v = verdictParts(order, settled, ls, remaining);
+  paintReadout(state);
+  writeHash();
+}
+function paintReadout(shown){
+  const size = shown.items.length, order = impliedOrder(size, shown.duels);
+  const ls = loops(size, shown.duels);
+  const settled = settledness(size, shown.duels);
+  const remaining = Math.max(0, minDuels(size) - active(shown.duels).length);
+  const v = verdictParts(order, settled, ls, remaining, shown.items);
   paintVerdict($('verdict'), v.line, v.fig);
-  $('orderwrap').innerHTML = renderOrder(state);
+  $('orderwrap').innerHTML = renderOrder(shown);
   $('loopcol').hidden = ls.length === 0;
   $('orderwrap').closest('.readcols').classList.toggle('solo', ls.length === 0);
-  $('loopwrap').innerHTML = renderLoops(state);
-  writeHash();
+  $('loopwrap').innerHTML = renderLoops(shown);
 }
 
 /* ---------- setup ---------- */

@@ -65,7 +65,7 @@ export function renderReadinessLedger(model, projection, ctx, diff = null){
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-readiness-ledger="why" data-readiness-layout="' +
     (narrow ? 'stack' : 'ledger') + '" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Delivery lens, derived discovery readiness" width="' + W +
     '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + colours.bg + '"/>'];
-  const lead = heading(model, projection, ctx, colours, {W, pad, top:narrow ? 30 : 36, size:narrow ? 28 : 36});
+  const lead = heading(model, projection, ctx, colours, {W, pad, top:narrow ? 30 : 36, size:narrow ? 28 : 42});
   out.push(lead.svg);
   let y = lead.y + (ctx.bare ? 12 : 6);
   if(!ctx.bare){

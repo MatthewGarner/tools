@@ -26,11 +26,21 @@ A tool may break one only with a stated reason.
 3. **Controls sit beside what they move.** Use a ruled rail on desktop. On a phone the
    picture comes first and the controls follow directly. Labels are 16px and in
    sentence case. Section heads use the display face, not tracked capitals.
+   Every tool works alike: underlined tabs change the view, a filled segment picks a
+   setting, document buttons stand in the title row on a wide page (`dockControls` in
+   `assets/workspace.js`), and a page has at most one purple button, its main action.
 4. **Colour carries meaning.** The subject's main actor gets the strongest colour and
    context stays quiet. The accent marks the answer. Run every chart palette through
    the dataviz validator against the real paper, in both themes.
+   The drawing shows the finding its headline states: what the answer counts or names is
+   what the accent and the thickest line pick out, and one line under the drawing says how
+   to read it. Decision tree (branches as thick as their odds), Opportunity tree (work
+   under way, back to the outcome) and Wardley map (the part most depended on) do this.
 5. **Legible at rest.** Live chart text is at least 12px. Labels sit in place, not in
    legends, and the axes say what they measure.
+   Page text uses seven sizes: 13, 14, 16, 18, 20, 24 and 28px. The answer stands apart
+   at 44px (42px in a drawing) and 32px on a phone, in one typeface from first word to
+   last, figures included. A wrapped headline breaks into even lines and keeps its figure whole.
 6. **Motion shows change.** When an input changes the answer, the change moves once,
    along the path it really takes. There is no ambient motion. Under reduced motion
    the final state appears at once and a frame is never left empty.

@@ -19,8 +19,8 @@ const sheet = (W, H, label, s, C) => '<svg xmlns="http://www.w3.org/2000/svg" wi
    Returns the y beneath them. */
 function heading(s, y, {line, fig, sub, alert, narrow, width, pad, copyTap}, ctx){
   const C = ctx.colors, measure = ctx.measure || ((t, f) => t.length * parseFloat(f.match(/([\d.]+)px/)[1]) * 0.47);
-  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: width < 960 ? 22.4 : 25.6, scale: 1.25}),
-    ink: C.ink, muted: C.muted, brandText: C.brandText || C.accent, font: String(SERIF), numberFont: MONO_FONT, measure});
+  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: width < 960 ? 28.8 : 32, scale: 1.25}),
+    ink: C.ink, muted: C.muted, brandText: C.brandText || C.accent, font: String(SERIF), measure});
   s.push(V.svg); y += V.height + (narrow ? 0 : 2);
   if(sub) for(const ln of wrapText(sub, (alert ? '600 ' : '400 ') + '14px ' + SANS, width - pad * 2, measure)){ s.push(txt(pad, y + 6, ln, 14, alert ? C.err : C.muted, {weight: alert ? 600 : 400})); y += 20; }
   return y;
@@ -116,6 +116,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
 
   /* ---- WIP sweep: what a different limit would do, two small charts on one scale of limits ---- */
   s.push('<line x1="' + PAD + '" y1="' + (y - 14) + '" x2="' + (W - PAD) + '" y2="' + (y - 14) + '" stroke="' + C.border + '"/>');
+  if(ctx.settling) s.push('<g opacity=".3">');   // the comparison of limits takes longer than the figures above: last time's stays, faded, until it is ready
   y += 2; prose(kneeLine(knee, sweep), 14, C.ink); y += 14;
   const gap = 40, chW = narrow ? W - PAD * 2 : (W - PAD * 2 - gap) / 2, chH = 96, maxWip = sweep[sweep.length - 1].wip;
   const sx = i => (i - 1) / (maxWip - 1) * (chW - 8) + 4;
@@ -134,6 +135,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   chart(PAD, 'Finished each week', sweep.map(p => p.throughputPerWeek), C.accent);
   if(narrow) y += chH + 58;
   chart(narrow ? PAD : PAD + chW + gap, 'Days from start to done, P85', sweep.map(p => p.cycleP85), C.muted);
+  if(ctx.settling) s.push('</g>');
   const H = Math.ceil(y + chH + 14 + 17 + PAD - 6);
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */

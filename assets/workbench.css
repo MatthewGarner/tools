@@ -59,8 +59,11 @@
 :host button[aria-pressed=true],:host .save{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 :host :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 :host nav,:host .end,:host .row,:host .switches{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-:host nav{border-block:1px solid var(--border);padding:7px 0}
-:host nav button{border:0}
+:host nav{border-bottom:1px solid var(--border);padding:0}
+:host nav{gap:0 24px}
+:host nav button,:host nav button[aria-pressed=true]{border:0;border-bottom:2px solid transparent;padding:0;background:none;color:var(--muted);font-weight:500}
+:host nav button:hover{background:none;color:var(--ink)}
+:host nav button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--ink)}
 :host .end{margin-left:auto}
 :host .end button{color:var(--accent)}
 :host .row{justify-content:space-between;min-height:48px}

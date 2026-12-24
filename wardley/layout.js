@@ -6,6 +6,9 @@ import {SANS, useFace} from './face.js';
 
 const ROW_GAP = 100;
 const CARD_GAP = 12;
+/* half a point's own plane, and that plane plus the gaps either side of a label */
+export const POINT_ROOM = 14;
+const LABEL_ROOM = POINT_ROOM * 2 + 12;
 const AXIS_CLEAR = 74;
 const fallbackMeasure = text => String(text).length * 7;
 
@@ -30,6 +33,48 @@ export function stageText(value){
 }
 function overlaps(a,b){
   return a.cardX < b.cardX+b.cardW+CARD_GAP && a.cardX+a.cardW+CARD_GAP > b.cardX;
+}
+/* Where a name and its stage can stand around their point, best first. */
+const LABEL_SIDES = ['right','left','above-right','above-left','below-right','below-left','below','above'];
+function labelAt(node, side){
+  const w = node.labelW, h = 23 + node.lines.length * 17, level = side === 'right' || side === 'left';
+  const x = level ? (side === 'right' ? node.px + POINT_ROOM : node.px - POINT_ROOM - w)
+    : side.endsWith('right') ? node.px + 4 : side.endsWith('left') ? node.px - 4 - w : node.px - w / 2;
+  const y = level ? node.pointY - 12 : side.startsWith('above') ? node.pointY - 8 - h : node.pointY + 8;
+  const top = Math.min(y, node.pointY - (level ? 18 : POINT_ROOM)), left = Math.min(x, node.px - POINT_ROOM);
+  return {side, label:{x, y, w, h}, cardX:left, cardW:Math.max(x + w, node.px + POINT_ROOM) - left,
+    cardH:Math.max(y + h, node.pointY + POINT_ROOM) - top, top};
+}
+/* does the segment touch the rectangle (Liang-Barsky) */
+function crosses([x1,y1,x2,y2], box){
+  const dx = x2 - x1, dy = y2 - y1; let from = 0, to = 1;
+  for(const [p, q] of [[-dx, x1 - box.x], [dx, box.x + box.w - x1], [-dy, y1 - box.y], [dy, box.y + box.h - y1]]){
+    if(p === 0){ if(q < 0) return false; continue; }
+    const t = q / p;
+    if(p < 0) from = Math.max(from, t); else to = Math.min(to, t);
+    if(from > to) return false;
+  }
+  return true;
+}
+/* Each label takes the first place around its point that crosses the fewest dependencies, stays inside the
+   field and keeps clear of every other label. The point itself never moves. */
+function placeLabels(nodes, edges, w, bottom){
+  const ends = edges.map(edge => { const a = nodes.get(edge.from), b = nodes.get(edge.to);
+    return [a.px, a.anchor ? a.y + a.cardH / 2 : a.pointY, b.px, b.anchor ? b.y - b.cardH / 2 : b.pointY]; });
+  const all = [...nodes.values()];
+  for(const node of all.filter(n => !n.anchor).sort(sourceCmp)){
+    let best = null;
+    for(const side of LABEL_SIDES){
+      const at = labelAt(node, side);
+      if(at.cardX < 4 || at.cardX + at.cardW > w - 4 || at.top < 0 || at.top + at.cardH > bottom) continue;
+      if(side !== node.side && all.some(other => other !== node && at.cardX < other.cardX + other.cardW + 6 && at.cardX + at.cardW + 6 > other.cardX &&
+        at.top < other.y + other.cardH / 2 + 6 && at.top + at.cardH + 6 > other.y - other.cardH / 2)) continue;
+      const cost = ends.filter(line => crosses(line, at.label)).length;
+      if(!best || cost < best.cost) best = {...at, cost};
+    }
+    const {top, cost, ...at} = best || labelAt(node, node.side);
+    Object.assign(node, at, {y:top + at.cardH / 2});
+  }
 }
 function sourceCmp(a,b){ return a.srcLine-b.srcLine || (a.order ?? 0)-(b.order ?? 0) || a.name.localeCompare(b.name); }
 
@@ -105,16 +150,18 @@ export function layoutMap(model, options = {}){
        with an opaque W-number and a remote key. All views carry the label. */
     const useKey=false;
     const lines=fullLines;
-    const cardW=Math.max(96,Math.min(210,Math.max(measure(stageText(component),'12px '+SANS),...lines.map(line=>measure(line,'650 14px '+SANS)))+26));
-    /* The point sits on the top edge at the exact position; the name and its
-       stage hang below it, one baseline each. */
+    const cardW=Math.max(96,Math.min(184+LABEL_ROOM,Math.max(measure(stageText(component),'12px '+SANS),...lines.map(line=>measure(line,'650 14px '+SANS)))+LABEL_ROOM));
+    /* The point sits at the exact position with its name and stage beside it, so
+       a dependency can run from point to point. The label takes the right-hand
+       side, and the left where the right would leave the field. */
     const cardH=30 + lines.length * 17;
     const authoredPx=component.x===null?pad+84:px(component.x);
-    const cardX=Math.max(4,Math.min(w-cardW-4,authoredPx-cardW/2));
+    const side=authoredPx-POINT_ROOM+cardW>w-4?'left':'right';
+    const cardX=side==='left'?authoredPx+POINT_ROOM-cardW:authoredPx-POINT_ROOM;
     nodes.set(key,{name:component.name,id,x:component.x,stage:component.stage,ghost:component.ghost,
       anchor:false,srcLine:component.srcLine,order:componentOrder.get(key),positionRaw:component.positionRaw,
       row:depth.get(key),px:authoredPx,y:0,
-      cardX,cardW,cardH,lines,useKey,leaderX:cardX+cardW/2});
+      cardX,cardW,cardH,side,labelW:cardW-POINT_ROOM*2,lines,useKey,leaderX:authoredPx});
   }
   for(const anchor of model.anchors){
     const key=anchor.name.toLowerCase(),kids=activeEdges.filter(e=>e.from===key).map(e=>nodes.get(e.to)).filter(Boolean);
@@ -125,6 +172,15 @@ export function layoutMap(model, options = {}){
       stage:null,ghost:false,anchor:true,srcLine:anchor.srcLine,order:-1,positionRaw:null,row:0,px:authoredPx,y:0,
       cardX:Math.max(4,Math.min(w-cardW-4,authoredPx-cardW/2)),cardW,cardH:14+lines.length*18,
       lines,useKey:false,leaderX:authoredPx});
+  }
+
+  /* A user need has no authored position, so needs that would meet stand side by side. Only a row too long for
+     the field falls back to stacking. */
+  const needsRow=[...nodes.values()].filter(node=>node.anchor).sort((a,b)=>a.px-b.px||sourceCmp(a,b));
+  if(needsRow.reduce((sum,node)=>sum+node.cardW+CARD_GAP*2,0)<=w-8){
+    needsRow.forEach((node,i)=>{ if(i)node.cardX=Math.max(node.cardX,needsRow[i-1].cardX+needsRow[i-1].cardW+CARD_GAP*2); });
+    let limit=w-4;
+    for(const node of [...needsRow].reverse()){ node.cardX=Math.min(node.cardX,limit-node.cardW);limit=node.cardX-CARD_GAP*2;node.px=node.leaderX=node.cardX+node.cardW/2; }
   }
 
   /* Allocate collision levels inside each dependency row, then let each row's
@@ -142,10 +198,11 @@ export function layoutMap(model, options = {}){
     const levelH=levels.map(level=>Math.max(...level.map(node=>node.cardH)));
     const offsets=[];let cursor=0;
     levelH.forEach(height=>{offsets.push(cursor);cursor+=height+CARD_GAP;});
-    list.forEach(node=>{node.y=base+offsets[node.level]+node.cardH/2;});
+    list.forEach(node=>{node.y=base+offsets[node.level]+node.cardH/2;if(!node.anchor)node.pointY=base+offsets[node.level]+18;});
     base+=Math.max(rowGap,cursor+26);
   }
   const axisY=base+22,planeH=axisY+AXIS_CLEAR;
+  placeLabels(nodes,model.edges,w,axisY-12);
 
   const links=model.edges.map(edge=>{
     const from=nodes.get(edge.from),to=nodes.get(edge.to),isDropped=dropped.has(edge);

@@ -883,9 +883,9 @@ for(const {path} of TOOLS.filter(t => ['/tree/', '/map/', '/gauge/', '/bets/', '
   const errors = trackErrors(page);
   await visit(page, BASE + path);
   if(path==='/paths/'||path==='/proxy/'){
-    await page.locator('#workbench-bar #railtab').click();
+    await page.locator('#railtab').click();
     await page.locator('.cm-content').waitFor();
-    await page.locator('#workbench-bar #railtab').click();
+    await page.locator('#railtab').click();
   }
   // Forecast fetches the editor on first use. Exercise the same folded
   // view after opening source once, with the real editor as the input.

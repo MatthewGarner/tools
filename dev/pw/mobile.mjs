@@ -620,6 +620,7 @@ if(scope.wants("premortem")){
   const page = await pctx.newPage();
   await page.goto(T + '/premortem/', {waitUntil: 'networkidle'}).catch(()=>{});
   await page.waitForTimeout(500);
+  await page.click('#viewtoggle [data-view="wizard"]');   // it opens on the finished register
   await page.fill('[data-field="title"]', 'Lantern phone launch');
   await page.fill('[data-field="question"]', 'It flopped. Why?');
   await nextStep(page); await page.waitForTimeout(120);

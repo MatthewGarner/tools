@@ -96,8 +96,9 @@ test('Causal Tree: rooted cards retain claims and wrap authored long assumptions
   assert.ok(wrapped.length > 2 && wrapped.every(line => line.length * 7 <= 224 - 28 - 26), 'each line fits its column');
   assert.match(wrapped.join(' '), /a deliberately long assumption whose authored words must wrap within the assumption rail/);
   assert.ok(!svg.includes('>a deliberately long assumption whose authored words must wrap within the assumption rail<'), 'row wrapped, not overflowing');
-  assert.doesNotMatch(svg, /<path[^>]*stroke-dasharray/, 'claims are connected by quiet rules');
-  assert.equal((svg.match(/stroke-dasharray/g) || []).length, (svg.match(/>No solution yet</g) || []).length, 'only an opportunity nobody has answered is dashed');
+  assert.equal((svg.match(/<rect[^>]*stroke-dasharray/g) || []).length, (svg.match(/>No solution yet</g) || []).length, 'only an opportunity nobody has answered is a dashed card');
+  for(const [link, work] of svg.matchAll(/<path data-causal-link="[^"]*" data-causal-work="(\d+)"[^>]*>/g))
+    assert.equal(/stroke-dasharray/.test(link), work === '0', 'a branch is dashed exactly when no work is under way on it');
 });
 
 test('Causal Tree: state remains explicit in wide and phone layouts without ornamental fills', () => {
@@ -157,6 +158,14 @@ test('Delivery Lens: standard fixture retains its semantic columns and source-no
   for(const item of [...pr.now, ...pr.next, ...pr.later, ...pr.noWhy]) assert.match(svg, new RegExp('data-readiness-node="' + item.node.srcLine + '"'));
 });
 
+test('Causal Tree: a branch is as thick as the work under way on it, all the way back to the outcome', () => {
+  const svg = run(renderOst, 'outcome: O\n  Busy\n    A [delivering]\n    B [testing]\n    C [candidate]\n  Quiet\n    D [parked]\n  Empty');
+  const work = Object.fromEntries([...svg.matchAll(/data-causal-link="(\d+:\d+)" data-causal-work="(\d+)"[^>]*stroke-width="([\d.]+)"/g)].map(m => [m[1], [Number(m[2]), Number(m[3])]]));
+  assert.deepEqual(work, {'0:1': [2, 6], '1:2': [1, 3.5], '1:3': [1, 3.5], '1:4': [0, 1.25], '0:5': [0, 1.25], '5:6': [0, 1.25], '0:7': [0, 1.25]});
+  assert.match(svg, /data-causal-key=""/, 'the drawing says how to read it');
+  assert.doesNotMatch(run(renderOst, 'outcome: O\n  Need\n    A [candidate]'), /data-causal-key/, 'and says nothing when there is no work to read');
+});
+
 test('palette shifts the paper for both projections while readiness stays semantically restrained', () => {
   const doc = 'palette: ember\noutcome: O\n  Need\n    Fix [delivering]';
   const field = run(renderOst, doc);
@@ -164,7 +173,7 @@ test('palette shifts the paper for both projections while readiness stays semant
   assert.ok(field.includes('fill="#FBF4EC"'));
   assert.ok(ledger.includes('fill="#FBF4EC"'));
   assert.match(field, /<path data-causal-link="2:3"[^>]*stroke="#B04E1E"/i, 'the accent marks committed work');
-  assert.doesNotMatch(field, /<path data-causal-link="1:2"[^>]*#B04E1E/i);
+  assert.match(field, /<path data-causal-link="1:2"[^>]*stroke="#B04E1E"/i, 'and the branch that leads to it');
   assert.doesNotMatch(ledger, /#B04E1E/);
 });
 

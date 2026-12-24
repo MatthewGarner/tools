@@ -185,20 +185,25 @@ export function nextPair(n, duels, {force = false} = {}){
    states (a settled order, an empty line-up) turn on no number at all: `fig` is
    '' there, and the surface simply renders the line unmarked. `fig` always
    appears verbatim in `line`. */
-export function verdictParts(order, settled, loopsFound, remainingBudget){
+/* `items` lets the line name what came first; it stays unnamed while two options share first place. */
+export function verdictParts(order, settled, loopsFound, remainingBudget, items = null){
   if(loopsFound && loopsFound.length){
     const fig = loopsFound.length + ' loop' + (loopsFound.length === 1 ? '' : 's');
     return {line: 'No clean order. ' + fig + ': the comparisons used different criteria.', fig};
   }
   if(!order.length) return {line: 'Add options.', fig: ''};
+  const first = items && order[1]?.rank > order[0].rank ? String(items[order[0].idx] ?? '') : '';
   if(settled && settled.length && settled.every(x => x === 'settled'))
-    return {line: remainingBudget > 0
+    return first ? {line: first + ' comes first. ' + (remainingBudget > 0
+        ? remainingBudget + (remainingBudget === 1 ? ' comparison remains.' : ' comparisons remain.')
+        : 'Each option beat the one below it.'), fig: first} : {line: remainingBudget > 0
       ? 'All neighbours are compared. ' + remainingBudget + (remainingBudget === 1 ? ' comparison remains.' : ' comparisons remain.')
       : 'All neighbours are compared. The order follows from these comparisons.', fig: ''};
   const fig = remainingBudget > 0
     ? remainingBudget + ' more comparison' + (remainingBudget === 1 ? '' : 's') : '';
   const firm = fig ? ' ' + fig + ' can settle it.' : ' More comparisons can settle it.';
   const topSettled = settled && settled[0] === 'settled';
+  if(topSettled && first) return {line: first + ' comes first so far. ' + (fig || 'More comparisons') + ' can settle the rest.', fig: first};
   return {line: (topSettled ? 'The top is settled. The middle is provisional.'
     : 'The order is provisional.') + firm, fig};
 }

@@ -61,7 +61,7 @@ const PRESETS = {
 
 let variability = 'high';
 let booted = false, hashTimer = null, diceSeed = 0xD1CE;
-let lastResult = null;
+let lastResult = null, lastSweep = null;
 const refresh = rafBatched(doRefresh);
 const analysis = createAnalysis({
   refresh,
@@ -180,14 +180,22 @@ function doRefresh(){
     const figure = document.createElement('strong');
     figure.textContent = fig;
     const at = line.indexOf(fig);
-    $('quick-result').replaceChildren(line.slice(0, at), figure, line.slice(at + fig.length));
+    // "4 days" stays on one line
+    const whole = text => text.split(/(\d[\d.,]* [a-z]+)/).map((part, n) =>
+      n % 2 ? Object.assign(document.createElement('span'), {textContent: part}) : part);
+    $('quick-result').replaceChildren(...whole(line.slice(0, at)), figure, ...whole(line.slice(at + fig.length)));
     restartAnim(result);
   }
   const ctx = {colors: themeColors(), measure};
   const width = Math.min(1040, $('verdictwrap').clientWidth || 860), lensCtx = {...ctx, width: Math.min(1040, $(activeLens + 'wrap')?.clientWidth || width)};
-  if(available('verdict', sweep, failed)){
-    const svg = renderReadout(result, sweep, lastKnee, p, {...ctx, copyTap: true, saidAbove: getComputedStyle($('quick-result')).display !== 'none', width});
-    if(readoutPaint(svg, REVEAL)) $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
+  /* The figures and the distribution are ready at once, so they follow the slider. Only the slower comparison of
+     limits waits, and nothing can be copied until it matches. */
+  const ready = available('verdict', sweep, failed);
+  if(ready) lastSweep = {sweep, knee: lastKnee};
+  $('verdictwrap').classList.toggle('settling', !ready && !failed && !!lastSweep);
+  if(ready || !failed && lastSweep){
+    const svg = renderReadout(result, lastSweep.sweep, lastSweep.knee, p, {...ctx, settling: !ready, copyTap: true, saidAbove: getComputedStyle($('quick-result')).display !== 'none', width});
+    if(readoutPaint(svg, REVEAL) && ready) $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
   }
   if(activeLens === 'triage' && available('triage', triage, failed))
     paintLens(renderTriage(triage, p, initialBacklog, lensCtx));
