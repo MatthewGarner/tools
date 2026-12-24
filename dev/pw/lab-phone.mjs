@@ -273,7 +273,7 @@ try {
     ok('interventions: Edit relationship opens the editor', await until(() => page.locator('dialog[open]').count().then(k => k === dialogsBefore + 1)));
     await page.keyboard.press('Escape');
     await page.setViewportSize({width: 1280, height: 900});
-    ok('interventions: at desktop width every relationship shows its body again', await until(async () => (await bodyVisible()).every(Boolean)) && await page.locator('.relationship-title[aria-expanded]').count() === 0 && await page.locator('.edit-relationship:visible').count() === 0);
+    ok('interventions: at desktop width every relationship shows its body again', await until(async () => (await bodyVisible()).every(Boolean) && await page.locator('.relationship-title[aria-expanded]').count() === 0 && await page.locator('.edit-relationship:visible').count() === 0));
     const dialogs = await page.locator('dialog[open]').count();
     await page.locator('.relationship-title').first().click();
     ok('interventions: on desktop a title still opens the editor', await until(() => page.locator('dialog[open]').count().then(k => k === dialogs + 1)));
