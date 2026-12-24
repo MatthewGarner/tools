@@ -6,7 +6,7 @@ import {read} from './model.js';
 
 export const layouts={grid:'Time grid',board:'Horizons',focus:'Spotlight',register:'Register'};
 export const groups={lane:'Lane',owner:'Owner',outcome:'Outcome',status:'Status'};
-export const appearance=['style','focus','group','headline','date','story','verdict','palette','accent','paper','ink','font'];
+export const appearance=['style','focus','group','headline','date','story','verdict','palette','accent','paper','ink','font','column'];
 export function values(m){
   return {...Object.fromEntries(typeKeys.map(k=>[k,m.type?.[k]||''])),...Object.fromEntries(appearance.map(k=>[k,m[k]||''])),date:m.dateStr||'',style:m.style||'grid'};
 }
@@ -24,10 +24,11 @@ export function audienceViews(m,s){
 
 // Display preferences must not silently invalidate a returned proposal.
 export function sameRevision(a,b){
-  const decorative=new RegExp('^\\s*('+appearance.join('|')+')\\s*:', 'i');
+  // Below the first header column: is a lane, so its setting is cleared by name rather than matched on any line.
+  const decorative=new RegExp('^\\s*('+appearance.filter(k=>k!=='column').join('|')+')\\s*:', 'i');
   // A recipient may have received the source without the author's private notes.
   // Scheduling depends on the actual work, capacity and protections.
-  const project=p=>JSON.stringify({pins:p.pins,text:p.text.split(/\r?\n/).filter(l=>!decorative.test(l)&&!typeDirective.test(l)).join('\n')});
+  const project=p=>JSON.stringify({pins:p.pins,text:setConfigKey(p.text,'column','').split(/\r?\n/).filter(l=>!decorative.test(l)&&!typeDirective.test(l)).join('\n')});
   return project(a)===project(b);
 }
 

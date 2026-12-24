@@ -8,6 +8,7 @@ import {displayName, UNTITLED} from './names.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {clipQuoted} from '../assets/input-clip.js';
 import {SANS, txt, SERIF, FIG, useFace} from './face.js';
+import {entryRule, marker} from './surface.js';
 import {artefactHead} from './artefact-head.js';
 import {artefactPalette as palette, wrappedArtefactText as wrapped} from '../assets/artefact-parts.js';
 
@@ -69,7 +70,7 @@ function narrowHeader(overview, width, C, measure){
     y += 27;
   }
   if(overview.date){ svg += txt(pad, y, String(overview.date), 12, C.muted); y += 18; }
-  svg += txt(pad, y + 3, 'QUESTION LENS', 12, C.accentInk, {weight:700, tracking:0.9});
+  svg += txt(pad, y + 3, 'Question lens', 12, C.accentInk, {weight:700});
   y += 23;
   const verdict = typeof overview.verdict === 'string' ? overview.verdict : overview.verdict?.line;
   if(verdict){
@@ -82,12 +83,12 @@ function narrowHeader(overview, width, C, measure){
 
 function receiptFacts(decision){
   return [
-    ['SIGNAL', decision.signal || 'Needs repair'],
-    ['LATEST READING', decision.reading || 'No reading recorded'],
-    ['OWNER', decision.owner || 'Needs repair'],
-    ['ANSWER BY', decision.answerBy || 'Needs repair'],
-    ['OPENS WHEN', decision.when?.source || 'Always open'],
-    ['ANSWER / ASSUMPTION', decision.answer?.raw || decision.assumption?.raw || 'Not answered'],
+    ['Signal', decision.signal || 'Needs repair'],
+    ['Latest reading', decision.reading || 'No reading recorded'],
+    ['Owner', decision.owner || 'Needs repair'],
+    ['Answer by', decision.answerBy || 'Needs repair'],
+    ['Opens when', decision.when?.source || 'Always open'],
+    ['Answer / assumption', decision.answer?.raw || decision.assumption?.raw || 'Not answered'],
   ];
 }
 
@@ -103,22 +104,22 @@ function receipt(decision, x, y, width, C, measure, narrow){
     const questionLines = wrapped(question, inner, measure, `400 19px ${SERIF}`);
     const stateLines = wrapped(state, inner, measure, `700 12px ${SANS}`);
     let ty = y + 25;
-    svg += rect(x, y, width, 10, C.accent) + txt(x + inset, ty, nameOf(decision).toUpperCase(), 12,
-      C.accentInk, {weight:700, tracking:0.8});
+    svg += txt(x + inset, ty, nameOf(decision), 12,
+      C.accentInk, {weight:700});
     ty += 23;
     for(const value of questionLines){ svg += txt(x + inset, ty, value, 19, C.ink, {weight:400, family:SERIF}); ty += 23; }
     ty += 3;
     for(const value of stateLines){ svg += txt(x + inset, ty, value, 12,
-      decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:700}); ty += 13; }
-    ty += 12;
+      decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:500}); ty += 15; }
+    ty += 15;
     for(const [label, value] of receiptFacts(decision)){
       const lines = wrapped(value, inner, measure, `600 12px ${SANS}`);
-      svg += txt(x + inset, ty, label, 12, C.muted, {weight:700, tracking:0.65}); ty += 13;
-      for(const lineValue of lines){ svg += txt(x + inset, ty, lineValue, 12, C.ink, {weight:600}); ty += 13; }
+      svg += txt(x + inset, ty, label, 12, C.muted, {weight:500}); ty += 15;
+      for(const lineValue of lines){ svg += txt(x + inset, ty, lineValue, 12, C.ink, {weight:400}); ty += 15; }
       ty += 8;
     }
     const height = ty - y + 4;
-    return {svg:rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) + svg + '</g>', height};
+    return {svg:entryRule(x, y, width, height, C.surface, {stroke:C.accent, sw:1}) + marker(x, y, 3, height, C.accent, C) + svg + '</g>', height};
   }
 
   const questionWidth = Math.min(430, width * .4);
@@ -131,25 +132,25 @@ function receipt(decision, x, y, width, C, measure, narrow){
   const factLayouts = receiptFacts(decision).map(([label, value], index) => ({label,
     lines:wrapped(value, factWidth, measure, `600 12px ${SANS}`), column:index % 2, row:Math.floor(index / 2)}));
   const rowHeights = [0, 1, 2].map(row => Math.max(44, ...factLayouts.filter(fact => fact.row === row)
-    .map(fact => 19 + fact.lines.length * 13)));
-  const questionHeight = 59 + questionLines.length * 27 + stateLines.length * 13;
+    .map(fact => 19 + fact.lines.length * 15)));
+  const questionHeight = 59 + questionLines.length * 27 + stateLines.length * 15;
   const factsHeight = rowHeights.reduce((sum, value) => sum + value + 9, 0);
   const height = Math.max(174, 34 + questionHeight, 26 + factsHeight);
-  svg = rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
-    rect(x, y, 7, height, C.accent) + svg + txt(x + inset, y + 25, nameOf(decision).toUpperCase(), 12,
-      C.accentInk, {weight:700, tracking:0.8});
+  svg = entryRule(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
+    marker(x, y, 7, height, C.accent, C) + svg + txt(x + inset, y + 25, nameOf(decision), 12,
+      C.accentInk, {weight:700});
   let qy = y + 55;
   for(const value of questionLines){ svg += txt(x + inset, qy, value, 22, C.ink, {weight:400, family:SERIF}); qy += 27; }
   qy += 6;
   for(const value of stateLines){ svg += txt(x + inset, qy, value, 12,
-    decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:700}); qy += 13; }
+    decision.currentState?.kind === 'repair' ? C.urgent : C.muted, {weight:500}); qy += 15; }
   let rowY = y + 27;
   for(let row = 0; row < 3; row++){
     for(const fact of factLayouts.filter(entry => entry.row === row)){
       const fx = factsX + fact.column * (factWidth + factGap);
-      svg += txt(fx, rowY, fact.label, 12, C.muted, {weight:700, tracking:0.65});
+      svg += txt(fx, rowY, fact.label, 12, C.muted, {weight:500});
       fact.lines.forEach((value, index) => {
-        svg += txt(fx, rowY + 17 + index * 13, value, 12, C.ink, {weight:600});
+        svg += txt(fx, rowY + 17 + index * 15, value, 12, C.ink, {weight:400});
       });
     }
     rowY += rowHeights[row] + 9;
@@ -165,27 +166,27 @@ function decisionAttrs(decision, selected, ctx){
 
 function compactState(decision){
   const kind = decision.currentState?.kind;
-  if(kind === 'overdue') return 'OVERDUE';
-  if(kind === 'assumption') return 'ASSUMED';
-  if(kind === 'answered') return 'ANSWERED';
-  if(kind === 'dormant') return 'NOT OPEN YET';
-  if(kind === 'moot') return 'NO LONGER APPLIES';
-  if(kind === 'repair') return 'NEEDS REPAIR';
-  return 'OPEN';
+  if(kind === 'overdue') return 'Overdue';
+  if(kind === 'assumption') return 'Assumed';
+  if(kind === 'answered') return 'Answered';
+  if(kind === 'dormant') return 'Not open yet';
+  if(kind === 'moot') return 'No longer applies';
+  if(kind === 'repair') return 'Needs repair';
+  return 'Open';
 }
 
 function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narrow){
   const questions = overview.decisions || [];
   let svg = '<g data-kind="parallel-question-register">';
-  const labels = wrapped('PARALLEL QUESTIONS · NOT SEQUENCED', width, (s,f)=>measure(s,f)+s.length*.8, '700 12px ' + SANS);
+  const labels = wrapped('Parallel questions · not sequenced', width, (s,f)=>measure(s,f)+s.length*.8, '700 12px ' + SANS);
   for(const line of labels){
-    svg += txt(x, y + 10, line, 12, C.muted, {weight:700, tracking:0.8});
+    svg += txt(x, y + 10, line, 12, C.muted, {weight:500});
     y += 16;
   }
   y += 8;
   const start = y;
   if(!questions.length){
-    svg += txt(x, y + 20, 'No questions yet', 12, C.muted, {weight:600});
+    svg += txt(x, y + 20, 'No questions yet', 12, C.muted, {weight:400});
     return {svg:svg + '</g>', height:48};
   }
   const columns = narrow ? 1 : Math.min(4, questions.length);
@@ -212,14 +213,14 @@ function parallelRegister(overview, decision, x, y, width, C, measure, ctx, narr
     svg += '<g data-kind="parallel-question" data-decision-key="' + esc(layout.question.key) +
       '" data-selected="' + selected + '"' + decisionAttrs(layout.question, selected, ctx) + '><title>' +
       esc(`${nameOf(layout.question)}: ${layout.question.currentState?.sentence || compactState(layout.question)}`) + '</title>' +
-      rect(qx, qy, cardWidth, height, selected ? wash(C.accent, '0D') : C.surface,
-        {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1}) + rect(qx, qy, selected ? 4 : 2, height,
-        selected ? C.accent : C.border);
+      entryRule(qx, qy, cardWidth, height, selected ? wash(C.accent, '0D') : C.surface,
+        {stroke:selected ? C.accent : C.border, sw:selected ? 2 : 1}) + marker(qx, qy, 3, height,
+        selected ? C.accent : C.border, C);
     layout.nameLines.forEach((value, index) => {
       svg += txt(qx + 12, qy + 19 + index * 14, value, 12, C.ink, {weight:700});
     });
     svg += txt(qx + cardWidth - 10, qy + height - 10, compactState(layout.question), 12, stateColor,
-      {weight:700, tracking:0.35, anchor:'end'});
+      {weight:700, anchor:'end'});
     if(ctx?.interactive) svg += '<rect data-hit="" x="' + r2(qx) + '" y="' + r2(qy) +
       '" width="' + r2(cardWidth) + '" height="' + r2(height) + '" fill="transparent"/>';
     svg += '</g>';
@@ -233,12 +234,12 @@ function termDirection(term){
 
 function conditionCopy(item){
   const condition = item?.condition;
-  if(!condition) return 'MOVES REGARDLESS';
-  if(!condition.valid) return 'CONDITION NEEDS FIXING';
-  const terms = (condition.terms || []).map(term => `${nameOf(term)} = ${termDirection(term).toUpperCase()}`);
-  if(terms.length === 1) return `IF ${terms[0]}`;
-  if(condition.operator === 'or') return `IF EITHER ${terms.join(' OR ')}`;
-  return `ONLY IF ${terms.join(' AND ')}`;
+  if(!condition) return 'Moves regardless';
+  if(!condition.valid) return 'Condition needs fixing';
+  const terms = (condition.terms || []).map(term => `${nameOf(term)} = ${termDirection(term)}`);
+  if(terms.length === 1) return `If ${terms[0]}`;
+  if(condition.operator === 'or') return `If either ${terms.join(' or ')}`;
+  return `Only if ${terms.join(' and ')}`;
 }
 
 function affectedEntries(impact){
@@ -270,8 +271,8 @@ function workCardMeasure(entry, direction, width, measure){
   const outcome = wrapped(branchSentence(entry, direction), inner, measure, `600 12px ${SANS}`);
   const current = item.displayState?.sentence && item.displayState.sentence !== branchSentence(entry, direction)
     ? wrapped(`Now: ${item.displayState.sentence}`, inner, measure, `600 12px ${SANS}`) : [];
-  const height = 29 + place.length * 11 + condition.length * 11 + title.length * 15 + note.length * 13 +
-    outcome.length * 12 + current.length * 11 + 14;
+  const height = 29 + place.length * 15 + condition.length * 15 + title.length * 15 + note.length * 15 +
+    outcome.length * 15 + current.length * 15 + 14;
   return {place, condition, title, note, outcome, current, height};
 }
 
@@ -283,27 +284,27 @@ function renderWorkCard(entry, direction, x, y, width, C, measure){
   let svg = '<g data-kind="question-work-card" data-item-identity="' + esc(String(item.identity)) +
     '" data-outcome="' + direction + '" data-current-state="' + esc(state) + '"><title>' +
     esc(`${item.title || 'Untitled item'}: ${branchSentence(entry, direction)}`) + '</title>' +
-    rect(x, y, width, layout.height, C.surface, {stroke:inactive ? C.muted : C.border, sw:1,
-      dash:inactive ? '4 3' : null}) + rect(x, y, 4, layout.height, inactive ? C.muted : C.accent);
+    entryRule(x, y, width, layout.height, C.surface, {stroke:inactive ? C.muted : C.border, sw:1,
+      dash:inactive ? '4 3' : null}) + marker(x, y, 4, layout.height, inactive ? C.muted : C.accent, C);
   let ty = y + 17;
-  for(const value of layout.place){ svg += txt(x + 12, ty, value, 12, C.muted, {weight:700, tracking:0.45}); ty += 11; }
-  for(const value of layout.condition){ svg += txt(x + 12, ty, value, 12, C.accentInk, {weight:700, tracking:0.35}); ty += 11; }
+  for(const value of layout.place){ svg += txt(x + 12, ty, value, 12, C.muted, {weight:500}); ty += 15; }
+  for(const value of layout.condition){ svg += txt(x + 12, ty, value, 12, C.accentInk, {weight:700}); ty += 15; }
   ty += 4;
   for(const value of layout.title){ svg += txt(x + 12, ty, value, 12, C.ink, {weight:700}); ty += 15; }
-  for(const value of layout.note){ svg += txt(x + 12, ty + 1, value, 12, C.muted); ty += 13; }
+  for(const value of layout.note){ svg += txt(x + 12, ty + 1, value, 12, C.muted); ty += 15; }
   ty += 3;
-  for(const value of layout.outcome){ svg += txt(x + 12, ty, value, 12, inactive ? C.muted : C.ink, {weight:700}); ty += 12; }
-  for(const value of layout.current){ svg += txt(x + 12, ty + 1, value, 12, C.muted, {weight:600}); ty += 11; }
+  for(const value of layout.outcome){ svg += txt(x + 12, ty, value, 12, inactive ? C.muted : C.ink, {weight:700}); ty += 15; }
+  for(const value of layout.current){ svg += txt(x + 12, ty + 1, value, 12, C.muted, {weight:400}); ty += 15; }
   return {svg:svg + '</g>', height:layout.height};
 }
 
 function openingConditionCopy(condition){
-  if(!condition) return 'ALWAYS OPEN';
-  if(!condition.valid) return 'OPENING CONDITION NEEDS FIXING';
-  const terms = (condition.terms || []).map(term => `${nameOf(term)} = ${termDirection(term).toUpperCase()}`);
-  if(terms.length === 1) return `OPENS IF ${terms[0]}`;
-  if(condition.operator === 'or') return `OPENS IF EITHER ${terms.join(' OR ')}`;
-  return `OPENS ONLY IF ${terms.join(' AND ')}`;
+  if(!condition) return 'Always open';
+  if(!condition.valid) return 'Opening condition needs fixing';
+  const terms = (condition.terms || []).map(term => `${nameOf(term)} = ${termDirection(term)}`);
+  if(terms.length === 1) return `Opens if ${terms[0]}`;
+  if(condition.operator === 'or') return `Opens if either ${terms.join(' or ')}`;
+  return `Opens only if ${terms.join(' and ')}`;
 }
 
 /* A `when:` gate belongs to the selected decision itself. Its yes/no worlds
@@ -315,21 +316,21 @@ function questionIsOpen(decision){
 
 function prerequisiteBarrier(decision, x, y, width, C, measure){
   const requirement = openingConditionCopy(decision.when);
-  const state = decision.currentState?.kind === 'moot' ? 'NO LONGER APPLIES' : 'NOT OPEN YET';
+  const state = decision.currentState?.kind === 'moot' ? 'No longer applies' : 'Not open yet';
   const copy = decision.currentState?.kind === 'moot'
     ? 'This question does not apply in the current plan. The outcomes do not show.'
     : 'This question cannot be answered yet. The outcomes show after the opening condition is met.';
   const requirementLines = wrapped(requirement, width - 32, measure, `700 12px ${SANS}`);
   const copyLines = wrapped(copy, width - 32, measure, `600 12px ${SANS}`);
-  const height = 44 + requirementLines.length * 13 + 8 + copyLines.length * 13 + 16;
+  const height = 44 + requirementLines.length * 15 + 8 + copyLines.length * 15 + 16;
   let svg = '<g data-kind="question-prerequisite-barrier" data-availability="' +
     esc(decision.availability || 'dormant') + '"><title>' + esc(`${nameOf(decision)} — ${state}. ${requirement}`) +
-    '</title>' + rect(x, y, width, height, wash(C.urgent, '08'), {stroke:C.urgent, sw:1}) +
-    rect(x, y, 5, height, C.urgent) + txt(x + 16, y + 22, state, 12, C.urgent, {weight:700, tracking:0.8});
+    '</title>' + entryRule(x, y, width, height, wash(C.urgent, '08'), {stroke:C.urgent, sw:1}) +
+    marker(x, y, 5, height, C.urgent, C) + txt(x + 16, y + 22, state, 12, C.urgent, {weight:700});
   let ty = y + 42;
-  for(const value of requirementLines){ svg += txt(x + 16, ty, value, 12, C.accentInk, {weight:700, tracking:0.25}); ty += 13; }
+  for(const value of requirementLines){ svg += txt(x + 16, ty, value, 12, C.accentInk, {weight:700}); ty += 15; }
   ty += 8;
-  for(const value of copyLines){ svg += txt(x + 16, ty, value, 12, C.ink, {weight:600}); ty += 13; }
+  for(const value of copyLines){ svg += txt(x + 16, ty, value, 12, C.ink, {weight:400}); ty += 15; }
   return {svg:svg + '</g>', height};
 }
 
@@ -353,20 +354,19 @@ function decisionChanges(impact, direction){
 function outcomeSection(impact, direction, x, y, width, C, measure){
   const entries = affectedEntries(impact);
   const changes = decisionChanges(impact, direction);
-  const label = direction === 'yes' ? 'IF YES' : 'IF NO';
+  const label = direction === 'yes' ? 'If yes' : 'If no';
   const summary = `${entries.length} affected ${entries.length === 1 ? 'work item' : 'work items'}` +
     (changes.length ? ` · ${changes.length} ${changes.length === 1 ? 'question changes' : 'questions change'}` : '');
   const lines = wrapped(summary, width - 32, measure, '600 12px ' + SANS);
   const h = 42 + 16 * lines.length;
   let svg = '<g data-kind="question-outcome" data-outcome="' + direction + '">' +
-    rect(x, y, width, h, direction === 'yes' ? wash(C.accent, '10') : wash(C.muted, '09')) +
-    rect(x, y, 5, h, direction === 'yes' ? C.accent : C.ink) +
+    marker(x, y, 5, h, direction === 'yes' ? C.accent : C.ink, C) +
     txt(x + 16, y + 24, label, 12, direction === 'yes' ? C.accentInk : C.ink,
-      {weight:700, tracking:0.85}) + lines.map((s,i)=>txt(x + 16, y + 43 + i * 16, s, 12, C.muted, {weight:600})).join('');
+      {weight:700}) + lines.map((s,i)=>txt(x + 16, y + 43 + i * 16, s, 12, C.muted, {weight:400})).join('');
   let ty = y + h + 12;
   if(!entries.length){
-    svg += rect(x, ty, width, 58, C.surface, {stroke:C.border, sw:1}) +
-      txt(x + 12, ty + 25, 'No work changes under this answer', 12, C.muted, {weight:600});
+    svg += entryRule(x, ty, width, 58, C.surface, {stroke:C.border, sw:1}) +
+      txt(x + 12, ty + 25, 'No work changes under this answer', 12, C.muted, {weight:400});
     ty += 70;
   }else{
     for(const entry of entries){
@@ -377,19 +377,19 @@ function outcomeSection(impact, direction, x, y, width, C, measure){
   }
   if(changes.length){
     svg += '<g data-kind="question-changes" data-outcome="' + direction + '">' +
-      txt(x, ty + 10, 'OTHER QUESTIONS', 12, C.muted, {weight:700, tracking:0.7});
+      txt(x, ty + 10, 'Other questions', 12, C.muted, {weight:500});
     ty += 23;
     for(const change of changes){
       const lines = wrapped(`${change.question}: ${change.sentence}`, width - 24, measure, `600 12px ${SANS}`);
       const requirement = wrapped(change.requirement || '', width - 24, measure, `700 12px ${SANS}`);
-      const height = Math.max(44, 20 + lines.length * 12 + requirement.length * 11);
-      svg += rect(x, ty, width, height, wash(C.accent, '07'), {stroke:C.border, sw:1});
+      const height = Math.max(44, 20 + lines.length * 15 + requirement.length * 15);
+      svg += entryRule(x, ty, width, height, wash(C.accent, '07'), {stroke:C.border, sw:1});
       lines.forEach((value, index) => {
-        svg += txt(x + 12, ty + 18 + index * 12, value, 12, C.ink, {weight:index === 0 ? 700 : 600});
+        svg += txt(x + 12, ty + 18 + index * 15, value, 12, C.ink, {weight:index === 0 ? 700 : 600});
       });
       requirement.forEach((value, index) => {
-        svg += txt(x + 12, ty + 20 + lines.length * 12 + index * 11, value, 12, C.accentInk,
-          {weight:700, tracking:0.35});
+        svg += txt(x + 12, ty + 20 + lines.length * 15 + index * 15, value, 12, C.accentInk,
+          {weight:700});
       });
       ty += height + 7;
     }
@@ -402,20 +402,20 @@ function historyBlock(impact, x, y, width, C, measure){
   const entries = impact?.completedHistory || [];
   if(!entries.length) return {svg:'', height:0};
   let svg = '<g data-kind="question-history">' +
-    txt(x, y + 10, 'RECORDED HISTORY', 12, C.muted, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'Recorded history', 12, C.muted, {weight:500});
   let ty = y + 24;
   for(const entry of entries){
     const item = entry.item;
     const label = `${item.title}: ${item.period || 'Unscheduled'} · ${item.lane || 'Unassigned'}`;
     const lines = wrapped(label, width - 24, measure, `600 12px ${SANS}`);
     const condition = wrapped(conditionCopy(item), width - 24, measure, `700 12px ${SANS}`);
-    const height = 25 + lines.length * 13 + condition.length * 11;
-    svg += rect(x, ty, width, height, C.surface, {stroke:C.border, sw:1, dash:'4 3'});
+    const height = 25 + lines.length * 15 + condition.length * 15;
+    svg += entryRule(x, ty, width, height, C.surface, {stroke:C.border, sw:1, dash:'4 3'});
     condition.forEach((value, index) => {
-      svg += txt(x + 12, ty + 17 + index * 11, value, 12, C.accentInk, {weight:700, tracking:0.35});
+      svg += txt(x + 12, ty + 17 + index * 15, value, 12, C.accentInk, {weight:700});
     });
     lines.forEach((value, index) => {
-      svg += txt(x + 12, ty + 21 + condition.length * 11 + index * 13, value, 12, C.ink, {weight:600});
+      svg += txt(x + 12, ty + 21 + condition.length * 15 + index * 15, value, 12, C.ink, {weight:400});
     });
     ty += height + 7;
   }
@@ -440,14 +440,14 @@ function healthBlock(overview, impact, x, y, width, C, measure){
   const messages = healthMessages(overview, impact);
   if(!messages.length) return {svg:'', height:0};
   let svg = '<g data-kind="question-model-health">' +
-    txt(x, y + 10, 'WARNINGS', 12, C.urgent, {weight:700, tracking:0.8});
+    txt(x, y + 10, 'Warnings', 12, C.urgent, {weight:700});
   let ty = y + 25;
   for(const message of messages){
     const lines = wrapped(message, width - 24, measure, `600 12px ${SANS}`);
-    const height = Math.max(38, 16 + lines.length * 12);
-    svg += rect(x, ty, width, height, wash(C.urgent, '09'), {stroke:C.border, sw:1});
+    const height = Math.max(38, 16 + lines.length * 15);
+    svg += entryRule(x, ty, width, height, wash(C.urgent, '09'), {stroke:C.border, sw:1});
     lines.forEach((value, index) => {
-      svg += txt(x + 12, ty + 18 + index * 12, value, 12, C.ink, {weight:600});
+      svg += txt(x + 12, ty + 18 + index * 15, value, 12, C.ink, {weight:400});
     });
     ty += height + 7;
   }
@@ -455,10 +455,10 @@ function healthBlock(overview, impact, x, y, width, C, measure){
 }
 
 function emptyState(x, y, width, C){
-  return '<g data-kind="question-lens-empty">' + rect(x, y, width, 82, C.surface, {stroke:C.border, sw:1}) +
+  return '<g data-kind="question-lens-empty">' + entryRule(x, y, width, 82, C.surface, {stroke:C.border, sw:1}) +
     txt(x + 16, y + 31, 'No questions yet', 14, C.ink, {weight:700}) +
     txt(x + 16, y + 54, 'Add a decision to compare the answers.', 12, C.muted,
-      {weight:600}) + '</g>';
+      {weight:400}) + '</g>';
 }
 
 export function renderQuestionLens(overview, ctx = {}){

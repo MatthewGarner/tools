@@ -31,6 +31,9 @@ function line(x1, y1, x2, y2, stroke, width = 1, dash = ''){
     (dash ? ` stroke-dasharray="${dash}"` : '') + '/>';
 }
 
+/* A section opens with a hairline and stands on the paper. A broken line says that something is still missing. */
+const rule = (x, y, width, stroke, dash = '') => line(x, y, x + width, y, stroke, 1, dash);
+
 function arrow(x1, y1, x2, y2, stroke){
   const horizontal = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
   const points = horizontal
@@ -64,10 +67,10 @@ function caption(value, width, measure, family = SANS){
 
 function field(label, value, x, y, width, C, measure, {strong = false, tone = null} = {}){
   const size = strong ? 13 : 12, lineHeight = strong ? 18 : 16;
-  const lines = textLines(value, width, measure, size, strong ? 700 : 550);
+  const lines = textLines(value, width, measure, size, strong ? 700 : 400);
   const color = tone || C.ink, heading = caption(label,width,measure);
   return {
-    label:heading, lines, size, lineHeight, color, weight:strong ? 700 : 550,
+    label:heading, lines, size, lineHeight, color, weight:strong ? 700 : 400,
     height:28 + heading.extra + lines.length * lineHeight,
   };
 }
@@ -82,9 +85,9 @@ function routePlan(route, width, measure, narrow, labels){
   const gap = narrow ? 30 : 28;
   const cardWidth = narrow ? width : (width - gap * 2) / 3;
   const values = [route.action, route.mechanism, route.outcome || route.harmedOutcome];
-  const lines = values.map(value => textLines(value, cardWidth - 24, measure, narrow ? 13 : 12, 650));
+  const lines = values.map(value => textLines(value, cardWidth, measure, narrow ? 13 : 12, 500));
   const heads = labels.map(name=>caption(name,cardWidth-24,measure));
-  const heights = lines.map((rows,i) => Math.max(narrow ? 74 : 68, 39 + heads[i].extra + rows.length * (narrow ? 18 : 17)));
+  const heights = lines.map((rows,i) => Math.max(narrow ? 62 : 58, 34 + heads[i].extra + rows.length * (narrow ? 18 : 17)));
   return {gap, cardWidth, lines, heights, heads,
     height:narrow ? heights.reduce((sum, h) => sum + h, 0) + gap * 2 : Math.max(...heights)};
 }
@@ -98,18 +101,17 @@ function routeLane(route, x, y, width, C, measure, {narrow = false, failure = fa
   const stroke = failure ? C.urgent : C.accent;
   for(let index = 0; index < 3; index++){
     const h = L.heights[index];
-    svg += rect(cursorX, cursorY, L.cardWidth, h,
-      failure ? wash(C.urgent, '08') : wash(C.accent, '08'), {stroke, sw:index === 1 ? 1.5 : 1});
-    svg += L.heads[index].draw(cursorX + 12, cursorY + 17, index === 1 ? stroke : C.muted);
-    svg += drawLines(L.lines[index], cursorX + 12, cursorY + 39 + L.heads[index].extra, narrow ? 13 : 12, C.ink,
+    svg += line(cursorX, cursorY, cursorX + L.cardWidth, cursorY, index === 1 ? stroke : C.border, index === 1 ? 2 : 1);
+    svg += L.heads[index].draw(cursorX, cursorY + 20, index === 1 ? stroke : C.muted);
+    svg += drawLines(L.lines[index], cursorX, cursorY + 41 + L.heads[index].extra, narrow ? 13 : 12, C.ink,
       {weight:index === 1 ? 700 : 600, lineHeight:narrow ? 18 : 17});
     if(index < 2){
       if(narrow){
-        const ax = cursorX + L.cardWidth / 2;
+        const ax = cursorX + 4;
         svg += arrow(ax, cursorY + h + 5, ax, cursorY + h + L.gap - 5, stroke);
         cursorY += h + L.gap;
       } else {
-        const ay = y + L.height / 2;
+        const ay = y + 37;
         svg += arrow(cursorX + L.cardWidth + 5, ay, cursorX + L.cardWidth + L.gap - 5, ay, stroke);
         cursorX += L.cardWidth + L.gap;
       }
@@ -130,7 +132,7 @@ function interactionAttrs(theory, selected, interactive){
 
 function theoryCard(theory, x, y, width, C, measure, {narrow = false, selected = false,
   interactive = false, compact = false} = {}){
-  const inset = narrow ? 14 : 16;
+  const inset = interactive ? 16 : 0;
   const inner = width - inset * 2;
   const head = caption(`Failure theory · ${s(theory.id)}`, inner, measure);
   const state = caption(selected ? 'Selected · ' + s(theory.registerLabel) : cap(theory.registerLabel), inner, measure);
@@ -147,16 +149,14 @@ function theoryCard(theory, x, y, width, C, measure, {narrow = false, selected =
   const tone = theoryTone(theory, C);
   let svg = `<g data-kind="failure-theory" data-theory-id="${esc(s(theory.id))}"` +
     interactionAttrs(theory, selected, interactive) + '>';
-  svg += rect(x, y, width, height, selected ? wash(C.urgent, '08') : C.surface,
-    {stroke:selected ? C.urgent : C.border, sw:selected ? 2 : 1});
-  if(selected) svg += rect(x, y, 4, height, C.urgent);
+  svg += rule(x, y, width, C.border);
+  if(selected) svg += rect(x, y, 3, height, C.urgent);
   svg += head.draw(x + inset, y + 20, tone);
   svg += state.draw(stack ? x + inset : x + width - inset,
     y + (stack ? 39 + head.extra : 20), selected ? C.urgent : tone, stack ? undefined : 'end');
   svg += route.svg;
   if(!compact){
     let cursor = y + headerHeight + route.height + 16;
-    svg += line(x + inset, cursor - 7, x + width - inset, cursor - 7, C.border, 1);
     for(const item of details){
       svg += drawField(item, x + inset, cursor, C);
       cursor += item.height + 8;
@@ -168,7 +168,7 @@ function theoryCard(theory, x, y, width, C, measure, {narrow = false, selected =
 
 function patternStrip(pattern, x, y, width, C, measure, narrow){
   if(!pattern) return {height:0, svg:''};
-  const inset = narrow ? 14 : 18, inner = width - inset * 2;
+  const inset = 0, inner = width;
   const outcomeLabel = pattern.outcomeKind === 'desired' ? 'Desired outcome reading' :
     pattern.outcomeKind === 'protected' ? 'Protected outcome reading' : 'Outcome reading';
   const fields = [
@@ -180,17 +180,16 @@ function patternStrip(pattern, x, y, width, C, measure, narrow){
   const cols = narrow ? 1 : 4, gap = narrow ? 8 : 16, colWidth = (inner - gap * (cols - 1)) / cols;
   const head = caption(pattern.complete ? 'Reported pattern' : 'Incomplete reported pattern',inner,measure);
   const planned = fields.map(([name, value]) => ({label:caption(name,colWidth,measure),
-    lines:textLines(value, colWidth, measure, 12, 650)}));
+    lines:textLines(value, colWidth, measure, 12, 500)}));
   const rows = Math.ceil(fields.length / cols);
   const rowHeights = Array.from({length:rows}, (_, row) => Math.max(...planned.slice(row * cols, row * cols + cols)
-    .map(item => 25 + item.label.extra + item.lines.length * (narrow ? 17 : 14))));
+    .map(item => 25 + item.label.extra + item.lines.length * (narrow ? 17 : 16))));
   const caveatLines = textLines(pattern.caveat, inner, measure, 12, 700);
-  const height = inset + 24 + head.extra + rowHeights.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, rows - 1) +
-    14 + caveatLines.length * 14 + inset;
-  let svg = `<g data-kind="reported-pattern">` + rect(x, y, width, height, wash(C.accent, '06'),
-    {stroke:pattern.complete ? C.accent : C.border, sw:1, dash:pattern.complete ? '' : '5 4'});
-  svg += head.draw(x + inset, y + inset + 8, pattern.complete ? C.accentInk : C.muted);
-  let cursorY = y + inset + 30 + head.extra;
+  const height = 42 + head.extra + rowHeights.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, rows - 1) +
+    14 + caveatLines.length * 15 + 12;
+  let svg = `<g data-kind="reported-pattern">` + rule(x, y, width, C.border, pattern.complete ? '' : '5 4');
+  svg += head.draw(x + inset, y + 22, pattern.complete ? C.accentInk : C.muted);
+  let cursorY = y + 50 + head.extra;
   for(let index = 0; index < fields.length; index++){
     const row = Math.floor(index / cols), col = index % cols;
     if(col === 0 && row > 0) cursorY += rowHeights[row - 1] + gap;
@@ -198,11 +197,11 @@ function patternStrip(pattern, x, y, width, C, measure, narrow){
     const item = planned[index];
     svg += item.label.draw(fx,cursorY,C.muted);
     svg += drawLines(item.lines, fx, cursorY + 20 + item.label.extra, 12, C.ink,
-      {weight:650, lineHeight:narrow ? 17 : 14});
+      {weight:500, lineHeight:narrow ? 17 : 16});
   }
   cursorY += rowHeights[rows - 1] + 7;
-  svg += line(x + inset, cursorY, x + width - inset, cursorY, C.border, 1); cursorY += 19;
-  svg += drawLines(caveatLines, x + inset, cursorY, 12, C.muted, {weight:700, lineHeight:14});
+  cursorY += 12;
+  svg += drawLines(caveatLines, x + inset, cursorY, 12, C.muted, {weight:400, lineHeight:15});
   return {height, svg:svg + '</g>'};
 }
 
@@ -219,7 +218,7 @@ function receiptFields(receipt){
 
 function receiptPatternContext(pattern, x, y, width, C, measure, narrow){
   if(!pattern) return {height:0, svg:''};
-  const inset = narrow ? 12 : 14, inner = width - inset * 2;
+  const inset = 0, inner = width;
   const outcomeLabel = pattern.outcomeKind === 'desired' ? 'Desired outcome' :
     pattern.outcomeKind === 'protected' ? 'Protected outcome' : 'Outcome';
   const head = caption('Applicable reported pattern · non-causal context',inner,measure);
@@ -229,23 +228,23 @@ function receiptPatternContext(pattern, x, y, width, C, measure, narrow){
     ['Population · horizon', `${shown(pattern.population)} · ${shown(pattern.horizon)}`],
     ['Comparator · source', `${shown(pattern.comparator)} · ${shown(pattern.source)}`],
   ].map(([name, value]) => ({label:caption(name,inner,measure),
-    lines:textLines(value, inner, measure, 12, 650)}));
-  const rowsHeight = values.reduce((sum, entry) => sum + 18 + entry.label.extra + entry.lines.length * (narrow ? 16 : 14) + 7, 0);
+    lines:textLines(value, inner, measure, 12, 500)}));
+  const rowsHeight = values.reduce((sum, entry) => sum + 18 + entry.label.extra + entry.lines.length * 16 + 7, 0);
   const caveat = textLines('Context only. A reported pattern does not establish causality.', inner,
-    measure, 12, 750);
-  const height = inset + 28 + head.extra + rowsHeight + 12 + caveat.length * 14 + inset;
+    measure, 12, 700);
+  const height = 46 + head.extra + rowsHeight + 6 + caveat.length * 15;
   let svg = '<g data-kind="receipt-reported-pattern">' +
-    rect(x, y, width, height, wash(C.accent, '06'), {stroke:C.border, sw:1}) +
-    head.draw(x + inset, y + inset + 7, C.accentInk);
-  let cursor = y + inset + 31 + head.extra;
+    rule(x, y, width, C.border) +
+    head.draw(x + inset, y + 22, C.accentInk);
+  let cursor = y + 46 + head.extra;
   for(const entry of values){
     svg += entry.label.draw(x + inset,cursor,C.muted); cursor += 18 + entry.label.extra;
     svg += drawLines(entry.lines, x + inset, cursor, 12, C.ink,
-      {weight:650, lineHeight:narrow ? 16 : 14});
-    cursor += entry.lines.length * (narrow ? 16 : 14) + 7;
+      {weight:500, lineHeight:16});
+    cursor += entry.lines.length * 16 + 7;
   }
-  svg += line(x + inset, cursor, x + width - inset, cursor, C.border, 1); cursor += 18;
-  svg += drawLines(caveat, x + inset, cursor, 12, C.muted, {weight:750, lineHeight:14});
+  cursor += 6;
+  svg += drawLines(caveat, x + inset, cursor, 12, C.muted, {weight:400, lineHeight:15});
   return {height, svg:svg + '</g>'};
 }
 
@@ -255,7 +254,7 @@ function receiptPanel(receipt, x, y, width, C, measure, {
   const inset = narrow ? 16 : 18, inner = width - inset * 2;
   const head = caption(label,inner,measure);
   const fields = receiptFields(receipt).map(([name, value]) => ({name,label:caption(name,inner,measure),
-    lines:textLines(value, inner, measure, narrow ? 13 : 12, name === 'Paired guardrail' ? 700 : 550)}));
+    lines:textLines(value, inner, measure, narrow ? 13 : 12, name === 'Paired guardrail' ? 700 : 400)}));
   const fieldHeight = fields.reduce((sum, entry) => sum + 20 + entry.label.extra + entry.lines.length * (narrow ? 18 : 16) + 11, 0);
   const caveat = [shown(receipt?.causalLimitation)];
   if(receipt?.reportedPattern)
@@ -269,13 +268,12 @@ function receiptPanel(receipt, x, y, width, C, measure, {
     ? ` tabindex="0" role="region" aria-label="Selected theory receipt for ${esc(s(receipt?.id))}"`
     : '';
   let svg = `<g data-kind="selected-theory-receipt" data-theory-id="${esc(s(receipt?.id))}"${focusAttrs}>` +
-    rect(x, y, width, height, C.surface, {stroke:C.urgent, sw:1.5}) +
-    rect(x, y, 4, height, C.urgent) + head.draw(x + inset, y + inset + 8, C.urgent);
+    rect(x, y, 3, height, C.urgent) + head.draw(x + inset, y + inset + 8, C.urgent);
   let cursor = y + inset + 36 + head.extra;
   for(const entry of fields){
     svg += entry.label.draw(x + inset,cursor,C.muted); cursor += 20 + entry.label.extra;
     svg += drawLines(entry.lines, x + inset, cursor, narrow ? 13 : 12, C.ink,
-      {weight:entry.name === 'Paired guardrail' ? 700 : 550, lineHeight:narrow ? 18 : 16});
+      {weight:entry.name === 'Paired guardrail' ? 700 : 400, lineHeight:narrow ? 18 : 16});
     cursor += entry.lines.length * (narrow ? 18 : 16) + 11;
   }
   if(pattern.height){
@@ -286,7 +284,7 @@ function receiptPanel(receipt, x, y, width, C, measure, {
   svg += line(x + inset, cursor - 3, x + width - inset, cursor - 3, C.border, 1); cursor += 13;
   svg += txt(x + inset, cursor, 'Causal limit', 13, C.urgent, {weight:600}); cursor += 18;
   for(const lines of caveatPlans){
-    svg += drawLines(lines, x + inset, cursor, 12, C.muted, {weight:700, lineHeight:15});
+    svg += drawLines(lines, x + inset, cursor, 12, C.muted, {weight:400, lineHeight:15});
     cursor += lines.length * 15;
   }
   return {height, svg:svg + '</g>'};
@@ -295,14 +293,14 @@ function receiptPanel(receipt, x, y, width, C, measure, {
 function causalLimitBand(hunt, x, y, width, C, measure, narrow){
   const limitation = hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit ||
     'The mechanism is a hypothesis. It does not prove a causal effect.';
-  const inset = narrow ? 14 : 18;
-  const lines = textLines(limitation, width - inset * 2, measure, 12, 700);
-  const height = inset + 18 + lines.length * (narrow ? 16 : 14) + inset;
+  const inset = 0;
+  const lines = textLines(limitation, width, measure, 12, 700);
+  const height = 48 + lines.length * 16;
   let svg = '<g data-kind="causal-limitation">' +
-    rect(x, y, width, height, wash(C.urgent, '05'), {stroke:C.border, sw:1}) +
-    txt(x + inset, y + inset + 7, 'Causal limit', 13, C.urgent, {weight:600}) +
-    drawLines(lines, x + inset, y + inset + 27, 12, C.muted,
-      {weight:700, lineHeight:narrow ? 16 : 14});
+    rule(x, y, width, C.border) +
+    txt(x + inset, y + 22, 'Causal limit', 13, C.urgent, {weight:600}) +
+    drawLines(lines, x + inset, y + 42, 12, C.muted,
+      {weight:400, lineHeight:16});
   return {height, svg:svg + '</g>'};
 }
 
@@ -327,11 +325,11 @@ const labelLead = size => Math.ceil(size * .72) + 6;
 
 function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'Whole test', kicker = '', limitBelow = false} = {}){
   const titleLines = textLines(hunt.title || 'Metric pressure test', width, measure, narrow ? 22 : 25, 400, SERIF);
-  const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 750);
+  const verdictLines = textLines(hunt.verdict?.line || 'No verdict available.', width, measure, narrow ? 16 : 18, 700);
   /* Small print: the causal limit, and in a full export the bookkeeping and scope. Never the headline. */
   /* A full export and a receipt carry the causal limit in their own band, so it is not said twice. */
   const smallPrint = [limitBelow || hunt.scopeNote ? '' : hunt.verdict?.limit, hunt.scopeNote ? hunt.bookkeeping : '', hunt.scopeNote].filter(Boolean).join(' ');
-  const limitLines = smallPrint ? textLines(smallPrint, width, measure, 12, 650) : [];
+  const limitLines = smallPrint ? textLines(smallPrint, width, measure, 12, 500) : [];
   const authoredLines = hunt.authoredVerdict?.line
     ? textLines(hunt.authoredVerdict.line, width, measure, narrow ? 14 : 15, 700) : [];
   const status = hunt.status === 'ready' ? 'review ready' : hunt.status;
@@ -347,9 +345,9 @@ function header(hunt, x, y, width, C, measure, narrow, {authoredScope = 'Whole t
   svg += review.draw(x,cursor+7,C.muted);
   cursor += 7 + review.extra + labelLead(narrow ? 16 : 18);
   svg += drawLines(verdictLines, x, cursor, narrow ? 16 : 18, C.ink,
-    {weight:750, lineHeight:narrow ? 22 : 25}); cursor += verdictLines.length * (narrow ? 22 : 25);
-  if(limitLines.length){ cursor += 6; svg += drawLines(limitLines, x, cursor, 12, C.muted, {weight:650, lineHeight:14});
-    cursor += limitLines.length * 14; }
+    {weight:700, lineHeight:narrow ? 22 : 25}); cursor += verdictLines.length * (narrow ? 22 : 25);
+  if(limitLines.length){ cursor += 6; svg += drawLines(limitLines, x, cursor, 12, C.muted, {weight:400, lineHeight:16});
+    cursor += limitLines.length * 16; }
   if(authoredLines.length){
     cursor += 13;
     const authored = caption(`Author-stated verdict · ${authoredScope}`,width,measure);
@@ -368,18 +366,17 @@ function targetBand(hunt, x, y, width, C, measure, narrow){
     ['Action under review', hunt.target?.action],
   ];
   if(hunt.target?.mode === 'monitor') fields.push(['Optimisation pressure', hunt.target.optimisationPressure]);
-  const cols = narrow ? 1 : fields.length, gap = narrow ? 11 : 18, inset = narrow ? 14 : 18;
+  const cols = narrow ? 1 : fields.length, gap = narrow ? 11 : 18, inset = 0;
   const inner = width - inset * 2, colWidth = (inner - gap * (cols - 1)) / cols;
   const plans = fields.map(([name,value],index) => {
-    const label = caption(name,colWidth,measure), weight=index === 1 ? 750 : 600;
+    const label = caption(name,colWidth,measure), weight=index === 1 ? 700 : 600;
     const lines = textLines(value,colWidth,measure,narrow ? 13 : 12,weight);
     return {label,lines,weight,height:20 + label.extra + lines.length * (narrow ? 18 : 16)};
   });
-  const height = inset * 2 + (narrow
+  const height = 28 + (narrow
     ? plans.reduce((sum,p) => sum + p.height + gap, 0) - gap : Math.max(...plans.map(p=>p.height)));
-  let svg = `<g data-kind="target-and-measurement">` + rect(x, y, width, height, wash(C.accent, '06'),
-    {stroke:C.border, sw:1});
-  let cursorY = y + inset;
+  let svg = `<g data-kind="target-and-measurement">` + rule(x, y, width, C.border);
+  let cursorY = y + 14;
   for(let index = 0; index < fields.length; index++){
     const fx = narrow ? x + inset : x + inset + index * (colWidth + gap);
     const plan = plans[index];
@@ -410,15 +407,15 @@ function renderWide(hunt, ctx){
   const intended = routeLane(hunt.intendedRoute || {}, pad, y, mainWidth, C, measure);
   body += intended.svg; y += intended.height + 28;
   body += txt(pad, y + 8, 'Failure theories', 13, C.urgent, {weight:600});
-  body += txt(pad + mainWidth, y + 8, `${(hunt.failureTheories || []).length} OF 3`, 12, C.muted,
-    {weight:750, tracking:0.7, anchor:'end', family:MONO_FONT}); y += 24;
+  body += txt(pad + mainWidth, y + 8, `${(hunt.failureTheories || []).length} of 3`, 12, C.muted,
+    {weight:500, anchor:'end'}); y += 24;
   const theoryTop = y;
   if(!(hunt.failureTheories || []).length){
     const empty = textLines('No failure theory yet. The review is incomplete.', mainWidth - 30,
       measure, 13, 700);
     const emptyHeight = 46 + empty.length * 18;
-    body += rect(pad, y, mainWidth, emptyHeight, wash(C.urgent, '06'), {stroke:C.urgent, sw:1, dash:'5 4'});
-    body += drawLines(empty, pad + 15, y + 29, 13, C.ink, {weight:700, lineHeight:18}); y += emptyHeight + 16;
+    body += rule(pad, y, mainWidth, C.urgent, '5 4');
+    body += drawLines(empty, pad, y + 29, 13, C.ink, {weight:700, lineHeight:18}); y += emptyHeight + 16;
   } else {
     for(const theory of hunt.failureTheories){
       const selected = theory.id === liveSelection;
@@ -440,11 +437,10 @@ function renderWide(hunt, ctx){
   }
   if(hunt.tradeOff){
     const lines = textLines(`Trade-off: ${shown(hunt.tradeOff.description)} Decision rule: ${shown(hunt.tradeOff.decisionRule)}`,
-      content - 30, measure, 12, 650);
+      content - 30, measure, 12, 500);
     const height = 28 + lines.length * 16;
-    body += rect(pad, y, content, height, wash(C.urgent, '06'), {stroke:C.urgent, sw:1,
-      dash:hunt.tradeOff.decisionRule ? '' : '5 4'});
-    body += drawLines(lines, pad + 15, y + 23, 12, C.ink, {weight:650, lineHeight:16}); y += height + 18;
+    body += rule(pad, y, content, C.urgent, hunt.tradeOff.decisionRule ? '' : '5 4');
+    body += drawLines(lines, pad, y + 23, 12, C.ink, {weight:500, lineHeight:16}); y += height + 18;
   }
   y += 16;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.ceil(y)}" viewBox="0 0 ${width} ${Math.ceil(y)}" ` +
@@ -473,8 +469,8 @@ function renderNarrow(hunt, ctx){
     const lines = textLines('No failure theory yet. The review is incomplete.', content - 28,
       measure, 13, 700);
     const height = 32 + lines.length * 18;
-    body += rect(pad, y, content, height, wash(C.urgent, '06'), {stroke:C.urgent, sw:1, dash:'5 4'});
-    body += drawLines(lines, pad + 14, y + 25, 13, C.ink, {weight:700, lineHeight:18}); y += height + 14;
+    body += rule(pad, y, content, C.urgent, '5 4');
+    body += drawLines(lines, pad, y + 25, 13, C.ink, {weight:700, lineHeight:18}); y += height + 14;
   } else {
     for(const theory of hunt.failureTheories){
       const selected = theory.id === liveSelection;
@@ -494,11 +490,10 @@ function renderNarrow(hunt, ctx){
   }
   if(hunt.tradeOff){
     const lines = textLines(`Trade-off: ${shown(hunt.tradeOff.description)} Decision rule: ${shown(hunt.tradeOff.decisionRule)}`,
-      content - 28, measure, 12, 650);
+      content - 28, measure, 12, 500);
     const height = 30 + lines.length * 16;
-    body += rect(pad, y, content, height, wash(C.urgent, '06'), {stroke:C.urgent, sw:1,
-      dash:hunt.tradeOff.decisionRule ? '' : '5 4'});
-    body += drawLines(lines, pad + 14, y + 24, 12, C.ink, {weight:650, lineHeight:16}); y += height + 18;
+    body += rule(pad, y, content, C.urgent, hunt.tradeOff.decisionRule ? '' : '5 4');
+    body += drawLines(lines, pad, y + 24, 12, C.ink, {weight:500, lineHeight:16}); y += height + 18;
   }
   y += 12;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.ceil(y)}" viewBox="0 0 ${width} ${Math.ceil(y)}" ` +

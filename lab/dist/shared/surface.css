@@ -1,0 +1,168 @@
+/* One calm surface for every experiment, loaded last. The page is paper with hairlines: a section is a rule and a heading,
+   and a box means an object you can pick up. Principles: docs/agent/VISUAL.md in the repository root. */
+
+/* Page head: the title leads, its lede runs beside or under it, and the working row follows on one rule. */
+body.mg-site>main:is(#app,#main,#workbench){padding-top:20px}
+:root main :is(.heading,.page-heading,.page-top,.experiment-header){margin-bottom:20px}
+:root main :is(.heading,.page-heading,.page-top,.work-top,.workbench-top,.experiment-header,.intro) h1{font-size:40px;line-height:1.1;letter-spacing:-.015em}
+:root main :is(.heading,.page-heading,.page-top,.experiment-header) p:not(.eyebrow){max-width:46em;font-size:18px;color:var(--muted)}
+
+/* Sections: a hairline and a heading in the reading serif. No card around a card. */
+:root main :is(.surface,.panel,.chart-panel,.controls-panel,.map-frame,.test-panel,.instrument,.trace,.problem-bar,.problem-box){background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:24px 0 0;margin-bottom:32px}
+:root main :is(h2,.surface>h2,.panel>h2,.section-head h2,.section-top h2){font:var(--visual-weight,400) 26px/1.2 var(--visual-display);letter-spacing:0;color:var(--heading)}
+:root main h3{font-size:20px;line-height:1.3}
+:root main :is(.split,.two-col,.fields){gap:24px 48px}
+
+/* Small labels read as sentences. */
+:root main :is(.eyebrow,.edition,.card-top>span,.section-label,.preview-meta,.frame-number,.micro){font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+
+/* Controls: quiet outlines, so the one filled button is the thing to press. */
+:root main :is(button:not([class],[data-drag-handle]),.btn,.button,.quiet-button,.outline-button,.icon-button,.add-button,.pick,.compare-toggle,.fail-toggle,.fit-button,button.quiet,button.ghost,button.small,textarea,input:is([type=number],[type=text],:not([type]))):not(#_){border-color:var(--line-strong)}
+:root main select{border-color:var(--line-strong)!important}
+:root main :is(button,.btn,.button):not(#_):is(.active,.selected,[aria-pressed=true],[aria-selected=true],[aria-current=step]){border-color:var(--ink)}
+:root main :is(button.primary,.btn.primary,.button.primary,.primary-button):not(#_){border-color:var(--accent)}
+:root main :is(button,.btn,.button):not(#_):disabled{border-color:var(--line);opacity:.6}
+
+/* Figures: number first, then what it counts. */
+:root main .metrics{gap:0;margin:0 0 32px;border-block:1px solid var(--line)}
+:root main .metrics .metric{padding:16px 24px;border:0;border-left:1px solid var(--line)}
+:root main .metrics .metric:first-child{padding-left:0;border-left:0}
+:root main .metric :is(strong,b){font-size:32px;font-weight:400;line-height:1.1;margin:6px 0}
+:root main .metric :is(span,small){font-size:14px;line-height:1.4}
+
+/* Disclosures are quiet text with a plus. At the foot of a page they become one ruled list, not a stack of buttons. */
+:root main summary{padding:11px 0;border:0;background:none;color:var(--accent)}
+@media(hover:hover){:root main summary:hover{background:none;color:var(--accent-hover);text-decoration:underline;text-underline-offset:4px}}
+:root :is(main,#app,#experiment-body)>details:not(#_){margin:0;padding:0;border:0;border-top:1px solid var(--line);background:none;box-shadow:none}
+:root :is(main,#app,#experiment-body)>details>summary{display:flex;width:100%;max-width:none;padding:15px 0;color:var(--ink)}
+:root main details[open]>summary{margin-bottom:8px}
+:root :is(main,#app,#experiment-body)>details[open]{padding-bottom:24px!important}
+:root main :is(.local-note,.local-footer){font-size:14px;color:var(--muted);margin:24px 0 0}
+
+/* The result leads where a page has a row of figures. */
+body:is([data-lab-tool=accuracy],[data-lab-tool=adoption],[data-lab-tool=knowledge],[data-lab-tool=predictions]) #app{display:flex;flex-direction:column}
+body:is([data-lab-tool=accuracy],[data-lab-tool=adoption],[data-lab-tool=knowledge],[data-lab-tool=predictions]) #app>*{min-width:0;flex:none}
+body:is([data-lab-tool=accuracy],[data-lab-tool=adoption],[data-lab-tool=knowledge],[data-lab-tool=predictions]) #app>.metrics{order:-1}
+
+@media(max-width:650px){
+  :root main :is(.heading,.page-heading,.page-top,.work-top,.workbench-top,.experiment-header,.intro) h1{font-size:32px}
+  :root main .metrics{grid-template-columns:1fr 1fr}
+  :root main .metrics .metric{padding:14px 16px}
+  :root main .metrics .metric:nth-child(odd){padding-left:0;border-left:0}
+  :root main .metrics .metric:nth-child(n+3){border-top:1px solid var(--line)}
+  :root main .metric :is(strong,b){font-size:27px}
+  :root main :is(h2,.surface>h2,.panel>h2,.section-head h2,.section-top h2){font-size:23px}
+}
+
+/* Each experiment: which containers become rules, and which boxes stay because you can pick them up. */
+:root main :is(.network-wrap,.stats,.capacity-panel,.decision,.settings,.timing-plot,.timing-controls,.recipe-panel,.comparison-panel,.option-notebook,.notebook,.relationship-inspector,.boundaries,.plan-editor,.problem-section,.workbench-board,.skill-scroll,.schedule-scroll,.authority-board,.matching-row,.source-strip,.target-bank,.reality-zone,.actual-panel,.combination,.empty-develop,.map-caption,.map-legend,.hour-head,.withheld,.selection-impact):not(#_){background:none;border:0;border-radius:0;box-shadow:none}
+:root main :is(.capacity-panel,.settings,.recipe-panel,.comparison-panel,.option-notebook,.notebook,.relationship-inspector,.boundaries,.plan-editor,.source-strip,.combination,.authority-board):not(#_){border-top:1px solid var(--line);padding-inline:0}
+/* Columns you sort things into: a heavy rule on top, no fill. */
+:root main :is(.lane,.team-column,.signal-group,.experiment-lane,.dimension,.relationship,.frame-target,.standard-lane,.authority-role):not(#_){background:none;border:0;border-top:2px solid var(--ink);border-radius:0;box-shadow:none;padding:16px 0 0}
+:root main th:not(#_){background:none}
+
+/* Forecast accuracy: eight moments on one baseline. A coloured rule marks the wrong calls. */
+[data-lab-tool=accuracy] .accuracy-board{gap:0 20px}
+[data-lab-tool=accuracy] main .moment{background:none;border:0;border-top:2px solid var(--line);border-radius:0;padding:12px 0 0}
+[data-lab-tool=accuracy] main .moment:is(.miss,.falseAlarm){border-top-color:var(--warn)}
+[data-lab-tool=accuracy] main .error-tile{background:none;border:0;border-radius:0;padding:0}
+[data-lab-tool=accuracy] .bar span{background:none}
+/* Report context: the priority number needs room beside its arrow. */
+[data-lab-tool=context] #experiment-body .context-priority select{width:76px;padding-inline:12px 24px!important}
+[data-lab-tool=context] main .context-verdict strong{text-transform:none}
+:is([data-lab-tool=context],[data-lab-tool=possibilities]) main :is(.context-step,.poss-state):not(#_){font:500 14px/1.4 var(--ui);letter-spacing:0;text-transform:none}
+.poss-state::first-letter{text-transform:uppercase}
+/* The three pages whose lede sat across from the title: title, then lede. */
+body:is([data-lab-tool=exceptions],[data-lab-tool=flexibility],[data-lab-tool=reliability]) main>:is(header,.heading,.page-heading,.intro):first-child{display:block}
+body[data-lab-tool=mixer] main h1{font-family:var(--mg-display);font-weight:600}
+/* Columns need air between them once their boxes go. */
+:root main .authority-board{gap:0 32px}
+:root main .standards-board{gap:0 32px;border-top:0}
+:root main :is(.authority-role,.standard-lane){padding-right:0}
+:root main .authority-card{background:none;padding:4px 0 8px 14px}
+:root main .authority-metrics{border-top:0;padding-top:0}
+:root main .authority-comparison,:root main .context-comparison{background:none}
+[data-lab-tool=context] main .context-verdict strong::first-letter{text-transform:uppercase}
+:root main .lane-items{max-height:none;overflow:visible;padding:0}
+:root main .stats{border-block:1px solid var(--line)!important;margin-bottom:32px}
+:root main .stats .stat:first-child{padding-left:0}
+/* Title, then lede, on the pages that set them side by side. */
+:root main>.hero h1{font-size:40px;line-height:1.1;letter-spacing:-.015em;max-width:none}
+:root main>:is(.hero,.intro) p.lede{max-width:46em;margin:12px 0 0;font-size:18px;line-height:1.5}
+/* Specialist cover: its own figure row, and it leads the page. */
+[data-lab-tool=knowledge] main{display:flex;flex-direction:column}
+[data-lab-tool=knowledge] main>*{flex:none;min-width:0}
+[data-lab-tool=knowledge] main>.heading{order:-2}
+[data-lab-tool=knowledge] main>.metrics{order:-1}
+[data-lab-tool=knowledge] main .metrics>div{padding:16px 24px;border:0;border-left:1px solid var(--line)}
+[data-lab-tool=knowledge] main .metrics>div:first-child{padding-left:0;border-left:0}
+[data-lab-tool=knowledge] main .metrics strong{font-size:32px;font-weight:400;line-height:1.1;margin:6px 0}
+[data-lab-tool=knowledge] main .metrics :is(span,small){font-size:14px;line-height:1.4}
+[data-lab-tool=knowledge] main .presets{margin-bottom:12px}
+[data-lab-tool=knowledge] main .check+*,[data-lab-tool=knowledge] main #status{margin-top:12px}
+/* Battery flexibility: the hour and its offers sit on the page; the offers stay cards because you choose between them. */
+[data-lab-tool=flexibility] main .decision{overflow:visible;border-top:1px solid var(--line)!important}
+[data-lab-tool=flexibility] main .hour-head{padding:20px 0}
+[data-lab-tool=flexibility] main .decision-body{padding:0}
+[data-lab-tool=flexibility] main .offer{background:none;border-radius:0}
+[data-lab-tool=flexibility] main .offer h3{font-size:20px}
+:root main :is(.small-label,.pill,.node-type,.dimension-number,.combo-eyebrow):not(#_){font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+/* Dependency reliability: three figures on one rule. */
+[data-lab-tool=reliability] main .metrics{background:none;border:0;border-block:1px solid var(--line);border-radius:0}
+[data-lab-tool=reliability] main .metric-value :is(strong,.path-status){font-size:32px;font-weight:400;letter-spacing:0;margin:0}
+[data-lab-tool=reliability] main .node .node-type{font-size:12px!important}
+/* Commitment spiral: controls are a ruled rail beside the picture. */
+[data-lab-tool=commitment] main :is(.timing-controls,.timing-plot){padding:20px 0 0;border-top:1px solid var(--line)!important}
+/* Team boundaries: three columns on the page, the specialists as the only cards. */
+[data-lab-tool=teams] main .workbench{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:20px 0 0}
+[data-lab-tool=teams] main .team-column:not(.is-drop-target){background:none;border:0;border-top:3px solid var(--team-color);border-radius:0;padding:12px 0 0}
+[data-lab-tool=teams] main .team-columns{gap:32px}
+[data-lab-tool=teams] main .team-name:not(#_){border-color:transparent;padding-inline:0;font-size:20px}
+[data-lab-tool=teams] main .team-name:not(#_):is(:hover,:focus){border-color:var(--line-strong)}
+/* Scene-first invention: each moment is a column, not a box holding boxes. */
+[data-lab-tool=scenes] main .moment{background:none;border:0;border-top:2px solid var(--line-strong);border-radius:0;box-shadow:none;overflow:visible}
+[data-lab-tool=scenes] main .moment.current{border-top-color:var(--accent)}
+[data-lab-tool=scenes] main .moment-body{padding:16px 0}
+[data-lab-tool=scenes] main .intervention-stack{background:none;border-top:1px solid var(--line);padding:16px 0 0}
+[data-lab-tool=scenes] main .scene-track{gap:32px}
+[data-lab-tool=scenes] main :is(.knowledge-pair span,.moment-detail>span){font-size:14px;font-weight:500;letter-spacing:0}
+[data-lab-tool=scenes] main .fit-judgement{background:none;padding-left:0;border-left:0}
+/* Workbenches: comparison tables use rules between rows, and routes are outlined choices. */
+:root main :is(td,th){border-width:0 0 1px}
+:root main .route-choices>button:not(#_){background:none;border-radius:0;border-color:var(--line-strong);min-height:0}
+:root main .strength-token{background:none;border-radius:0}
+:root main :is(article.card,.constraint-card,.mechanism-step,.intervention-chip,.inquiry-card,.target-card,.relationship-row,.standard-token,.agent,.capability-card){border-radius:0;box-shadow:none}
+[data-lab-tool=mixer] main .dimensions{gap:32px}
+[data-lab-tool=mixer] main .empty-develop{padding-inline:0}
+[data-lab-tool=interventions] main .relationship{padding-right:0}
+[data-lab-tool=analogy] main .matching-row:not(#_){border-top:1px solid var(--line);padding-inline:0}
+[data-lab-tool=analogy] main .target-slot.has-card,[data-lab-tool=analogy] main .target-slot:has(.target-card){border:0;background:none;padding:0}
+[data-lab-tool=analogy] main .relationship-pair{background:none;border:0;padding:0 0 12px}
+[data-lab-tool=analogy] main .target-bank{border-left:1px solid var(--line)!important;padding:0 0 0 24px}
+[data-lab-tool=constraints] main .reality-zone{padding:0}
+[data-lab-tool=constraints] main .actual-panel{padding-left:0}
+[data-lab-tool=constraints] main .experiment-lane:not(#_){border-top:1px solid var(--line);padding:16px 0}
+:root main summary{justify-content:flex-start}
+:root main summary>span+span:not(#_){flex:0 1 auto;margin-left:4px}
+[data-lab-tool=reframe] main .problem-section:not(#_){padding:0;margin-bottom:12px}
+[data-lab-tool=reframe] main .context-details:not(#_){border-top:1px solid var(--line)}
+[data-lab-tool=reframe] main .context-details summary:not(#_){padding-inline:0}
+[data-lab-tool=constraints] main .notebook>*{padding-left:0}
+[data-lab-tool=mixer] main :is(.collection-status,.prompt strong,.view-nav span,.view-nav small):not(#_){font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+[data-lab-tool=teams] main input.team-name:not(#_,#_x){border-color:transparent}
+@media(max-width:800px){
+  :root main :is(.authority-role,.standard-lane):not(#_){padding-bottom:28px}
+  [data-lab-tool=accuracy] .accuracy-board{gap:28px 20px}
+  [data-lab-tool=teams] main .team-columns{gap:28px}
+}
+@media(max-width:650px){
+  [data-lab-tool=knowledge] main .metrics>div:nth-child(odd){padding-left:0;border-left:0}
+  [data-lab-tool=knowledge] main .metrics{gap:0}
+  [data-lab-tool=knowledge] main .metrics>div{padding:14px 16px}
+  [data-lab-tool=reliability] main .metric-value .path-status{font-size:22px}
+  :root main span.step-number{min-width:0!important;min-height:0!important;flex:none}
+}
+/* The archived prototypes share the same surface. */
+:root .lab-archive-notice{background:none;border:0;border-left:3px solid var(--warn-line);border-radius:0;padding:4px 0 4px 16px;width:min(1376px,calc(100% - 48px));margin:16px auto 0}
+:root main :is(.action-column,.choice-column,.question-lane,.lens,.selected-questions,.exploration-tray,.map-scroll,.benefit-card,.protected){background:none;border-radius:0}
+[data-lab-tool=teams] main :is(.team-head,.status,section:not(.team-column)):not(#_){background:none}

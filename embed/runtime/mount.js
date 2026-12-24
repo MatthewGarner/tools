@@ -15,6 +15,7 @@ function renderContext(width){
   const colors = houseColors(document.documentElement.dataset.theme==='dark');
   for(const key of ['bg','ink','accent','accentInk','muted','card','border','err'])
     document.documentElement.style.setProperty('--'+(key==='accentInk'?'accent-ink':key),colors[key]);
+  colors.card=colors.bg;   // a figure stands on the article's own paper
   Object.assign(colors,{paper:colors.bg,background:colors.bg,line:colors.border,text:colors.ink});
   const canvas=document.createElement('canvas'), context=canvas.getContext('2d');
   return {width,theme:document.documentElement.dataset.theme,dark:document.documentElement.dataset.theme==='dark',colors,

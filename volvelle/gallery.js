@@ -72,12 +72,12 @@ function setupSearch(){
 }
 function tiles(){
  return groups[group].map(k=>{
-  const t=catalog[k],i=allFigures.indexOf(k);
+  const t=catalog[k];
   const [name,question,colour,calculation]=t?[t.name,t.question,k]:additions[k];
   const standalone=!t&&!calculation;
   return `<div class="plate ${colour}">
    <a class="sample" href="${lessonURL(k)}" aria-label="${name} · Language guide">
-    <span class="print">${small('Fig. '+num(i)+' &nbsp; / &nbsp; Language guide')}${illustration(k)}</span>
+    <span class="print">${illustration(k)}</span>
     <span class="sampletext"><span class="sample-name">${name} ${ic('arrow',22)}</span><span class="sample-question">${question}</span></span>
    </a>
    ${standalone?`<a class="link" href="./diagrams.html#${k}" aria-label="Style and export · ${name}">${ic('tune',16)} Style and export</a>`:''}

@@ -5,6 +5,7 @@ import {displayName, UNTITLED} from './names.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {line, rect} from '../assets/svg-shapes.js';
 import {SANS, txt, SERIF, MONO_FONT, FIG, useFace} from './face.js';
+import {entryRule, marker} from './surface.js';
 import {legibleMuted} from '../assets/artefact-parts.js';
 import {verdict} from './verdict.js';
 import {artefactHead} from './artefact-head.js';
@@ -213,7 +214,7 @@ function shareFigure(shares, x, y, width, C, measure, narrow = false){
     const [label, count, share, colour] = part;
     const px = narrow ? x : x + index * (partWidth + gap);
     const py = narrow ? y + index * (partHeight + gap) : y;
-    svg += '<g data-kind="share-part">' + rect(px, py, partWidth, partHeight, C.surface, {stroke:C.border, sw:1}) +
+    svg += '<g data-kind="share-part">' + entryRule(px, py, partWidth, partHeight, C.surface, {stroke:C.border, sw:1}) +
       rect(px, py, Math.max(2, partWidth * (Number(share) || 0)), 3, colour) +
       txt(px + 10, py + 19, clipped(label, partWidth - 20, measure), 12, C.ink, {weight:700}) +
       txt(px + 10, py + 38, `${count} of ${shares.denominator} · ${Math.round((Number(share) || 0) * 100)}%`,
@@ -228,9 +229,9 @@ function refusal(data, x, y, width, C, measure, narrow = false){
   const lineWidth = width - pad * 2;
   const reasonLines = wrapText(data.worlds.reason, `400 ${narrow ? 17 : 21}px ${SERIF}`, lineWidth, measure);
   const height = pad + 18 + reasonLines.length * (narrow ? 23 : 28) + 48;
-  let svg = '<g data-kind="plans-refusal">' + rect(x, y, width, height, wash(C.waiting, '0D'),
+  let svg = '<g data-kind="plans-refusal">' + entryRule(x, y, width, height, wash(C.waiting, '0D'),
     {stroke:C.border, sw:1}) + line(x, y, x, y + height, C.waiting, 4) +
-    txt(x + pad, y + pad, 'POSSIBLE PLANS UNAVAILABLE', 12, C.muted, {weight:700, tracking:1});
+    txt(x + pad, y + pad, 'Possible plans unavailable', 12, C.muted, {weight:500});
   let baseline = y + pad + 28;
   for(const text of reasonLines){
     svg += '<text x="' + (x + pad) + '" y="' + baseline + '" font-family="' + SERIF +
@@ -239,11 +240,12 @@ function refusal(data, x, y, width, C, measure, narrow = false){
     baseline += narrow ? 23 : 28;
   }
   svg += txt(x + pad, y + height - 18, 'Use style: tree to see the decision paths.', 12, C.muted,
-    {weight:600}) + '</g>';
+    {weight:400}) + '</g>';
   return {svg, height};
 }
 
-const covers = plan => `COVERS ${plan.covers} ${plan.covers === 1 ? 'COMBINATION' : 'COMBINATIONS'} OF ANSWERS`;
+const sentence = value => value ? value[0].toUpperCase() + value.slice(1) : '';
+const covers = plan => `Covers ${plan.covers} ${plan.covers === 1 ? 'combination' : 'combinations'} of answers`;
 function planColumnWidth(plans, measure){
   return Math.max(205, ...plans.map(plan => Math.ceil(measure(covers(plan), '700 12px ' + SANS) + covers(plan).length * .5 + 24)));
 }
@@ -269,31 +271,29 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
     });
     const cellLines = Math.max(1, ...cells.map(cell => cell.lines.length));
     return {row, item, title, cells,
-      height:Math.max(58, 30 + title.length * 15, 28 + cellLines * 13)};
+      height:Math.max(58, 30 + title.length * 15, 28 + cellLines * 15)};
   });
   const height = headerHeight + bodyRows.reduce((sum, row) => sum + row.height, 0);
   let svg = '<g data-kind="plans-matrix">';
-  svg += rect(x, y, width, height, C.surface, {stroke:C.border, sw:1});
-  svg += rect(x, y, itemWidth, headerHeight, wash(C.accent, '0D')) +
-    txt(x + 14, y + 24, 'WORK', 12, C.muted, {weight:700, tracking:1}) +
+  svg += entryRule(x, y, width, height, C.surface, {stroke:C.border, sw:1});
+  svg += txt(x + 14, y + 24, 'Work', 12, C.muted, {weight:500}) +
     txt(x + 14, y + 44, 'Items × distinct possible plans', 12, C.ink, {weight:700});
   for(const [index, plan] of plans.entries()){
     const px = x + itemWidth + index * columnWidth;
     const contextTitle = contextTitleFor(plan);
     svg += '<g data-kind="plan-column"><title>' + esc(contextTitle) + '</title>' +
-      rect(px, y, columnWidth, headerHeight, wash(C.accent, index % 2 ? '08' : '10')) +
       rect(px, y, 3, headerHeight, C.accent) +
-      txt(px + 12, y + 20, `POSSIBLE PLAN ${index + 1}`, 12, C.ink, {weight:700, tracking:0.8}) +
+      txt(px + 12, y + 20, `Possible plan ${index + 1}`, 12, C.ink, {weight:700}) +
       txt(px + 12, y + 37, covers(plan),
-        12, C.muted, {weight:700, tracking:0.5});
+        12, C.muted, {weight:500});
     let ay = y + 55;
     for(const assignment of assignmentSets[index]){
       if(assignment.kind === 'gap'){
         svg += line(px + 12, ay - 4, px + columnWidth - 12, ay - 4, C.border, 1);
         ay += 7;
       } else {
-        svg += txt(px + 12, ay, assignment.text, 12, C.muted, {weight:600});
-        ay += 13;
+        svg += txt(px + 12, ay, assignment.text, 12, C.muted, {weight:400});
+        ay += 15;
       }
     }
     svg += '</g>';
@@ -305,19 +305,19 @@ function wideMatrix(data, projection, x, y, minimumWidth, C, measure){
       rect(x, rowY, width, entry.height, fill) + line(x, rowY, x + width, rowY, C.border, 1);
     const status = statusOf(entry.item);
     svg += txt(x + 14, rowY + 16, periodLabel(entry.item, status, itemWidth - 28, measure), 12, C.muted,
-      {weight:700, tracking:0.7});
-    if(status) svg += txt(x + itemWidth - 14, rowY + 16, status.toUpperCase(), 12, C[status],
-      {weight:700, anchor:'end', tracking:0.5});
+      {weight:500});
+    if(status) svg += txt(x + itemWidth - 14, rowY + 16, sentence(status), 12, C[status],
+      {weight:700, anchor:'end'});
     for(const [lineIndex, title] of entry.title.entries())
-      svg += txt(x + 14, rowY + 35 + lineIndex * 15, title, 12, C.ink, {weight:600});
+      svg += txt(x + 14, rowY + 35 + lineIndex * 15, title, 12, C.ink, {weight:400});
     for(const [planIndex, plan] of plans.entries()){
       const px = x + itemWidth + planIndex * columnWidth;
       const {display, lines:displayLines} = entry.cells[planIndex];
       const colour = cellColour(display.kind, C);
-      svg += line(px, rowY, px, rowY + entry.height, C.border, 1) +
-        rect(px + 12, rowY + 13, 3, Math.max(24, displayLines.length * 13), colour);
+      svg +=
+        rect(px + 12, rowY + 13, 3, Math.max(24, displayLines.length * 15), colour);
       for(const [lineIndex, displayLine] of displayLines.entries())
-        svg += txt(px + 23, rowY + 27 + lineIndex * 13, displayLine, 12, colour, {weight:700});
+        svg += txt(px + 23, rowY + 27 + lineIndex * 15, displayLine, 12, colour, {weight:700});
     }
     svg += '</g>';
     rowY += entry.height;
@@ -369,8 +369,8 @@ function narrowHeader(data, width, C, measure){
 /* The period name shares a line with the status tag. A long heading is clipped to what the tag leaves
    free, so it can never run underneath DONE / DOING / RISK / BLOCKED. */
 function periodLabel(item, status, lineWidth, measure){
-  const tag = status ? safeMeasure(measure, status.toUpperCase(), '700 12px ' + SANS) + 16 : 0;
-  return clipped(String(item.period || '').toUpperCase(), lineWidth - tag - 8, measure, '700 12px ' + SANS);
+  const tag = status ? safeMeasure(measure, status, '700 12px ' + SANS) + 16 : 0;
+  return clipped(String(item.period || ''), lineWidth - tag - 8, measure, '700 12px ' + SANS);
 }
 
 function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
@@ -380,43 +380,43 @@ function narrowPlan(plan, planIndex, projection, x, y, width, C, measure){
     const title = hardWrapped(item.title || 'Untitled item', width - 28, measure, '600 12px ' + SANS);
     const display = planCellDisplay(projection, plan, item.identity);
     const status = statusOf(item);
-    const meta = hardWrapped((status ? status.toUpperCase() + ' · ' : '') + display.label,
+    const meta = hardWrapped((status ? sentence(status) + ' · ' : '') + display.label,
       width - 38, measure, '700 12px ' + SANS);
     /* Title and state are two real rows. The old arithmetic put the state
        baseline one pixel above the next divider, so descenders crossed it. */
     return {item, title, display, status, meta,
-      height:43 + title.length * 15 + meta.length * 13};
+      height:43 + title.length * 15 + meta.length * 15};
   });
   const coverLines = hardWrapped(covers(plan), width - 28, (s,f)=>measure(s,f)+.5*s.length, '700 12px ' + SANS);
   const extra = (coverLines.length-1)*15;
   const height = 58 + extra + assignmentsHeight + itemRows.reduce((sum, row) => sum + row.height, 0);
   const contextTitle = contextTitleFor(plan);
   let svg = '<g data-kind="narrow-plan"><title>' + esc(contextTitle) + '</title>' +
-    rect(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
-    rect(x, y, 4, height, C.accent) +
-    txt(x + 14, y + 19, `POSSIBLE PLAN ${planIndex + 1}`, 12, C.ink, {weight:700, tracking:0.8}) +
-    coverLines.map((label,i)=>txt(x + 14, y + 37 + i * 15, label, 12, C.muted, {weight:700, tracking:0.5})).join('');
+    entryRule(x, y, width, height, C.surface, {stroke:C.border, sw:1}) +
+    marker(x, y, 4, height, C.accent, C) +
+    txt(x + 14, y + 19, `Possible plan ${planIndex + 1}`, 12, C.ink, {weight:700}) +
+    coverLines.map((label,i)=>txt(x + 14, y + 37 + i * 15, label, 12, C.muted, {weight:500})).join('');
   let ay = y + 55 + extra;
   for(const row of assignment){
     if(row.kind === 'gap'){
       svg += line(x + 14, ay - 4, x + width - 14, ay - 4, C.border, 1); ay += 7;
-    } else { svg += txt(x + 14, ay, row.text, 12, C.muted, {weight:600}); ay += 13; }
+    } else { svg += txt(x + 14, ay, row.text, 12, C.muted, {weight:400}); ay += 15; }
   }
   let rowY = y + 58 + extra + assignmentsHeight;
   for(const [rowIndex, row] of itemRows.entries()){
     svg += '<g data-kind="narrow-plan-item"><title>' + esc(row.item.title || 'Untitled item') + '</title>';
     if(rowIndex) svg += line(x + 14, rowY, x + width - 14, rowY, C.border, 1);
     svg += txt(x + 14, rowY + 15, periodLabel(row.item, row.status, width - 28, measure), 12, C.muted,
-      {weight:700, tracking:0.7});
-    if(row.status) svg += txt(x + width - 14, rowY + 15, row.status.toUpperCase(), 12, C[row.status],
+      {weight:500});
+    if(row.status) svg += txt(x + width - 14, rowY + 15, sentence(row.status), 12, C[row.status],
       {weight:700, anchor:'end'});
     for(const [index, title] of row.title.entries())
-      svg += txt(x + 14, rowY + 34 + index * 15, title, 12, C.ink, {weight:600});
+      svg += txt(x + 14, rowY + 34 + index * 15, title, 12, C.ink, {weight:400});
     const metaY = rowY + 37 + row.title.length * 15;
     const colour = cellColour(row.display.kind, C);
-    svg += rect(x + 14, metaY - 9, 3, Math.max(13, row.meta.length * 13), colour);
+    svg += rect(x + 14, metaY - 9, 3, Math.max(13, row.meta.length * 15), colour);
     for(const [index, meta] of row.meta.entries())
-      svg += txt(x + 24, metaY + index * 13, meta, 12, colour, {weight:700});
+      svg += txt(x + 24, metaY + index * 15, meta, 12, colour, {weight:700});
     svg += '</g>';
     rowY += row.height;
   }

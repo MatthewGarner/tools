@@ -552,3 +552,19 @@ body.overview-sheet-open::before{
 /* the export status line: what happened to the last export (a reduced scale, a refusal) stays until the next one */
 .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
 #warns{overflow-wrap:anywhere}
+
+/* The decision panels stand on the page: a hairline opens a part, one bar marks the selected decision, and nothing is set below 14px. */
+.workspace :is(.decision-inspector,.overview-receipt:not([data-sheet="true"]),.focus-lens){
+  background:none; border:0; border-left:1px solid var(--border); box-shadow:none; padding:4px 0 8px 24px;
+}
+.workspace :is(.overview-receipt,.focus-lens,.decision-inspector) :is(.inspector-contract,.receipt-contract,.receipt-next,.closeout-truth,.closeout-authoring,.closeout-history,.closeout-boundary,.focus-branch,.focus-relations .impact-section,.focus-evidence .impact-section){
+  background:none; border:0; border-top:1px solid var(--border); padding:14px 0 0;
+}
+.workspace .closeout-status-grid{gap:0 20px}
+.workspace .closeout-status{background:none; border:0; padding:0}
+.workspace :is(.closeout-currency,.inspector-flag){background:none; border:0; padding:0; font:500 14px/1.4 var(--ui); letter-spacing:0}
+.workspace .inspector-arms{border:0; border-top:1px solid var(--border)}
+.workspace :is(.overview-receipt,.focus-lens,.decision-inspector) :is(dt,.inspector-label,.inspector-kicker,.closeout-guidance,.closeout-boundary,.impact-empty,.focus-branch-note,p,li,small){font-size:14px; line-height:1.45; font-weight:400}
+.workspace :is(.overview-receipt,.focus-lens,.decision-inspector) dd{font-size:15px; font-weight:500; line-height:1.4}
+.workspace :is(.overview-receipt,.focus-lens,.decision-inspector) h3{font:600 15px/1.35 var(--ui); letter-spacing:0; text-transform:none; color:var(--ink)}
+.workspace :is(.receipt-closeout-open,.receipt-focus){width:auto; justify-content:flex-start}

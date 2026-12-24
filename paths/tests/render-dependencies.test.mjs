@@ -58,7 +58,7 @@ test('the selected decision alone traces labelled YES and NO routes to every aff
 test('no selection shows complete condition text without an always-on graph', () => {
   const svg = wide(decision('pricing') + 'NOW\n  Core: Price route [if pricing]');
   assert.doesNotMatch(svg, /data-kind="dependency-route"/);
-  assert.match(svg, /IF Pricing = YES/);
+  assert.match(svg, /If Pricing = yes/);
   assert.match(svg, /This outcome unlocks the work/);
 });
 
@@ -67,15 +67,15 @@ test('AND and OR remain complete, joined and free of false ownership', () => {
     'NOW\n  Core: Joint [if pricing and groups]\n  Core: Either [if pricing or retention]';
   const svg = wide(doc, {selectedKey:'pricing'});
 
-  assert.match(svg, /ONLY IF Pricing = YES AND Groups = YES/);
+  assert.match(svg, /Only if Pricing = yes and Groups = yes/);
   assert.match(svg, /All are necessary\. None is/);
   assert.match(svg, /alone\./);
   assert.match(svg, /data-kind="condition-join" data-operator="and"/);
-  assert.match(svg, /ALL REQUIRED/);
-  assert.match(svg, /IF EITHER Pricing = YES OR Retention = YES/);
+  assert.match(svg, /All required/);
+  assert.match(svg, /If either Pricing = yes or Retention = yes/);
   assert.match(svg, /Either can unlock/);
   assert.match(svg, /data-kind="condition-join" data-operator="or"/);
-  assert.match(svg, /EITHER CAN UNLOCK/);
+  assert.match(svg, /Either can unlock/);
   assert.equal((svg.match(/data-kind="dependency-route"/g) || []).length, 2,
     'one selected route reaches each compound item; other requirements remain explicit on the card');
 });
@@ -84,10 +84,10 @@ test('unconditional and broken conditions are self-explanatory without connector
   const svg = wide(decision('pricing') +
     'NOW\n  Core: Shared\n  Core: Broken [if pricing and missing]', {selectedKey:'pricing'});
   assert.match(svg, /data-condition="independent"/);
-  assert.match(svg, /MOVES REGARDLESS/);
+  assert.match(svg, /Moves regardless/);
   assert.match(svg, /No decision outcome required/);
   assert.match(svg, /data-condition="repair"/);
-  assert.match(svg, /CONDITION NEEDS FIXING/);
+  assert.match(svg, /Condition needs fixing/);
   assert.doesNotMatch(svg, /data-item-identity="[^\"]+" data-outcome="[^\"]+" data-operator="and"/);
 });
 
@@ -111,8 +111,8 @@ test('the focused decision is anchored at the left edge without implying decisio
   assert.ok(groups, 'other parallel nodes remain rendered');
   assert.equal(Number(selected[1]), 36, 'selected node starts in the first unscrolled viewport');
   assert.ok(Number(selected[1]) < Number(groups[1]), 'focused node is visually first');
-  assert.match(svg, /PARALLEL DECISIONS/);
-  assert.match(svg, /FOCUSED: Pricing/);
+  assert.match(svg, /Parallel decisions/);
+  assert.match(svg, /focused on Pricing/);
 });
 
 test('narrow dependencies group complete requirements and render every item once with place context', () => {
@@ -126,7 +126,7 @@ test('narrow dependencies group complete requirements and render every item once
   assert.doesNotMatch(svg, /data-kind="dependency-grid-base"/);
   assert.equal((svg.match(/data-kind="dependency-item"/g) || []).length, 4);
   assert.match(svg, /data-kind="dependency-group" data-condition="and" data-emphasis="selected"/);
-  assert.match(svg, /ONLY IF Pricing = YES AND Groups = YES/);
+  assert.match(svg, /Only if Pricing = yes and Groups = yes/);
   assert.match(svg, /NOW · Growth/);
   assert.match(svg, /LATER · Core/);
   assert.match(svg, /<g data-kind="dependency-agenda">[\s\S]*<\/g><\/svg>$/,
@@ -146,11 +146,11 @@ test('conditional decisions state their complete opening condition and remain vi
     decision('expansion', '\n  when: pricing and groups') +
     'NOW\n  Core: Shared';
   const wideSvg = wide(doc, {selectedKey:'pricing'});
-  assert.match(wideSvg, /OPENS IF Pricing = YES/);
-  assert.match(wideSvg, /AND Groups = YES/);
+  assert.match(wideSvg, /Opens if Pricing = yes/);
+  assert.match(wideSvg, /Groups = yes/);
   assert.match(wideSvg, /data-kind="decision-node" data-decision-key="expansion" data-emphasis="affected" opacity="1"/);
   const narrowSvg = renderDependenciesNarrow(view(doc), {colors, measure, width:390, selectedKey:'pricing'});
-  assert.match(narrowSvg, /OPENS IF Pricing = YES AND Groups = YES/);
+  assert.match(narrowSvg, /Opens if Pricing = yes and Groups = yes/);
   assert.match(narrowSvg, /data-kind="narrow-decision-node" data-decision-key="expansion" data-emphasis="affected" opacity="1"/);
 });
 
@@ -188,8 +188,8 @@ test('selected when routes solve out-of-order chains and visibly label direct ve
   assert.match(svg, /data-kind="decision-opening-route"[^>]*data-from-decision="b"[^>]*data-to-decision="c"[^>]*data-relation="downstream"/);
   assert.doesNotMatch(svg, /data-from-decision="a"[^>]*data-to-decision="c"/);
   assert.match(svg, /data-kind="decision-node" data-decision-key="c" data-emphasis="affected" opacity="1"/);
-  assert.match(svg, />DIRECT<\/text>/);
-  assert.match(svg, />DOWNSTREAM<\/text>/);
+  assert.match(svg, />Direct<\/text>/);
+  assert.match(svg, />Downstream<\/text>/);
 });
 
 test('wide and narrow dependencies are accessible, total and escape hostile projected text', () => {

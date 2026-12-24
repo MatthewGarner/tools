@@ -61,7 +61,7 @@ export function roadmapToMarkdown(model, {href = '', includeStory = false} = {})
   const lines = [];
   if(model.title) lines.push('## ' + model.title, '');
   for(const key of typeKeys) if(model.type?.[key]) lines.push('`'+setTypeface('',key,model.type[key])+'`','');
-  for(const key of ['font', 'palette', 'paper', 'ink', 'accent', 'style', 'focus', 'group']){
+  for(const key of ['font', 'palette', 'paper', 'ink', 'accent', 'column', 'style', 'focus', 'group']){
     if(model[key] && model[key] !== ({font:'Chapter',palette:'house',group:'lane'})[key]) lines.push('`' + key + ': ' + model[key] + '`', '');
   }
   if(model.linksBase) lines.push('`links: ' + model.linksBase + '`', '');

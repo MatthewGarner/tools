@@ -86,7 +86,7 @@ export function exportCasePages(model,ctx={}) {
         const label=f.label?(part?`${f.label} · continued`:f.label):part?'Continued':'';
         const labelHeight=label?25:0,step=Math.ceil(size*1.32);
         if(bottom-y<labelHeight+step+12){page=continuedPage();y=top;}
-        if(label){put(page,block(label.toUpperCase(),x,y,w,{size:15,weight:600,role:'muted',key:f.key+'.label'}));y+=labelHeight;}
+        if(label){put(page,block(label,x,y,w,{size:15,weight:600,role:'muted',key:f.key+'.label'}));y+=labelHeight;}
         const capacity=Math.max(1,Math.floor((bottom-y-12)/step));
         const chunk=lines.splice(0,capacity);
         const b=block('',x,y,w,{size,weight,family,role:f.role||'ink',key:f.key,href:f.href});b.lines=chunk;b.text=chunk.join('\n');
@@ -164,7 +164,7 @@ export function exportCasePages(model,ctx={}) {
       const add=b=>{blocks.push(b);y=b.y+b.lines.length*b.step+20;};
       add(block(row.label,x,y,w,{size:34,family:type.display,weight:type.displayWeight,key:row.key+'.label'}));
       for(const f of row.fields){
-        if(f.label){add(block(f.label.toUpperCase(),x,y,w,{size:15,weight:600,role:'muted',key:f.key+'.label'}));y-=15;}
+        if(f.label){add(block(f.label,x,y,w,{size:15,weight:600,role:'muted',key:f.key+'.label'}));y-=15;}
         add(block(f.text,x,y,w,{size:f.size||24,key:f.key,href:f.href}));
       }
       columns.push(blocks);

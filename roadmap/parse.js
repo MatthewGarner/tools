@@ -16,7 +16,7 @@ export const QUIET_STATUS = new Set(['on track', 'on-track', 'not started', 'not
 const statusKey = tag => String(tag).trim().toLowerCase().replace(/\s+/g, ' ');
 export const isStatusWord = tag => !!STATUS_ALIASES[statusKey(tag)] || QUIET_STATUS.has(statusKey(tag));
 /* The settings, in syntax-reference order: every reader of the DSL builds on this one list. links: is a setting
-   only above the first header, so it is not in it. */
+   only above the first header, so it is not in it, and nor is column: (a lane may be called either). */
 export const KEYS = 'title|date|headline|story|horizons|wip|fade|palette|accent|paper|ink|font|style|focus|verdict|group|basis';
 const SETTING = new RegExp('^(' + KEYS + ')\\s*:\\s*(.*)$', 'i'), NO_COLON = new RegExp('^(' + KEYS + ')\\s+\\S', 'i');
 export const STATUS_LABEL = {done:'Done', doing:'In progress', risk:'At risk', blocked:'Blocked'};
@@ -516,7 +516,7 @@ export function roadmapVerdict(model){
    presenting a partial world as the plan's basis. */
 export function parse(text, opts = {}){
   const model = {...figureType(text), title:'', dateStr:null, headline:'', story:'', horizons:[...DEFAULT_HORIZONS],
-    lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'house', accent:null, paper:null, ink:null, font:'Chapter',
+    lanes:[], items:[], warnings:[], wip:6, fade:true, palette:'house', accent:null, paper:null, ink:null, column:null, font:'Chapter',
     style:null, focus:undefined, timeAxis:false, datedCount:DEFAULT_HORIZONS.length, bets:{}, verdict:null, group:'lane', basis:null, linksBase:null};
   let currentH = -1;
   let basisSeen = false, basisInvalid = false, basisWarning = false;
@@ -532,6 +532,7 @@ export function parse(text, opts = {}){
     if(!config){
       const lk = line.match(/^(links)\s*:\s*(.*)$/i);
       if(lk && (currentH < 0 || /^https?:\/\//i.test(lk[2].trim()))) config = lk;
+      else if(currentH < 0) config = line.match(/^(column)\s*:\s*(.*)$/i);
     }
     if(config){
       const key = config[1].toLowerCase();
@@ -589,6 +590,12 @@ export function parse(text, opts = {}){
       else if(key === 'accent' || key === 'paper' || key === 'ink'){
         if(/^#[0-9a-fA-F]{6}$/.test(val)) model[key] = val;
         else model.warnings.push('line ' + (ln+1) + ': ' + key + ' wants a 6-digit hex like ' + {accent:'#C05621', paper:'#FAF8F2', ink:'#1D1A22'}[key]);
+      }
+      else if(key === 'column'){
+        const c = val.toLowerCase();
+        if(c === 'accent' || /^#[0-9a-f]{6}$/.test(c)) model.column = c;
+        else if(c === 'plain' || c === 'off') model.column = null;
+        else model.warnings.push('line ' + (ln+1) + ': column wants accent, plain or a 6-digit hex like #604485');
       }
       else if(key === 'wip'){
         if(/^off$/i.test(val)) model.wip = 0;

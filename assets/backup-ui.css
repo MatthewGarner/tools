@@ -13,7 +13,7 @@
 .backup-main :focus-visible{outline:2px solid var(--mg-accent);outline-offset:4px}
 .backup-main label{display:flex;align-items:center;gap:10px;min-height:44px}
 .backup-main input[type='file']{display:block;width:100%;min-width:0;min-height:44px;padding:6px 0;color:var(--mg-ink)}
-.backup-main input[type='file']::file-selector-button{font:inherit;min-height:44px;padding:8px 14px;margin-right:12px;background:var(--mg-surface);color:var(--mg-ink);border:1px solid var(--mg-line)}
+.backup-main input[type='file']::file-selector-button{font:inherit;min-height:44px;padding:8px 14px;margin-right:12px;background:none;color:var(--mg-ink);border:1px solid var(--mg-line)}
 .backup-main input:is([type='checkbox'],[type='radio']){width:20px;height:20px;flex-shrink:0;accent-color:var(--mg-accent)}
 .backup-main fieldset{padding:20px 0;margin:24px 0;border:0;border-top:1px solid var(--mg-line)}
 .backup-main legend{font-weight:600;padding:0 12px 0 0}
@@ -24,7 +24,7 @@
 .backup-note{font-size:14px;color:var(--mg-muted);margin-top:12px!important}
 #other-addresses a{display:flex;align-items:center;width:fit-content;min-height:44px;color:var(--mg-accent);text-underline-offset:4px}
 .backup-status:empty{display:none}
-.backup-status{padding:14px 16px;background:var(--mg-surface);border-left:3px solid var(--mg-accent);max-width:none!important;overflow-wrap:anywhere}
+.backup-status{padding:14px 16px;border-left:3px solid var(--mg-accent);max-width:none!important;overflow-wrap:anywhere}
 .backup-status[data-error]{border-left-color:var(--err)}
 .backup-preview{border-top:2px solid var(--mg-ink);padding:28px 0}
 .backup-list{list-style:none;padding:0;margin:24px 0;border-top:1px solid var(--mg-line)}
@@ -34,7 +34,7 @@
 .backup-item-status{text-align:right;color:var(--mg-muted);font-size:14px}
 .backup-item-status[data-conflict]{color:var(--mg-accent)}
 .backup-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-.backup-recovery{background:var(--mg-surface);padding:20px;margin:20px 0}
+.backup-recovery{border-top:1px solid var(--mg-line);padding:20px 0;margin:20px 0}
 .backup-recovery label{margin-top:12px}
 .backup-recovery li{overflow-wrap:anywhere}
 .backup-main [hidden]{display:none}

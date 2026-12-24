@@ -352,6 +352,8 @@ include it. The source and undo history stay untouched.
   `ocean`, `slate`, `ember`, `plum`, `tide` or `plain`. `accent:`, `paper:` and `ink:` (each a 6-digit hex) replace that
   colour of the palette. A lone `accent:` gets a paper tinted to suit it. Text is kept readable on any paper: a colour
   that would not be is darkened or lightened, never rejected. The Appearance menu writes these keys.
+- `column:` fills the side column of Spotlight, live and exported: `accent`, `plain` (default) or a 6-digit hex.
+  Its text is kept readable on any fill. A setting only above the first horizon header, so a lane may be called Column.
 - `style:` live and export composition: `board` (Horizons), `focus` (Spotlight),
   `register` (Register), or `grid` (Time grid). Omission selects Time grid.
   The view picker edits this same DSL setting as one undoable change, removing

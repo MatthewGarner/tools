@@ -2,7 +2,7 @@
    four figures, so a phone keeps the first and the average; the contract's kind is a segmented
    switch; the fee sliders carry a mark at break-even. */
 :root{--cv-h:470px;--cv-phone-h:330px}
-.rk-kinds{display:flex;margin:12px 0 4px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.rk-kinds{display:flex;margin:12px 0 4px;border:1px solid var(--border);overflow:hidden}
 .rk-kinds button{flex:1;min-height:44px;border:0;border-left:1px solid var(--border);background:none;color:var(--ink);font:500 15px/1 var(--ui);cursor:pointer}
 .rk-kinds button:first-child{border-left:0}
 .rk-kinds button[aria-checked=true]{background:var(--ink);color:var(--bg);font-weight:600}

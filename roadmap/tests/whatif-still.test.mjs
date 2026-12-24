@@ -85,7 +85,7 @@ test('a what-if preview lays out the same rows, sections, lines and words as the
 const tagText = (svg, text) => [...svg.matchAll(/<text[^>]*?fill="(#[0-9a-fA-F]{6})"[^>]*>([^<]*)<\/text>/g)].filter(m => m[2] === text).map(m => m[1]);
 const titleEl = (svg, title) => svg.match(new RegExp('<text[^>]*data-raw="' + title + '"[^>]*>'))[0];
 
-test('a met condition and the previewed bet take the accent off the rail and the rail ink on it; a dropped row stays struck and muted', () => {
+test('a met condition and the previewed bet take the accent, and stay muted in the Spotlight side column; a dropped row stays struck and muted', () => {
   for(const palette of Object.keys(PALETTES))for(const dark of [false, true]){
     const open = parse(READING.replace('style: focus', 'style: board\npalette: ' + palette));
     const C = chapterColors(open, {dark});
@@ -103,9 +103,9 @@ test('a met condition and the previewed bet take the accent off the rail and the
     const none = renderChapter(open, {measure, today: TODAY, width: 1440, dark, edit: true, textModel: open, textBets: open.bets});
     assert.deepEqual(tagText(none, 'if reminders'), [C.muted], 'no preview: the tag is as before');
   }
-  // Spotlight's rail: the same tags stay in the rail ink, which holds contrast on the rail
+  // Spotlight's side column: the same tags stay muted, on the page's own paper
   const open = parse(READING), C = chapterColors(open, {});
   const svg = renderChapter(applyWorld(open, {reminders: 'won'}), {measure, today: TODAY, width: 1280, edit: true, textModel: open, textBets: open.bets});
-  assert.deepEqual(tagText(svg, 'if reminders'), [C.railInk]);
-  assert.deepEqual(tagText(svg, 'bet: reminders'), [C.railInk]);
+  assert.deepEqual(tagText(svg, 'if reminders'), [C.muted]);
+  assert.deepEqual(tagText(svg, 'bet: reminders'), [C.muted]);
 });

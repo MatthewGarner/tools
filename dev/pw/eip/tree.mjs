@@ -421,7 +421,7 @@ if(scope.wants('tree')){
     const file = await download;
     const svg = readFileSync(await file.path(), 'utf8');
     check('tree: the exported SVG carries the seam line', svg.includes('At average values, Bold is ahead'));
-    check('tree: the exported flip list is labelled as standing on average values', svg.includes('FLIP POINTS AT AVERAGE VALUES'));
+    check('tree: the exported flip list is labelled as standing on average values', svg.includes('Flip points at average values'));
     check('tree: seam checks leave no console/page errors', errs.length === 0);
     await page.close();
   }

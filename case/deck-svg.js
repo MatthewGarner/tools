@@ -14,7 +14,7 @@ export function renderCaseDeckPage(page,model,ctx={}) {
   const out=[`<svg xmlns="http://www.w3.org/2000/svg" width="${page.width}" height="${page.height}" viewBox="0 0 ${page.width} ${page.height}" data-case-deck="" data-page="${page.index+1}" role="img">`,
     `<title>${e(model.title||'Decision brief')}: ${e(page.section)}${page.continued?' (continued)':''}</title>`,
     `<rect width="${page.width}" height="${page.height}" fill="${C.bg}"/>`,
-    `<text x="72" y="76" font-family="${e(fontStack(type.body))}" font-size="16" font-weight="600" fill="${C.accent}">CASE / ${e(page.section.toUpperCase())}${page.continued?' · CONTINUED':''}</text>`];
+    `<text x="72" y="76" font-family="${e(fontStack(type.body))}" font-size="16" font-weight="600" fill="${C.accent}">${e(page.section)}${page.continued?' · Continued':''}</text>`];
   for(const r of page.rules)out.push(`<line x1="${r.x}" y1="${r.y}" x2="${r.x2}" y2="${r.y2}" stroke="${C[r.role]||C.border}"/>`);
   for(const b of page.blocks){
     const href=safeHref(b.href);

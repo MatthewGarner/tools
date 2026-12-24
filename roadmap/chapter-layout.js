@@ -88,15 +88,19 @@ export function layoutChapter(model, ctx = {}){
   }
   return {...L, wordsBreak: L.brokenTitles || L.brokenOther, titleDrop: drop};
 }
+const NUMBER_GUTTER = 56;   // the register's hanging horizon numbers
 function layoutOnce(model, ctx = {}){
   const measure = portableMeasure(ctx.measure || defaultMeasure, ctx.type ?? model.type);
   const type = resolveTypography(model, ctx.type);
   const style = ctx.style || model.style || 'grid';
   const width = ctx.width || (ctx.slide ? 1440 : chapterNativeWidth(model));
   const phone = width < 520 || !!ctx.phone;   // ctx.phone: the phone's single column at a width of the pane's own choosing (Fit, live)
-  const margin = phone ? 20 : style === 'register' ? 128 : 48;
-  // The time grid's accent bars sit 14 left of the margin, so its right edge does the same: left margin equals right margin.
-  const rightPad = phone ? 20 : style === 'grid' ? margin - 14 : style === 'register' ? margin : 48;
+  const sectioned = model.group==='outcome' || model.group==='status' || model.group==='owner';
+  // The register's horizon numbers hang in a gutter left of its text, so the numbers and the row rules end the same distance from the edges.
+  const numbered = style === 'register' && !sectioned;
+  const margin = phone ? 20 : numbered ? 48 + NUMBER_GUTTER : 48;
+  // The time grid's rules start 14 left of the margin, so its right edge does the same: left margin equals right margin.
+  const rightPad = phone ? 20 : style === 'grid' ? margin - 14 : 48;
   const inner = width - margin - rightPad;
   const gap = phone ? 24 : 36;
   // Density is a property of the whole plan, so every slide of a set (including a comparison's dropped-work slides) agrees on it.
@@ -305,7 +309,6 @@ function layoutOnce(model, ctx = {}){
     return at;
   }
   /* the register's regrouping lenses (outcome, status) replace the per-horizon sections with their own */
-  const sectioned = model.group==='outcome' || model.group==='status' || model.group==='owner';
   /* groups come from the open world; their rows are the drawn ones */
   const drawnOf = new Map(textModel.items.map((t, i) => [t, model.items[i]]));
   const sectionGroups = (m,rows) => (m.group==='status' ? registerStatusGroups : m.group==='owner' ? registerOwnerGroups : registerOutcomeGroups)(textModel,rows.map(r=>openOf.get(r)||r)).map(g=>({...g,items:g.items.map(t=>drawnOf.get(t)||t)}));
@@ -380,11 +383,7 @@ function layoutOnce(model, ctx = {}){
       bottom=Math.max(bottom,cy);dropzones.push({x,y:top,w:cw,h:Math.max(120,cy-top),horizon:h});
     });
     y=bottom+addSpace;
-    if(boardIndices.includes(0))panels.push({x:margin-14,y:top,w:3,h:Math.max(120,y-top),role:'accent'});
-    /* the tint marks the plan's own last horizon (Later), so it is drawn only where that column is shown, never on whichever column ends a window */
-    if(boardIndices.length>1 && model.horizons[boardIndices[boardIndices.length-1]]===sourceModel.horizons[sourceModel.horizons.length-1])panels.push({x:margin+(boardIndices.length-1)*(cw+gap)-14,y:top-10,w:cw+28,h:Math.max(160,y-top+10),role:'tint'});
   }else if(style === 'register'){
-    panels.push({x:0,y:0,w:88,h:810,role:'spine'});
     /* Key and Owner columns exist only when some item has the field (read from the whole plan, so every slide of a set
        agrees); under group: owner the section heading already says the owner, so that column is left out. */
     const hasKey=!ctx.titlesOnly && sourceModel.items.some(i=>i.key), hasOwner=!ctx.titlesOnly && model.group!=='owner' && sourceModel.items.some(i=>i.owner);
@@ -436,7 +435,7 @@ function layoutOnce(model, ctx = {}){
       if(!sectioned){
         const index=sourceModel.horizons.indexOf(model.horizons[group.h]);
         const label=text(String(index+1).padStart(2,'0'),60,24,{weight:400});
-        sections.push({name:label.text,x:24,y:top+6,w:60,h:40,label,small:true,rail:true});
+        sections.push({name:label.text,x:margin-NUMBER_GUTTER,y:top+6,w:60,h:40,label,small:true,rail:true});
       }
       if(sectioned){const label=text(group.label,inner,24,{family:type.display,weight:type.displayWeight});sections.push({name:group.label,x:margin,y,w:inner,h:label.lines.length*label.step+18,label,small:true});y+=label.lines.length*label.step+18;}
       for(const item of items){
@@ -514,7 +513,6 @@ function layoutOnce(model, ctx = {}){
       y=Math.max(y,top+80);
       if(lane && !longLanes && !wideLane){const label=text(lane,rail-28,28,{family:type.display,weight:type.displayWeight});sections.push({name:lane,x:margin,y:top+12,w:rail-28,h:label.lines.length*label.step,lane,laneTop:top,label,small:true});y=Math.max(y,top+label.lines.length*label.step+28);}
       for(const h of allIndices)dropzones.push({x:colX(h),y:top,w:cw,h:y-top,horizon:h,lane});
-      if(lane)panels.push({x:margin-14,y:top+6,w:3,h:Math.max(44,y-top-12),role:'accent'});
       y+=addSpace;lines.push({x:margin-14,y,x2:width-rightPad,y2:y});y+=10;
     }
     if(lanes.length)y-=10; // No trailing lane gap after the final rule.
@@ -557,20 +555,17 @@ function layoutOnce(model, ctx = {}){
   const lastInk=Math.max(0,
     ...lines.map(l=>Math.max(l.y,l.y2)),
     ...rows.map(r=>r.y+r.h),   // a card's bottom, or the rule that closes a ledger row
-    ...panels.filter(p=>p.role!=='rail'&&p.role!=='spine').map(p=>p.y+p.h),
     ...sections.map(x=>inkBottomOf(x.label,x.y)),
     ...header.map(b=>inkBottomOf(b,b.y)));
   const height=ctx.slide ? CHAPTER_SLIDE.height : phone ? Math.max(0,footerY+48) : Math.ceil(Math.max(lastInk,bodyTop+100) + topInk);   // whole pixels: a fractional canvas edge paints half-transparent
   const verdictH=verdictBlock ? verdictBlock.lines.length*verdictBlock.step : 0;
   const bodyBottom=ctx.slide ? (verdictBlock ? height-72-verdictH-22 : height-60) : null;
   if(ctx.slide && verdictBlock)header.push({...verdictBlock,x:margin,y:height-72-verdictH,role:'ink',kind:'verdict'});
-  for(const p of panels)if(p.role==='rail'||p.role==='spine')p.h=height;
+  for(const p of panels)p.h=height;
   const allText=[...header,...sections.map(s=>({...s.label,x:s.x,y:s.y})),...rows.flatMap(r=>r.blocks.map(b=>({...b,x:r.x+r.pad+(b.x||0),y:r.y+b.y})))];
   // A slide fits when its ink does, in every view: the gap the cursor keeps after the last card or row is not content. Ink is a card's
   // bottom, the rule that closes a row or lane, a section label or note, and the column rules: everything the body paints.
   const inkBottom=Math.max(bodyTop,...rows.map(r=>r.y+r.h),...sections.filter(x=>!x.small||x.name).map(x=>x.y+(x.h||0)),...lines.map(l=>Math.max(l.y,l.y2)));
-  // The Board's accent bar and tint panel run to the cursor (a card gap below the last card); on a slide they stop at the body bottom
-  if(ctx.slide)for(const p of panels)if(p.role==='accent'||p.role==='tint')p.h=Math.min(p.h,bodyBottom-p.y);
   const fits=(ctx.slide ? inkBottom<=bodyBottom : footerY+36<=height) && allText.every(b=>b.x>=0 && b.x+Math.max(...b.lines.map(t=>measure(t,b.font)),0)<=width+1);
   const split = b => b.text && b.lines.join(' ').split(' ').filter(Boolean).length > b.text.split(/\s+/).filter(Boolean).length;
   const brokenTitles = rows.some(r => r.blocks.some(b => b.kind === 'title' && split(b)));

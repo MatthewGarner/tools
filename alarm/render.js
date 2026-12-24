@@ -114,7 +114,7 @@ export function renderArtefact(params, counts, reading, c, href = '', intent){
     const chunks = String(text).match(new RegExp('.{1,' + max + '}(?:\\s|$)|.{1,' + max + '}', 'g')) || [];
     for(const chunk of chunks){ s.push(txt(P, y, chunk.trim(), size, color, {weight, family: size === 26 ? SERIF : undefined})); y += size * 1.45; }
   };
-  line('ALARM · BASE RATE', 12, c.muted, 700);
+  line('Alarm · base rate', 12, c.muted, 700);
   y += 12; line(reading.alarm, 26, c.ink, 400);
   line(reading.miss, 14); y += 8;
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
@@ -123,7 +123,7 @@ export function renderArtefact(params, counts, reading, c, href = '', intent){
   const plot = renderDistributions(params, c, {w: W - P * 2, h: 238, intent})
     .replace('class="dists"', 'x="' + P + '" y="' + y + '"');
   s.push(plot); y += 264;
-  line('1,000 CASES, ON AVERAGE', 12, c.muted, 700); y += 8;
+  line('1,000 cases, on average', 12, c.muted, 700); y += 8;
   /* Three small groups on row one; the large quiet group is a full-width band on row two (same dot size and pitch). */
   const group = (x, top, key, label, columns) => {
     s.push(txt(x, top + 28, String(counts[key]), 30, c.ink, {weight: 700}));

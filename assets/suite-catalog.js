@@ -103,12 +103,12 @@ function labEntry(route,title,description,type,caption,domains,{status='active',
 }
 // lab-catalogue:start
 const lab = [
-  labEntry("authority","Decision authority","Move who knows and who decides. See which decisions wait and which ones clash.","model","KNOW → DECIDE → CONSEQUENCE",["teams","systems"]),
-  labEntry("context","Report context","Pass facts up through three reports, and find the missing one that changes the decision.","model","FACT → SUMMARY → DECISION",["teams","systems"],{"featured":6}),
-  labEntry("consistency","Team consistency","Choose what every team does the same way, then weigh smoother handoffs against local workarounds.","model","LOCAL FIT / SHARED INTERFACES",["teams","systems"]),
-  labEntry("alignment","Plan alignment","Everyone agreed the plan. Disturb it, and see how different their reasons were.","model","SAME PLAN / DIFFERENT REASONS",["teams","product"]),
-  labEntry("possibilities","Work prerequisites","Do the work that’s ready now, or clear what blocks the better options. See where each one leaves you.","model","ENABLE → OPEN → DELIVER",["teams","product"]),
-  labEntry("clocks","Organisation clocks","Shift when teams discover, review, fund and deliver. See when evidence arrives in time to change anything.","model","LEARN → REVIEW → FUND → ACT",["teams","systems"]),
+  labEntry("authority","Decision authority","Move who knows and who decides. See which decisions wait and which ones clash.","model","Know → decide → consequence",["teams","systems"]),
+  labEntry("context","Report context","Pass facts up through three reports, and find the missing one that changes the decision.","model","Fact → summary → decision",["teams","systems"],{"featured":6}),
+  labEntry("consistency","Team consistency","Choose what every team does the same way, then weigh smoother handoffs against local workarounds.","model","Local fit / shared interfaces",["teams","systems"]),
+  labEntry("alignment","Plan alignment","Everyone agreed the plan. Disturb it, and see how different their reasons were.","model","Same plan / different reasons",["teams","product"]),
+  labEntry("possibilities","Work prerequisites","Do the work that’s ready now, or clear what blocks the better options. See where each one leaves you.","model","Enable → open → deliver",["teams","product"]),
+  labEntry("clocks","Organisation clocks","Shift when teams discover, review, fund and deliver. See when evidence arrives in time to change anything.","model","Learn → review → fund → act",["teams","systems"]),
   labEntry("commitment","Commitment spiral","Can a team promise so much that it delivers less? Run the weeks and find out.","model","Demand → pressure → rework",["teams","systems"],{"featured":3}),
   labEntry("teams","Team boundaries","Move skills between teams, and watch the same work take a different route.","model","Capability → boundary → work",["teams"],{"featured":5}),
   labEntry("exploration","Exploration versus delivery","Split limited effort between learning about the problem and building a response.","model","LEARN / BUILD",["product","teams"],{"status":"archived","archiveReason":"This allocation model is being reconsidered around hypotheses and evidence."}),

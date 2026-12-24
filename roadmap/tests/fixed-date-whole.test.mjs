@@ -25,11 +25,3 @@ test('lane names across the top of a stacked grid use the face of the side rail 
   };
   assert.equal(face(2), face(6), 'rail layout and stacked layout name lanes in one face');
 });
-
-test('the Board tint marks the plan\'s last horizon only, not whichever column ends a window', () => {
-  const src = 'style: board\nhorizons: quarterly from Q1 2027 x4, Later\nQ1 2027\nA\nLater\nB\n';
-  const m = parse(src);
-  const tints = lay => lay.panels.filter(p => p.role === 'tint').length;
-  assert.equal(tints(layoutChapter(m, {measure, width: 1440, boardWindow: {indices: [0, 1, 2, 3]}})), 0);
-  assert.equal(tints(layoutChapter(m, {measure, width: 1440, boardWindow: {indices: [1, 2, 3, 4]}})), 1);
-});

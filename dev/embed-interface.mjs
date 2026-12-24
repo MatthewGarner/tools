@@ -27,7 +27,7 @@ export function portableFiles(root,catalogue){
 async function fontFaces(root,file){
  const initial=new Set();
  frozenGraph(root,[file],{initial});
- if(!initial.has('assets/chapter-fonts.js'))return [];
+ if(!initial.has('assets/chapter-fonts.js')&&!initial.has('embed/definitions/classic-shared.js'))return [];   // the classic tools' plain HTML is set in the house faces too
  // The registry depends on the shared typography resolver. Preserve the
  // module base URL after the complete dependency graph has been validated.
  const module=await import(pathToFileURL(path.join(root,'assets/chapter-fonts.js')));

@@ -135,14 +135,14 @@ export function articleMap(model,zones,ro,{width,dark,measure:metric,type}){
  for(const zone of zones.zones){
   const at=anchors.get(zone.id);
   if(!at||zone.anonymous||zone.kind==='unzoned')continue;
-  const name=zone.name.toUpperCase(),tw=measure(name,font(12,650))+name.length+8;
+  const name=zone.name[0].toUpperCase()+zone.name.slice(1),tw=measure(name,font(12,650))+8;
   const x=Math.max(p+6,Math.min(X(at[0])-tw/2,W-p-tw-6));
   const box=[0,26,-26,52,-52].map(dy=>({x,y:Y(at[1])+dy-10,w:tw,h:20})).find(b=>
     b.y>top&&b.y+b.h<top+h&&b.x+b.w<W-p&&!occupied.some(a=>overlaps(a,b))&&
     [b.x,b.x+tw/2,b.x+tw].every(u=>[b.y,b.y+b.h].every(v=>zoneFor(zones,100*(u-p)/w,100-100*(v-top)/h).id===zone.id)));
   if(box){
    occupied.push(box);
-   say(x+tw/2,box.y+14,name,12,zone.tone==='bad'?alert:muted,650,'middle',sans,'letter-spacing=".9"');
+   say(x+tw/2,box.y+14,name,12,zone.tone==='bad'?alert:muted,650,'middle');
   }
  }
  top+=h+14;

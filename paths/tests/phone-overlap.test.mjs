@@ -29,7 +29,7 @@ test('P6: when the evaluation day differs, the title starts below both date line
   const model = parse(doc);
   const svg = renderLearningAgendaNarrow(learningAgendaProjection(model, project(model, '2026-12-05')), {colors, measure, width:390});
   const header = texts(/<g data-kind="agenda-header">([\s\S]*?)<\/g>/.exec(svg)[1]);
-  const evaluated = header.find(t => t.text.startsWith('EVALUATED'));
+  const evaluated = header.find(t => t.text.startsWith('Evaluated'));
   const title = header.find(t => t.text.startsWith('Fleet'));
   assert.ok(evaluated && title);
   assert.ok(title.y - title.size * 0.75 > evaluated.y + 2,
@@ -43,12 +43,12 @@ test('P16: a long period heading is clipped so it never runs under the status ta
   for(const [svg, width] of [[renderPlansNarrow(projection, {colors, measure, dark:false, today:'2026-12-05', projection, width:390}), 390],
     [renderPlans(projection, {colors, measure, dark:false, today:'2026-12-05', projection, width:1160}), 1160]]){
     const all = texts(svg);
-    const done = all.find(t => t.text === 'DONE');
+    const done = all.find(t => t.text === 'Done');
     assert.ok(done, 'the status tag is drawn');
     const sameLine = all.filter(t => t !== done && Math.abs(t.y - done.y) < 2 && t.anchor === 'start' && t.size === 12);
     assert.ok(sameLine.length, 'the period label shares the line');
     for(const label of sameLine){
-      assert.ok(label.x + measure(label.text) < done.x - measure('DONE') - 4,
+      assert.ok(label.x + measure(label.text) < done.x - measure('Done') - 4,
         `"${label.text}" ends before the DONE tag (width ${width})`);
     }
   }

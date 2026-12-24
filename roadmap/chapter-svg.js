@@ -1,6 +1,5 @@
 /* Pure Chapter paint. Live and deck use layoutChapter, never a screenshot or DOM clone. */
 import {esc, btnAttrs} from '../assets/svg.js';
-import {mix} from '../assets/series.js';
 import {layoutChapter} from './chapter-layout.js';
 import {exportPages, exportPageCoverage} from './export-pages.js';
 import {previewableBet, ZONE_DASH, registerStatusGroups, registerOutcomeGroups, registerOwnerGroups} from './cond-parts.js';
@@ -18,6 +17,8 @@ const rule = (x,y,x2,y2,stroke) => {
 import {schemeColors as chapterColors} from '../assets/chapter-schemes.js';
 import {fontStack} from '../assets/chapter-fonts.js';
 export {chapterColors};
+import {luminance,railRoles} from '../assets/chapter-colors.js';
+import {mix} from '../assets/series.js';
 export {chapterContrast} from '../assets/chapter-colors.js';
 function blockSvg(block,x,y,fill,extra={}){
   return block.lines.map((line,index)=>`<text${attrs({x:n(x),y:n(y+block.size+index*block.step),'font-family':block.family,'font-size':block.size,'font-weight':block.weight,fill,...(index===0?extra:{})})}>${e(line)}</text>`).join('');
@@ -33,15 +34,24 @@ function pickScope(options,room,measure,small){
 }
 // The projection's provenance in words, for the picture's own description.
 const basisSummary=basis=>basis?['Delivery projection from Conditional plan: '+basis.source,...['answered','assumed'].filter(k=>(basis[k]||[]).length).map(k=>(k==='answered'?'Known: ':'Assumed: ')+basis[k].map(x=>`${x.key} = ${x.direction} (${x.date})`).join('; '))].join('. '):'';
+// A time-grid card is its span: a line as long as the work runs, dashed while it depends on something, grey once dropped.
+const CARD_INSET=2;
+const spanLine=(row,C)=>{
+  const {cond,worldState}=row.item,x=row.x+CARD_INSET;
+  return `<line data-span-line=""${attrs({x1:n(x),y1:n(row.y+1),x2:n(row.x+row.w-CARD_INSET),y2:n(row.y+1),stroke:worldState==='dropped'?C.border:C.accent,'stroke-width':2,'stroke-dasharray':cond?'5 5':null})}/>`;
+};
 export function renderChapter(model,ctx={}){
   const layout=ctx.layout || layoutChapter(model,ctx),C=(ctx.paint||chapterColors)(model,ctx);
   const {width:W,height:H,margin:M}=layout;
+  // column: fills Spotlight's side column, with the accent or a colour of its own. Unset, a hairline divides it.
+  const R=model.column&&layout.style==='focus'?(model.column==='accent'?C:railRoles(model.column,luminance(C.bg)<.18,'#000000')):null;
+  const railRule=R&&mix(R.rail,R.railInk,.3);
   const slide=!!ctx.slide,scale=slide?4/3:1;
   const s=[`<svg xmlns="http://www.w3.org/2000/svg"${attrs({width:n(W*scale),height:n(H*scale),viewBox:`0 0 ${W} ${H}`,'font-family':layout.type.body,'data-chapter-layout':layout.style,'data-words-break':layout.wordsBreak?'':null,'data-min-readable-scale':layout.phone?1:.7,'data-board-layout':layout.style==='board'?(layout.phone?'phone':'wide'):null,'data-register-layout':layout.style==='register'?(layout.phone?'phone':'wide'):null,'data-focus-layout':layout.style==='focus'?(layout.phone?'phone':'wide'):null,
     'data-header-band':layout.headerBand&&!slide?`${n(layout.headerBand.y0)} ${n(layout.headerBand.y1)}`:null,'data-body-top':slide?n(layout.bodyTop):null,'data-content-bottom':slide?n(layout.inkBottom):null,'data-body-bottom':slide&&layout.bodyBottom!=null?n(layout.bodyBottom):null,'data-scale':slide?n(layout.scale):null,'data-slide-group':slide&&ctx.page?.groupId!=null?ctx.page.groupId:null})}>`,
     `<title>${e(model.title||'Roadmap')}</title>`,
     `<desc>${e([model.headline,model.story,basisSummary(model.basis)].filter(Boolean).join(' — ')||model.title||'Roadmap')}</desc>`,rect(0,0,W,H,C.bg)];
-  for(const p of layout.panels)s.push(rect(p.x,p.y,p.w,p.h,C[p.role]));
+  for(const p of layout.panels)if(p.role==='rail')s.push(R?rect(p.x,p.y,p.w,p.h,R.rail,{'data-rail':''}):rule(p.x,p.y+28,p.x,p.y+p.h-28,C.border).replace('<line','<line data-rail=""'));
   for(const l of layout.lines)s.push(rule(l.x,l.y,l.x2,l.y2,C[l.role]||C.border));
   /* a zone rule: dashed open, solid on the side that happens, dashed grey on the side that does not */
   for(const z of layout.zoneRules||[]){
@@ -54,7 +64,7 @@ export function renderChapter(model,ctx={}){
   }
   for(const b of layout.header)s.push(blockSvg(b,b.x,b.y,C[b.role]||C.ink,ctx.edit&&b.edit?{'data-edit':b.edit,'data-line':-1,'data-raw':model.headline,role:'button',tabindex:0,'aria-label':'Edit the headline'}:{}));
   for(const section of layout.sections){
-    const ink=section.rail?C.railInk:C[section.role]||C.ink;
+    const ink=R&&section.rail?R.railInk:C[section.role]||C.ink;
     const extra=ctx.edit&&section.lens?{'data-lens':section.name,role:'button',tabindex:0,'aria-label':'Focus on '+section.name}:{};
     if(extra['data-lens'])s.push(`<g${attrs(extra)}>${rect(section.x,section.y,section.w,Math.max(44,section.label.lines.length*section.label.step),'transparent')}`);
     // a lane's heading is marked so print can keep it with its first row and name the lane again where it continues on a later sheet
@@ -70,19 +80,22 @@ export function renderChapter(model,ctx={}){
     if(extra['data-lens'])s.push('</g>');
     if(section.hint)s.push(blockSvg(section.hint,section.x,section.y+section.label.lines.length*section.label.step+4,ink));
     if(section.lane)s.push('</g>');
-    if(!section.small && layout.style!=='grid')s.push(rule(section.x,section.y+section.h-12,section.x+section.w,section.y+section.h-12,section.rail?mix(C.rail,C.railInk,.3):C.border));
+    if(!section.small && layout.style!=='grid')s.push(rule(section.x,section.y+section.h-12,section.x+section.w,section.y+section.h-12,R&&section.rail?railRule:C.border));
   }
   for(const row of layout.rows){
-    const item=row.item, edit=ctx.edit&&!item.ghost;
+    const item=row.item, edit=ctx.edit&&!item.ghost, inset=layout.style==='grid'&&!layout.phone?CARD_INSET:row.pad;
     s.push(`<g${attrs({'data-key':item.title.toLowerCase().replace(/\s+/g,' ').trim(),'data-line':edit?item.srcLine:null,'data-edit':edit?'cardmenu':null,'data-menu':edit?'':null,'data-title-raw':edit?item.title:null,'data-note-raw':edit?item.note:null,'data-status-raw':edit?item.status:null,'data-lane-raw':edit?item.lane:null,'data-fixed-raw':edit&&item.fixed?item.fixed.iso:null,'data-owner-raw':edit&&item.owner?item.owner:null,'data-trackerkey-raw':edit&&item.key?item.key:null,'data-source-index':item.export?.sourceIndex,'data-fragment':item.export?.fragment?.total>1?`${item.export.fragment.index+1}/${item.export.fragment.total}`:null,'data-context':item.export?.repeatedContext?'repeated':null,'data-item-title':item.title,'data-world-state':item.worldState||'live'})}${edit?btnAttrs('More options: '+item.title):''}>`);
     // Dropped work stays editable. Transparent paint preserves the whole-card
     // hit area; fill="none" makes its padding invisible to pointer hit testing.
-    if(layout.style==='grid'&&!layout.phone)s.push(rect(row.x,row.y,row.w,row.h,item.worldState==='dropped'?'transparent':C.band,
-      {'data-hit':edit?'':null,stroke:item.cond?C.accent:'none','stroke-dasharray':item.cond?'5 5':null}));
+    if(layout.style==='grid'&&!layout.phone){
+      // Work that runs across columns covers the column rules it crosses, so none runs through its words.
+      const covers=item.span>1;
+      s.push(rect(row.x+(covers?1:0),row.y,row.w-(covers?2:0),row.h,covers?C.bg:'transparent',{'data-hit':edit?'':null}),spanLine(row,C));
+    }
     else s.push(rect(row.x,row.y,row.w,row.h,'transparent',{'data-hit':edit?'':null}));
     for(const b of row.blocks){
-      const ink=row.rail?C.railInk:C.ink;
-      const colour=b.kind==='status'?(row.rail?C.railStatus:C.status)[b.status]||ink:b.kind==='title'||b.kind==='fixed'?(item.worldState==='dropped'?(row.rail?C.railMuted:C.muted):ink):b.kind==='needs'&&b.status?(row.rail?C.railStatus:C.status)[b.status]||C.muted:b.lit&&!row.rail?C.lit:row.rail?C.railInk:C.muted;
+      const on=R&&row.rail,ink=on?R.railInk:C.ink,quiet=on?R.railInk:C.muted,status=on?R.railStatus:C.status;
+      const colour=b.kind==='status'?status[b.status]||ink:b.kind==='title'||b.kind==='fixed'?(item.worldState==='dropped'?(on?R.railMuted:C.muted):ink):b.kind==='needs'&&b.status?status[b.status]||quiet:b.lit&&!row.rail?C.lit:quiet;
       const kinds=['title','note','status','lane'];
       const label=b.kind==='title'?'Rename: ':b.kind==='note'?'Edit note: ':b.kind==='lane'?'Edit lane: ':'Change status: ';
       const extra=edit&&!ctx.coarse&&kinds.includes(b.kind)?editAttrs(b.kind,item,label+item.title):{};
@@ -90,10 +103,10 @@ export function renderChapter(model,ctx={}){
       /* the title links to an explicit -> url; the key links to the same address, or to the one links: makes for it */
       const href=b.kind==='title'?item.url:b.kind==='key'?item.link:null;
       if(href)s.push(`<a href="${e(href)}" target="_blank" rel="noopener">`);
-      s.push(blockSvg(b,row.x+row.pad+(b.x||0),row.y+b.y,colour,extra));
+      s.push(blockSvg(b,row.x+inset+(b.x||0),row.y+b.y,colour,extra));
       if(href)s.push('</a>');
     }
-    if(layout.style!=='grid'||layout.phone)s.push(rule(row.x,row.y+row.h,row.x+row.w,row.y+row.h,row.rail?mix(C.rail,C.railInk,.28):C.border));
+    if(layout.style!=='grid'||layout.phone)s.push(rule(row.x,row.y+row.h,row.x+row.w,row.y+row.h,R&&row.rail?railRule:C.border));
     s.push('</g>');
     if(edit&&layout.style==='grid'&&!layout.phone&&model.timeAxis&&!(Number.isInteger(model.datedCount)&&item.h>=model.datedCount)){
       for(const [side,x] of [['l',row.x],['r',row.x+row.w-10]])s.push(rect(x,row.y,10,row.h,'transparent',{'data-span-edge':side,'data-line':item.srcLine}));
@@ -101,7 +114,7 @@ export function renderChapter(model,ctx={}){
     const bet=edit&&previewableBet(ctx.textBets||model.bets,item);
     if(bet){
       const label=row.blocks.find(b=>b.kind==='condition');
-      if(label)s.push(rect(row.x+row.pad+(label.x||0),row.y+label.y,Math.max(0,row.w-row.pad*2-(label.x||0)),label.lines.length*label.step,'transparent',{'data-whatif':bet,...(!ctx.coarse?{role:'button',tabindex:0,'aria-label':`what-if: ${bet} pays off or does not pay off. Click to switch.`}:{})}));
+      if(label)s.push(rect(row.x+inset+(label.x||0),row.y+label.y,Math.max(0,row.w-row.pad*2-(label.x||0)),label.lines.length*label.step,'transparent',{'data-whatif':bet,...(!ctx.coarse?{role:'button',tabindex:0,'aria-label':`what-if: ${bet} pays off or does not pay off. Click to switch.`}:{})}));
     }
   }
   if(ctx.edit){

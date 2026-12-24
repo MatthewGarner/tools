@@ -4,7 +4,7 @@
 .map-ui :is(p,h3,h4,form,details){margin:0}
 .map-ui :is(button,select,input,summary){font:600 14px/1.35 var(--mp-body);color:var(--mp-accent);background:transparent;min-height:44px;min-width:0;border:0;border-radius:5px;padding:8px;cursor:pointer;letter-spacing:normal;touch-action:manipulation}
 .map-ui button{display:inline-flex;align-items:center;justify-content:center}
-.map-ui :is(input,select){font-size:16px;text-align:left;background:var(--mp-card);border:1px solid var(--mp-border);color:var(--mp-ink);width:100%;padding:8px 10px}
+.map-ui :is(input,select){font-size:16px;text-align:left;background:none;border:1px solid var(--mp-border);color:var(--mp-ink);width:100%;padding:8px 10px}
 .map-ui :is(button,summary):hover{background:color-mix(in srgb,var(--mp-accent) 8%,transparent)}
 .map-ui :focus-visible{outline:2px solid var(--mp-accent);outline-offset:-2px}
 .map-ui p,.map-ui small{color:var(--mp-muted);font:400 14px/1.5 var(--mp-body)}
@@ -14,7 +14,7 @@
 .map-ui .mp-top button:last-child,.map-ui .mp-move button{background:var(--mp-ink);color:var(--mp-bg);padding:9px 14px}
 .map-ui :is(.mp-body,.mp-hint,.mp-tray,.mp-note,.mp-inspect,.mp-report,.mp-gauge),.map-ui>details{padding-inline:var(--mp-space)}
 .map-ui .mp-chart{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;margin-top:10px}
-.map-ui .mp-field{position:relative;background:var(--mp-card);box-shadow:0 0 0 1px var(--mp-border);user-select:none;-webkit-user-select:none}
+.map-ui .mp-field{position:relative;box-shadow:0 0 0 1px var(--mp-border);user-select:none;-webkit-user-select:none}
 .map-ui .mp-field svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
 .map-ui .mp-lines path{stroke:var(--mp-border);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .map-ui .mp-axis{color:var(--mp-muted);display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:5px;text-align:center;min-height:44px;padding:0}
@@ -24,11 +24,11 @@
 .map-ui .mp-axis b{color:var(--mp-ink);font-size:13px}
 .map-ui .mp-axis span{max-width:32%;font-weight:400}
 .map-ui .mp-y span{max-width:100%;max-height:28%;overflow:auto}
-.map-ui .mp-zone{font:600 12px var(--mp-body);letter-spacing:1px;text-anchor:middle;fill:var(--mp-muted)}
+.map-ui .mp-zone{font:600 12px var(--mp-body);text-anchor:middle;fill:var(--mp-muted)}
 .map-ui .mp-pin{cursor:grab;touch-action:none;color:var(--mp-ink);font:600 13px var(--mp-body);fill:currentColor}
 .map-ui :is(.mp-audit,.mp-note,.mp-axis,.mp-audit button){font-family:var(--mp-body)}
 .map-ui :is(.mp-dense .mp-pin,.mp-move input,.mp-field output,.mp-audit>span,.mp-verdict em){font-family:var(--mp-number)}
-.map-ui .mp-pin text,.map-ui .mp-trail~.mp-zone{stroke:var(--mp-card);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
+.map-ui .mp-pin text,.map-ui .mp-trail~.mp-zone{stroke:var(--mp-bg);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 .map-ui .mp-pin circle,.map-ui .mp-trail{fill:none;stroke:var(--mp-accent);stroke-width:1.5}
 .map-ui .mp-trail{stroke-dasharray:3 3}
 .map-ui .mp-pin[aria-pressed=true],.map-ui .mp-pin:hover{color:var(--mp-accent)}

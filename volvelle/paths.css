@@ -4,7 +4,7 @@
 .paths-ui>svg{width:100%;height:auto;display:block}
 .paths-ui p,.paths-ui dl,.paths-ui dd,.paths-ui h3,.paths-ui h4{margin:0}
 .paths-ui p{color:var(--px-muted);font-size:15px}
-.paths-ui small,.p-period{font:600 12px/1.5 var(--px-body);letter-spacing:.07em;text-transform:uppercase;color:var(--px-accent)}
+.paths-ui small,.p-period{font:600 13px/1.5 var(--px-body);color:var(--px-accent)}
 .paths-ui button,.paths-ui select,.paths-ui summary,.paths-ui .p-check{min-height:44px;cursor:pointer}
 .paths-ui button,.paths-ui select{display:inline-flex;align-items:center;justify-content:center;border:0;padding:6px 10px;font:550 14px/1.3 var(--px-body);text-align:center;color:var(--px-accent);background:transparent;transition:background .15s;border-radius:4px}
 .paths-ui button:disabled{opacity:.56;cursor:default}

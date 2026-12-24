@@ -9,6 +9,8 @@ export function styleVisuals(type, setFaces){
   root.style.setProperty('--visual-body', family.sans);
   root.style.setProperty('--visual-display', family.serif);
   root.style.setProperty('--visual-number', family.number);
+  // A heading's number keeps the heading's face until someone picks one for numbers.
+  root.style.setProperty('--visual-heading-number', type?.['number-font'] ? family.number : family.serif);
   root.style.setProperty('--visual-weight', family.plain ? '650' : '400');
 }
 

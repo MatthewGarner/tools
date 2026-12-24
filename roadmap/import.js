@@ -7,7 +7,7 @@ import {parse, KEYS, genHorizons, DEFAULT_HORIZONS, STATUS_ALIASES, parseFixedDa
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const CONFIG = /^`?(links|horizons|basis|font|palette|paper|ink|accent|style|focus|group|date|verdict):\s*(.*?)`?$/i;
+const CONFIG = /^`?(links|horizons|basis|font|palette|paper|ink|accent|column|style|focus|group|date|verdict):\s*(.*?)`?$/i;
 const DSL_KEY = new RegExp('^(' + KEYS + ')$', 'i'), KEY_COLON = new RegExp('^(' + KEYS + ')\\s*:\\s*', 'i');
 const BULLET = /^(\s*)([-*+•]|\d+[.)])\s+(\S.*)$/;
 const words = list => list.split(',').map(s => s.trim());

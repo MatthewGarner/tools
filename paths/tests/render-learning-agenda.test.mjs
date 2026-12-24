@@ -47,19 +47,19 @@ ${extra}`;
 
 test('wide agenda makes parallel moves, the three-layer focus dossier and conditional outcomes visible without a legend', () => {
   const svg = renderLearningAgenda(agenda(), {colors, measure, width:1160, selectedKey:'pricing'});
-  for(const copy of ['LEARNING AGENDA', 'PARALLEL LEARNING MOVES',
-    'Moves run in parallel. They are not a sequence.', 'FOCUS DOSSIER',
+  for(const copy of ['Learning agenda', 'Parallel learning moves',
+    'Moves run in parallel. They are not a sequence.', 'Focus dossier',
     '1 · CURRENT TRUTH', '2 · LEARNING CONTRACT', '3 · WHAT THE RESULT CHANGES',
-    'DO NEXT', 'BLOCKED LEARNING', 'NOT READY', 'SETTLED / NO LONGER APPLIES',
+    'Do next', 'Blocked learning', 'Not ready', 'Settled / no longer applies',
     'Get pricing acceptance from pricing owner by 2026-08-01.',
     'Yes above the pricing threshold; no below it', 'Unanswered: overdue since 2026-08-01',
-    'DIRECT · Revenue offer', 'DIRECT · Fixed fee', 'ALSO NEEDS · Joint launch',
-    'EITHER CAN UNLOCK · Either route']) assert.match(svg, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+    'Direct · Revenue offer', 'Direct · Fixed fee', 'Also needs · Joint launch',
+    'Either can unlock · Either route']) assert.match(svg, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   assert.doesNotMatch(svg, /data-kind="agenda-entry"[^>]*data-decision-key="pricing"/);
   assert.match(svg, /data-kind="agenda-dossier" data-decision-key="pricing"/);
   assert.match(svg, /data-selected="true"/);
-  assert.match(svg, />SELECTED<\/text>/);
-  assert.doesNotMatch(svg, /LEGEND|<path\b/i);
+  assert.match(svg, />Selected<\/text>/);
+  assert.doesNotMatch(svg, /Legend|<path\b/i);
 });
 
 test('interactive wide and narrow agendas expose named 44px keyboard targets and selected state', () => {
@@ -78,20 +78,20 @@ test('narrow agenda stays compact and leaves selected detail to the accessible r
   const svg = renderLearningAgendaNarrow(agenda(), {colors, measure, width:390, selectedKey:'expansion'});
   assert.match(svg, /width="390"/);
   assert.match(svg, /data-kind="learning-agenda-narrow" data-layout="dossier-stack"/);
-  assert.doesNotMatch(svg, /FOCUS DOSSIER/);
+  assert.doesNotMatch(svg, /Focus dossier/);
   const text = visibleText(svg);
   assert.match(text, /Not open yet: opens when pricing and groups/);
   assert.match(text, /Wait until this question opens/);
   assert.match(text, /Missing signal/);
   assert.match(text, /Answered no/);
   assert.match(text, /working to the assumption Assumed = yes/i);
-  assert.match(text, /NEXT ACTION/);
+  assert.match(text, /Next action/);
   assert.match(text, /Get assumed acceptance/);
   assert.doesNotMatch(svg, /viewBox="0 0 1160/);
   for(const card of svg.match(/<g data-kind="agenda-entry"[\s\S]*?<\/g>/g) || []){
-    const box = /<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/.exec(card);
-    assert.ok(box, 'agenda card has a measured background');
-    const bottom = Number(box[1]) + Number(box[2]);
+    // entries are parted by hairlines, so an entry ends where the next one's text begins
+    const next = svg.slice(svg.indexOf(card) + card.length).match(/<text x="[\d.]+" y="([\d.]+)"/);
+    const bottom = next ? Number(next[1]) : Number(/height="(\d+)"/.exec(svg)[1]);
     const textYs = [...card.matchAll(/<text x="[\d.]+" y="([\d.]+)"/g)].map(match => Number(match[1]));
     assert.ok(textYs.length && textYs.every(y => y <= bottom - 8),
       'all narrow card text remains within its measured card');
@@ -114,7 +114,7 @@ test('complete export can deliberately omit transient selection while retaining 
   const view = agenda();
   const svg = renderLearningAgenda(view, {colors, measure, width:1160,
     selectedKey:'pricing', selection:false});
-  assert.doesNotMatch(svg, />SELECTED<\/text>|data-selected="true"/);
+  assert.doesNotMatch(svg, />Selected<\/text>|data-selected="true"/);
   assert.doesNotMatch(svg, /data-kind="agenda-dossier"/);
   assert.equal((svg.match(/data-kind="agenda-entry"/g) || []).length, view.entries.length);
   const text = visibleText(svg);
@@ -131,13 +131,13 @@ test('selected decision receipt is explicitly scoped and contains the three sema
   const text = visibleText(svg);
   assert.match(svg, /data-kind="learning-agenda-receipt" data-scope="selected-decision"/);
   assert.match(svg, /role="img" aria-labelledby="paths-agenda-receipt-name paths-agenda-receipt-description"/);
-  for(const copy of ['DECISION RECEIPT · ONE DECISION', '1 · CURRENT TRUTH',
+  for(const copy of ['Decision receipt · one decision', '1 · Current truth',
     '2 · LEARNING CONTRACT', '3 · WHAT THE RESULT CHANGES',
     'Get pricing acceptance from pricing owner by 2026-08-01.',
     'Yes above the pricing threshold; no below it',
     'The changes follow from the current conditions on the evaluation date\. They are not a delivery commitment.'])
     assert.match(text, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
-  assert.doesNotMatch(svg, /data-kind="agenda-roster-entry"|data-kind="agenda-section"|LEGEND/i);
+  assert.doesNotMatch(svg, /data-kind="agenda-roster-entry"|data-kind="agenda-section"|Legend/i);
 });
 
 test('selected semantic description includes state, learning contract and both outcome summaries', () => {
