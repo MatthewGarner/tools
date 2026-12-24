@@ -8,7 +8,7 @@ import {railLabels} from './labels.js';
 import {paintCtx} from './paint.js';
 import {betKey, comparisonHeadline, sameUnit} from './diff.js';
 import {boardPlan, conditionReadings, measuredLines} from './layout.js';
-import {NSIM_TEXT, outcomeText, averageText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, oddsOf,
+import {NSIM_TEXT, outcomeText, averageText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, stakeRaw, payoffRaw, oddsOf,
   concentrationLine, togetherNote, signNote} from './format.js';
 
 const WIDE = 1240;
@@ -28,8 +28,8 @@ function medianNotches(pf, xOf, y1, y2, stroke, width){
   return '<line data-median-split="" data-mc="" x1="' + r2(xOf(pf.split.lo)) + '" y1="' + ym + '" x2="' + r2(xOf(pf.split.hi)) + '" y2="' + ym +
     '" stroke="' + stroke + '" stroke-width="1"/>' + tick(pf.split.lo) + tick(pf.split.hi);
 }
-const menuFacts = b => ' data-name-raw="' + esc(b.name) + '" data-stake-raw="' + esc(stakeOf(b)) +
-  '" data-odds-raw="' + esc(oddsOf(b)) + '" data-payoff-raw="' + esc(payoffOf(b)) + '"';
+const menuFacts = b => ' data-name-raw="' + esc(b.name) + '" data-stake-raw="' + esc(stakeRaw(b)) +
+  '" data-odds-raw="' + esc(oddsOf(b)) + '" data-payoff-raw="' + esc(payoffRaw(b)) + '"';
 
 /* The paired condition receipt is the board's thesis. It deliberately owns no
    surface of its own: the comparison is typography and a rule, not two tiles. */
@@ -251,9 +251,9 @@ function renderWide(model, sim, ctx){
         const nameW = measure(row.nameLines[0], '600 13px ' + SANS);
         body.push(pill(Math.min(C.name + nameW + 8, C.nameEnd - 40), y + 14, 'NEW', c.accentInk));
       }
-      cell(body, C.stake, y + 4, stakeOf(b), e, c, {kind: 'stake', line: b.srcLine, raw: stakeOf(b)}, mv && mv.stake ? c.accentInk : null, edit);
+      cell(body, C.stake, y + 4, stakeOf(b), e, c, {kind: 'stake', line: b.srcLine, raw: stakeRaw(b)}, mv && mv.stake ? c.accentInk : null, edit);
       cell(body, C.odds, y + 4, oddsOf(b), e, c, {kind: 'odds', line: b.srcLine, raw: oddsOf(b)}, mv && mv.odds ? c.accentInk : null, edit);
-      cell(body, C.payoff, y + 4, payoffOf(b), e, c, {kind: 'payoff', line: b.srcLine, raw: payoffOf(b)}, mv && mv.payoff ? c.accentInk : null, edit);
+      cell(body, C.payoff, y + 4, payoffOf(b), e, c, {kind: 'payoff', line: b.srcLine, raw: payoffRaw(b)}, mv && mv.payoff ? c.accentInk : null, edit);
       if(rec.scoreable === false){
         body.push(txt(C.p50, y + 23, 'NOT SCORED', 12, c.err, {mono: true, anchor: 'end', weight: 700}));
         body.push(txt((C.bar0 + C.bar1) / 2, y + 23, 'Correct invalid or missing terms', 12, c.muted, {anchor: 'middle'}));
@@ -543,9 +543,9 @@ function renderNarrow(model, sim, ctx){
       }
       y += 22 + (nameLines.length - 1) * 17;
       // stake / odds / payoff, editable
-      ncell(card, pad + 12, y, 'STAKE', stakeOf(b), c, {kind: 'stake', line: b.srcLine, raw: stakeOf(b)}, mv && mv.stake ? c.accentInk : null, edit && !coarse);
+      ncell(card, pad + 12, y, 'STAKE', stakeOf(b), c, {kind: 'stake', line: b.srcLine, raw: stakeRaw(b)}, mv && mv.stake ? c.accentInk : null, edit && !coarse);
       ncell(card, pad + 12 + inner / 3, y, 'ODDS', oddsOf(b), c, {kind: 'odds', line: b.srcLine, raw: oddsOf(b)}, mv && mv.odds ? c.accentInk : null, edit && !coarse);
-      ncell(card, pad + 12 + inner * 2 / 3, y, 'PAYOFF', payoffOf(b), c, {kind: 'payoff', line: b.srcLine, raw: payoffOf(b)}, mv && mv.payoff ? c.accentInk : null, edit && !coarse);
+      ncell(card, pad + 12 + inner * 2 / 3, y, 'PAYOFF', payoffOf(b), c, {kind: 'payoff', line: b.srcLine, raw: payoffRaw(b)}, mv && mv.payoff ? c.accentInk : null, edit && !coarse);
       y += 34;
       if(mv){
         const was = [mv.stake && ('stake was ' + rangeText(mv.stake)), mv.odds && ('odds was ' + oddsText(mv.odds)),

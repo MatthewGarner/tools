@@ -29,7 +29,7 @@ function splitComment(line){
 /* The same reader the parser uses (digits with at most one decimal point, commas
    only as thousands separators, finite): an edit can never write what parse()
    would refuse. A trailing % is tolerated, as in parse.js. */
-const parseRange = v => readRange(v);
+const parseRange = (v, unit) => readRange(v, unit);
 
 const fmtNum = n => String(n);
 function formatRange({lo, hi, isRange}, percent){
@@ -43,7 +43,7 @@ function formatRange({lo, hi, isRange}, percent){
    name, indent, other attributes and any trailing comment untouched. */
 function rewriteAttr(key, percent){
   return function(text, srcLine, raw, value){
-    const parsed = parseRange(value);
+    const parsed = parseRange(value, parse(text).unit);   // k, M and B are written out in the board's unit
     if(!parsed) return null;
     const lines = text.split(/\r?\n/);
     const idx = srcLine - 1;

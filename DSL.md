@@ -535,9 +535,10 @@ concentration note, or `off`), `unit:` (the money-unit label, e.g. `£k`),
 - **Indent 0** — a **group heading** (any line that isn't a known config key; a trailing `:`
   is stripped).
 - **Indent 2** — a **bet**: `Name: stake N, odds N-N%, payoff N-N`. The three attributes are
-  comma-separated; each value is a point or a range (`odds` in `%`). Numbers are plain digits
-  with at most one decimal point; commas are read only as thousands separators in groups of
-  three (`1,000` is 1000). **Payoff is gross**: it is what comes back on a win, before the
+  comma-separated; each value is a point or a range (`odds` in `%`), written `400-900` or
+  `400 to 900`. Commas are read only as thousands separators in groups of three (`1,000` is
+  1000). An amount can end in `k`, `M` or `B`, and is read in the board's unit: with
+  `unit: £k`, `2k-5k` is 2 to 5. A letter on the second number alone covers both (`2-5k`). **Payoff is gross**: it is what comes back on a win, before the
   stake is taken off, so a win nets `payoff − stake` and a loss costs `stake`. Inputs print as
   written (`0.5-2.5` stays `0.5–2.5`).
 - **Indent 4** — `kill: free text [by YYYY-MM-DD]` — the abandon criterion; a real ISO date

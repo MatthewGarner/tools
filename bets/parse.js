@@ -6,7 +6,7 @@ import {SCHEME_NAMES as PALETTE_NAMES} from '../assets/palette-names.js';
      Group name                       indent 0 (not a config key)
        Bet name: stake N, odds N-N%, payoff N-N    indent 2
          kill: free text [by YYYY-MM-DD]           indent 4
-   Point values parse as [v, v]; ranges accept - or –. Soft, line-numbered
+   Point values parse as [v, v]; ranges accept -, – or " to "; amounts accept k, M and B. Soft, line-numbered
    warnings only (never throws); srcLine on every group/bet/kill. Invalid
    numeric ranges stay unscored instead of being silently reordered/clamped.
    Every bet also receives a group-qualified occurrenceKey for snapshot diffs:
@@ -18,10 +18,16 @@ import {fmtBig as fmt} from '../assets/big-number.js';
 const CONFIG = new Set(['title', 'unit', 'palette', 'accent', 'paper', 'ink', 'verdict']);
 const BET_SHAPE = /^[^:]+:\s*(?:stake|odds|payoff)\s/i;   // "Name: stake …": a bet line, wherever it is indented
 /* One number reader for stake, payoff and odds. The loose pattern only finds
-   the shape ("30-50", "30–50%", "120", "1,000-2,500"); readNumber then insists
+   the shape ("30-50", "30 to 50%", "120", "2k-5k"); readNumber then insists
    each end is a real number: digits with at most one decimal point, and commas
    only as thousands separators in groups of three. */
-const RANGE = /^(-?[\d.,]+)\s*(?:[-–]\s*(-?[\d.,]+))?\s*(%?)$/;
+const RANGE = /^(-?[\d.,]+)\s*([kmb]?)\s*(%?)\s*(?:(?:[-–]|(?<=\s)to\s)\s*(-?[\d.,]+)\s*([kmb]?)\s*(%?))?$/i;
+const SCALE = {k: 1e3, m: 1e6, b: 1e9};
+/* what one of the board's own units is worth, so "2k" on a £k board is 2 and "2M" is 2,000 */
+export function unitScale(unit){
+  const m = String(unit).match(/^\s*(?:[£$€]|gbp\b|usd\b|eur\b)?\s*(?:(k|m|b)n?|(thousands?|000s?)|(millions?))(?![a-z])/i);
+  return !m ? 1 : m[1] ? SCALE[m[1].toLowerCase()] : m[2] ? 1e3 : 1e6;
+}
 const PLAIN_NUMBER = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?$|^\.\d+$/;
 
 export function readNumber(token){
@@ -32,14 +38,19 @@ export function readNumber(token){
 }
 
 /* {lo, hi, isRange, percent, text} or null. `text` is the authored wording of the
-   value (ends joined by an en dash, no % sign) so surfaces can show it as written. */
-export function readRange(raw){
+   value (ends joined by an en dash, no % sign) so surfaces can show it as written; an amount
+   written with k, M or B is shown in the board's unit. A letter on the second number alone
+   covers both while that still reads low to high: "500-2k" is 500 to 2,000. */
+export function readRange(raw, unit = ''){
   const m = String(raw ?? '').trim().match(RANGE);
   if(!m) return null;
-  const lo = readNumber(m[1]), hi = m[2] === undefined ? lo : readNumber(m[2]);
-  if(lo === null || hi === null) return null;
-  return {lo, hi, isRange: m[2] !== undefined, percent: m[3] === '%',
-    text: m[2] === undefined ? m[1] : m[1] + '–' + m[2]};
+  const isRange = m[4] !== undefined, percent = !!(m[3] || m[6]);
+  const a = readNumber(m[1]), b = isRange ? readNumber(m[4]) : a;
+  if(a === null || b === null || percent && (m[2] || m[5]) || isRange && m[3] && !m[6]) return null;
+  if(!m[2] && !m[5]) return {lo: a, hi: b, isRange, percent, text: isRange ? m[1] + '–' + m[4] : m[1]};
+  const own = unitScale(unit), sized = (n, s) => s ? Number((n * SCALE[s.toLowerCase()] / own).toPrecision(15)) : n;
+  const lo = sized(a, m[2] || (a <= b ? m[5] : '')), hi = isRange ? sized(b, m[5]) : lo;
+  return {lo, hi, isRange, percent, text: isRange ? lo + '–' + hi : String(lo)};
 }
 
 /* attribute separator: a comma, unless it sits between two digits (a thousands
@@ -84,7 +95,7 @@ export function parse(text){
         model.groups.push(curGroup);
         seenGroup = true;
       }
-      curBet = parseBet(body, srcLine, warn);
+      curBet = parseBet(body, srcLine, warn, model.unit);
       curGroup.bets.push(curBet);
       return;
     }
@@ -98,7 +109,7 @@ export function parse(text){
         model.groups.push(curGroup);
       }
       seenGroup = true;
-      curBet = parseBet(body, srcLine, warn);
+      curBet = parseBet(body, srcLine, warn, model.unit);
       curGroup.bets.push(curBet);
       return;
     }
@@ -149,7 +160,7 @@ function warnDuplicateBets(model, warn){
   }
 }
 
-function parseBet(body, srcLine, warn){
+function parseBet(body, srcLine, warn, unit){
   const bet = {name: '', stake: null, odds: null, payoff: null, kill: null, srcLine, authored: {}};
   const colon = body.indexOf(':');
   if(colon < 0){ bet.name = body; warn(srcLine, 'Bet has no `: stake …, odds …, payoff …`. Name only.'); return bet; }
@@ -159,7 +170,7 @@ function parseBet(body, srcLine, warn){
   for(const a of attrs){
     const mm = a.trim().match(/^(stake|odds|payoff)\s+(.+)$/i);
     if(!mm){ if(a.trim()) warn(srcLine, 'Unrecognised attribute `' + a.trim() + '`. Expected stake/odds/payoff.'); continue; }
-    const key = mm[1].toLowerCase(), raw = mm[2].trim(), read = readRange(raw), val = read && [read.lo, read.hi];
+    const key = mm[1].toLowerCase(), raw = mm[2].trim(), read = readRange(raw, unit), val = read && [read.lo, read.hi];
     if(seen.has(key)){
       invalid.add(key);
       bet[key] = null;
@@ -170,7 +181,7 @@ function parseBet(body, srcLine, warn){
     if(!val){
       invalid.add(key);
       warn(srcLine, 'Could not read a valid ' + key + ' range from `' + raw +
-        '` (a number needs digits and at most one decimal point; commas only as thousands separators). This bet is excluded from the runs.');
+        '` (write a number like 400 or 2.5k, or a range like 400-900; commas only as thousands separators). This bet is excluded from the runs.');
       continue;
     }
     if(val[0] > val[1]){

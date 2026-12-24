@@ -43,15 +43,18 @@ export function logSurvival(z){
    finish its durations give (`curve`, from derive.js), which is skewed, so its chances come from
    that and not from a normal through its P50 and P90. Both are read at the same moment, so the chance of finishing
    by a P50 day is 50% however the work is written. A curve worked out on whole days holds P(finish < d + 1/2) at day d
-   (derive.js rounds to the nearest day), so it is read half a day earlier. */
+   (derive.js rounds to the nearest day), so it is read half a day earlier. The part that lands on a day exactly (`lumps`)
+   is done by that day in full. */
 const laneItems = l => l.items || [l];
 function curveLogSurvival(c, x){
   if(c.median){                                          // an actual start plus a lognormal duration
     const d = x - c.start;
     return d <= 0 ? 0 : logSurvival(Math.log(d / c.median) / c.sigma);
   }
-  const at = i => i < 0 ? 0 : i >= c.cdf.length - 1 ? 1 : c.cdf[i], at0 = x - 0.5 - c.lo, i = Math.floor(at0), f = at0 - i;
-  return Math.log1p(-(at(i) * (1 - f) + at(i + 1) * f));
+  const lumps = t => c.lumps ? c.lumps.reduce((a, [d, p]) => d <= t ? a + p : a, 0) : 0;
+  const spread = t => (t < c.lo ? 0 : t >= c.lo + c.cdf.length - 1 ? 1 : c.cdf[t - c.lo]) - lumps(t);
+  const d = Math.floor(x - 0.5), f = x - 0.5 - d;
+  return Math.log1p(-Math.min(1, spread(d) * (1 - f) + spread(d + 1) * f + lumps(x)));
 }
 const itemLogSurvival = (it, x) => it.curve ? curveLogSurvival(it.curve, x) : logSurvival((x - it.p50) / it.sigma);
 export function lateProb(lane, D, today){

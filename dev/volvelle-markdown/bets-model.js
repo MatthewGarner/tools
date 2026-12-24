@@ -21,7 +21,7 @@ const split=line=>{
 // Bets uses one-based line numbers. Change only the selected value spans.
 // A note may carry grouped figures, significant trailing zeroes and comments.
 export function changeBet(source,key,values){
- const bet=portfolio(source).items.find(row=>row.key===key)?.bet;
+ const {bet,unit}=portfolio(source).items.find(row=>row.key===key)??{};
  if(!bet)throw Error('Select a bet first.');
  if(Object.values(values).some(v=>/[\r\n]/.test(v)))throw Error('Keep each field on one line.');
  const lines=source.split('\n');
@@ -33,10 +33,10 @@ export function changeBet(source,key,values){
  for(const field of amounts){
   const value=valueOf(values,field,bet.authored[field]??'');
   if(value===(bet.authored[field]??''))continue;
-  const range=readRange(value),odds=field==='odds';
+  const range=readRange(value,unit),odds=field==='odds';
   if(!range||range.lo<0||range.hi<range.lo||(odds?range.hi>100:range.percent))
    throw Error(odds?'Use odds from 0 to 100%, low to high.':'Use a non-negative '+field+' or an increasing range of amounts.');
-  const pattern=new RegExp('([:,]\\s*'+field+'\\s+)[\\d.,%–\\s-]+?(?=\\s*(?:,(?!\\d)|$))','i');
+  const pattern=new RegExp('([:,]\\s*'+field+'\\s+)(?:[^,]|(?<=\\d),(?=\\d))+?(?=\\s*(?:,(?!\\d)|$))','i');
   const next=value+(!range.percent&&odds?'%':'');
   code=code.replace(pattern,(_,prefix)=>prefix+next);
   expected[field]=range.text;

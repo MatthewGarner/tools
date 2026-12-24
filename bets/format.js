@@ -94,12 +94,16 @@ export function signNote(pf){
 }
 
 /* ---------- authored inputs, as written ---------- */
-const plain = r => !r ? '—' : r[0] === r[1] ? compactText(String(r[0])) : compactText(r[0] + '–' + r[1]);
+const full = r => r[0] === r[1] ? String(r[0]) : r[0] + '–' + r[1];
+const plain = r => r ? compactText(full(r)) : '—';
 /* numeric fallback (values that carry no authored text, e.g. a snapshot's old values) */
 export const rangeText = r => plain(r);
 export const oddsText = r => !r ? '—' : plain(r) + '%';
 export const stakeOf = b => b.stake ? compactText((b.authored && b.authored.stake) || plain(b.stake)) : '—';
 export const payoffOf = b => b.payoff ? compactText((b.authored && b.authored.payoff) || plain(b.payoff)) : '—';
+/* the same input for an edit box, in full: a printed "1M" is a million of the board's unit, but a typed one is £1M */
+export const stakeRaw = b => b.stake ? b.authored?.stake || full(b.stake) : '—';
+export const payoffRaw = b => b.payoff ? b.authored?.payoff || full(b.payoff) : '—';
 export const oddsOf = b => b.odds ? ((b.authored && b.authored.odds) || plain(b.odds)) + '%' : '—';
 
 /* ---------- Markdown ----------

@@ -5,6 +5,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse as risk} from '../risk/parse.js';
 import {parse as cycles} from '../cycles/parse.js';
+import {decodeState} from '../cycles/state.js';
+import {chances} from '../cycles/life.js';
 
 const TOKENS = {'1e3': '1000', '9e1': '90', '1e999': 'the number out in full', '5,000': '5000', '--5': '-5', '50%%': '50%', '5k': '5000'};
 const R0 = 'merchant: 60..180\n';
@@ -88,4 +90,15 @@ test('no warning on Cycles or Risk prints Infinity, NaN or an exponent, over the
     csrc('cycles', 'cycles: 999999999999999 over 30yr'), csrc('charge', 'charge: 999999999999999'), csrc('spread', 'spread: 1..999999999999999')])
     scan('cycles ' + src.split('\n').pop(), src, cycles(src).warnings);
   assert.deepEqual(bad, []);
+});
+
+test('an old Cycles link with a spread from zero keeps a charge price of 45% of the median spread', () => {
+  const old = extra => 'battery: 100MW / 200MWh\nrte: 87%\nfade: 0.004%\ncalendar: 1.2%\ncycles: 6000 over 15 years\ndiscount: 8%\n' + extra;
+  const median = chances({lo: 0, hi: 80, second: 0}).median;
+  assert.equal(median, 40);
+  for(const extra of ['spread: 0..80', 'spread: 0..80\ncharge: 45% of spread']){
+    assert.deepEqual(cycles(old(extra)).charge, {lo: 0.45 * median, hi: 0.45 * median}, extra);
+    assert.equal(decodeState({t: old(extra)}).p.charge, 20, extra + ': 18, on the page\u2019s £5 steps');
+  }
+  assert.equal(cycles(old('spread: 10..90')).charge.lo, 0.45 * 30, 'above zero the median is the geometric middle');
 });

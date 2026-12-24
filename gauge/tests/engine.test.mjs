@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {rangeStats, probStats, chipsStats, delphiStats, RATIO_DIVERGENT, SPLIT_GAP, AGREE_SPREAD} from '../engine.js';
+import {rangeStats, probStats, chipsStats, delphiStats, delphiVerdictOf, RATIO_DIVERGENT, SPLIT_GAP, AGREE_SPREAD} from '../engine.js';
 
 /* ---- range fixtures ---- */
 const R_AGREE = [{low: 4, high: 8}, {low: 5, high: 9}, {low: 3, high: 7}];        // common zone 5–7
@@ -215,6 +215,28 @@ test('chips: exact top-pile tie is an abstention, reported', () => {
   const s = chipsStats([a([50, 50, 0]), a([60, 20, 20])], OPTS);
   ceq(s.abstentions, 1);
   ceq(s.perOption[0].votes + s.perOption[1].votes + s.perOption[2].votes, 1);
+});
+
+test('chips: a tie has no leader, whichever option is listed first', () => {
+  const say = (rows, options = OPTS) => { const s = chipsStats(rows.map(a), options); return [s.stated, s.conviction, s.kind, s.discuss, s.headline]; };
+  assert.deepEqual(say([[0, 50, 50], [0, 60, 40], [0, 50, 50], [0, 40, 60]]),
+    [-1, -1, 'tied', true, 'B and C tie on first choices and on chips.']);
+  assert.deepEqual(say([[0, 50, 50], [0, 50, 50]]), [-1, -1, 'tied', true, 'Nobody has a single first choice. B and C tie on chips.']);
+  assert.deepEqual(say([[51, 49, 0], [0, 100, 0]]), [-1, 1, 'tied', true, 'A and B tie on first choices. B has most chips.']);
+  assert.deepEqual(say([[60, 40, 0], [50, 50, 0], [40, 40, 20], [30, 50, 20], [55, 45, 0]]),
+    [0, 0, 'settled', false, 'A leads on both: 2 of 5 first choices and 47% of the chips.']);
+  assert.match(say([[40, 20, 20, 20], [20, 40, 20, 20], [20, 20, 40, 20], [20, 20, 20, 40]], ['A', 'B', 'C', 'D'])[4], /^4 options tie on first choices and on chips\./);
+});
+
+test('Delphi: a question that agreed exactly in round 1 and then parted is in the overall line', () => {
+  const model = parse('Ship by Q3 :: prob\nLaunch by May :: prob');
+  const round = rows => rows.map((values, i) => ({who: 'p' + i, values}));
+  const line = (one, two) => delphiVerdictOf(delphiStats(model, round(one), round(two))).line;
+  const before = [[20, 50], [60, 50]];
+  assert.equal(line(before, [[35, 30], [45, 80]]), 'Where round 1 disagreed, the spreads narrowed by 75% on average. One question that agreed in round 1 no longer does.');
+  assert.equal(line(before, [[35, 50], [45, 50]]), 'Round 2 converged. The spreads narrowed by 75% on average.');
+  assert.equal(line(before, [[21, 30], [60, 80]]), 'Round 2 changed little. The disagreement remains. One question that agreed in round 1 no longer does.');
+  assert.equal(line([[50, 50], [50, 50]], [[30, 50], [70, 50]]), 'Round 2 widened the spreads.');
 });
 
 test('chips: hedging note when median top pile < 50', () => {

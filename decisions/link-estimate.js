@@ -3,6 +3,7 @@
 import {markdownBlock} from '../assets/markdown-block.js';
 import {applies} from '../tree/edit-targets.js';
 import {parse} from '../tree/parse.js';
+import {rangeMean,probabilityMean} from '../tree/engine.js';
 import {decimal} from '../volvelle/metrics.js';
 import {readDocument,wrapTree} from './tree-document.js';
 
@@ -31,6 +32,11 @@ export function treeFields(model,source){
  if(!fields.some(f=>f.linkable))throw Error('Give an option an amount or a chance with one remaining outcome.');
  return fields;
 }
+
+// Where a range starts as one value: its average, which is what the tree compares. The middle of 10 to 1,000 is 505
+// but its average is 266, so starting from the middle could change the recommendation.
+export const startValue=f=>f.fixed!==null?f.fixed:
+ Number((f.prob?probabilityMean({lo:f.lo/100,hi:f.hi/100})*100:rangeMean(f)).toPrecision(6));
 
 export const linkable=source=>treeFields(parse(source),source).filter(f=>f.linkable);
 
@@ -70,12 +76,12 @@ export async function linkEstimate({source,current,commit,say}){
  const first=fields.findIndex(f=>f.prob);
  if(first!==-1)pick.value=String(first);
  function show(){
-  const {fixed,lo,hi,raw,unit}=fields[pick.value],range=fixed===null;
+  const field=fields[pick.value],{fixed,lo,hi,raw,unit}=field,range=fixed===null;
   get('.value').hidden=!range;value.required=value.disabled=false;
   value.disabled=!range;value.required=range;
   get('.value span').textContent='Start from ('+unit+')';
-  value.min=lo;value.max=hi;value.value=range?Number(((lo+hi)/2).toPrecision(15)):'';
-  get('.range').textContent=range?'An estimate holds one value. Its title keeps the range '+raw+'. Every other range in the tree stays.':'The tree keeps its answer until you change the estimate.';
+  value.min=lo;value.max=hi;value.value=range?startValue(field):'';
+  get('.range').textContent=range?'An estimate holds one value. It starts at the average of '+raw+', which the tree compares, and its title keeps the range. Every other range in the tree stays.':'The tree keeps its answer until you change the estimate.';
  }
  pick.onchange=show;show();
  form.onsubmit=event=>{

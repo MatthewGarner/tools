@@ -9,32 +9,35 @@ import {amountIn} from './format.js';
 const SUFFIX = {k: 1e3, m: 1e6, b: 1e9};
 
 /* "£2M", "-150k", "2M-5M", "2M–5M", "-1M to -0.5M" → {lo, hi} | null.
-   A minus sign (U+2212) and an en or em dash read as a hyphen. */
+   A minus sign (U+2212) and an en or em dash read as a hyphen. A letter on the second number alone covers both
+   ("800-900k" is 800k to 900k) while that still reads low to high: "500-2k" is 500 to 2,000. */
 export function parseMoney(str){
   const clean = s => s.replace(/[£$€,\s]/g, '');
   str = str.replace(/[−–—]/g, '-');
   const one = s => {
     const m = clean(s).match(/^(-?\d*\.?\d+)([kKmMbB])?$/);
     if(!m) return null;
-    return parseFloat(m[1]) * (SUFFIX[(m[2] || '').toLowerCase()] || 1);
+    const n = parseFloat(m[1]), scale = SUFFIX[(m[2] || '').toLowerCase()] || 1;
+    return {n, scale, value: n * scale};
+  };
+  const range = (a, b) => {
+    const ends = [a.scale === 1 && a.n <= b.n ? a.n * b.scale : a.value, b.value];
+    return {lo: Math.min(...ends), hi: Math.max(...ends)};
   };
   const s = str.trim();
   if(/\sto\s/.test(s)){
     const [a, b] = s.split(/\sto\s/);
     const lo = one(a), hi = one(b);
-    if(lo === null || hi === null) return null;
-    return {lo: Math.min(lo, hi), hi: Math.max(lo, hi)};
+    return lo === null || hi === null ? null : range(lo, hi);
   }
   /* dash range only when both halves are plain non-negatives */
   const dash = s.match(/^([^-\s]+)\s*-\s*([^-\s]+)$/);
   if(dash){
     const lo = one(dash[1]), hi = one(dash[2]);
-    if(lo !== null && hi !== null && lo >= 0 && hi >= 0){
-      return {lo: Math.min(lo, hi), hi: Math.max(lo, hi)};
-    }
+    if(lo !== null && hi !== null && lo.n >= 0 && hi.n >= 0) return range(lo, hi);
   }
   const v = one(s);
-  return v === null ? null : {lo: v, hi: v};
+  return v === null ? null : {lo: v.value, hi: v.value};
 }
 
 /* a probability point or range: 0.4, 0.3-0.45, 40%, 30% to 50% → {lo, hi} | null. A "%" anywhere

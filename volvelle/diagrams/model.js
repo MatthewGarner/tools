@@ -23,6 +23,12 @@ function number(text,n,plain=false){
   plain?'Use a number between −10¹⁵ and 10¹⁵.':'Use a number such as 150, 3.5k or 20%.',n);
  return value;
 }
+// A letter or % on the second number alone covers both: 800 .. 900k, 30 .. 50%.
+// A larger first number keeps its own size: 500 .. 2k is 500 to 2,000.
+function shared(low,high){
+ const tail=/\d\s*([kKmMbBtT%])$/.exec(high)?.[1];
+ return tail&&/\d\.?$/.test(low)&&parseNum(low)<=parseNum(high.slice(0,-1))?low+tail:low;
+}
 function labelled(text,n){
  const pair=text.split('=').map(t=>t.trim());
  requireThat(pair.length===2&&pair[0]&&pair[1],'Write a name, = and a value.',n);
@@ -65,7 +71,7 @@ function fermi(lines){
   }
   const range=rhs.split('..').map(s=>s.trim());
   requireThat(range.length<=2&&!/[£€$]/.test(rhs),'Write a number or low .. high. Put the unit on its own unit: line.',n);
-  const lo=number(range[0],n),hi=range.length===1?lo:number(range[1],n);
+  const lo=number(range.length===1?range[0]:shared(...range),n),hi=range.length===1?lo:number(range[1],n);
   requireThat(lo<=hi,'Start a range with the lower number.',n);
   return {name,n,lo,hi,raw:rhs};
  });

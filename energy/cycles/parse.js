@@ -235,7 +235,7 @@ export function parse(text){
   m.missing = REQUIRED.filter(k => !m[k] && !(k in m.srcLines));
   m.unreadable = REQUIRED.filter(k => !m[k] && k in m.srcLines);
   if(!m.missing.length && !m.unreadable.length){
-    const p50 = Math.sqrt(m.spread.lo * m.spread.hi) || m.spread.lo;
+    const p50 = m.spread.lo > 0 ? Math.sqrt(m.spread.lo * m.spread.hi) : (m.spread.lo + m.spread.hi) / 2;   // the median the engine fits: lognormal above 0, a normal when the range reaches 0
     if(m.chargeForm) m.charge = {lo: Math.max(0, m.chargeForm.lo) / 100 * p50, hi: Math.max(0, m.chargeForm.hi) / 100 * p50};
     if(!m.charge){
       const c = 0.45 * p50;
@@ -247,9 +247,7 @@ export function parse(text){
       // (~11% of charge at rte 0.9); comparing charge itself to the spread warned ~9× too eagerly.
       const rteMid = (m.rte.lo + m.rte.hi) / 2;
       const k = (1 / rteMid - 1) * (m.charge.lo + m.charge.hi) / 2;
-      /* the median the engine actually fits: lognormal above 0, a normal when the range reaches 0 */
-      const fitted50 = m.spread.lo > 0 ? p50 : (m.spread.lo + m.spread.hi) / 2;
-      if(k >= fitted50)
+      if(k >= p50)
         m.warnings.push('The round-trip efficiency penalty is larger than the spread. Check rte: and charge:');
     }
     const at = key => 'line ' + ((m.srcLines[key] ?? 0) + 1) + ': ';
