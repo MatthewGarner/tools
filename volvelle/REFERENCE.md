@@ -60,7 +60,7 @@ The [DSL reference](../DSL.md) covers each language. Existing `dsl tool=paths` f
 
 ## Load just the figure you need
 
-For a browser module on this site, import [v1.js](./v1.js). Inside a project with the private Volvelle package installed, use `@tools-lab/volvelle/v1`. Both expose the same contract.
+For a browser module on this site, import [v1.js](./v1.js). Inside a project with the private Volvelle package installed, use `volvelle-figures/v1`. Both expose the same contract.
 
 ```js
 import {load, blocks} from './volvelle/v1.js';
@@ -151,7 +151,7 @@ From 0.26.0, a figure with no `verdict:` setting prints no computed line. Earlie
 
 ## Edit with an agent
 
-The private package includes a CLI for editing one named figure inside a larger Markdown file. It preserves the surrounding text, including comments, other figures and line endings. Use separate input and output paths. The `@tools-lab/volvelle/agent` functions `checkMarkdown` and `editMarkdown` support the same workflow with an optional source guard.
+The private package includes a CLI for editing one named figure inside a larger Markdown file. It preserves the surrounding text, including comments, other figures and line endings. Use separate input and output paths. The `volvelle-figures/agent` functions `checkMarkdown` and `editMarkdown` support the same workflow with an optional source guard.
 
 ```sh
 volvelle describe paths
@@ -235,7 +235,7 @@ The first measurement is the output. Every other row must contribute to it. Use 
 
 An ID is local to one note. Use `[[#staffing]]` here or `[[Team/Rota#staffing]]` for a saved note at that exact path in the same vault. A live value follows a valid result. An open plugin session can retain the last verified value. On a fresh open the literal is the saved fallback. A pinned value always uses the literal and shows the latest result separately. Missing, renamed, ambiguous, circular or incompatible live sources mark the result unverified. Fix the path after a move. Copying an independent figure removes its ID and replaces links with the numbers used. Source comments remain.
 
-Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the notes you supply. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `@tools-lab/volvelle/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
+Obsidian reads up to 32 explicitly connected local Markdown files while these figures are open. References in another note can also lead to further files. Use trusted notes. Used-by information is limited to those documents. The web preview only knows the notes you supply. Agents may use `metricsIn(markdown)`, `calculate(new Map([['Rota', sources]]))` and `standalone(entry)` from `volvelle-figures/metrics`. Check both `entry.error` and `entry.result.issue` before using a value. These APIs are experimental and separate from the nine v1 families.
 
 ### Work with your own notes
 

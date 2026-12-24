@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
-import {editMarkdown} from '@tools-lab/volvelle/agent';
-import {load} from '@tools-lab/volvelle/v1';
+import {editMarkdown} from 'volvelle-figures/agent';
+import {load} from 'volvelle-figures/v1';
 
 const original=readFileSync('strategy.md','utf8');
 const {markdown,figure,report}=editMarkdown(original,'waitlist',[

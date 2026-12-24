@@ -3,7 +3,7 @@
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {basename,dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {apiVersion,readBrief,fence,load} from '@tools-lab/volvelle/v1';
+import {apiVersion,readBrief,fence,load} from 'volvelle-figures/v1';
 
 const source=fileURLToPath(new URL('saturday.md',import.meta.url));
 const doc=readBrief(readFileSync(source,'utf8'));
@@ -53,7 +53,7 @@ for(const file of ['style.css','reader.js'])copyFileSync(new URL(file,import.met
 
 // Keep split modules beside one another. Their chunk filenames can
 // change on any build. Resolve public entries rather than guessing names.
-const entry=key=>fileURLToPath(import.meta.resolve('@tools-lab/volvelle/'+key));
+const entry=key=>fileURLToPath(import.meta.resolve('volvelle-figures/'+key));
 const dir=dirname(entry('markdown'));
 mkdirSync(join(out,'lib'));
 for(const file of readdirSync(dir)){

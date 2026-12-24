@@ -25,7 +25,7 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  const read=name=>readFileSync(join(cwd,name),'utf8');
  run(process.execPath,release,'downloads');
  const {version}=manifest;
- const tar='tools-lab-volvelle-'+version+'.tgz';
+ const tar='volvelle-figures-'+version+'.tgz';
  await t.test('the release contains only matched archives, plugin files and examples',()=>{
   const plugin=JSON.parse(read('downloads/manifest.json'));
   assert.equal(plugin.version,version);
@@ -142,12 +142,12 @@ test('a clean consumer can install the tarball offline and run the example',asyn
  await t.test('installed exports match native diagnostics, SVGs and the schema',()=>{
   // Run bare imports from the temporary project, with no source tree imports.
   const output=run(process.execPath,'--input-type=module','-e',`
-   import {tools,specimen,render,check} from '@tools-lab/volvelle';
-   import {load,apiVersion} from '@tools-lab/volvelle/v1';
+   import {tools,specimen,render,check} from 'volvelle-figures';
+   import {load,apiVersion} from 'volvelle-figures/v1';
    import assert from 'node:assert/strict';
-   import {parse as diagram,render as draw} from '@tools-lab/volvelle/diagrams';
+   import {parse as diagram,render as draw} from 'volvelle-figures/diagrams';
    import {readFileSync} from 'node:fs';
-   import {fences} from '@tools-lab/volvelle/diagrams';
+   import {fences} from 'volvelle-figures/diagrams';
    const guide=readFileSync('downloads/Volvelle-bus-service.md','utf8');
    for(const fence of fences){
     const delimiter=String.fromCharCode(96).repeat(3);
@@ -171,20 +171,20 @@ test('a clean consumer can install the tarball offline and run the example',asyn
    const plot=diagram('volvelle-sensitivity','base: 120\\nunit: £\\nCrew cost = £380: 180 | £530: 30');
    assert.equal(plot.rows[0].span,150);
    assert.match(draw(plot,320,'light'),/£530 → 30.*£380 → 180/);
-   import {appendResult,appendForecast} from '@tools-lab/volvelle/diagrams';
+   import {appendResult,appendForecast} from 'volvelle-figures/diagrams';
    const series=appendForecast('as-of: 2027-03-01\\nyes: 500 rides\\nforecast 2027-03-01 80% for 2027-03-06',
     {made:'2027-03-08',target:'2027-03-13',percent:35});
    const diary=diagram('volvelle-forecast',appendResult(series,{target:'2027-03-06',status:'yes',recorded:'2027-03-08',evidence:'524 rides'}));
    assert.equal(diary.brier,.04);
    assert.match(draw(diary,320,'dark'),/Brier score 0.04.*524 rides.*Open/);
-   import {setChance} from '@tools-lab/volvelle/diagrams';
+   import {setChance} from 'volvelle-figures/diagrams';
    const route='max: rides\\nchance: Busy 65% | Quiet\\nWest = 200 | 60\\nEast = 140';
    const boundary=diagram('volvelle-boundary',route);
    assert.equal(boundary.switches[0].fraction,'4/7');
    const changed=diagram('volvelle-boundary',setChance(route,boundary.switches[0].exact));
    assert.deepEqual(changed.winners,['West','East']);
    assert.match(draw(changed,320,'dark'),/Tie · West \\+ East/);
-   import schema from '@tools-lab/volvelle/schema' with {type:'json'};
+   import schema from 'volvelle-figures/schema' with {type:'json'};
    const samples=tools.map(specimen).concat({tool:'paths',source:'decision test:\\n  question: Ready?'});
    const rendered=samples.map(f=>[check(f,{today:'2027-01-01'}),render(f,{today:'2027-01-01',width:382,dark:true}).svg]);
    assert.equal(apiVersion,1);

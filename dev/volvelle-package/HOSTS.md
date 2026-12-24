@@ -9,7 +9,7 @@ The included handbook asks whether a community library should book extra staff o
 In a clean project with the tarball installed, run these commands with Node 24 and Python 3.
 
 ```sh
-cp -R node_modules/@tools-lab/volvelle/handbook .
+cp -R node_modules/volvelle-figures/handbook .
 node handbook/conformance.mjs
 node handbook/build.mjs site
 python3 -m http.server 8080 --bind 127.0.0.1 --directory site
@@ -23,9 +23,9 @@ Serve the whole output directory at any path, with JS modules served as JavaScri
 
 ## Connect another host
 
-- **Fenced-code callback.** Hand `mount(element, info, body)` from `@tools-lab/volvelle/markdown` the full opener after the backticks. Keep the unmodified body. Call the returned disposer before changing documents or removing the host.
+- **Fenced-code callback.** Hand `mount(element, info, body)` from `volvelle-figures/markdown` the full opener after the backticks. Keep the unmodified body. Call the returned disposer before changing documents or removing the host.
 - **Rendered Markdown.** Preserve the opening info on the `pre` or `code` element as `data-info`. Call `enhance(article)` and then its returned function to restore the original highlighted nodes. The single word `volvelle-tree` works in a host that discards all attributes, but loses the ID and view.
-- **Static output.** Use `blocks(text)` or `readBrief(text)` and `await load(tool)` from `@tools-lab/volvelle/v1`. Pass `article: true` for reading layouts. Keep the SVG as an image, escape prose, show diagnostics and provide an accessible description or adjacent equivalent text.
+- **Static output.** Use `blocks(text)` or `readBrief(text)` and `await load(tool)` from `volvelle-figures/v1`. Pass `article: true` for reading layouts. Keep the SVG as an image, escape prose, show diagnostics and provide an accessible description or adjacent equivalent text.
 - **Views.** Interactive readers offer a selector when the figure has several views. The selection belongs to the mounted figure and resets on disposal. For custom hosts, read `describe().views` and the resolved `render().view`. Keep temporary selections out of the Markdown. A static SVG shows the selected layout only.
 - **Saving.** Separate a local experiment from any requested write. Use [a guarded edit](AGENTS-API.md) and compare the entire original document with the latest host revision before saving. Preserve IDs, connection metadata, source comments and unrelated text. Show a diff and provide undo. A source guard alone cannot detect a changed view.
 
@@ -34,7 +34,7 @@ Serve the whole output directory at any path, with JS modules served as JavaScri
 A reusable starting point can be a Markdown block with an ID and a default view. For example a host can offer a staffing template using the Saturday decision tree.
 
 ```js
-import {blocks, fence, load} from '@tools-lab/volvelle/v1';
+import {blocks, fence, load} from 'volvelle-figures/v1';
 
 const tree = blocks(saturdayMarkdown).find(f => f.id === 'cover');
 const api = await load(tree.tool);
