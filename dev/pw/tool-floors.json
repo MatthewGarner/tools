@@ -1,0 +1,9 @@
+{
+  "layout.mjs": {"roadmap":164,"tree":36,"why":29,"map":34,"wardley":18,"bets":51,"gauge":34,"timeline":34,"case":27,"paths":66,"proxy":46,"shared":1},
+  "untouched.mjs": {"roadmap":9,"tree":9,"why":9,"map":9,"wardley":9,"bets":9,"gauge":9,"timeline":8,"case":8,"paths":11,"proxy":9,"premortem":11,"shared":0},
+  "check-eip.mjs": {"tree":99,"why":73,"roadmap":232,"map":42,"wardley":42,"timeline":24,"bets":50,"gauge":31,"paths":63,"shared":0},
+  "smoke.mjs": {"fermi":37,"rank":105,"roadmap":53,"why":20,"tree":22,"map":28,"gauge":35,"flow":28,"timeline":32,"wardley":25,"alarm":22,"duel":21,"premortem":23,"bets":34,"signal-vs-noise":10,"case":10,"paths":14,"proxy":25,"energy/cycles":24,"energy/risk":25,"energy/frequency":21,"energy/merit-order":18,"shared":33},
+  "mobile.mjs": {"fermi":9,"rank":16,"roadmap":42,"why":45,"tree":36,"map":17,"gauge":18,"flow":8,"timeline":18,"wardley":18,"alarm":9,"duel":7,"premortem":14,"bets":23,"signal-vs-noise":18,"case":13,"paths":21,"proxy":16,"energy/cycles":6,"energy/risk":6,"energy/frequency":4,"energy/merit-order":6,"shared":30},
+  "first-screen.mjs": {"fermi":27,"rank":27,"roadmap":27,"why":27,"tree":27,"map":27,"gauge":27,"flow":27,"timeline":30,"wardley":27,"alarm":27,"duel":27,"premortem":30,"bets":27,"signal-vs-noise":27,"case":30,"paths":27,"proxy":27,"energy/cycles":29,"energy/risk":29,"energy/frequency":29,"energy/merit-order":29,"shared":15},
+  "links.mjs": {"roadmap":25,"tree":25,"why":25,"map":25,"wardley":25,"bets":25,"gauge":25,"timeline":25,"case":25,"paths":25,"proxy":25,"duel":14,"rank":3,"shared":0}
+}

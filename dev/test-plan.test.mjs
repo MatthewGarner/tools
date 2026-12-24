@@ -112,20 +112,39 @@ test('full scopes require a witness for every owned tool, and focused empty scop
   scope.wants('tree');scope.checked();scope.validate();
   assert.throws(()=>createScope(['rank'],['tree']),/no supported/);
 });
-test('CI matrix neither duplicates nor loses selected suites; no-work is explicit', () => {
+test('a part of a split suite fails when one of its tools runs too few checks', () => {
+  const run=(n,options)=>{const scope=createScope(['rank','tree'],['rank'],options);scope.wants('rank');for(let i=0;i<n;i++)scope.checked();return scope;};
+  run(9,{floors:{rank:9,tree:9}}).validate();
+  assert.throws(()=>run(8,{floors:{rank:9}}).validate(),/rank ran 8, floor 9/);
+  // Only the part that carries the shared checks may count as unfocused, and it must run them.
+  assert.equal(run(1,{}).focused,true);
+  const shared=run(9,{shared:true,floors:{rank:9,shared:2}});
+  assert.equal(shared.focused,false);
+  assert.throws(()=>shared.validate(),/shared ran 0, floor 2/);
+  shared.unscoped();shared.checked();shared.checked();shared.validate();
+});
+test('CI matrix neither duplicates nor loses selected suites or tools; no-work is explicit', () => {
+  const unitsIn=job=>job.units?JSON.parse(job.units):[];
+  // Each suite's tools must appear once across its parts. A suite with no filter appears once.
+  const work=matrix=>matrix.flatMap(unitsIn).flatMap(u=>(u.tools??['whole']).map(t=>u.suite+' '+t)).sort();
   for(const plan of [planChanges(['assets/workspace.js']),planChanges(['rank/engine.js'])]){
-    const matrix=matrixFor(plan);
-    assert.deepEqual(matrix.flatMap(s=>s.suites.split(',')).sort(),[...plan.suites].sort());
-    assert.equal(matrix.find(s=>s.suites.includes('webkit.mjs')).browsers,'chromium webkit');
+    const matrix=matrixFor(plan),units=matrix.flatMap(unitsIn);
+    assert.deepEqual([...new Set(units.map(u=>u.suite))].sort(),[...plan.suites].sort());
+    assert.equal(new Set(work(matrix)).size,work(matrix).length);
+    assert.equal(matrix.find(s=>s.webkit).browsers,'chromium webkit');
+    if(plan.tools.length)assert.ok(units.every(u=>!u.shared&&(u.tools??[]).every(t=>plan.tools.includes(t))));
   }
   const full=matrixFor({mode:'full',files:[],tools:[],suites:SUITES,reasons:[]});
-  const union=full.flatMap(s=>s.suites.split(','));
-  assert.deepEqual([...union].sort(),[...SUITES].sort());
-  assert.equal(new Set(union).size,union.length);
+  assert.deepEqual([...new Set(full.flatMap(unitsIn).map(u=>u.suite))].sort(),[...SUITES].sort());
+  for(const suite of SUITES){
+    const parts=full.flatMap(unitsIn).filter(u=>u.suite===suite);
+    if(parts.length===1)assert.deepEqual([parts[0].tools,parts[0].shared],[null,false],suite+' runs whole');
+    else assert.deepEqual(parts.flatMap(u=>u.tools).sort(),[...FILTER_TOOLS[suite]].sort(),suite);
+  }
   assert.equal(new Set(full.map(s=>s.name)).size,full.length);
-  assert.deepEqual(full.filter(s=>s.browsers==='chromium webkit').map(s=>s.suites.split(',').includes('webkit.mjs')),[true]);
-  assert.ok(full.filter(s=>s.browsers==='chromium').every(s=>!s.suites.split(',').includes('webkit.mjs')));
-  assert.deepEqual(matrixFor(planChanges(['README.md'])).map(s=>s.suites),['']);
+  assert.deepEqual(full.filter(s=>s.browsers==='chromium webkit').map(s=>unitsIn(s).some(u=>u.suite==='webkit.mjs')),[true]);
+  assert.ok(full.filter(s=>s.browsers==='chromium').every(s=>!s.webkit&&!unitsIn(s).some(u=>u.suite==='webkit.mjs')));
+  assert.deepEqual(matrixFor(planChanges(['README.md'])).map(s=>s.units),['']);
   assert.throws(()=>matrixFor({mode:'oops',suites:[]}),/Invalid CI/);
   assert.throws(()=>matrixFor({mode:'full',suites:[],tools:[]}),/cover every suite/);
   assert.throws(()=>matrixFor({mode:'affected',suites:[],tools:['rank']}),/contain selected work/);

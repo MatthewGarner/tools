@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,globSync} from 'node:fs';
 import {matchesGlob} from 'node:path';
+import {nodeFiles,isTimed} from './node-gate.mjs';
 import {execFileSync} from 'node:child_process';
-import {ROOT,nodeArgs,volvelleTests,integrationTests} from './test-plan.mjs';
+import {ROOT,nodeArgs,volvelleTests,integrationTests,PORTABLE_CHECKS} from './test-plan.mjs';
 
 // Compare the actual entry points with the files on disk. Include new work
 // before it is staged. A helper under tests/fixtures is not a test module.
@@ -21,13 +22,32 @@ test('every test module reaches the normal gate or a dedicated integration runne
  assert.deepEqual(missing(files),[]);
  assert.deepEqual(missing(['outside/new.test.mjs','demo/tests/fixtures/example.mjs']),['outside/new.test.mjs']);
  const workflow=readFileSync(new URL('../.github/workflows/verify.yml',import.meta.url),'utf8');
- const plugin=JSON.parse(readFileSync(new URL('volvelle-markdown/package.json',import.meta.url))).scripts.test;
+ assert.ok(workflow.includes('--portable'),'CI must run the portable checks');
  for(const path of integrationTests){
   assert.ok(files.includes(path),path);
-  const sub='dev/volvelle-markdown/';
-  assert.ok(path.startsWith(sub)?
-    workflow.includes('npm --prefix dev/volvelle-markdown test')&&plugin.split(/\s+/).includes(path.slice(sub.length)):
-    workflow.split(/\s+/).includes(path),path+' must be run in integration CI');
+  assert.ok(PORTABLE_CHECKS.some(check=>check.args.includes(path)),path+' must be run in integration CI');
   assert.ok(!volvelleTests.includes(path));
  }
+});
+
+test('splitting a test file by name drops nothing',()=>{
+ // Each file runs whole, or once with a pattern and once with that same pattern skipped.
+ for(const path of integrationTests){
+  const filters=PORTABLE_CHECKS.filter(check=>check.args.includes(path))
+   .map(check=>check.args.filter(arg=>/^--test-(?:name|skip)-pattern=/.test(arg)));
+  if(filters.length===1){assert.deepEqual(filters,[[]],path);continue}
+  assert.deepEqual(filters.map(f=>f.length),[1,1],path);
+  const [only,skip]=filters.flat().sort();
+  assert.equal(only.replace('--test-name-pattern=',''),skip.replace('--test-skip-pattern=',''),path);
+ }
+});
+
+test('the side-by-side Node run covers every file of the serial one, and times nothing in company',()=>{
+ const {together,timed}=nodeFiles();
+ const globs=nodeArgs.filter(a=>!a.startsWith('-'));
+ const serial=[...new Set(globSync(globs,{cwd:ROOT}))].sort();
+ assert.deepEqual([...together,...timed].sort(),serial);
+ assert.ok(timed.includes('dev/perf.test.mjs'));
+ assert.ok(isTimed('const t = performance.'+'now();'));   // split, so this file is not itself timed
+ assert.ok(!isTimed('const when = Date.now();'));
 });

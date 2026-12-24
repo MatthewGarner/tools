@@ -37,6 +37,18 @@ isolated edit and a shared consumer as controls for that regression.
 Main and manual CI runs always cover the complete catalogue. Selection lives in
 `dev/test-plan.mjs`; suite membership still comes from the executable browser chain.
 
+CI splits the longest browser suites by tool and runs three pieces side by side in
+each job (`dev/pw/shards.mjs`). Each tool in a split suite has its own assertion floor
+in `dev/pw/tool-floors.json`; raise it when you add checks and lower it only when you
+remove them on purpose. Checks that belong to no tool go after `scope.unscoped()` so
+they run once. After a large change to suite length, refresh the timings and floors
+with `node dev/ci-timings.mjs <run id>` from a green full run. Node tests run side by
+side through `dev/node-gate.mjs`, so they must not share files or ports; a test that
+reads `performance.now()` runs alone afterwards. Browser checks that measure
+animation or response time belong in `SOLO`. When a piece fails beside others, CI
+runs it once more alone: a second failure fails the job, a pass leaves an
+"Intermittent failure" warning and both logs. Treat that warning as a bug to fix.
+
 Use `npm run gate` for a full local diagnosis or testing-infrastructure changes.
 A routine PR does not need a second full local run before its authoritative CI.
 Never repeat passing checks on unchanged relevant content without a new concern.

@@ -61,6 +61,7 @@ for(const [name, path, container] of [['alarm', '/alarm/', '#distwrap'], ['flow'
    verdict remain readable immediately. ---- */
 if(scope.wants("flow")){
   const {page, errors} = await open('/flow/', {viewport: {width: 900, height: 480}});   // small → readout below fold
+  await page.locator('#verdictwrap polyline.mo-draw').first().waitFor({state: 'attached'});   // drawn, however slow the machine
   await page.waitForTimeout(200);
   check('only-when-seen: flow readout is below the fold at load',
     await page.$eval('#verdictwrap', el => el.getBoundingClientRect().top > innerHeight));

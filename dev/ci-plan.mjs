@@ -1,7 +1,7 @@
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {repositoryPlan, SUITES} from './test-plan.mjs';
-import {ALL_SUITES, WEBKIT_SUITES, packSuites} from './pw/shards.mjs';
+import {repositoryPlan, SUITES, FILTER_TOOLS} from './test-plan.mjs';
+import {ALL_SUITES, WEBKIT_SUITES, suiteUnits, unitName, packUnits} from './pw/shards.mjs';
 
 export function matrixFor(plan){
   if(!['full','affected','docs','none'].includes(plan.mode)) throw new Error('Invalid CI plan mode');
@@ -13,14 +13,17 @@ export function matrixFor(plan){
   if(plan.mode === 'affected' && (!plan.suites.length || !plan.tools.length))
     throw new Error('Affected CI plan must contain selected work');
   if(new Set(plan.suites).size !== plan.suites.length) throw new Error('Duplicate CI suite');
-  const matrix = packSuites(ALL_SUITES.filter(s => plan.suites.includes(s))).map(suites => {
-    const browsers = suites.some(s => WEBKIT_SUITES.includes(s)) ? 'chromium webkit' : 'chromium';
-    const name = suites[0].replace(/\.mjs$/, '') + (suites.length > 1 ? ' +' + (suites.length - 1) : '');
-    return {name,suites:suites.join(','),tools:plan.tools.join(','),browsers,cachekey:browsers.replaceAll(' ','-')};
+  const units = ALL_SUITES.filter(s => plan.suites.includes(s))
+    .flatMap(s => suiteUnits(s, plan.tools, {supported: FILTER_TOOLS[s]}));
+  const matrix = packUnits(units).map(job => {
+    const webkit = job.some(u => WEBKIT_SUITES.includes(u.suite));
+    const name = unitName(job[0]).replace('.mjs', '') + (job.length > 1 ? ' +' + (job.length - 1) : '');
+    return {name, units: JSON.stringify(job.map(({suite, part, tools, shared, solo}) => ({suite, part, tools, shared, solo}))),
+      browsers: webkit ? 'chromium webkit' : 'chromium', cachekey: webkit ? 'chromium-webkit' : 'chromium', webkit};
   });
   // GitHub rejects empty matrices. A successful explicit no-work job still
   // reaches the aggregate verifier, unlike a silently skipped required workflow.
-  return matrix.length ? matrix : [{name:'no browser changes',suites:'',tools:'',browsers:'',cachekey:'none'}];
+  return matrix.length ? matrix : [{name:'no browser changes',units:'',browsers:'',cachekey:'none',webkit:false}];
 }
 
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){
