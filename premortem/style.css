@@ -11,14 +11,14 @@ main{display:flex;flex-direction:column;gap:20px}
 }
 #workspace[data-view="register"] #wizardview .card{padding-bottom:12px}
 #wizardview > .card{border-top:0;padding-top:4px}
-.phint{color:var(--muted);font-size:15px;line-height:1.5;margin:6px 0 18px;max-width:70ch}
+.phint{color:var(--muted);font-size:16px;line-height:1.5;margin:6px 0 18px;max-width:70ch}
 .phint b{color:var(--ink);font-weight:600}
 .method{flex-basis:100%;color:var(--muted);font-size:13px}
 
 /* The steps: a quiet list beside the work, a wrapped row of words on a phone. The current step carries a rule and
    ink; a finished step keeps its tick, so the three states never rest on colour alone. */
 .phaserail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.phaserail button{font:400 15px/1.2 var(--ui);color:var(--muted);width:100%;min-height:40px;padding:0 0 0 14px;
+.phaserail button{font:400 16px/1.2 var(--ui);color:var(--muted);width:100%;min-height:40px;padding:0 0 0 14px;
   border:0;border-left:1px solid var(--border);border-radius:0;background:none;cursor:pointer;
   display:flex;align-items:center;justify-content:space-between;text-align:left}
 .phaserail li.done button{color:var(--ink)}
@@ -89,7 +89,7 @@ select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:v
 .scin label{font:400 14px/1.3 var(--ui);color:var(--muted);margin-right:4px}
 .scin label::first-letter,.bconf label::first-letter{text-transform:uppercase}
 .scin label,.bconf label{display:inline-block}
-.essential{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:500;color:var(--ink)}
+.essential{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:16px;font-weight:500;color:var(--ink)}
 .essential input{width:18px;height:18px;accent-color:var(--accent-ink)}
 
 /* ACTIONS */
@@ -109,11 +109,11 @@ select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:v
 .phase > :is(.scrow,.vrow):last-child{border-bottom:0}   /* the rule above Back and Next closes the list */
 
 /* REGISTER: what to review first, the table across the full width, then the whole portfolio in three figures */
-.reghead{font:400 15px/1.4 var(--ui);color:var(--muted);margin:0 0 8px}
+.reghead{font:400 16px/1.4 var(--ui);color:var(--muted);margin:0 0 8px}
 .reghead:focus{outline:none}
-#phasepanel .regsubject{color:var(--ink);font:500 15px/1.4 var(--ui)}
+#phasepanel .regsubject{color:var(--ink);font:500 16px/1.4 var(--ui)}
 .registerwrap{overflow-x:auto;margin-top:24px}
-.register{width:100%;min-width:560px;border-collapse:collapse;font-size:15px}
+.register{width:100%;min-width:560px;border-collapse:collapse;font-size:16px}
 .register td:nth-child(n+3),.register th:nth-child(n+3){width:1px;white-space:nowrap}
 .register .rexp{min-width:min(26vw,300px)}
 .register th{text-align:left;font:400 14px/1.3 var(--ui);color:var(--muted);padding:6px 32px 8px 0;border-bottom:1px solid var(--border)}
@@ -140,15 +140,16 @@ select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:v
 .tagchip.elephant{color:var(--st-risk-ink)}
 .commitpill{color:var(--accent-ink)}
 .unscored{color:var(--muted);font-style:italic}
-.registernote{max-width:68ch;margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.5}
-.register-conclusion{max-width:30em;margin:0;font:400 32px/1.16 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;text-wrap:pretty}
-@media (max-width:640px){.card .phase h2,.register-conclusion{font-size:28px}}
-.promotion-seam{margin:0 0 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.registernote{max-width:68ch;margin:0 0 12px;color:var(--muted);font-size:16px;line-height:1.5}
+.register-conclusion{max-width:30em;margin:0;font:400 44px/1.1 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+.register-conclusion b{font-weight:400;color:var(--accent-ink)}
+@media (max-width:640px){.card .phase h2{font-size:28px}.register-conclusion{font-size:32px;line-height:1.14}}
+.promotion-seam{margin:0 0 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
 .portfolio{margin:28px 0 0}
-.portfolio h3{font:400 22px/1.2 'Instrument Serif',Georgia,serif;margin:0 0 12px}
+.portfolio h3{font:400 20px/1.2 'Instrument Serif',Georgia,serif;margin:0 0 12px}
 .portfolio ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}
 .portfolio li{border-top:1px solid var(--border);padding-top:12px;font-size:14px;line-height:1.5;color:var(--muted);max-width:none}
-.portfolio b{display:block;margin-bottom:4px;font:400 30px/1.1 'Instrument Serif',Georgia,serif;color:var(--ink)}
+.portfolio b{display:block;margin-bottom:4px;font:400 28px/1.1 'Instrument Serif',Georgia,serif;color:var(--ink)}
 .portfolio p{font-size:14px;color:var(--muted);margin:14px 0 0;max-width:80ch}
 @media (max-width:640px){.portfolio ul{grid-template-columns:minmax(0,1fr)}}
 .stalenag{font-size:14px;color:var(--st-risk-ink);margin:8px 0 0}
@@ -166,12 +167,12 @@ select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:v
 .savedrow .sdel{min-width:44px;min-height:44px;border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer}
 .savedempty{color:var(--muted);font-size:14px}
 .deleteundo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;
-  padding:10px 12px;border:1px solid var(--border);background:var(--bg);font-size:13.5px}
+  padding:10px 12px;border:1px solid var(--border);background:var(--bg);font-size:14px}
 .deleteundo[hidden]{display:none}
 .importstrip{display:flex;align-items:center;justify-content:space-between;gap:16px;
   margin:0 0 16px;padding:12px 0;border-block:1px solid var(--border);background:none}
 .importstrip[hidden]{display:none}
-.importstrip p{margin:0;font-size:13.5px;color:var(--muted)}
+.importstrip p{margin:0;font-size:14px;color:var(--muted)}
 .importstrip strong{color:var(--ink)}
 .importactions{display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto}
 .sr-status{position:fixed;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);

@@ -55,6 +55,17 @@ export function svgMetrics({x, y, model, counts, ink, muted, font, scale = 1}){
   return s + '</text>';
 }
 
+/* A sentence that needs more than one line fills them evenly, so no word is left alone on the last: the narrowest
+   room that takes no extra line, and, where it can, one that keeps the figure whole and every number beside its word. */
+function balanced(wrap, room, figure){
+  const full = wrap(room);
+  if(full.length < 2) return full;
+  const even = [];
+  for(let share = .5; share < 1; share += .02){ const lines = wrap(room * share); if(lines.length === full.length) even.push(lines); }
+  const whole = [...even, full].filter(lines => !figure || lines.some(line => line.includes(figure)));
+  return whole.find(lines => !lines.slice(0, -1).some(line => /\d$/.test(line))) || whole[0] || even[0] || full;
+}
+
 /* Wrapped display line with ONE brand tspan.
    Returns {svg, height}: height is the block's full advance from `y` so callers can lay out beneath it. */
 export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font, numberFont,
@@ -64,7 +75,7 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
   const kickSize = 10 * scale;
   const vSize = size * scale;
   const advance = Math.round(vSize * 4 / 3);          // 32px at 24px, 23px at 17px
-  const maxW = Math.min(width, 820 * scale);
+  const maxW = Math.min(width, Math.max(820 * scale, 25 * vSize));
 
   const weight = String(font).startsWith("'Instrument Serif'") ? 400 : 700;
   const body = weight + ' ' + vSize + 'px ' + font;
@@ -87,7 +98,7 @@ export function svgVerdict({x, y, width, line, fig, ink, muted, brandText, font,
     // The same word can also occur outside the highlighted phrase.
     return Math.max(mixed, measure(text, body));
   } : measure;
-  const lines = wrapText(sN, body, maxW, widthOf);
+  const lines = balanced(room => wrapText(sN, body, room, widthOf), maxW, figText);
   const out = [];
   /* the page shows no label above the verdict, so the export draws none: the first line's capitals start where the
      label's capitals used to (0.7 of the label size above `y`, the label's baseline) */

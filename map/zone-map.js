@@ -279,7 +279,7 @@ export function renderZoneMap(model,resolved,ro,ctx,diff=null){
   ctx = useFace(ctx, model);
   const C=palette(model,ctx); if(ctx.width&&ctx.width<520)return narrow(model,resolved,ro,ctx,C,diff);
   const out=[],measure=ctx.measure,edit=!!ctx.edit,p=30,planeX=92,planeW=808,planeH=540,marginX=936,marginW=268,W=1234;
-  const head=header(model,ro,C,{W,p,top:36,size:36,small:20,edit,measure});
+  const head=header(model,ro,C,{W,p,top:36,size:42,small:20,edit,measure});
   const y=Math.ceil(model.title||ro.verdict?head.y+(ro.verdict?-6:6):28);
   const geom=drawPlane(out,model,resolved,C,planeX,y,planeW,planeH,edit,measure),flags=flagSet(ro),records=sourceItems(model,ro);
   if(diff)for(const ghost of diff.ghosts){const gx=geom.px(ghost.from[0]),gy=geom.py(ghost.from[1]),tx=geom.px(ghost.to[0]),ty=geom.py(ghost.to[1]);out.push('<line x1="'+n(gx)+'" y1="'+n(gy)+'" x2="'+n(tx)+'" y2="'+n(ty)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 4"/><circle cx="'+n(gx)+'" cy="'+n(gy)+'" r="4" fill="none" stroke="'+C.muted+'" stroke-dasharray="2 2"/>');}

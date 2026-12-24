@@ -201,6 +201,7 @@ if(scope.wants('premortem')){
     const edit = await c2.newPage();
     await visit(edit, url);
     await edit.waitForTimeout(900);
+    await edit.click('#viewtoggle [data-view="wizard"]');
     await edit.locator('[data-field="title"]').first().fill('Lantern 2.1 launch');
     await edit.waitForTimeout(900);
     await edit.reload({waitUntil: 'load'});

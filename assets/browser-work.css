@@ -1,7 +1,7 @@
 .save-location{font:500 14px/1.4 var(--ui,system-ui);color:var(--ink);overflow-wrap:anywhere}
 .save-location[hidden],.save-location button[hidden]{display:none}
 .save-location summary,.save-location a,.save-location button{box-sizing:border-box;min-height:44px;align-content:center;cursor:pointer;color:var(--accent);font:600 14px/1.45 var(--ui,system-ui)}
-.save-location p{font:400 15px/1.5 var(--ui,system-ui);max-width:62ch;margin:0 0 6px}
+.save-location p{font:400 16px/1.5 var(--ui,system-ui);max-width:62ch;margin:0 0 6px}
 .save-location>div{display:flex;gap:0 18px;flex-wrap:wrap;align-items:center}
 .save-location[open]{border-bottom:1px solid var(--border);margin-bottom:12px}
 .save-location button{border:0;background:none;padding:0;text-align:left}

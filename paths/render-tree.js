@@ -700,7 +700,7 @@ export function renderOutline(projection, ctx){
   }
 
   const outlineVerdict = boundedTokens(data.readout.line, W - PAD * 2, measure, '700 17px ' + SANS);
-  const vBlock = svgVerdict({numberFont:String(MONO_FONT), x:PAD, y:headerY + 8, width:W - PAD * 2,
+  const vBlock = svgVerdict({x:PAD, y:headerY + 8, width:W - PAD * 2,
     line:outlineVerdict, fig:data.readout.fig, ink:C.ink, muted:C.muted,
     brandText:C.brandText, font:SANS, measure, size:17});
   if(vBlock.svg) header += '<g data-kind="artifact-verdict">' + vBlock.svg + '</g>';

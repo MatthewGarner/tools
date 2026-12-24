@@ -19,8 +19,8 @@ const sheet = (W, H, label, s, C) => '<svg xmlns="http://www.w3.org/2000/svg" wi
    Returns the y beneath them. */
 function heading(s, y, {line, fig, sub, alert, narrow, width, pad, copyTap}, ctx){
   const C = ctx.colors, measure = ctx.measure || ((t, f) => t.length * parseFloat(f.match(/([\d.]+)px/)[1]) * 0.47);
-  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: width < 960 ? 22.4 : 25.6, scale: 1.25}),
-    ink: C.ink, muted: C.muted, brandText: C.brandText || C.accent, font: String(SERIF), numberFont: MONO_FONT, measure});
+  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: width < 960 ? 28.8 : 32, scale: 1.25}),
+    ink: C.ink, muted: C.muted, brandText: C.brandText || C.accent, font: String(SERIF), measure});
   s.push(V.svg); y += V.height + (narrow ? 0 : 2);
   if(sub) for(const ln of wrapText(sub, (alert ? '600 ' : '400 ') + '14px ' + SANS, width - pad * 2, measure)){ s.push(txt(pad, y + 6, ln, 14, alert ? C.err : C.muted, {weight: alert ? 600 : 400})); y += 20; }
   return y;

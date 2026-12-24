@@ -38,6 +38,9 @@ A tool may break one only with a stated reason.
    under way, back to the outcome) and Wardley map (the part most depended on) do this.
 5. **Legible at rest.** Live chart text is at least 12px. Labels sit in place, not in
    legends, and the axes say what they measure.
+   Page text uses seven sizes: 13, 14, 16, 18, 20, 24 and 28px. The answer stands apart
+   at 44px (42px in a drawing) and 32px on a phone, in one typeface from first word to
+   last, figures included. A wrapped headline breaks into even lines and keeps its figure whole.
 6. **Motion shows change.** When an input changes the answer, the change moves once,
    along the path it really takes. There is no ambient motion. Under reduced motion
    the final state appears at once and a frame is never left empty.

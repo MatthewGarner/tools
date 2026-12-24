@@ -286,7 +286,7 @@ test('metrics row is gone without a title (the minimal header keeps its own shap
 test('verdict block: no label above it and one restrained shared key figure', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
   assert.doesNotMatch(svg, />VERDICT</);
-  assert.match(svg, /font-size="36" font-weight="400"/);
+  assert.match(svg, /font-size="42" font-weight="400"/);
   assert.match(svg, /<tspan class="vfig" fill="#594278"[^>]*>2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
   assert.match(svg, /assumptions are in test first/);
@@ -296,7 +296,7 @@ test('the verdict leads the field — a long verdict pushes the field down and n
   const long = 'verdict: ' + 'This deliberately long authored verdict keeps stating the decision and its consequence '.repeat(4) +
     '\npreset: risk\ntitle: T\nA @ 90,90\nB @ 10,10';
   const svg = run(long);
-  const ys = [...svg.matchAll(/y="([\d.]+)"[^>]*font-size="36"/g)].map(m => +m[1]);
+  const ys = [...svg.matchAll(/y="([\d.]+)"[^>]*font-size="42"/g)].map(m => +m[1]);
   assert.ok(ys.length >= 2, 'the long verdict really did wrap');
   const planeY = +svg.match(/data-plane="1"[^>]*y="([\d.]+)"/)[1];
   assert.ok(ys.at(-1) < planeY, 'the verdict ends before the coordinate field');

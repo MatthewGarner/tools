@@ -580,12 +580,15 @@ for(const theme of FLOW_THEMES){
   if(!scope.wants("premortem")) continue;
   const {page, errors} = await freshPage('/premortem/', theme);
   await page.waitForTimeout(400);
+  check('premortem(' + theme + '): a first open shows the finished example, not a form',
+    await page.locator('.register .rrow').count() === 5 && /^Review first, at £/.test(await page.locator('.register-conclusion').innerText()));
+  await page.click('#viewtoggle [data-view="wizard"]');
   check('premortem(' + theme + '): first-run seeds the framed example (no premature nag)',
     (await page.inputValue('[data-field="title"]')).trim().length > 0
     && (await page.locator('#gatewhy').innerText()).trim() === ''
     && !(await page.locator('#next').isDisabled()));
   // the example is shown but not stored until it is changed, so a reload greets with it again and stores nothing
-  await page.reload(); await page.waitForTimeout(300);
+  await page.reload(); await page.waitForTimeout(300); await page.click('#viewtoggle [data-view="wizard"]');
   check('premortem(' + theme + '): an unchanged example is not stored, and a reload shows it again',
     (await page.inputValue('[data-field="title"]')).trim().length > 0
     && await page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('premortem:'))));

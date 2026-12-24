@@ -70,6 +70,7 @@
 
   <main id="main" tabindex="-1">
   <div class="card" id="setupcard" data-capability="views.line-up">
+    <h2>Rank your own</h2>
     <div class="chips" id="examples"><span class="lead">Try:</span></div>
     <label class="setuplabel" for="question">Question</label>
     <input type="text" id="question" placeholder="Which should we build first?">
@@ -90,13 +91,14 @@
     </div>
   </div>
 
-  <div class="card" id="readoutcard" hidden>
+  <div class="card" id="readoutcard">
+    <p class="sampleof" id="sampleof">Example: five reading-app features, every pair compared</p>
     <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
     <div class="readcols">
       <div class="readcol"><h2>Order</h2><div id="orderwrap"></div></div>
       <div class="readcol" id="loopcol" hidden><h2>Loops</h2><div id="loopwrap"></div></div>
     </div>
-    <div class="actions">
+    <div class="actions" id="readoutactions" hidden>
       <button class="btn" id="duelbrief" data-handoff-contract="duel-to-case" disabled>Review for a brief</button>
       <button class="btn" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
       <span class="method">Score: wins minus losses. “Compared” means the item has been compared with its neighbours in the order.</span>

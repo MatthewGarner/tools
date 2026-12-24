@@ -21,7 +21,7 @@ body{padding-top:0}
 .stage .preview{--reserve-ar:1442/780;background:var(--bg);border:0;padding:0;min-width:0}
 .stage .preview svg{display:block;margin:0}
 .stage .actions{padding:16px 28px;margin:0;gap:10px;align-items:center;border-top:1px solid var(--border)}
-.milestone-inspector{padding:28px 24px;margin-top:112px;border-left:1px solid var(--border);font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.milestone-inspector{padding:28px 24px;margin-top:112px;border-left:1px solid var(--border);font-size:16px;color:var(--ink);overflow-wrap:anywhere}
 .milestone-inspector[hidden]{display:none}
 .inspector-heading{display:flex;gap:10px;align-items:flex-start}
 .inspector-heading h2{font-family:var(--observatory-display,'Instrument Serif');font-size:32px;font-weight:400;line-height:1.1;margin:0 0 28px;flex:1}
@@ -101,5 +101,5 @@ select.ctl:hover:not(:disabled){border-color:var(--ink)}
 @media(max-width:560px){
   .tool-stage-row{gap:6px;flex-wrap:wrap}
   .tool-stage-row .btn,.presenting .btn{padding-inline:7px;font-size:13px}
-  .presenting .slide-actions{font-size:12px;gap:5px}
+  .presenting .slide-actions{font-size:13px;gap:5px}
 }

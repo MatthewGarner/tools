@@ -306,7 +306,7 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
   const diff = strategicDiff(model, opts.compare);
   const components = layout.nodes.filter(node => !node.anchor);
   const readout = mapReadout(model, layout, {exported: !opts.edit});
-  const lead = mapHeader(model, readout, ctx, {...opts, points:model.edges.length > 0}, {W:w, pad, top:32, size:36}), header = [lead.svg];
+  const lead = mapHeader(model, readout, ctx, {...opts, points:model.edges.length > 0}, {W:w, pad, top:32, size:42}), header = [lead.svg];
   let y = lead.y;
   const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure);
   header.push(receipt.svg); y += receipt.height + 14;

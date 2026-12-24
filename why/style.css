@@ -1,6 +1,6 @@
 #cmhost .cm-editor{min-height:440px}
 .stage .preview{--reserve-ar: 1062 / 787}   /* load-grace: default example's viewBox — see workspace.css */
-.method{color:var(--muted);font-size:12.5px}
+.method{color:var(--muted);font-size:13px}
 @media (max-width:900px){ #cmhost .cm-editor{min-height:280px} }
 
 /* view toggle */

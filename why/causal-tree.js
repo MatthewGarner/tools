@@ -203,7 +203,7 @@ function conclusion(model, projection, ctx){
 /* Title, then the published line at reading size. With no line to introduce, the title leads in ink. */
 export function heading(model, projection, ctx, c, {W, pad, top, size}){
   if(ctx.bare) return {svg:'', y:16};
-  const measure = ctx.measure || measureFallback, answer = conclusion(model, projection, ctx), titleSize = answer.line ? 20 : size === 36 ? 27 : 23;
+  const measure = ctx.measure || measureFallback, answer = conclusion(model, projection, ctx), titleSize = answer.line ? 20 : size > 28 ? 27 : 23;
   const date = String(ctx.today || ''), room = date ? measure(date, '12px ' + MONO_FONT) + 24 : 0, out = [];
   let y = top;
   wrapCausal(model.title || 'Untitled discovery', '400 ' + titleSize + 'px ' + SERIF, Math.max(96, W - pad * 2 - room), measure).forEach(line => {
@@ -219,7 +219,7 @@ export function heading(model, projection, ctx, c, {W, pad, top, size}){
 }
 function wide(model, projection, ctx, diff, c){
   const layout = layoutCausalTree(model, ctx, diff), measure = ctx.measure || measureFallback;
-  const W = Math.ceil(layout.width), lead = heading(model, projection, ctx, c, {W, pad:PAD, top:36, size:36});
+  const W = Math.ceil(layout.width), lead = heading(model, projection, ctx, c, {W, pad:PAD, top:36, size:42});
   const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 13px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];
   const header = ctx.bare ? 16 : lead.y + narrative.length * 17 + 14;
   const dropped = diff?.dropped?.length ? wrapCausal('Dropped: ' + diff.dropped.join(' · '), '600 12px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];

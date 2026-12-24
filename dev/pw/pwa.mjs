@@ -101,7 +101,7 @@ async function installAndWait(page){
     /* the gate canvas is sized by the first paint, so width>100 is false until it runs */
     ['/alarm/', async p => { await until(() => p.locator('#gate').evaluate(c => c.width > 100)); return await p.locator('#distwrap svg').count() === 1 && await p.locator('#gate').evaluate(c => c.width > 100); }],
     ['/duel/', async p => { await p.locator('#start').click(); await shown(p, '#duelwrap [data-pick]'); return await p.locator('#duelwrap [data-pick]').count() === 2; }],
-    ['/premortem/', async p => { await shown(p, '#phasepanel [data-field="title"]'); return await p.locator('#phasepanel [data-field="title"]').count() === 1; }],
+    ['/premortem/', async p => { await p.click('#viewtoggle [data-view="wizard"]'); await shown(p, '#phasepanel [data-field="title"]'); return await p.locator('#phasepanel [data-field="title"]').count() === 1; }],
     ['/proxy/', async p => { await p.getByRole('button', {name: 'Report', exact: true}).click(); await shown(p, '#preview svg'); return await p.locator('#preview svg').count() === 1; }],
     /* Added 2026-08-16 — the sweep had covered 15 of 18 TOOL_DIRS since these three
        shipped, and paths is the largest page in the suite. The coverage assertion

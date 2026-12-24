@@ -90,7 +90,7 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
   const vy = y + (presentation ? 6 : 4);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
   const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
-    brandText:C.brandText || C.ink, font:String(SERIF), measure:ctx.measure, size:36,
+    brandText:C.brandText || C.ink, font:String(SERIF), measure:ctx.measure, size:42,
     scale:presentation ? 1.3 : 1, edit:ctx.edit ? {raw:model.verdict ?? ''} : undefined});
   const authored = model.verdict != null && String(model.verdict).trim() !== '';
   const rec = results.policy.get(model.root), st = results.stats.get(model.root), v = values(model);

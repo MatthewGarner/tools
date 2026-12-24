@@ -65,14 +65,14 @@
     border:none;background:none;color:var(--ink)}
   th .cname:hover,th .cname:focus{background:var(--bg)}
   th .wrow{display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap}
-  th .wrow span{font-size:12px;font-weight:400;color:var(--muted)}
+  th .wrow span{font-size:13px;font-weight:400;color:var(--muted)}
   th .weight{width:48px;font-size:13px;padding:4px 6px;text-align:center;
     font-variant-numeric:tabular-nums}
   /* the drag-to-re-rank slider gets its own full-width track BELOW the number,
      not a stub crammed beside it (desktop) */
   th .wrow .wslider{flex:0 0 100%;margin:8px 0 2px;height:22px}
   td{padding:3px 8px 3px 0;border-top:1px solid var(--border)}
-  td .iname{width:100%;min-width:150px;font-size:15px;padding:7px 0;border:none;text-overflow:ellipsis;
+  td .iname{width:100%;min-width:150px;font-size:16px;padding:7px 0;border:none;text-overflow:ellipsis;
     background:none;font-weight:500}
   td .iname:hover,td .iname:focus{background:var(--bg)}
   td .score{width:62px;font-size:14px;padding:6px;text-align:center;
@@ -95,7 +95,7 @@
     #tbl td::before{content:attr(data-label);overflow-wrap:anywhere}
     #tbl td:first-child{grid-column:1/-1;padding-right:44px}
     #tbl td:first-child::before,#tbl td:last-child::before{content:none}
-    #tbl td .iname{min-width:0;width:100%;min-height:44px;font-size:17px;font-weight:600;padding:8px 0}
+    #tbl td .iname{min-width:0;width:100%;min-height:44px;font-size:18px;font-weight:600;padding:8px 0}
     #tbl td .score{width:100%;min-height:44px;font-size:16px;padding:8px}
     #tbl td:last-child{position:absolute;top:6px;right:0}
     #tbl td:last-child .del{font-size:20px}
@@ -117,22 +117,22 @@
   @keyframes row-in{from{opacity:0}to{opacity:1}}
   .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}
   .toolbar{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
-  .toolbar .note{font-size:12.5px;color:var(--muted)}
+  .toolbar .note{font-size:13px;color:var(--muted)}
   .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
   #results{display:none}
   /* the verdict block itself is shared (assets/page.css .verdict-block); .odline is
      the order-diff card's own readout line, a separate surface with no key figure */
-  .odline{font-size:16.5px;line-height:1.5;margin:0 0 4px;max-width:62ch}
-  .subverdict{color:var(--muted);font-size:15px;margin:0 0 8px;max-width:72ch}
-  .flipline{font-size:15px;margin:0 0 8px;color:var(--muted)}
+  .odline{font-size:16px;line-height:1.5;margin:0 0 4px;max-width:62ch}
+  .subverdict{color:var(--muted);font-size:16px;margin:0 0 8px;max-width:72ch}
+  .flipline{font-size:16px;margin:0 0 8px;color:var(--muted)}
   .flipline.fragile{color:var(--st-risk-ink);font-weight:600}
   .flipline b{color:var(--ink)}
   .rrow{display:grid;grid-template-columns:30px minmax(140px,1fr) minmax(180px,2fr) 92px;
     gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
   .rrow:first-of-type{border-top:none}
   .rrow .pos{font-family:var(--ui);font-variant-numeric:tabular-nums;
-    font-weight:600;font-size:15px;color:var(--muted);text-align:right}
-  .rrow .nm{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px;min-width:0}
+    font-weight:600;font-size:16px;color:var(--muted);text-align:right}
+  .rrow .nm{font-size:14px;font-weight:500;display:flex;align-items:center;gap:7px;min-width:0}
   .rrow .nmtext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .knifepill{flex:none;display:none;font:500 13px/1.3 var(--ui);white-space:nowrap;color:var(--st-risk-ink)}
   .rrow.knife .knifepill{display:inline-block}
@@ -163,27 +163,27 @@
   .rankbar .cell{background:var(--track);border-radius:0;position:relative}
   .rankbar .cell.in{background:var(--accent);opacity:.35}
   .rankbar .cell.med{opacity:1;background:var(--accent)}
-  .ptop{font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .ptop{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
   .ptop b{color:var(--ink);font-weight:600}
   .khead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:24px 0 8px}
   .khead h2{margin:0}
   .kpick{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
-  .kpick input{width:52px;padding:4px 6px;font-size:13.5px;text-align:center}
-  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;
+  .kpick input{width:52px;padding:4px 6px;font-size:14px;text-align:center}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;
     color:var(--muted)}
   .legend .key{display:inline-flex;align-items:center;gap:6px}
   .legend .swatch{width:12px;height:12px;border-radius:0;background:var(--accent)}
   .legend .swatch.dim{opacity:.35}
   .method{color:var(--muted);font-size:13px;flex-basis:100%;line-height:2.2}
-  .method input{margin:0 3px;width:52px;font-size:12.5px;padding:3px 5px;text-align:center;
+  .method input{margin:0 3px;width:52px;font-size:13px;padding:3px 5px;text-align:center;
     font-variant-numeric:tabular-nums}
   .pastebox{display:none;margin-top:12px}
   .pastebox.open{display:block}
   .odgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
   @media (max-width:640px){.odgrid{grid-template-columns:1fr}}
-  .odgrid textarea{width:100%;min-height:130px;font:400 15px/1.5 var(--ui);padding:10px;
+  .odgrid textarea{width:100%;min-height:130px;font:400 16px/1.5 var(--ui);padding:10px;
     border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);resize:vertical}
-  .odrow{display:flex;gap:12px;font-size:13.5px;padding:3px 0;align-items:baseline}
+  .odrow{display:flex;gap:12px;font-size:14px;padding:3px 0;align-items:baseline}
   .odrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .odrow .mv{font-variant-numeric:tabular-nums;color:var(--muted)}
   .odrow .dl{font-weight:600;color:var(--err);min-width:36px;text-align:right}
@@ -191,7 +191,7 @@
   .pastebox textarea{width:100%;min-height:110px;font-size:13px;padding:10px;
     border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);
     font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;resize:vertical}
-  .pastebox .hint{font-size:12.5px;color:var(--muted);margin:6px 0 8px}
+  .pastebox .hint{font-size:13px;color:var(--muted);margin:6px 0 8px}
   .pastebox .perr{font-size:13px;color:var(--err);margin-left:10px}
   @media (max-width:620px){
     .rrow{grid-template-columns:24px 1fr 84px;grid-template-areas:"p n t" "b b b"}

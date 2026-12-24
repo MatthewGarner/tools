@@ -116,12 +116,12 @@ test('narrow: svg takes the given width; floor-clamped; opts without width stays
   assert.equal(renderOverlay(M, sessionStats(M, RESP), ctx, {}), svg());
 });
 
-/* the verdict is the only text at 36px wide / 28px narrow, so the size alone identifies it */
+/* the verdict is the only text at 42px wide / 28px narrow, so the size alone identifies it */
 const countVerdictLines = (s, size) => (s.match(new RegExp('font-size="' + size + '"', 'g')) || []).length;
 test('narrow: the verdict wraps to multiple lines instead of truncating', () => {
-  assert.equal(countVerdictLines(svg(), 36), 1);
+  assert.equal(countVerdictLines(svg(), 42), 1);
   ook(countVerdictLines(narrowSvg(), 28) >= 2, 'verdict wraps at 360');
-  assert.equal(countVerdictLines(narrowSvg(), 36), 0, 'narrow drops to the 28px size');
+  assert.equal(countVerdictLines(narrowSvg(), 42), 0, 'narrow drops to the 28px size');
 });
 
 test('the verdict is a single house display line with only the key quantity accented', () => {
@@ -131,7 +131,7 @@ test('the verdict is a single house display line with only the key quantity acce
   assert.equal(figs.length, 1);
   assert.equal(figs[0][1], colors.brandText);
   assert.equal(figs[0][2], verdictOf(sessionStats(M, RESP)).fig);
-  assert.ok(s.includes(`font-size="36" font-weight="400" letter-spacing="-0.54" fill="${colors.ink}"`));
+  assert.ok(s.includes(`font-size="42" font-weight="400" letter-spacing="-0.63" fill="${colors.ink}"`));
 });
 
 test('the house accent stays readable when a host supplies no brand colour', () => {
@@ -200,7 +200,7 @@ test('narrow: deterministic', () => {
    all of them are pinned here. */
 test('verdict: off drops the band from the exported overlay', () => {
   const off = parse('verdict: off\n' + 'title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
-  const band = 'letter-spacing="-0.54"';
+  const band = 'letter-spacing="-0.63"';
   assert.ok(!renderOverlay(off, sessionStats(off, RESP), ctx).includes(band));
   const on = parse('title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
   assert.ok(renderOverlay(on, sessionStats(on, RESP), ctx).includes(band), 'the same document with no verdict key draws the band');

@@ -1,6 +1,6 @@
 .wrap.narrow{max-width:760px;margin:0 auto;padding:0 20px}
-.stitle{font:400 36px/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;margin:24px 0 4px}
-@media (max-width:640px){.stitle{font-size:28px}}
+.stitle{font:400 44px/1.1 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;margin:24px 0 4px}
+@media (max-width:640px){.stitle{font-size:32px}}
 .card{background:var(--card);border:1px solid var(--border);border-radius:0;
   box-shadow:none;background:none;border-width:1px 0;padding:18px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -10,10 +10,10 @@
 .btn.danger:hover{border-color:var(--err);color:var(--err)}
 .method{color:var(--muted);font-size:13px;line-height:1.5}
 .errline{color:var(--err);font-size:13px;margin:10px 0 0}
-.statusline{color:var(--muted);font-size:15px;margin:14px 0 6px}
-.statusline.ok{color:var(--st-done-ink);font-size:15px;font-weight:600}
+.statusline{color:var(--muted);font-size:16px;margin:14px 0 6px}
+.statusline.ok{color:var(--st-done-ink);font-size:16px;font-weight:600}
 .statusline.err{color:var(--err)}
-.headline{color:var(--accent-ink);font-size:14.5px;font-weight:600;margin:10px 0 0}
+.headline{color:var(--accent-ink);font-size:14px;font-weight:600;margin:10px 0 0}
 .headline:empty{display:none}
 .workshop-state{margin:0 0 12px;font:400 14px/1.4 var(--ui);color:var(--muted)}
 /* Form / Sample reveal — the shared .segmented control (Swiss 6c); only the
@@ -63,18 +63,18 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .hint{color:var(--muted);font-size:14px;line-height:1.5;margin:10px 0 0}
 .qerr{color:var(--err);font-size:14px;margin:8px 0 0}
 .gform .q.haserr{border-color:var(--err)}
-.namefield label{font-size:15px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.namefield label{font-size:16px;color:var(--muted);display:flex;align-items:center;gap:10px}
 .namefield input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);
   border:1px solid var(--border);border-radius:0;padding:8px 10px;min-height:44px}
-.pintro{color:var(--muted);font-size:15px;line-height:1.5;margin:4px 0 18px;max-width:65ch}
+.pintro{color:var(--muted);font-size:16px;line-height:1.5;margin:4px 0 18px;max-width:65ch}
 
 /* ---- console ---- */
 .sharebox{margin:14px 0}
-.sharelabel{margin:0 0 8px;font-size:15px;font-weight:600}
+.sharelabel{margin:0 0 8px;font-size:16px;font-weight:600}
 .linkrow{display:flex;gap:8px}
-.linkrow input{flex:1;font:12.5px var(--ui);color:var(--muted);
+.linkrow input{flex:1;font:13px var(--ui);color:var(--muted);
   background:var(--bg);border:1px solid var(--border);border-radius:0;padding:8px 10px}
-.qcounts{margin:6px 0 0;padding:0;list-style:none;font-size:15px;color:var(--muted)}
+.qcounts{margin:6px 0 0;padding:0;list-style:none;font-size:16px;color:var(--muted)}
 .qcounts li{padding:8px 0;border-top:1px solid var(--border)}
 .qcounts b{color:var(--ink);font-variant-numeric:tabular-nums}
 #coverlay,#presult{margin-top:18px}
@@ -86,10 +86,10 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .result-receipt{margin:0;padding:4px 0 0}
 .result-receipt .receipt-kicker{margin:0 0 8px;font:400 14px/1.4 var(--ui);color:var(--muted)}
 .result-receipt ol{margin:0;padding:0;list-style:none}
-.result-receipt li{display:grid;grid-template-columns:minmax(11ch, .8fr) 2fr;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:15px;line-height:1.45}
+.result-receipt li{display:grid;grid-template-columns:minmax(11ch, .8fr) 2fr;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:16px;line-height:1.45}
 .result-receipt li strong{font-weight:500}
 .result-receipt li span{color:var(--muted)}
-.discussion-queue{margin:14px 0 0;padding:10px 0;border-top:1px solid var(--border);font-size:13.5px;color:var(--muted)}
+.discussion-queue{margin:14px 0 0;padding:10px 0;border-top:1px solid var(--border);font-size:14px;color:var(--muted)}
 .discussion-queue span{font:400 14px/1.4 var(--ui);color:var(--muted)}
 .receipt-disclosure{margin:12px 28px 0;color:var(--muted);font-size:14px}
 #coverlay .receipt-disclosure,#presult .receipt-disclosure{margin-inline:0}
@@ -116,7 +116,7 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .qtitle{flex:1 1 auto;min-width:8ch;overflow-wrap:anywhere}
 .qtypepill{flex:none;font:500 14px/1.5 var(--ui);cursor:pointer;color:var(--accent-ink)}
 .qhead .qdel{margin-left:auto;flex:none;color:var(--muted);cursor:pointer;
-  font-size:17px;line-height:1;padding:2px 8px;border-radius:0;font-weight:400}
+  font-size:18px;line-height:1;padding:2px 8px;border-radius:0;font-weight:400}
 .qhead .qdel:hover{color:var(--err);text-decoration:none;
   background:color-mix(in srgb,var(--err) 10%,transparent)}
 /* editable unit — a pill in the rangerow; ghost when the unit is missing */
@@ -133,7 +133,7 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .chipopt[data-edit]{cursor:pointer;overflow-wrap:break-word}
 /* ghost capsules: ＋ Add option (per chips question) and ＋ Add question (form) */
 .addopt{display:inline-block;padding:10px 0;font-size:14px;font-weight:500;color:var(--accent-ink);cursor:pointer}
-.gform .addq{display:block;width:100%;padding:14px 0;font:500 15px/1.3 var(--ui);
+.gform .addq{display:block;width:100%;padding:14px 0;font:500 16px/1.3 var(--ui);
   color:var(--accent-ink);cursor:pointer;border-block:1px solid var(--border)}
 .gform .addq:hover{background:color-mix(in srgb,var(--accent) 6%,transparent);text-decoration:none}
 /* Fingers: every authoring control clears the 44px tap floor. The text/option
@@ -202,7 +202,7 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .rank-copy .rc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .rank-copy .rc-q{min-width:0;overflow-wrap:anywhere}
 .rank-copy .rc-btns{display:flex;flex-wrap:wrap;gap:4px 14px}
-.rank-copy .rc-note{flex-basis:100%;min-height:0;color:var(--muted);font-size:12.5px}
+.rank-copy .rc-note{flex-basis:100%;min-height:0;color:var(--muted);font-size:13px}
 .rank-copy .rc-note:empty{display:none}
 .rank-copy .rc-btn{min-height:44px;padding:0 4px;font:inherit;font-size:13px;font-weight:600;color:var(--accent-ink);
   background:none;border:0;text-decoration:underline;cursor:pointer}
@@ -213,8 +213,8 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
    Up to 900px the rail's own tab is gone (workspace.css), so a collapsed rail holds a list nobody can read. The same
    warnings show under the hint instead; with the rail open (or the tab available) this block stays out of the layout. */
 .warnsmirror{display:none;margin:0 0 18px;max-width:65ch;overflow-wrap:anywhere}
-.warnsmirror p{margin:0 0 6px;font-size:12.5px;line-height:1.5;color:var(--ink)}
-.warnsmirror ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--err)}
+.warnsmirror p{margin:0 0 6px;font-size:13px;line-height:1.5;color:var(--ink)}
+.warnsmirror ul{margin:0;padding:0;list-style:none;font-size:13px;color:var(--err)}
 @media (max-width:900px){#workspace.collapsed .warnsmirror:not([hidden]){display:block}}
 
 .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

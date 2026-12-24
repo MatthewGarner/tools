@@ -72,7 +72,7 @@ const COPY_TOOLS=['why','map','wardley'];
 for(const tool of COPY_TOOLS)LAZY.add(tool+'/slide.js');
 // A reader choosing another layout may ask for the rest of a renderer.
 // A worker is an opening cost only when the tool asks for one.
-const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':86500,'embed/runtime/projector.js':3000};
+const ARTICLE_CHUNKS={'embed/runtime/preview-type.js':23_000,'volvelle/figures/paths.js':250000,'volvelle/figures/timeline.js':87600,'embed/runtime/projector.js':3000};
 for(const file of Object.keys(ARTICLE_CHUNKS))LAZY.add(file);
 function pageLoad(page, skip = LAZY){
   const dir = page.split('/').slice(0, -1).join('/');
@@ -174,6 +174,7 @@ function effectiveLimit(page, files){
     // Live articles now name both typefaces, even without importing the
     // Chapter helper. Charge their four files once and cap the total here.
     ['embed/runtime/mount.js', files.has('assets/chapter-fonts.js')?0:79_000],
+    ['assets/verdict-svg.js', 1_100],   // 2026-12: headlines break into even lines and never part a number from its unit
     ['assets/typography.js', 5_000],
     ['assets/visual-type.js', 6_000],
     ['assets/schemes.js', 6_000],

@@ -51,10 +51,10 @@
   .supporting-lessons{margin-top:36px}
   .lesson-heading h2,.rail h2{font-family:var(--visual-display,'Instrument Serif',Georgia,serif);font-size:20px;font-weight:400;line-height:1.15;margin:0 0 14px}
   .supporting-lessons > .lesson-heading{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:12px}
-  .supporting-lessons > .lesson-heading h2{font-size:26px;margin:0}
+  .supporting-lessons > .lesson-heading h2{font-size:28px;margin:0}
   .supporting-lessons > .lesson-heading p{color:var(--muted);font-size:14px;margin:0}
   .lens-chooser{display:flex;flex-wrap:wrap;gap:0 24px}
-  .lens-tab{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:500 15px/1.2 var(--ui);cursor:pointer}
+  .lens-tab{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:500 16px/1.2 var(--ui);cursor:pointer}
   .lens-tab:hover{color:var(--ink)}
   .lens-tab[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--ink)}
   .lens-tab:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
@@ -83,12 +83,12 @@
   input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
     background:var(--accent);border:2px solid var(--card)}
   .cardintro{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px;max-width:70ch}
-  .core-transfer{font-size:15px;line-height:1.5;margin:0;max-width:62ch}
+  .core-transfer{font-size:16px;line-height:1.5;margin:0;max-width:62ch}
   .core-transfer:empty{display:none}
   #batchwrap svg,#triagewrap svg,#expeditewrap svg,#dicewrap svg{display:block;width:100%;max-width:1040px;height:auto}
   #strip{display:block;width:100%;height:112px}
   .stripcard{margin-top:26px;padding-top:18px;border-top:1px solid var(--border)}
-  .striplegend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px;color:var(--muted)}
+  .striplegend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13px;color:var(--muted)}
   .quick-result{display:none}
   .queue-status{display:block;font:500 13px/1.4 var(--ui);color:var(--muted)}
   .queue-status:empty{display:none}
@@ -97,7 +97,7 @@
   #verdictwrap[inert],#triagewrap[inert],#verdictwrap[inert]+.core-transfer{visibility:hidden}
   .striplegend b{color:var(--ink);font-variant-numeric:tabular-nums}
   .pan-note{display:none}
-  @media(max-width:640px){.pan-note{display:block;font-size:12px;color:var(--muted)}}
+  @media(max-width:640px){.pan-note{display:block;font-size:13px;color:var(--muted)}}
   #verdictwrap, #batchwrap, #triagewrap, #expeditewrap, #dicewrap{overflow-x:auto}
   #verdictwrap svg{display:block;width:100%;height:auto}
   #batchwrap svg, #expeditewrap svg, #dicewrap svg{display:block;width:100%;height:auto;min-width:640px}
@@ -110,9 +110,9 @@
      through the 640→max-width tablet band too); ≤640 cards full-bleed as native
      sheets (side borders + radius dropped, top/bottom hairlines kept). */
   @media (max-width:640px){
-    #quick-result{display:block;margin:14px 0 18px;font:400 28px/1.18 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.36em}
+    #quick-result{display:block;margin:14px 0 18px;font:400 32px/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.28em}
     .quick-result strong{color:var(--accent-ink);white-space:nowrap;font-weight:400}
-    #quick-result strong{font-family:var(--mg-body,var(--ui))}.actions .method{margin-left:0}
+    .actions .method{margin-left:0}
     .rail h2{display:none}.lesson-card .rail h2{display:block}
     /* the picture first, then what moves it */
     .core-lesson > .readcard{order:-1}

@@ -22,8 +22,7 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
   const [, sign = '', rest = ''] = /^([£$€¥]?)(.*)$/s.exec(doc.unit || '');
   const money = (...v) => esc(sign) + v.map(fmt).join('–') + (rest ? (sign ? '' : ' ') + esc(rest) : '');
   const review = lead
-    ? 'Review first: ' + esc(lead.text) + ' carries the highest average exposure' +
-      (leadExposure == null ? '.' : ' (' + money(leadExposure) + ').')
+    ? 'Review first' + (leadExposure == null ? '' : ', at <b>' + money(leadExposure) + '</b> average exposure') + ': ' + esc(lead.text.replace(/\.$/, '')) + '.'
     : 'No risk has a complete likelihood and impact range yet.';
 
   const body = rows.map((e, i) => {

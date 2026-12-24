@@ -170,7 +170,7 @@ Need -> App B -> Core engine`;
 test('readout band: a factual display line with no label above it, one coloured key figure', () => {
   const s = draw(BET_SRC, {}, brandCtx);
   assert.ok(!s.includes('>VERDICT<'), 'the page shows no label above the verdict, so neither does the export');
-  assert.match(s, /font-size="36"[^>]*>Core engine has/, 'the answer leads at display size');
+  assert.match(s, /font-size="42"[^>]*>Core engine has/, 'the answer leads at display size');
   assert.ok(s.indexOf('Core engine has') < s.indexOf('data-wardley-strategic-field="" data-dependency'), 'above the map');
   const tspans = s.match(/<tspan class="vfig" fill="#D62015">/g) || [];
   assert.equal(tspans.length, 1, 'exactly ONE factual figure');
@@ -215,7 +215,7 @@ test('narrow: source-order Strategic Ledger exposes complete dependency facts wi
   const rows = [...s.matchAll(/data-strategic-row="(\d+)"/g)].map(m => +m[1]);
   assert.deepEqual(rows, [...rows].sort((a,b) => a-b), 'phone DOM follows source order');
   assert.match(s, /width="390"/);
-  assert.match(s, /direct dependant|No evolution/);                 // readout still present
+  assert.match(s.replace(/<\/text><text[^>]*>/g, ' ').replace(/<[^>]*>/g, ''), /direct dependant|No evolution/);   // readout still present, wherever its lines break
   wellFormed(s);
   assert.ok(!s.includes('NaN'));
 });

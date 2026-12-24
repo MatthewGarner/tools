@@ -3,7 +3,7 @@
 
 #cmhost .cm-editor{min-height:440px}
 .stage .preview{--reserve-ar:1200 / 792}   /* Strategic Field default — see workspace.css */
-.method{color:var(--muted);font-size:12.5px}
+.method{color:var(--muted);font-size:13px}
 
 /* ---- drag affordances ---- */
 #preview svg g[data-drag], #preview svg g[data-drag] *{ cursor: grab; }
