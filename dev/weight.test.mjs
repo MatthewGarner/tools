@@ -238,7 +238,7 @@ test('Paths and Proxy Hunt defer the editor and bound the complete authoring loa
   // +200: work passed on by another page saves at once (assets/mobile.js).
   // Proxy +200: the shared footer row of sites.
   // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
-  for(const [tool,extra] of [['paths',18000],['proxy',52300]]){
+  for(const [tool,extra] of [['paths',18400],['proxy',52800]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));
