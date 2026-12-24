@@ -126,7 +126,7 @@ if(scope.wants("paths")){
   check('paths: Focus export remains the selected full overview with the rich receipt',
     focusSvg.includes('data-kind="roadmap-grid"') &&
     focusSvg.includes('data-kind="overview-receipt" data-decision-key="groups"') &&
-    focusSvg.includes('CHANGES DIRECTLY WITH THIS ANSWER') &&
+    focusSvg.includes('Changes directly with this answer') &&
     !focusSvg.includes('data-kind="tree-body"'));
   await p.keyboard.press('Escape');
   check('paths: Escape returns to Overview, preserves selection and returns focus to the opener', await until(async () => (await p.locator('#preview').isVisible() && await p.locator('#focus-lens').isHidden() &&

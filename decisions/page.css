@@ -51,5 +51,6 @@
   .decision-header + main :is(.panel,.controls,.control,#intro .sample){padding:20px 0 0;border-left:0;border-top:1px solid var(--border)}
 }
 .decision-header + main:is(*,#_) h2 #chances{font-family:var(--ui);font-size:16px}
-.decision-header + main:is(*,#_) h2 #rides{font-family:var(--visual-display)}
-.decision-header + main:is(*,#_) h3 #allocation-size{font-family:var(--visual-display)}
+.decision-header + main:is(*,#_) h2 #rides{font-family:var(--visual-heading-number)}
+.decision-header + main:is(*,#_) h3 #allocation-size{font-family:var(--visual-heading-number)}
+.decision-header + main:is(*,#_) :is(h2,h3) :is(output,[data-visual-value]){font-family:var(--visual-heading-number)}
