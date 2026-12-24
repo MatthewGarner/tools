@@ -48,6 +48,11 @@
 .trial .track[hidden]{display:none}
 .trial input{flex:1;min-width:80px;accent-color:var(--accent,currentColor);margin:0}
 .trial .track b{font-family:var(--vvl-number);font-variant-numeric:tabular-nums}
+.trial .find ol{margin:0 0 12px;padding:0;list-style:none}
+.trial .find li{display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+.trial .find li button{text-align:left}
+.trial .find li b{font-family:var(--vvl-number);font-variant-numeric:tabular-nums}
+.trial .find li small{grid-column:1/-1}
 .trial footer{border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);margin-top:14px;gap:0 18px}
 .trial details{margin:0;font-size:15px}
 .trial p{margin:0 0 12px}

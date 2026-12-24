@@ -2,6 +2,7 @@
 // bottom compares uncertainty in the individual expected values, in source order.
 import {article} from './article-drawing.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
+import {averageStake} from '../assets/averages.js';
 import {conditionReadings,sourceBets} from '../bets/layout.js';
 import {amount,lossText,pv,p50Text,averageText,signNote,evv,stakeOf,oddsOf,payoffOf,concentrationLine,togetherNote} from '../bets/format.js';
 
@@ -33,15 +34,16 @@ export function betsArticle(m,sim,ctx){
   draw,text,block,header,measure,ruleAt,finish}=article(m,ctx);
  const {baseline,stress}=conditionReadings(sim),scenarios=[baseline,stress];
  const rows=sourceBets(m,sim),valid=rows.filter(r=>r.rec.scoreable);
- const total=valid.reduce((sum,{b})=>sum+(b.stake[0]+b.stake[1])/2,0);
+ const total=valid.reduce((sum,{b})=>sum+averageStake(b),0);
  const title=m.title||'Portfolio of bets';
  const units=m.unit?'Values in '+m.unit:'';
  const ranged=valid.some(({b})=>b.stake[0]!==b.stake[1]);
- const stakeLabel=valid.length===rows.length?'Total stake':'Scored stake';
+ const scored=valid.length!==rows.length;
+ const stakeLabel=ranged?(scored?'Average scored stake':'Average total stake'):scored?'Scored stake':'Total stake';
  // A tenth of a large unit can dwarf the entire authored stake. Keep
  // significant digits here: rounding just until nonzero can double it.
  const amountText=total>0&&total<.1?String(Number(total.toPrecision(3))):amount(total);
- const stake=!valid.length?'No bets scored':stakeLabel+(ranged?' at midpoints ':' ')+amountText;
+ const stake=!valid.length?'No bets scored':stakeLabel+' '+amountText;
  const desc=[title,units,stake];
  let y=header(units||'Allocation',title,stake);
  const note={size:13,fill:muted},name={size:small?15:16,weight:650};

@@ -41,9 +41,9 @@ export const COMPARE_NOTE = 'An input with the same name, range and shape in A a
 export const pctOne = v => v == null ? '—' : (v < 0 ? '−' : '') + (Math.abs(v) * 100).toFixed(1) + '%';
 
 /* the shape a range is really sampled with, in words */
-export function shapeLabel(dist, lo){
-  const d = effDist(dist, lo);
-  if(dist === 'logn' && d !== 'logn') return 'normal (log-normal needs a range above zero)';
+export function shapeLabel(dist, lo, hi){
+  const d = effDist(dist, lo, hi);
+  if(dist === 'logn' && d !== 'logn') return 'normal (log-normal needs a range that stays on one side of zero)';
   return d === 'logn' ? 'log-normal' : d === 'uni' ? 'uniform (full range)' : 'normal';
 }
 
@@ -79,10 +79,10 @@ export function cashflowMethod(spec, horizon, n, bandN = n){
   const groups = {'normal': [], 'log-normal': [], 'fixed': []};
   spec.periods.forEach((p, t) => {
     const lo = Math.min(p.lo, p.hi), hi = Math.max(p.lo, p.hi);
-    groups[lo === hi ? 'fixed' : effDist('auto', lo) === 'logn' ? 'log-normal' : 'normal'].push('t' + t);
+    groups[lo === hi ? 'fixed' : lo > 0 || hi < 0 ? 'log-normal' : 'normal'].push('t' + t);
   });
   const shapes = Object.entries(groups).filter(([, ts]) => ts.length).map(([k, ts]) => k + ': ' + ts.join(', '));
-  return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal above zero, normal otherwise): ' +
+  return 'Flows arrive at the end of each period, so t0 is not discounted. Shapes (log-normal, mirrored for money out; normal if a range reaches zero): ' +
     shapes.join('; ') + '. ' + linkMethod(spec.link) + ' ' + n.toLocaleString('en-GB') + ' runs with a fixed seed' +
     (bandN < n ? '. The chart uses the first ' + bandN.toLocaleString('en-GB') + ' runs' : '') + '.';
 }
@@ -235,15 +235,15 @@ const magnitude = text => text.slice(0, -1).trim() + ' ' + SUFFIX_WORD[text.slic
 /* ---------- shapes ---------- */
 export const rangeAria = (name, side, dist) => name + ' ' + side + ' (' + (dist === 'uni' ? 'full range' : '90% interval') + ')';
 export function distOverrideNotes(varNames, ranges, dists){
-  return varNames.filter(n => dists[n] === 'logn' && Math.min(...ranges[n]) <= 0)
+  return varNames.filter(n => dists[n] === 'logn' && effDist('logn', Math.min(...ranges[n]), Math.max(...ranges[n])) !== 'logn')
     .map(n => nm(n) + ' is set to log-normal but its range reaches zero, so it runs as normal.');
 }
 /* what the estimate page's method line says: the shape each range really uses */
 export function estimateMethod(varNames, ranges, dists, n, exact = false){
   const counts = new Map();
   for(const v of varNames){
-    const [a, b] = ranges[v], lo = Math.min(a, b);
-    const k = a === b ? 'fixed' : effDist(dists[v], lo) === 'logn' ? 'log-normal' : effDist(dists[v], lo) === 'uni' ? 'uniform (full range)' : 'normal';
+    const [a, b] = ranges[v], d = effDist(dists[v], Math.min(a, b), Math.max(a, b));
+    const k = a === b ? 'fixed' : d === 'logn' ? 'log-normal' : d === 'uni' ? 'uniform (full range)' : 'normal';
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   const order = ['log-normal', 'normal', 'uniform (full range)', 'fixed'];

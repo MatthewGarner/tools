@@ -27,13 +27,12 @@ test('the recommendation really changes at the printed flip point', () => {
 });
 
 /* E[min(1, max(0, X))] by adding up 400,000 equal slices of the distribution, written apart from the engine. */
-test('a ranged probability uses the average the runs use: skewed, then limited to 0–100%', () => {
+test('a ranged probability uses the average the runs use: normal, then limited to 0–100%', () => {
   for(const [lo, hi] of [[0.2, 0.8], [0.05, 0.9], [0, 0.2], [0, 1], [0.7, 1]]){
-    const z = 1.6448536, n = 400000, logn = lo > 0;
-    const mu = logn ? (Math.log(lo) + Math.log(hi)) / 2 : (lo + hi) / 2, s = logn ? Math.log(hi / lo) / (2 * z) : (hi - lo) / (2 * z);
+    const z = 1.6448536, n = 400000, mu = (lo + hi) / 2, s = (hi - lo) / (2 * z);
     let sum = 0, weight = 0;
     for(let i = 0; i < n; i++){
-      const u = -9 + 18 * (i + 0.5) / n, w = Math.exp(-u * u / 2), x = logn ? Math.exp(mu + s * u) : mu + s * u;
+      const u = -9 + 18 * (i + 0.5) / n, w = Math.exp(-u * u / 2), x = mu + s * u;
       sum += w * Math.min(1, Math.max(0, x)); weight += w;
     }
     const m = parse('Pick\n  A\n    X (p=' + lo + '-' + hi + '): 100\n    Y (p=rest): 0\n  B: 1');

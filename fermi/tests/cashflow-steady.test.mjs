@@ -22,9 +22,11 @@ test('the run counts: 40,000 runs, a chart from the first 10,000', () => {
 });
 
 test('the chart band is exactly the first 10,000 runs, unchanged for a model with no point range', () => {
-  const was = [["-242253.6179", "-214948.6637", "-187878.1599"], ["-260896.2003", "-225060.3732", "-189065.9769"],
-    ["-211643.4528", "-170797.0714", "-127249.8598"], ["-126965.9955", "-77006.1191", "-21597.1082"],
-    ["-39818.8323", "17752.7402", "81502.1643"], ["46598.9065", "112462.6995", "185505.0102"]];   // captured from the 10,000-run page before this change
+  /* captured when money out became the mirror of money in. A separate 400,000-run simulation of the first two periods gave
+     -241104, -212144, -186727 and -259457, -222614, -187791 */
+  const was = [["-241074.9313", "-212080.9343", "-186779.4274"], ["-259517.0601", "-222552.5073", "-187553.6215"],
+    ["-210291.2704", "-168479.0903", "-125798.5731"], ["-125152.2729", "-74901.7807", "-19908.2882"],
+    ["-38008.3374", "19781.7188", "83467.5428"], ["48370.4308", "114398.1121", "187320.2359"]];
   const r = simulateCashflow(invest, {seed: CF_SEED});
   assert.deepEqual(r.band.map(b => [b.p10, b.p50, b.p90].map(x => x.toFixed(4))), was);
   assert.deepEqual(simulateCashflow(invest, {seed: CF_SEED, n: 10000}).band, r.band);

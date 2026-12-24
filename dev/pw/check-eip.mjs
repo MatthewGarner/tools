@@ -534,7 +534,7 @@ if(scope.wants('tree')){
   /* TR-5: the pick at average values and the simulation disagree (odds that do not sum to one are scaled in every run): the
      page says so, and so does the exported picture, whose flip list says it stands on average values */
   {
-    const {page, errs} = await open('title: Seam check\nR\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 340k');
+    const {page, errs} = await open('title: Seam check\nR\n  Bold\n    Hit (p=0.05-0.9): 1M\n    Miss (p=0.5): 0\n  Safe: 470k');
     const seam = 'At average values, Bold is ahead. Across the full ranges, Safe is ahead.';
     check('tree: the page shows the seam line', (await page.locator('#seam').innerText()).trim() === seam);
     await openExportMenu(page);

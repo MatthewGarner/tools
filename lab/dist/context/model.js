@@ -17,15 +17,17 @@ export function decide(facts,threshold,unknown){
   if(facts.dependency===false)reasons.push('The partner is not ready.');
   if(Object.hasOwn(facts,'ready')&&facts.ready<threshold)reasons.push(`Readiness ${facts.ready}% is below ${threshold}%.`);
   if(reasons.length)return {choice:'hold',reasons,missing:[]};
-  if(facts.rollback===false)return {choice:'pilot',reasons:['There is no rollback: restrict the release to a pilot.'],missing:[]};
   const missing=['ready','blocker','rollback','dependency'].filter(id=>!Object.hasOwn(facts,id));
-  if(missing.length)return {choice:unknown,reasons:[`${missing.map(id=>labels[id]).join(', ')} missing. Apply the missing-evidence policy: ${unknown}.`],missing};
+  // No rollback caps the policy at a pilot. It never loosens a policy to hold.
+  const capped=facts.rollback===false&&unknown==='launch';
+  if(missing.length)return {choice:capped?'pilot':unknown,reasons:[`${missing.map(id=>labels[id]).join(', ')} missing. Apply the missing-evidence policy: ${unknown}.`,...(capped?['There is no rollback: restrict the release to a pilot.']:[])],missing};
+  if(facts.rollback===false)return {choice:'pilot',reasons:['There is no rollback: restrict the release to a pilot.'],missing:[]};
   return {choice:'launch',reasons:['Readiness meets the threshold; no blocker; partner ready; rollback available.'],missing:[]};
 }
 export function project(state){validate(state);let available=factIds.slice();const layers=[],lostAt={};let reading=0;for(let i=0;i<3;i++){
   let remaining=state.capacities[i];const carried=[],dropped=[];
   for(const id of state.orders[i])if(available.includes(id)){if(state.costs[id]<=remaining){carried.push(id);remaining-=state.costs[id];}else{dropped.push(id);lostAt[id]=i;}}
-  const used=state.capacities[i]-remaining;reading+=used;layers.push({index:i,received:available,carried,dropped,used,remaining});available=carried;
+  const used=state.capacities[i]-remaining;reading+=used;layers.push({index:i,received:available,carried,dropped,used,remaining});available=carried.slice();
  }
  const report=available.slice(),retrieved=[],unanswered=[],alreadyPresent=[];let queryTime=0;
  for(const id of state.queries){if(available.includes(id)){alreadyPresent.push(id);continue;}if(queryTime+state.queryDuration<=state.decisionWindow){queryTime+=state.queryDuration;available.push(id);retrieved.push(id);}else unanswered.push(id);}

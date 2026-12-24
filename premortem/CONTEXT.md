@@ -4,7 +4,7 @@
 
 - **Premortem** is a workshop that treats a future failure as already real, so a group can name failure modes before commitment makes them costly to raise.
 - **Risk** is a failure mode. Risks may carry likelihood and impact ranges; only risks are exposure-ranked or included in the portfolio estimate.
-- **Exposure** is likelihood times impact: an average over whether a risk happens. The **actual loss range** beside the portfolio exposure is what one run costs, where each risk either happens or does not. It is wider, and neither figure stands in for the other.
+- **Exposure** is likelihood times impact: an average over whether a risk happens. The register shows and orders risks by its average, with P10 to P90 beside it. The **actual loss range** beside the portfolio exposure is what one run costs, where each risk either happens or does not. It is wider, and neither figure stands in for the other.
 - **Pre-parade** is the inverse workshop: it treats a future success as already real, then identifies the **opportunities** deliberately made true. It is not an optimistic risk register.
 - **Opportunity** is an actionable condition that contributed to the stated success. It has no likelihood, impact, exposure, or portfolio number: those would manufacture confidence rather than record a commitment.
 - **Success register** is the kept artefact from a pre-parade. It ranks opportunities by an explicit must-make-true mark and then the group’s action votes.

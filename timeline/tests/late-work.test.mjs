@@ -17,9 +17,10 @@ function rng(seed){
   const u = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   return () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
 }
+/* the engine rounds each finish to its nearest day, so a predecessor open today finishes after today + 1/2; a chance by a day is read at that day */
 /* n accepted draws of `draw`, sorted; a draw of null is a run that contradicts what is known today */
 function runs(draw, n = 120000){ const out = []; while(out.length < n){ const v = draw(); if(v !== null) out.push(v); } return out.sort((a, b) => a - b); }
-const q = (xs, p) => xs[Math.floor(p * xs.length)], share = (xs, day) => xs.filter(x => x < day + .5).length / xs.length;
+const q = (xs, p) => xs[Math.floor(p * xs.length)], share = (xs, day) => xs.filter(x => x <= day).length / xs.length;
 
 test('what follows an overdue predecessor waits for it: the predecessor is not done by today', () => {
   const m = read(`A: Design ${at(-30)} .. ${at(10)}\nA: Build [after: Design] [takes: 2w..4w] [before: Conf]\nConf ${at(30)} [fixed]`), it = by(m, 'Build');
@@ -40,13 +41,13 @@ test('the same holds when the predecessor is itself worked out from an actual st
 
 test('work past its middle estimate: the chance uses its own skewed duration, given it is not done', () => {
   const m = read(`A: Build [started: ${at(-70)}] [takes: 6w..12w] [before: Conf]\nConf ${at(21)} [fixed]`), it = by(m, 'Build');
-  const S = d => 1 - normCdf(Math.log((d + .5 + 70) / 42) / (Math.log(2) / Z));
+  const S = d => 1 - normCdf(Math.log((d + 70) / 42) / (Math.log(2) / Z));
   pp(it.deadline.p, 1 - S(21) / S(0), 1e-9, 'chance by the deadline');
   pp(it.deadline.written, 1 - S(21), 1e-9, 'as written');
 });
 
 test('a wide duration read early and late: 4 to 16 weeks, by 2 weeks and by 10', () => {
-  for(const [day, want] of [[14, .271], [70, .803]]){                    // Φ(ln((day + ½) / 28) / σ), σ = ln 4 / 1.2816
+  for(const [day, want] of [[14, .261], [70, .8016]]){                    // Φ(ln(day / 28) / σ), σ = ln 4 / 1.2816
     const it = by(read(`A: Build [started: ${at(0)}] [takes: 4w..16w] [before: Conf]\nConf ${at(day)} [fixed]`), 'Build');
     pp(it.deadline.p, want, .002, 'by day ' + day);
   }
@@ -70,4 +71,13 @@ test('a predecessor many standard deviations late still gives a finite, near fin
   const it = by(read(`A: Design ${at(-400)} .. ${at(-398)}\nA: Build [after: Design] [takes: 2w..4w] [before: Conf]\nConf ${at(30)} [fixed]`), 'Build');
   assert.ok(it.p50 >= TODAY + 14 && it.p50 <= TODAY + 17, at(it.p50 - TODAY));
   assert.ok(it.deadline.p > 0 && it.deadline.p < 1);
+});
+
+test('the chance of finishing by the P50 day is 50% however the work is written', () => {
+  const day = 70, chanceOf = line => by(read(line + ' [before: Conf]\nConf ' + at(day) + ' [fixed]'), 'Build').deadline.written;
+  for(const [takes, start, p90] of [['14d..16d', 56, 72], ['42d..56d', 28, 84], ['10w..14w', 0, 98]]){
+    pp(chanceOf(`A: Build ${at(day)} .. ${at(p90)}`), .5, 1e-9, 'written dates');
+    pp(chanceOf(`A: Build [started: ${at(start)}] [takes: ${takes}]`), .5, 1e-9, 'started, takes ' + takes);
+  }
+  for(const spread of [2, 6, 20]) pp(chanceOf(`A: Design ${at(56)} .. ${at(56 + spread)}\nA: Build [after: Design] [takes: 14d]`), .5, .005, 'after a date with P90 ' + spread + ' days on');
 });

@@ -28,7 +28,7 @@ function uniqueFig(pre, shown, post, fig){
 const notCountedTail = n => n ? ' \u00b7 ' + n + ' single-date lane' + (n > 1 ? 's' : '') + ' not counted' : '';
 /* a lane whose open work all has other work coming after it: counted through that work */
 const coveredTail = list => (list || []).map(c => ' \u00b7 ' + c.name + ' counted through ' + (c.through.join(' and ') || 'later work')).join('');
-const sharedTail = shared => shared ? ' \u00b7 two lanes wait on the same open work, so they are not independent. This figure is a lower bound' : '';
+const sharedTail = shared => shared ? ' \u00b7 two lanes wait on the same open work, and one has written dates that do not follow it. This figure is a lower bound' : '';
 const staleTailOf = n => n ? ' \u00b7 ' + n + (n > 1
   ? ' lanes past their P90: re-estimate them' : ' lane past its P90: re-estimate it') : '';
 

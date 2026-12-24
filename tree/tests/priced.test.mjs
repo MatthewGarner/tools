@@ -188,12 +188,12 @@ test('a skewed payoff no longer splits the slider from the recommendation', () =
 });
 
 test('honesty seam (C4): evalDet can still differ from the MC policy where ranged odds are scaled to one', () => {
-  // Hit ÷ (Hit + 0.5) is concave in Hit, so the average share (0.32) is below the share at the average (0.37).
+  // Hit ÷ (Hit + 0.5) is concave in Hit, so the average share (0.45) is below the share at the average (0.49).
   const skew = parse(`Root
   Risky
     Hit (p=0.05-0.9): 1M
     Miss (p=0.5): 0
-  Safe: 340k`);
+  Safe: 470k`);
   const detRec = evalDet(skew).rec.label;
   const policy = evaluate(skew).policy.get(skew.root).label;
   assert.equal(detRec, 'Risky');

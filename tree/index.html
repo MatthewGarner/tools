@@ -177,7 +177,7 @@
     <h3>What it shows</h3>
     <p>Write a decision as an indented tree of options, chances and payoffs. You'll see the expected value of each option, the recommended path, how often that path wins and what would change the answer. Probabilities and payoffs can be 90% ranges, because you rarely know them exactly.</p>
     <h3>How values are calculated</h3>
-    <p>A range with a positive lower bound is log-normal. Other ranges are normal. When all the probabilities are fixed, expected values are exact, using the mean of each payoff. The spread of outcomes and how often each option wins come from 60,000 runs with a fixed seed.</p>
+    <p>An amount above zero is log-normal, and one below zero is its mirror image, so a cost reads the same with either sign. An amount that reaches zero is normal. A chance is normal and stays within 0 to 100%. When all the probabilities are fixed, expected values are exact, using the mean of each payoff. The spread of outcomes and how often each option wins come from 60,000 runs with a fixed seed.</p>
     <p>For uncertain probabilities, each outcome gets its average weight across those runs. Each probability is limited to 0–100%, and any remainder goes to the branch marked <code>rest</code>. If the total passes 100% or there's no remainder branch, each weight is divided by the total. With zero total weight and no remainder branch, no outcome contributes.</p>
     <p>At each decision node, the option with the highest expected value wins, or the lowest for <code>min:</code>. You decide once, not again in each run. The value at each node is the distribution of expected value, given what you don't know.</p>
     <h3>How firm is the answer?</h3>

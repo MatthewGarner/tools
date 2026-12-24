@@ -1,7 +1,8 @@
 /* FROZEN copy of tree/engine.js at c1ed66bd (before the head-to-head limit and the flip-search shortcut), kept only so
    head-to-head.test.mjs can prove the live engine returns the same results. Do not edit or import elsewhere.
-   One deliberate change since: evalDet, refMid and a flip's base read a range as its average, not its middle, as the live engine does
-   (averages.test.mjs works those averages out separately). Everything the copy exists to check is untouched. */
+   Two deliberate changes since: evalDet, refMid and a flip's base read a range as its average, not its middle, as the live engine does
+   (averages.test.mjs works those averages out separately); and the ranges follow the live law, a chance normal and an amount below
+   zero the mirror of one above (range-reading.test.mjs works that out separately). Everything the copy exists to check is untouched. */
 /* Monte Carlo rollback for decision trees. Pure — no DOM.
    Semantics (spec §2):
    - Ranges are 90% intervals (log-normal when lo>0, normal otherwise; probabilities
@@ -30,6 +31,7 @@ export const WORLDS = 60000;
 /* the exact mean of an authored range under the engine's law */
 export function rangeMean(range){
   if(range.lo === range.hi) return range.lo;
+  if(range.hi < 0) return -rangeMean({lo: -range.hi, hi: -range.lo});
   if(range.lo > 0){
     const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2;
     const sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
@@ -43,6 +45,7 @@ export function rangeMean(range){
 const Z10 = 1.2815515655446004;
 function leafQuantiles(range){
   if(range.lo === range.hi) return {p10: range.lo, p50: range.lo, p90: range.lo};
+  if(range.hi < 0){ const m = leafQuantiles({lo: -range.hi, hi: -range.lo}); return {p10: -m.p90, p50: -m.p50, p90: -m.p10}; }
   if(range.lo > 0){
     const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2, sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
     return {p10: Math.exp(mu - Z10 * sg), p50: Math.exp(mu), p90: Math.exp(mu + Z10 * sg)};
@@ -126,13 +129,18 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
     }
   }
 
-  function sampleArr(range){
+  function sampleArr(range, isProb = false){
     const out = new Float64Array(sims);
     if(range.lo === range.hi){ out.fill(range.lo); return out; }
-    if(range.lo > 0){
+    if(!isProb && range.lo > 0){
       const mu = (Math.log(range.lo) + Math.log(range.hi)) / 2;
       const sg = (Math.log(range.hi) - Math.log(range.lo)) / (2 * Z90);
       fillNormals(out, true, mu, sg);
+    } else if(!isProb && range.hi < 0){
+      const mu = (Math.log(-range.lo) + Math.log(-range.hi)) / 2;
+      const sg = (Math.log(-range.lo) - Math.log(-range.hi)) / (2 * Z90);
+      fillNormals(out, true, mu, -sg);
+      for(let i = 0; i < sims; i++) out[i] = -out[i];
     } else {
       const mu = (range.lo + range.hi) / 2, sg = (range.hi - range.lo) / (2 * Z90);
       fillNormals(out, false, mu, sg);
@@ -186,7 +194,7 @@ export function evaluate(model, {sims = WORLDS, seed = 0x5EED} = {}){
       const nKids = node.children.length;
       /* every probability at this node a point: each world has the same weights, so E[q_i] is exact */
       const allPoints = node.children.every(c => c.p === 'rest' || c.p.lo === c.p.hi);
-      const pArrs = allPoints ? null : node.children.map(c => c.p === 'rest' ? null : sampleArr(c.p));
+      const pArrs = allPoints ? null : node.children.map(c => c.p === 'rest' ? null : sampleArr(c.p, true));
       arr = own;
       const ps = new Float64Array(nKids);
       const probabilityTotals = new Float64Array(nKids), firstWorld = new Float64Array(nKids);
