@@ -255,7 +255,7 @@ checks must likewise exclude controls intentionally dormant until hover or focus
 ## Edit-in-place checks
 
 `check-eip.mjs` runs one file per tool from `dev/pw/eip/`. Add a tool's checks to its own file, and helpers that several
-tools need to `eip/_shared.mjs`.
+tools need to `dev/pw/eip/_shared.mjs`.
 
 ## Waiting in browser suites
 
