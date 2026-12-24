@@ -38,7 +38,7 @@ energy/
     index.html, style.css
     tests/          node test suites beside the tool (*.test.mjs)
   index.html        the energy-origin landing
-  sw.js             the energy-origin service worker (offline-first)
+  sw.js             the energy-origin service worker (offline-first), written at deploy and not committed
   manifest.webmanifest, icons/
 ```
 

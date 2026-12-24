@@ -3,7 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {evaluate, evalDet, probabilityMean, rangeMean, Z90} from '../engine.js';
+import {evaluate, evalDet, probabilityMean, rangeMean} from '../engine.js';
+import {Z90} from '../../assets/series.js';
 import {shiftRange} from '../format.js';
 import {slices, worthFinding} from '../worth.js';
 import {outcome} from '../../volvelle/metric-decision.js';

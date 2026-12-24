@@ -1,5 +1,6 @@
 /* Generates content-addressed, complete static releases for both origins.
-   Run after changing any shipped file: node dev/gen-sw.mjs. */
+   Vercel runs this as its build step (npm run build), and the local servers make the same
+   workers as they serve. The files are not committed. */
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -37,6 +38,15 @@ export function workers(){
     });
     return {file, source: generateWorker(prefix, entries), count: urls.length, bytes};
   });
+}
+
+/* For the local servers: a worker's source, or null for any other path. A test run
+   serves one release; by hand, each load sees your edits. */
+let release;
+export function offlineWorker(path){
+  if(path !== '/home/sw.js' && path !== '/energy/sw.js') return null;
+  if(!release || !process.argv.includes('--exit-with-parent')) release = workers();
+  return release.find(({file}) => '/' + file === path).source;
 }
 
 if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){

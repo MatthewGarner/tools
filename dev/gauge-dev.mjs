@@ -3,6 +3,7 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {toToolsPath} from './origins.mjs';
+import {offlineWorker} from './gen-sw.mjs';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createSession, putResponse, getSession, reveal, endSession, openRound2} from '../api/gauge/_lib.js';
@@ -52,7 +53,7 @@ const server = createServer(async (req, res) => {
   let p = toToolsPath(normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));
   if(p.endsWith('/')) p += 'index.html';
   try{
-    const data = await readFile(join(ROOT, p));
+    const data = offlineWorker(p) ?? await readFile(join(ROOT, p));
     res.writeHead(200, {'Content-Type': MIME[extname(p)] || 'application/octet-stream'});
     res.end(data);
   }catch(e){

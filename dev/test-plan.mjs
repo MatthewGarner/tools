@@ -6,7 +6,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {TOOL_DIRS, ENERGY_TOOL_DIRS} from './tool-dirs.mjs';
 import {LAB_ROUTES} from './suite-pages.mjs';
 import {HANDOFF_CONTRACTS} from './handoff-contracts.mjs';
-import {workers} from './gen-sw.mjs';
+import {reachesFigures} from './shared-figures.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 // Read the same simple node command used by npm and CI. Keep its globs
@@ -129,9 +129,6 @@ export function dependencyEdges(sources){
   const paths = Array.from(sources, ([path]) => path);
   const edges = [], references = [];
   for(const [file, source] of sources){
-    // Release manifests enumerate every asset; they are generated dependents,
-    // not a reason that a calculator edit changes every other tool's behavior.
-    if(['home/sw.js','energy/sw.js'].includes(file)) continue;
     for(const match of source.matchAll(IMPORT_CALL)){
       const operand = source.slice(match.index + match[0].length);
       if(!/^\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*\)/.test(operand)){
@@ -175,7 +172,7 @@ export function dependencyEdges(sources){
   return {edges, references};
 }
 
-export function planChanges(paths, {edges = [], references = [], deleted = [], generated = [], uncertain} = {}){
+export function planChanges(paths, {edges = [], references = [], deleted = [], uncertain} = {}){
   const files = [...new Set(paths)].sort();
   const full = reason => ({mode:'full', files, tools:[], suites:SUITES, reasons:[reason]});
   if(uncertain) return full(uncertain);
@@ -185,16 +182,15 @@ export function planChanges(paths, {edges = [], references = [], deleted = [], g
   if(files.every(isDocumentation)) return {mode:'docs', files, tools:[], suites:[], reasons:['Only allowlisted documentation changed']};
   const changed = new Set();
   for(const file of files){
-    if(isDocumentation(file) || generated.includes(file)) continue;
+    if(isDocumentation(file)) continue;
     const tool = owner(file);
     if(!tool) return full('Shared, infrastructure or unknown path: ' + file);
     changed.add(tool);
   }
-  if(!changed.size) return full('Generated files changed without an owned source change');
   // Start dependency propagation at changed FILES, not every file owned by
   // their tool. Roadmap's legacy CodeMirror URL is imported widely; changing
   // its parser must not pretend that the shared editor bundle also changed.
-  const dependentFiles = expandTools(files.filter(f => !generated.includes(f)), references);
+  const dependentFiles = expandTools(files, references);
   for(const file of dependentFiles){
     if(files.includes(file)) continue;
     const tool = owner(file);
@@ -208,7 +204,6 @@ export function planChanges(paths, {edges = [], references = [], deleted = [], g
   return {mode:'affected', files, tools, suites, reasons:[
     'Changed tools: ' + [...changed].join(', '),
     'Include consumers and both endpoints of registered handoffs',
-    ...(generated.length ? ['Generated workers match their unchanged generator; Node and PWA checks still run'] : []),
   ]};
 }
 
@@ -240,15 +235,9 @@ export function repositoryPlan(options = {}){
   const deleted = files.filter(file => !existsSync(join(ROOT, file)));
   if(deleted.length) return planChanges(files, {deleted});
   if(files.every(isDocumentation))return planChanges(files);
-  const graph = repositoryGraph(files);
-  const generated = [];
-  if(files.some(file => ['home/sw.js','energy/sw.js'].includes(file)) &&
-      !files.some(file => ['dev/gen-sw.mjs','dev/sw-release.mjs'].includes(file))){
-    for(const worker of workers())
-      if(files.includes(worker.file) && readFileSync(join(ROOT, worker.file), 'utf8') === worker.source)
-        generated.push(worker.file);
-  }
-  return planChanges(files, {...graph, generated});
+  const graph = repositoryGraph(files), plan = planChanges(files, graph), figures = reachesFigures(files, graph.references);
+  if(figures.length) plan.reasons.push('Volvelle or Decisions also uses ' + figures.join(', ') + '. Check their figures too; Obsidian and the package change with the next Volvelle release');
+  return plan;
 }
 
 export function toolPlan(names){
