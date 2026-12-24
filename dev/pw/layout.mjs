@@ -658,6 +658,35 @@ if(scope.wants('/roadmap/')){
   }
 }
 
+/* Bets' board beside a folded editor. It is drawn 1240 wide, so in a 1280 window (a 1196 pane) its right edge sat past the
+   pane under a control that reads Fit. It is laid out for a pane from 1152 up, on arrival and on a resize; its words keep
+   their size, and the exported board keeps its 1240. */
+if(scope.wants('/bets/')){
+  const page = await browser.newPage({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
+  const errors = trackErrors(page);
+  await visit(page, BASE + '/bets/#' + Buffer.from('title: Reading portfolio\nunit: £k\nGrowth\n  Referral flow: stake 80, odds 40-60%, payoff 300-500\n' +
+    '  Paid acquisition: stake 220, odds 100%, payoff 150-300\n', 'utf8').toString('base64'));
+  await page.locator('#preview svg').waitFor();
+  for(const width of [1280, 1366, 1240, 1310]){
+    await page.setViewportSize({width, height: 900});
+    const read = () => page.evaluate(() => {
+      const pv = document.querySelector('#preview'), svg = pv.querySelector('svg'), pane = pv.getBoundingClientRect();
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim());
+      return {pane: pv.clientWidth, pans: pv.scrollWidth - pv.clientWidth, min: Math.min(...texts.map(t => parseFloat(getComputedStyle(t).fontSize) * scale)),
+        cut: texts.filter(t => { const r = t.getBoundingClientRect(); return r.right > pane.right || r.left < pane.left; }).map(t => t.textContent),
+        fit: document.querySelector('#zoomctl [data-z="fit"]')?.getAttribute('aria-pressed')};
+    });
+    await until(async () => (await read()).pans <= 1);
+    const m = await read(), tag = 'bets Fit at ' + width + ', pane ' + m.pane;
+    check(tag + ': #preview does not scroll sideways (overflow ' + m.pans + 'px)', m.fit === 'true' && m.pans <= 1);
+    check(tag + ': no words are cut at the edge (' + m.cut.join(' | ') + ')', m.cut.length === 0);
+    check(tag + ': the smallest text is at least 12px (' + m.min.toFixed(1) + 'px)', m.min >= 11.99);
+  }
+  check('bets Fit: no console errors', errors.length === 0);
+  await page.close();
+}
+
 /* Roadmap Fit with the source rail OPEN. The pane beside the rail is 520 to 700 wide on a laptop, and Horizons, Spotlight and
    Register used to keep their 1440 native width there and pan under a control that reads Fit, with only the advice. Each view
    is laid out for the pane instead: nothing pans, no word is cut, and nothing is below 11.5px (titles 16px or more). The

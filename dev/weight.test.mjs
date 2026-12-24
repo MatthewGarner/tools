@@ -142,8 +142,8 @@ const PAGES = {
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
 // bets +3_200: the average and the worst 5% of runs, on every Bets view
 // timeline +2_000: an exact day's chance counts in full, and work that started early is named (timeline/derive.js, mergebias.js)
-// bets +1_400: amounts in k, M and B read in the board's unit (bets/parse.js); tree +400: "800-900k" shares its k (tree/parse.js)
-const ARTICLE_BUDGETS={roadmap:326000,timeline:292000,case:215000,paths:217000,bets:204400,tree:175900};   // tree +2500: the average of a ranged probability, and moving a range to one
+// bets +1_400: amounts in k, M and B read in the board's unit (bets/parse.js), +1_000: the board fits a pane a little short of its width (bets/render.js); tree +400: "800-900k" shares its k (tree/parse.js)
+const ARTICLE_BUDGETS={roadmap:326000,timeline:292000,case:215000,paths:217000,bets:205400,tree:175900};   // tree +2500: the average of a ranged probability, and moving a range to one
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
