@@ -1720,7 +1720,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#backlog').fill('20');
     await page.waitForFunction(() => document.querySelector('#triagewrap svg')?.textContent.includes('backlog of 20 items'));
     const t = await page.locator('#triagewrap svg').innerHTML();
-    return /QUEUE TRIAGE/.test(t) && (t.match(/data-bar/g) || []).length === 4;
+    return /<text/.test(t) && (t.match(/data-bar/g) || []).length === 4;
   })());
   check('flow(' + theme + '): triage drain framing on an overloaded pile',
     /pile|clears|never/i.test(await page.locator('#triagewrap svg').innerHTML()));
@@ -1729,19 +1729,19 @@ for(const theme of FLOW_THEMES){
     await page.locator('#expedite').fill('1');
     await page.waitForFunction(() => document.querySelector('#expeditewrap svg')?.textContent.includes('same people and WIP'));
     const e = await page.locator('#expeditewrap svg').innerHTML();
-    return /EXPEDITE LANE/.test(e) && /same people and WIP/i.test(e) && /STANDARD/.test(e);
+    return /Expedited work averages/.test(e) && /same people and WIP/i.test(e) && />Standard</.test(e);
   })());
   await lens('dice');
   check('flow(' + theme + '): dependent dice keeps local capacity distinct from flow', await (async () => {
     const d = await page.locator('#dicewrap svg').innerHTML();
-    return /DEPENDENT DICE/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
+    return /Every station averages/.test(d) && /Step 1/.test(d) && /Work waiting/.test(d);
   })());
   check('flow(' + theme + '): dependent dice can be re-rolled without losing its artifact', await (async () => {
     const before = await page.locator('#dicewrap svg').innerHTML();
     await page.getByRole('button', {name: 'Roll again'}).click();
     await page.waitForFunction(old => document.querySelector('#dicewrap svg').innerHTML !== old, before);
     const after = await page.locator('#dicewrap svg').innerHTML();
-    return after !== before && /DEPENDENT DICE/.test(after);
+    return after !== before && /Every station averages/.test(after);
   })());
   check('flow(' + theme + '): readout svg decodes as an image', await svgDecodes(page, '#verdictwrap svg'));
   check('flow(' + theme + '): no undefined/NaN leaks into any svg', await (async () => {

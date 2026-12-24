@@ -91,18 +91,18 @@ test('markdown summary carries every decision lens when given', () => {
 test('expedite card names the service-class trade and does not promise free capacity', () => {
   const r = expediteSensitivity(healthy, {expeditePerWeek: 1});
   const svg = renderExpedite(r, ctx);
-  assert.match(svg, /EXPEDITE LANE/);
+  assert.match(svg, /Expedited work averages/);
   assert.match(svg, /same people and WIP|same people/i);
-  assert.match(svg, /EXPEDITED/);
-  assert.match(svg, /STANDARD/);
+  assert.match(svg, />Expedited</);
+  assert.match(svg, />Standard</);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
 });
 
 test('dependent dice card states local/system distinction and keeps every step visible', () => {
   const game = diceGame({stations: 5, days: 30, seed: 4});
   const svg = renderDice(game, ctx);
-  assert.match(svg, /DEPENDENT DICE/);
-  assert.equal((svg.match(/STEP /g) || []).length, 5);
+  assert.match(svg, /Every station averages/);
+  assert.equal((svg.match(/>Step \d/g) || []).length, 5);
   assert.match(svg, /dependencies turn variation into waiting/i);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
 });
