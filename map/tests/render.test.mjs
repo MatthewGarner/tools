@@ -22,12 +22,9 @@ test('assumptions map renders zones, cards, axes, verdict', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80 :: test: interview five\nB @ 70,60\nC', {edit:true});
   assert.ok(svg.startsWith('<svg'));
   assert.ok(svg.includes('data-plane'));
-  assert.ok(svg.includes('TEST FIRST'));
-  /* axis names print LITERALLY uppercase with absolute tracking (Swiss 6c) —
-     a CSS text-transform would not survive the export */
-  assert.match(svg, /letter-spacing="1\.80"[^>]*>EVIDENCE</);
-  assert.ok(!/>Evidence</.test(svg), 'no sentence-case axis label left in the plane');
-  assert.ok(svg.includes('data-raw="Evidence"'), 'the rewrite still carries the author’s own casing');
+  assert.ok(svg.includes('>Test first<'));
+  assert.match(svg, />Evidence</, 'an axis name prints as it was written');
+  assert.ok(svg.includes('data-raw="Evidence"'));
   assert.ok(svg.includes('data-edit="label"'));
   assert.ok(svg.includes('is in test first'));
   assert.ok(!svg.includes('NaN'));
@@ -43,15 +40,15 @@ test('map annotations never need leader lines: a label belongs beside its mark o
 
 test('unplaced items render in a tray with data-tray; tray absent when all placed', () => {
   const withTray = run('preset: assumptions\nA @ 20,80\nLegal sign-off');
-  assert.ok(withTray.includes('UNPLACED'));
+  assert.ok(withTray.includes('Not placed yet: 1'));
   assert.ok(withTray.includes('data-tray'));
   const without = run('preset: assumptions\nA @ 20,80');
-  assert.ok(!without.includes('UNPLACED'));
+  assert.ok(!without.includes('Not placed yet'));
 });
 
 test('grid hairlines and named-cell labels; anonymous cells unlabelled', () => {
   const svg = run('zones: grid 2x2\nzone 1,2: Quick wins\nx: E\ny: V\nP @ 80,20');
-  assert.ok(svg.includes('QUICK WINS'));
+  assert.ok(svg.includes('>Quick wins<'));
   assert.ok(!svg.includes('>1,1<'));      // anonymous cell gets no label text
 });
 
@@ -126,7 +123,8 @@ test('zone labels remain available as semantic geometry while authored marks sta
   const item = svg.match(/<text data-edit="label"[^>]*x="([\d.]+)" y="([\d.]+)"/);
   assert.ok(label && item);
   const mark = svg.match(/transform="rotate\(45 ([\d.]+) ([\d.]+)\)"/);
-  assert.ok(mark && +mark[1] === 277 && +mark[2] === 433, 'the map never silently moves an authored position');
+  const [px, py, pw, ph] = svg.match(/data-plane="1"[^>]*x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/).slice(1).map(Number);
+  assert.ok(mark && +mark[1] === px + pw / 4 && +mark[2] === py + ph * 3 / 4, 'the map never silently moves an authored position');
 });
 
 test('authored positions unchanged by nudge: markers stay at exact coordinates', () => {
@@ -139,14 +137,13 @@ test('authored positions unchanged by nudge: markers stay at exact coordinates',
 
 test('flagged items use the restrained red only for the semantic test-first claim', () => {
   const svg = run('preset: assumptions\nUntested bet @ 20,80', {edit:true});
-  /* the err-inked label … */
-  const lab = svg.match(/<text data-edit="label"[^>]*x="([\d.]+)" y="([\d.]+)"[^>]*fill="#b33"/);
-  assert.ok(lab, 'flagged label carries the err hue');
-  /* and the diamond itself is err-inked (geometry survives greyscale) */
+  /* the point carries the warning; its name stays in ink, and the reading beside the field says what is missing */
+  assert.doesNotMatch(svg, /data-edit="label"[^>]*fill="#b33"/);
+  assert.match(svg, /fill="#b33">No test designed/);
   assert.match(svg, /<rect [^>]*fill="#b33" transform="rotate\(45 /);
   /* an unflagged item gets neither red label nor red marker */
   const clean = run('preset: assumptions\nSettled bet @ 20,80 :: test: five interviews', {edit:true});
-  assert.doesNotMatch(clean, /data-edit="label"[^>]*fill="#b33"/, 'a settled item is not painted as a warning');
+  assert.doesNotMatch(clean, /<rect [^>]*fill="#b33"/, 'a settled item is not painted as a warning');
 });
 
 test('placed cards carry data-edit="cardmenu" with a >=44px data-hit rect as the first child; tray items do not', () => {
@@ -212,8 +209,8 @@ test('axis y-label hit box is clamped so it never runs past x=0', () => {
 test('non-editable wide and narrow renders contain no interaction chrome', () => {
   const source = 'zones: grid 2x2\nzone 1,2: Quick wins\nx: Effort\ny: Value\nPlaced @ 20,80\nUnplaced';
   for(const svg of [run(source), run(source, {width:390})]){
-    assert.match(svg, /Placed|PLACED/);
-    assert.match(svg, /Unplaced|UNPLACED/);
+    assert.match(svg, /Placed/);
+    assert.match(svg, /Unplaced/);
     assert.doesNotMatch(svg, /data-(?:edit|hit|menu|title-hit|position-hit)=/);
     assert.doesNotMatch(svg, /role="button"|tabindex="0"/);
   }
@@ -244,7 +241,7 @@ test('card hit rects never overlap on the default first-run example (EXAMPLES[0]
     const rects = hitRects(run(src, extra));
     assert.equal(rects.length, 8, 'seven placed cards + the unplaced tray item get hit rects');
     const svg = run(src, extra);
-    assert.doesNotMatch(svg, /FIELD INDEX · SOURCE ORDER/,
+    assert.doesNotMatch(svg, /Items by number/,
       'the first-run map keeps its claim labels in the coordinate field');
     const hit = anyOverlap(rects);
     assert.equal(hit, null, extra.slide ? 'slide-mode default overlaps ' + hit : 'default overlaps ' + hit);
@@ -269,7 +266,7 @@ test('crowded stack keeps direct claims while reserving distinct 44px menu plane
   const svg = run('x: A\ny: B\nAlpha @ 50,50\nBeta @ 50,50\nGamma @ 50,50', {edit: true});
   const rects = hitRects(svg);
   assert.equal(rects.length, 3);
-  assert.doesNotMatch(svg, /FIELD INDEX · SOURCE ORDER/);
+  assert.doesNotMatch(svg, /Items by number/);
   assert.equal(anyOverlap(rects), null, 'direct menu planes must remain separate');
   assert.ok(rects.every(r => r.h >= 44), 'each menu route remains a true 44px target');
 });
@@ -289,20 +286,20 @@ test('metrics row is gone without a title (the minimal header keeps its own shap
 test('verdict block: no label above it and one restrained shared key figure', () => {
   const svg = run('preset: assumptions\ntitle: T\nA @ 20,80\nB @ 30,90\nC @ 80,20\nD');
   assert.doesNotMatch(svg, />VERDICT</);
-  assert.match(svg, /font-size="24" font-weight="400"/);
+  assert.match(svg, /font-size="36" font-weight="400"/);
   assert.match(svg, /<tspan class="vfig" fill="#594278"[^>]*>2 of 3<\/tspan>/,
     'the verdict may carry exactly one shared key figure, never decorative field chrome');
   assert.match(svg, /assumptions are in test first/);
 });
 
-test('the verdict flows below the field — a long verdict never overlaps its decision margin', () => {
+test('the verdict leads the field — a long verdict pushes the field down and never overlaps it', () => {
   const long = 'verdict: ' + 'This deliberately long authored verdict keeps stating the decision and its consequence '.repeat(4) +
     '\npreset: risk\ntitle: T\nA @ 90,90\nB @ 10,10';
   const svg = run(long);
-  const ys = [...svg.matchAll(/y="([\d.]+)"[^>]*font-size="24"/g)].map(m => +m[1]);
+  const ys = [...svg.matchAll(/y="([\d.]+)"[^>]*font-size="36"/g)].map(m => +m[1]);
   assert.ok(ys.length >= 2, 'the long verdict really did wrap');
   const planeY = +svg.match(/data-plane="1"[^>]*y="([\d.]+)"/)[1];
-  assert.ok(ys.at(-1) > planeY + 540, 'the verdict starts after the coordinate field');
+  assert.ok(ys.at(-1) < planeY, 'the verdict ends before the coordinate field');
 });
 
 test('semantic item geometry is identical with and without edit chrome', () => {
@@ -324,10 +321,10 @@ test('dense native map keeps one field and moves source detail into its factual 
   const src = 'preset: risk\ntitle: Dense\n' + Array.from({length: 12}, (_, i) => `Risk ${i + 1} @ 50,50`).join('\n');
   const svg = run(src);
   assert.doesNotMatch(svg, /data-map-key=""/);
-  assert.match(svg, /FIELD INDEX · SOURCE ORDER/);
+  assert.match(svg, /Items by number/);
   for(const id of ['M01', 'M06', 'M12']) assert.ok(svg.includes(id));
   for(let i = 1; i <= 12; i++) assert.ok(svg.includes('Risk ' + i));
-  assert.equal(+svg.match(/data-plane="1"[^>]*width="([\d.]+)"/)[1], 820, 'field keeps its reading width');
+  assert.equal(+svg.match(/data-plane="1"[^>]*width="([\d.]+)"/)[1], 808, 'field keeps its reading width');
   assert.equal(+svg.match(/<svg[^>]*width="(\d+)"/)[1], 1234, 'native artboard holds a fixed decision margin');
 });
 
@@ -337,7 +334,7 @@ test('narrow dense map becomes a source-order placement ledger', () => {
   const plane = svg.match(/data-plane="1"[^>]*y="([\d.]+)"[^>]*width="([\d.]+)" height="([\d.]+)"/);
   assert.equal(+plane[2], 354);
   assert.match(svg, /data-map-layout="zone-map-phone"[^>]*data-narrow=""/);
-  assert.match(svg, /SOURCE ORDER · POSITIONS/);
+  assert.match(svg, /Up: Importance/);
 });
 
 test('the phone ledger is drawn at the width it has, so nothing is cut off at the right on a 360 or a 362 wide container', () => {

@@ -1560,26 +1560,26 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   check('map(' + theme + '): renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').innerHTML();
-  check('map(' + theme + '): zones labelled', svg.includes('TEST FIRST'));
+  check('map(' + theme + '): zones labelled', svg.includes('>Test first<'));
   check('map(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
     !svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#594278|#d6ec79)['"](?: font-family="[^"]+")?>/i.test(svg));
-  check('map(' + theme + '): unplaced tray', svg.includes('UNPLACED') && svg.includes('Legal sign-off'));
-  check('map(' + theme + '): no-test flag', svg.includes('no test designed'));
+  check('map(' + theme + '): unplaced tray', svg.includes('Not placed yet: 1') && svg.includes('Legal sign-off'));
+  check('map(' + theme + '): no-test flag', svg.includes('No test designed'));
   await openExamples(page); await page.getByRole('button', {name: 'Risk grid'}).click();
   await page.waitForTimeout(500);
   const risk = await page.locator('#preview svg').innerHTML();
-  check('map(' + theme + '): risk preset severity bands', risk.includes('SEVERE') && risk.includes('MODERATE'));
+  check('map(' + theme + '): risk preset severity bands', risk.includes('>Severe<') && risk.includes('>Moderate<'));
   check('map(' + theme + '): skills preset flags the bus factor (#69)', await (async () => {
     await openExamples(page); await page.getByRole('button', {name: 'Skills coverage'}).click();
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return svg.includes('BUS FACTOR') && /no backup named/.test(svg);
+    return /Bus factor/i.test(svg) && /no backup named/i.test(svg);
   })());
   check('map(' + theme + '): rag preset calls the watermelon (#70)', await (async () => {
     await openExamples(page); await page.getByRole('button', {name: 'RAG honesty'}).click();
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return svg.includes('WATERMELON WATCH') && /reported green/.test(svg);
+    return /Watermelon watch/i.test(svg) && /reported green/i.test(svg);
   })());
   check('map(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('map(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
@@ -1619,7 +1619,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return /Since /.test(svg) && />NEW<\/text>/.test(svg);
+    return /Since /.test(svg) && />New<\/text>/.test(svg);
   })());
   check('map(' + theme + '): no console errors', errors.length === 0);
   await page.close();

@@ -61,7 +61,7 @@ export function nudge(boxes, x0, y0, x1, y1, iters = 64){
 }
 
 export function layoutPlaced(records, {planeX, planeY, planeW, planeH, scale = 1,
-  measure, font, maxLabelW = 190, zoneObstacles = [], forceKeyed = false, interactionHeight = 0}){
+  measure, font, maxLabelW = 190, zoneObstacles = [], forceKeyed = false, interactionHeight = 0, lineH = 13}){
   const placed = records.filter(record => record.item.x != null);
   const prepared = placed.map(record => ({...record,
     lines: measuredLines(record.item.label, font, maxLabelW * scale, measure)}));
@@ -73,7 +73,7 @@ export function layoutPlaced(records, {planeX, planeY, planeW, planeH, scale = 1
 
   const boxes = prepared.map(record => {
     const w = Math.max(...record.lines.map(line => measure(line, font))) + 16 * scale;
-    const h = record.lines.length * 13 * scale + 7 * scale;
+    const h = record.lines.length * lineH * scale + 7 * scale;
     const cx = px(record.item.x), cy = py(record.item.y);
     let x = cx + 7 * scale;
     /* the nudge clamps the label with its 16px menu inside the plane; a label that only fits without the menu would slide onto its marker */

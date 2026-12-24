@@ -286,5 +286,5 @@ footer{margin: 48px 0 8px}
 .stage .action-menu .btn{padding-inline:12px}
 .stage .actions .zoomctl{border-color:var(--border);margin-right:4px}
 .stage .actions .zoomctl button + button{border-color:var(--border)}
-.stage .actions .method{flex-basis:100%;font-size:13px}
+.stage .actions .method:not(:empty){flex-basis:100%;font-size:13px}
 @media (min-width:1100px){.stage .actions #appearance{margin-left:auto}}

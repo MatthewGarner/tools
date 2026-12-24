@@ -12,7 +12,7 @@ import {addQuestionLine, removeQuestionLine, renameQuestion, setType, setUnit,
   renameOption, addOption, removeOption, addedQuestionTarget} from './edit-targets.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
-import {renderOverlay} from './render-overlay.js';
+import {renderOverlay, overlayWidth} from './render-overlay.js';
 import {sampleResponses} from './sample.js';
 import {createRelay, randomHex, sha256hex} from './relay-client.js';
 import {wireExports} from '../assets/exports.js';
@@ -20,7 +20,7 @@ import {readHashState, writeHashState} from '../assets/series.js';
 import {measure, themeColors, onThemeChange, isDark} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
-import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
+import {watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
@@ -324,8 +324,8 @@ async function initCompose(hash){
       out = '<div class="formpreview">' + renderForm(model, {editable: view === 'form'}) + '</div>';
     } else {
       const stats = sessionStats(model, sampleResponses(model));
-      // the PREVIEW carries the narrow width (<520 ⇒ phone relayout); exports never do
-      out = renderOverlay(model, stats, ctx(), {width: narrowWidth(pv), edit: true, sample: true}) + sampleReceipt(stats);
+      // the preview is laid out for the width it has; exports keep the drawing's own
+      out = renderOverlay(model, stats, ctx(), {width: overlayWidth(pv), edit: true, sample: true}) + sampleReceipt(stats);
     }
     paint(out, REVEAL); lastOut = out;
     $('revealhead').textContent = '';

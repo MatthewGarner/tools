@@ -37,8 +37,8 @@ test('header carries title, verdict, response count', () => {
 test('headlines and pills present per question', () => {
   const s = svg();
   assert.ok(s.includes('The group splits:'));
-  assert.ok(s.includes('DISCUSS'));
-  assert.ok(s.includes('median'));
+  assert.ok(s.includes('>Discuss<'));
+  assert.ok(s.includes('Median'));
 });
 
 test('named rows are labelled; anonymous are not', () => {
@@ -52,8 +52,8 @@ test('overlap band labelled when a common zone exists', () => {
   const m = parse('Weeks :: range weeks');
   const agree = [{values: [[4, 8]]}, {values: [[5, 9]]}, {values: [[3, 7]]}];
   const s = renderOverlay(m, sessionStats(m, agree), ctx);
-  assert.ok(s.includes('overlap'));
-  assert.ok(s.includes('ALIGNED'));
+  assert.ok(s.includes('Everyone includes'));
+  assert.ok(s.includes('>Aligned<'));
 });
 
 test('empty and single-response panels degrade to a message', () => {
@@ -73,10 +73,10 @@ test('question text and names are escaped', () => {
 test('header pluralizes the response count', () => {
   const m = parse('A :: prob');
   const one = renderOverlay(m, sessionStats(m, [{values: [50]}]), ctx);
-  assert.ok(one.includes('1 response ·'));       // singular, not "1 responses"
+  assert.ok(one.includes('1 response to 1 question.'));       // singular, not "1 responses"
   assert.ok(!one.includes('1 responses'));
   const two = renderOverlay(m, sessionStats(m, [{values: [50]}, {values: [60]}]), ctx);
-  assert.ok(two.includes('2 responses ·'));
+  assert.ok(two.includes('2 responses to 1 question.'));
 });
 
 test('deterministic: same inputs, identical string', () => {
@@ -90,12 +90,12 @@ function wellFormed(svg){
   ook((svg.match(/"/g) || []).length % 2 === 0, 'balanced attribute quotes');
   ook(!/\bNaN\b|\bundefined\b/.test(svg), 'no NaN/undefined');
 }
-test('chips panel: bar + share per option, both winner pills, XML-decodable', () => {
+test('chips panel: bar + share per option, both winners named, XML-decodable', () => {
   const model = parse('Pick :: chips Acme | BuildCo');
   const stats = sessionStats(model, [{values: [[60, 40]]}, {values: [[55, 45]]}, {values: [[0, 100]]}]);
   const svg = renderOverlay(model, stats, ctx);
   ook(svg.includes('Acme') && svg.includes('BuildCo'));
-  ook(/FIRST CHOICES/.test(svg));                    // stated pill
+  ook(svg.includes('first choices, the most'));       // stated winner
   ook((svg.match(/first choice/g) || []).length >= 1);
   ook(!svg.includes('NaN'));
   wellFormed(svg);
@@ -116,13 +116,12 @@ test('narrow: svg takes the given width; floor-clamped; opts without width stays
   assert.equal(renderOverlay(M, sessionStats(M, RESP), ctx, {}), svg());
 });
 
-/* the verdict block is the only text at 24px wide / 17px narrow in this overlay —
-   every other label here is 15px or smaller, so the size alone identifies it */
+/* the verdict is the only text at 36px wide / 28px narrow, so the size alone identifies it */
 const countVerdictLines = (s, size) => (s.match(new RegExp('font-size="' + size + '"', 'g')) || []).length;
 test('narrow: the verdict wraps to multiple lines instead of truncating', () => {
-  assert.equal(countVerdictLines(svg(), 24), 1);
-  ook(countVerdictLines(narrowSvg(), 17) >= 2, 'verdict wraps at 360');
-  assert.equal(countVerdictLines(narrowSvg(), 24), 0, 'narrow drops to the 17px size');
+  assert.equal(countVerdictLines(svg(), 36), 1);
+  ook(countVerdictLines(narrowSvg(), 28) >= 2, 'verdict wraps at 360');
+  assert.equal(countVerdictLines(narrowSvg(), 36), 0, 'narrow drops to the 28px size');
 });
 
 test('the verdict is a single house display line with only the key quantity accented', () => {
@@ -132,7 +131,7 @@ test('the verdict is a single house display line with only the key quantity acce
   assert.equal(figs.length, 1);
   assert.equal(figs[0][1], colors.brandText);
   assert.equal(figs[0][2], verdictOf(sessionStats(M, RESP)).fig);
-  assert.ok(s.includes(`font-size="24" font-weight="400" letter-spacing="-0.36" fill="${colors.ink}"`));
+  assert.ok(s.includes(`font-size="36" font-weight="400" letter-spacing="-0.54" fill="${colors.ink}"`));
 });
 
 test('the house accent stays readable when a host supplies no brand colour', () => {
@@ -143,18 +142,19 @@ test('the house accent stays readable when a host supplies no brand colour', () 
   assert.ok(s.includes(`<tspan class="vfig" fill="${chartColors({}, bare).brandText}"`));
 });
 
-test('narrow: panel headlines wrap to multiple 13px lines', () => {
-  const count13 = s => (s.match(/font-size="13"/g) || []).length;
-  ook(count13(narrowSvg()) > count13(svg()), 'headlines gained wrap lines');
+test('narrow: the question, its status and its headline stack above the chart', () => {
+  const at = (s, text) => +s.match(new RegExp('y="([\\d.]+)"[^>]*>' + text))[1];
+  const plot = s => +s.match(/<g transform="translate\([\d.]+,([\d.]+)\)"/)[1];
+  ook(plot(narrowSvg()) > at(narrowSvg(), 'The group splits'), 'the chart starts below the headline on a phone');
+  ook(plot(svg()) < at(svg(), 'The group splits'), 'the chart sits beside the headline when there is room');
 });
 
-test('narrow: question titles use the full width (more chars per line than the pill-reserved wide head would allow at 360)', () => {
-  // a long question at 360: wide reserve (cw-110) would leave 122px; narrow wraps at full cw (304)
+test('narrow: a long question wraps inside the phone width', () => {
   const m = parse('A question title that runs long enough to need the whole panel width on a phone :: prob');
   const s = renderOverlay(m, sessionStats(m, [{values: [40]}, {values: [60]}]), ctx, {width: 360});
-  const lines = [...s.matchAll(/font-size="15"[^>]*>([^<]+)</g)].map(x => x[1]);
+  const lines = [...s.matchAll(/font-size="24"[^>]*>([^<]+)</g)].map(x => x[1]);
   ook(lines.length >= 2, 'title wrapped');
-  ook(lines.every(t => t.length * 7 <= 304 + 7), 'every line fits the narrow content width');
+  ook(lines.every(t => ctx.measure(t, '400 24px serif') <= 328), 'every line fits the narrow content width');
 });
 
 test('narrow: no anchor x beyond the narrow width, none negative', () => {
@@ -166,17 +166,17 @@ test('narrow: no anchor x beyond the narrow width, none negative', () => {
   wellFormed(s);
 });
 
-test('narrow chips: label line carries share + first choices; FIRST CHOICES on its own row', () => {
+test('narrow chips: label line carries share + first choices; the most first choices named in words', () => {
   const model = parse('Pick :: chips Acme | BuildCo');
   const stats = sessionStats(model, [{values: [[60, 40]]}, {values: [[55, 45]]}, {values: [[0, 100]]}]);
   const s = renderOverlay(model, stats, ctx, {width: 360});
-  ook(/FIRST CHOICES/.test(s));
+  ook(s.includes('first choices, the most'));
   ook(s.includes('% · '), 'share and votes merged into the label line');
   ook(s.includes('first choice'));
   wellFormed(s);
 });
 
-test('narrow delphi: pill gets its own header row, count line wraps, well-formed', async () => {
+test('narrow delphi: the round is named, count line wraps, well-formed', async () => {
   const {mergeFinal, delphiStats} = await import('../engine.js');
   const r1 = [{who: 'a', values: [80, [4, 8]]}, {who: 'b', values: [30, [6, 12]]}, {who: 'c', values: [55, [5, 9]]}];
   const r2 = [{who: 'a', values: [60, [5, 8]]}, {who: 'b', values: [45, [6, 10]]}];
@@ -184,9 +184,9 @@ test('narrow delphi: pill gets its own header row, count line wraps, well-formed
   const stats = sessionStats(M, mergeFinal(r1, r2));
   const wide = renderOverlay(M, stats, ctx, opts);
   const narrow = renderOverlay(M, stats, ctx, {...opts, width: 360});
-  for(const s of [wide, narrow]){ ook(s.includes('DELPHI ROUND 2')); wellFormed(s); }
-  const count12 = s => (s.match(/font-size="12"/g) || []).length;
-  ook(count12(narrow) > count12(wide), 'delphi count line wraps on narrow');
+  for(const s of [wide, narrow]){ ook(s.includes('Delphi round 2.')); wellFormed(s); }
+  const count14 = s => (s.match(/font-size="14"/g) || []).length;
+  ook(count14(narrow) > count14(wide), 'delphi count line wraps on narrow');
 });
 
 test('narrow: deterministic', () => {
@@ -200,7 +200,7 @@ test('narrow: deterministic', () => {
    all of them are pinned here. */
 test('verdict: off drops the band from the exported overlay', () => {
   const off = parse('verdict: off\n' + 'title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
-  const band = 'letter-spacing="-0.36"';
+  const band = 'letter-spacing="-0.54"';
   assert.ok(!renderOverlay(off, sessionStats(off, RESP), ctx).includes(band));
   const on = parse('title: Q3 review\nnames: on\nShip by Q3 :: prob\nWeeks to migrate :: range weeks');
   assert.ok(renderOverlay(on, sessionStats(on, RESP), ctx).includes(band), 'the same document with no verdict key draws the band');
@@ -225,7 +225,7 @@ test('a very long title is cut at four lines with an ellipsis', () => {
   for(const title of ['Long title words '.repeat(400), 'W'.repeat(20000)]){
     const m = parse('title: ' + title + '\nShip by Q3 :: prob');
     const s = renderOverlay(m, sessionStats(m, RESP), ctx);
-    const lines = [...s.matchAll(/<text x="\d+" y="[\d.]+" font-family="[^"]*" font-size="26" font-weight="400"[^>]*>([^<]*)</g)].map(x => x[1]);
+    const lines = [...s.matchAll(/<text data-title-line="" x="\d+" y="[\d.]+" font-family="[^"]*" font-size="26" font-weight="400"[^>]*>([^<]*)</g)].map(x => x[1]);
     assert.equal(lines.length, 4, 'four title lines, not ' + lines.length);
     assert.match(lines[3], /…$/);
   }

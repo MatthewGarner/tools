@@ -310,7 +310,7 @@ try{
 
   await pageF.locator('#creveal').click();
   await pageF.locator('#creveal').click();
-  await pageF.waitForFunction(() => document.getElementById('coverlay').innerHTML.includes('DELPHI'),
+  await pageF.waitForFunction(() => document.getElementById('coverlay').innerHTML.includes('Delphi'),
     null, {timeout: 10000});
   const dOverlay = await pageF.locator('#coverlay svg').innerHTML();
   check('facilitator: delphi overlay carries pooled + round-1 strip',
@@ -318,10 +318,10 @@ try{
   check('facilitator: no NaN in delphi overlay', !/NaN|undefined/.test(dOverlay));
 
   await B.page.locator('#pview').click();
-  await B.page.waitForFunction(() => document.getElementById('presult').innerHTML.includes('DELPHI'));
+  await B.page.waitForFunction(() => document.getElementById('presult').innerHTML.includes('Delphi'));
   check('participant: delphi results pulled on demand',
     await B.page.locator('#presult').isVisible() &&
-    /DELPHI/.test(await B.page.locator('#presult').innerText()));
+    /Delphi/.test(await B.page.locator('#presult').innerText()));
   check('facilitator: round-2 button gone once round 2 is open',
     !(await pageF.locator('#cround2wrap').isVisible()));
 
@@ -412,8 +412,8 @@ try{
     await cf.waitForSelector('#coverlay svg', {timeout: 10000});
     const cOverlay = await cf.locator('#coverlay svg').innerHTML();
     check('chips: reveal headline says-but-bets', /has most first choices/.test(cOverlay) && /has most chips/.test(cOverlay));
-    check('chips: SHOW OF HANDS + first-choice on the overlay',
-      /FIRST CHOICES/.test(cOverlay) && /first choice/.test(cOverlay));
+    check('chips: most first choices named on the overlay',
+      /first choices, the most/.test(cOverlay) && /first choice/.test(cOverlay));
     check('chips: no NaN in overlay', !/NaN|undefined/.test(cOverlay));
     await cf.screenshot({path: OUT + '/gauge-chips-reveal.png', fullPage: true});
     check('chips: no console errors',

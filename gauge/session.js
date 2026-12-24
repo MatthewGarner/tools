@@ -4,13 +4,13 @@ import {resolveVerdict} from '../assets/verdict-core.js';   // `verdict:` — th
 import {fermiHandoff, fermiHandoffIssue} from './handoff.js';
 import {handoffHref, handoffMeta} from '../assets/handoff.js';
 import {renderForm, collectValues} from './render-form.js';
-import {renderOverlay} from './render-overlay.js';
+import {renderOverlay, overlayWidth} from './render-overlay.js';
 import {startPoll, readable, randomHex} from './relay-client.js';
 import {wireExports, announceExport} from '../assets/exports.js';
 import {onThemeChange} from '../assets/app-common.js';
 import {paintMetrics} from '../assets/verdict.js';
 import {encodeHash} from '../assets/series.js';
-import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
+import {watchNarrowBucket} from '../assets/narrow-width.js';
 import {schemaFingerprint, draftKey, encodeDraft, decodeDraft} from './draft.js';
 import {tryClipboardWrite, requestLock} from './safety.js';
 import {esc} from '../assets/svg.js';
@@ -112,11 +112,11 @@ const consoleCounts = (model, stats, delphi) => {
 };
 const showOverlay = (el, headEl, model, responses, ctx, metEl) => {
   const stats = sessionStats(model, responses);
-  paintResult(el, renderOverlay(model, stats, ctx(), {width: narrowWidth(el)}), stats);
+  paintResult(el, renderOverlay(model, stats, ctx(), {width: overlayWidth(el)}), stats);
   setHead(headEl);
   if(metEl) paintMetrics(metEl, displayTitle(model), consoleCounts(model, stats, false));
 };
-/* width only on screen (narrowWidth of the host element) — export paths omit it */
+/* width only on screen (overlayWidth of the host element) — export paths omit it */
 const delphiSvg = (model, r1, r2, ctx, width) =>
   renderOverlay(model, sessionStats(model, mergeFinal(r1, r2)), ctx(),
     {delphi: delphiStats(model, r1, r2), round1: sessionStats(model, r1), width});
@@ -172,7 +172,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
   function renderCounts(data){
     $('ccount').textContent = countLabel(round, data);
     if(!(responses2 || (round === 1 && responses)))
-      $('crole').textContent = 'Facilitator · gathering' + (round === 2 ? ' · round 2' : '') +
+      $('crole').textContent = 'Facilitator, gathering answers' + (round === 2 ? ' · round 2' : '') +
         ' · ' + plural(round === 2 ? (data.count2 || 0) : (data.count || 0), 'response');
     const answered = round === 2 ? data.answered2 : data.answered;
     (answered || []).forEach((n, i) => { if(counters[i]) counters[i].textContent = String(n); });
@@ -190,7 +190,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     $('cexports').hidden = false;
     $('cround2wrap').hidden = false;
     $('cendarea').hidden = false;
-    $('crole').textContent = 'Facilitator · round 1 · ' + plural(Math.max(0, ...sessionStats(model, responses).map(s => s.n)), 'response') + ' · revealed and locked';
+    $('crole').textContent = 'Facilitator, round 1 · ' + plural(Math.max(0, ...sessionStats(model, responses).map(s => s.n)), 'response') + ' · revealed and locked';
     refreshHandoff();
     requestAnimationFrame(() => { $('coverlay').tabIndex = -1; $('coverlay').focus(); });
   }
@@ -205,12 +205,12 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     $('cquestions').hidden = true;
     $('ccount').hidden = true;
     const ds = delphiStats(model, responses, responses2);
-    paintResult($('coverlay'), delphiSvg(model, responses, responses2, ctx, narrowWidth($('coverlay'))),
+    paintResult($('coverlay'), delphiSvg(model, responses, responses2, ctx, overlayWidth($('coverlay'))),
       sessionStats(model, mergeFinal(responses, responses2)), ds);
     setDelphiHead($('chead'), model, responses, responses2, $('cmetrics'));
     refreshHandoff();
     $('cendarea').hidden = false;
-    $('crole').textContent = 'Facilitator · round 2 · ' + plural(Math.max(0, ...sessionStats(model, mergeFinal(responses, responses2)).map(s => s.n)), 'response') + ' · revealed and locked';
+    $('crole').textContent = 'Facilitator, round 2 · ' + plural(Math.max(0, ...sessionStats(model, mergeFinal(responses, responses2)).map(s => s.n)), 'response') + ' · revealed and locked';
     requestAnimationFrame(() => { $('coverlay').tabIndex = -1; $('coverlay').focus(); });
   }
 
@@ -306,7 +306,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     }
     round = 2;
     $('cround2wrap').hidden = true;
-    $('crole').textContent = 'Facilitator · gathering · round 2';
+    $('crole').textContent = 'Facilitator, gathering answers · round 2';
     $('cquestions').hidden = false;
     $('ccount').hidden = false;
     counters.forEach(b => { b.textContent = '0'; });
@@ -388,7 +388,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
   const repaint = () => {
     if(responses2){
       const ds = delphiStats(model, responses, responses2);
-      paintResult($('coverlay'), delphiSvg(model, responses, responses2, ctx, narrowWidth($('coverlay'))),
+      paintResult($('coverlay'), delphiSvg(model, responses, responses2, ctx, overlayWidth($('coverlay'))),
         sessionStats(model, mergeFinal(responses, responses2)), ds);
     }
     else if(responses) showOverlay($('coverlay'), $('chead'), model, responses, ctx, $('cmetrics'));
@@ -595,7 +595,7 @@ export function initParticipant({model, relay, ctx, onFont, $, id, wireFormEvent
       lastResponses = null;
       say('');
       const ds = delphiStats(model, lastDelphi.r1, lastDelphi.r2);
-      paintResult($('presult'), delphiSvg(model, lastDelphi.r1, lastDelphi.r2, ctx, narrowWidth($('presult'))),
+      paintResult($('presult'), delphiSvg(model, lastDelphi.r1, lastDelphi.r2, ctx, overlayWidth($('presult'))),
         sessionStats(model, mergeFinal(lastDelphi.r1, lastDelphi.r2)), ds);
       setDelphiHead($('phead'), model, lastDelphi.r1, lastDelphi.r2);
       return;
@@ -611,7 +611,7 @@ export function initParticipant({model, relay, ctx, onFont, $, id, wireFormEvent
   const repaint = () => {
     if(lastDelphi){
       const ds = delphiStats(model, lastDelphi.r1, lastDelphi.r2);
-      paintResult($('presult'), delphiSvg(model, lastDelphi.r1, lastDelphi.r2, ctx, narrowWidth($('presult'))),
+      paintResult($('presult'), delphiSvg(model, lastDelphi.r1, lastDelphi.r2, ctx, overlayWidth($('presult'))),
         sessionStats(model, mergeFinal(lastDelphi.r1, lastDelphi.r2)), ds);
       setDelphiHead($('phead'), model, lastDelphi.r1, lastDelphi.r2);
     }

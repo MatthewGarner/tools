@@ -120,7 +120,7 @@ test('6b: a colour-less ctx falls back to ink (no undefined fill escapes)', () =
   const {brandText, ...noBrand} = C;
   const svg = renderCollapse(s, noBrand, [{person: 1, quarter: 2}]);
   assert.doesNotMatch(svg, /undefined/);
-  assert.match(svg, /<tspan class="vfig" fill="#222" font-family="[^"]+">/);
+  assert.match(svg, /<tspan class="vfig" fill="#222"(?: font-family="[^"]+")?>/);
 });
 
 test('6b: the verdict block is content-driven — narrow re-wraps to more lines and the chart follows', () => {
