@@ -63,7 +63,7 @@ test('FM-3: with no never-runs the quantiles are the plain ones (Runway sentence
 test('FM-21: shares that are neither 0 nor 1 never print 0% or 100%', () => {
   const v = verdictLines({...base, npv: {...base.npv, pPos: 0.9962},
     irr: {p50: 0.12, undefinedShare: 0.004}, period: {kind: 'payback', p10: 3, p50: 4, p90: 5, neverShare: 0.003}});
-  assert.match(v.sub, /P\(NPV > 0\) >99%/);      // counted figures: whole percent, "<1%" and ">99%" in the tails
+  assert.match(v.sub, />99% chance NPV is above zero/);      // counted figures: whole percent, "<1%" and ">99%" in the tails
   assert.match(v.sub, /undefined in <1% of runs/);
   assert.match(v.sub, /never in <1%/);
   assert.doesNotMatch(v.sub, /(^|[^.\d])(100|0)%/);
@@ -128,7 +128,7 @@ test('a counted probability prints whole percent on the cash-flow page: tenths a
   const tail = {...base, npv: {...base.npv, pPos: 0.9996}, irr: {p50: 0.12, undefinedShare: 0.034},
     period: {...base.period, neverShare: 0.012}};
   const text = Object.values(verdictLines(tail)).join(' ');
-  assert.match(text, /P\(NPV > 0\) >99%/);
+  assert.match(text, />99% chance NPV is above zero/);
   assert.match(text, /undefined in 3% of runs/);
   assert.match(text, /never in 1%\)/);
   assert.doesNotMatch(text, /\d\.\d%\)| >99\.9%|3\.4%/);
@@ -136,7 +136,7 @@ test('a counted probability prints whole percent on the cash-flow page: tenths a
 
 test('linked periods are named on every surface, and an independent cashflow says what it always said', () => {
   const colors = new Proxy({}, {get: () => '#000'}), spec = {...investSpec, link: 'partly'}, r = simulateCashflow(spec, {seed: 2, n: 500});
-  assert.match(renderCashflow(r, spec, {colors}), /CASHFLOW · PERIODS PARTLY LINKED/);
+  assert.match(renderCashflow(r, spec, {colors}), /periods partly linked/);
   assert.match(cashflowMethod(spec, 5, 500), /partly linked: money-in periods move together, and so do money-out periods \(correlation 0\.5\)/);
   assert.doesNotMatch(cashflowMethod(spec, 5, 500), /independently/);
   const md = cashflowMarkdown(r, spec, 'https://example.test/', null, 'LINE');

@@ -45,7 +45,7 @@ test('FM-6: the tree marks every tied input and names them together', () => {
   const model = {...m, p10, p50, p90, ...computeSensitivity(m, {seed: 0x5EED, p10, p90})};
   assert.ok(Math.abs(model.sens[0].share - model.sens[1].share) < 0.02, 'a and b tie');
   const svg = renderDriverTree(model, {colors, measure: t => t.length * 7});
-  const accented = [...svg.matchAll(/<rect data-node="var" data-name="(\w+)"[^>]*stroke="#08c"/g)].map(x => x[1]).sort();
+  const accented = [...svg.matchAll(/<line data-top="(\w+)"[^>]*stroke="#08c"/g)].map(x => x[1]).sort();
   assert.deepEqual(accented, ['a', 'b']);
   assert.match(svg, /No single input dominates/);   // two equal drivers can never clear the 35% bar
 });
@@ -62,9 +62,9 @@ test('FM-9: a variable used twice shows its share once in the tree', () => {
 
 test('FM-2: the headline claims four runs in five, not nine in ten', () => {
   const t = verdictSentence('3.1', '25', '80', 'tuners');
-  assert.equal(t, '“About 25 tuners. 4 runs in 5 give a value between 3.1 and 80.”');
+  assert.equal(t, 'About 25 tuners. 4 runs in 5 give a value between 3.1 and 80.');
   assert.doesNotMatch(t, /surprised|90%/);
-  assert.equal(verdictSentence('3.1', '25', '80', ''), '“About 25. 4 runs in 5 give a value between 3.1 and 80.”');
+  assert.equal(verdictSentence('3.1', '25', '80', ''), 'About 25. 4 runs in 5 give a value between 3.1 and 80.');
 });
 
 test('FM-7: even odds is about P(>T), never the distance from P50', () => {

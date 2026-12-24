@@ -69,11 +69,12 @@ test('driver tree: negation and single-variable formulas stay finite', () => {
   assert.doesNotMatch(svg2, /NaN|undefined/);
 });
 
-test('driver tree: the top driver capsule is visually distinct (tinted fill)', () => {
+test('driver tree: only the top driver carries the heavy accent rule', () => {
   const svg = renderDriverTree(meeting, ctx);
   const top = meeting.sens[0].name;
-  const m = svg.match(new RegExp('data-node="var" data-name="' + top + '"[^>]*fill="([^"]+)"'));
-  assert.ok(m && m[1] !== ctx.colors.card, 'top driver fill differs from card');
+  assert.match(svg, new RegExp('<line data-top="' + top + '"[^>]*stroke="' + ctx.colors.accent + '" stroke-width="3"'));
+  const quiet = meeting.sens.at(-1).name;
+  assert.ok(!svg.includes('data-top="' + quiet + '"'), 'an input with little share does not');
 });
 
 test('driver tree: every input carries a readable provenance receipt', () => {

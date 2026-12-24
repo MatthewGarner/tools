@@ -42,10 +42,10 @@ test('and at the right, the cashflow and the tree no more than the distribution\
   const r = [margins(card).right, margins(tree).right, margins(cash).right];
   for(const v of r) assert.ok(v >= 36 && v <= 40, 'right margins ' + r);
 });
-test('the cashflow export carries the model title above its kicker', () => {
+test('the cashflow export carries the model title above its answer', () => {
   const t = svgTexts(cash, wm).map(x => x.text);
   assert.equal(t[0], 'A fictional model');
-  assert.equal(t[1], 'CASHFLOW');
-  assert.ok(svgTexts(cash, wm)[0].y1 < svgTexts(cash, wm)[1].y0 + 4, 'the title is above the kicker');
-  assert.equal(svgTexts(renderCashflow(simulateCashflow(spec, {seed: 2, n: 4000}), spec, ctx), wm)[0].text, 'CASHFLOW', 'no title given: unchanged');
+  assert.match(t[1], /^NPV P50/);
+  assert.ok(svgTexts(cash, wm)[0].y1 < svgTexts(cash, wm)[1].y0 + 4, 'the title is above the answer');
+  assert.match(svgTexts(renderCashflow(simulateCashflow(spec, {seed: 2, n: 4000}), spec, ctx), wm)[0].text, /^NPV P50/, 'no title given: the answer leads');
 });

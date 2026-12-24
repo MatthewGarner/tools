@@ -18,7 +18,7 @@ test('invest framing: NPV headline, P(NPV>0), IRR with undefined note, payback',
   const r = simulateCashflow(investSpec, {seed: 2, n: 4000});
   const svg = renderCashflow(r, investSpec, ctx);
   assert.match(svg, /NPV P50/);
-  assert.match(svg, /P\(NPV &gt; 0\)|P\(NPV > 0\)/);
+  assert.match(svg, /\d+% chance NPV is above zero/);
   assert.match(svg, /IRR P50/);
   assert.match(svg, /payback/i);
   assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
@@ -65,17 +65,17 @@ const gearedSpec = {periods: [R(-7e6, -7e6), ...Array(8).fill(R(1.0e6, 1.4e6))],
 test('financing card renders the verdict + both IRR rows when debt sizing on', () => {
   const r = simulateCashflow(gearedSpec, {seed: 2, n: 4000});
   const svg = renderCashflow(r, gearedSpec, ctx);
-  assert.match(svg, /FINANCING/);
+  assert.match(svg, />Levered</);
   assert.match(svg, /equity IRR/i);
-  assert.match(svg, />LEVERED</);
-  assert.match(svg, />UNLEVERED</);
+  assert.match(svg, />Levered</);
+  assert.match(svg, />Unlevered</);
   assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'));
   assert.doesNotMatch(svg, /NaN|undefined|>null</);
 });
 
 test('no financing card when debt off (existing render untouched)', () => {
   const r = simulateCashflow({periods: [R(-7e6, -7e6), R(1e6, 1.4e6)], horizon: 3, grain: 'year', rate: R(8, 12)}, {seed: 2, n: 2000});
-  assert.doesNotMatch(renderCashflow(r, investSpec, ctx), /FINANCING/i);
+  assert.doesNotMatch(renderCashflow(r, investSpec, ctx), /Levered/i);
 });
 
 test('financing card surfaces a clean reason when debt cannot be sized', () => {
@@ -89,7 +89,7 @@ test('invalid debt inputs leave the base cashflow chart visible and name the val
   const r = simulateCashflow(investSpec, {seed: 2, n: 4000});
   const spec = {...investSpec, debtError: 'DSCR must be a numeric value greater than zero.'};
   assert.match(renderCashflow(r, spec, ctx), /NPV P50/);
-  assert.match(renderCashflow(r, spec, ctx), /DEBT SIZING PAUSED.*DSCR/);
+  assert.match(renderCashflow(r, spec, ctx), /Debt sizing paused.*DSCR/);
   assert.match(cashflowMarkdown(r, spec, 'https://example.test/fermi/#x'), /debt sizing paused.*DSCR/i);
 });
 

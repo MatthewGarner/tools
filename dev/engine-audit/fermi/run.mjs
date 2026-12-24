@@ -678,7 +678,7 @@ const cfRun = (spec, o = {}) => simulateCashflow(spec, {seed: 0xCA5F, ...o});   
   // whole-percent rounding of probabilities
   const fake = {...eng, npv: {...eng.npv, pPos: 0.9962}, irr: {...eng.irr, undefinedShare: 0.004}, period: {...eng.period, neverShare: 0.003, p50: 4}};
   const vf = verdictLines(fake);
-  check('CW2 P(NPV > 0) of 99.62 % must not print as "100%"; a 0.3 % never-pays-back share must not print "never in 0%"', !/P\(NPV > 0\) 100%/.test(vf.sub) && !/never in 0%/.test(vf.sub) && !/undefined in 0%/.test(vf.sub), vf.sub);
+  check('CW2 P(NPV > 0) of 99.62 % must not print as "100%"; a 0.3 % never-pays-back share must not print "never in 0%"', !/(^|\D)100% chance NPV/.test(vf.sub) && !/never in 0%/.test(vf.sub) && !/undefined in 0%/.test(vf.sub), vf.sub);
   // same quantity, different precision: unlevered IRR P50 in the headline vs in the financing card
   const g = cfRun(CF_EX.geared), vg = verdictLines(g), fv = financeVerdict(g.debt);
   console.log(`   info: geared verdict sub: ${vg.sub}\n   info: geared finance head: ${fv.head}`);

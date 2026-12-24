@@ -22,7 +22,7 @@ import {renderCashflow, cashflowMarkdown} from './render-cashflow.js';
 import {measure, download, onThemeChange} from '../assets/app-common.js';
 import {wireExports, flashButton} from '../assets/exports.js';
 import {wirePrintArtefact} from '../assets/print-artefact.js';
-import {renderResultCard, RESULT_CW} from './result-card.js';
+import {renderResultCard, placeLabels, RESULT_CW} from './result-card.js';
 import {estimateMarkdown} from './md.js';
 import {offer as provide} from '../assets/recent-ui.js';
 import {autoloadExample, shouldPersist} from '../assets/mobile.js';
@@ -127,10 +127,9 @@ function reviewDetail(){
   body.textContent = selected ? explanations[selected] :
     'Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.';
   const resultUnit = $('estimateunit').value.trim();
-  const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')], ['Formula', formulaLabel()],
-    ['Interval', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
-    [['Formula', formulaLabel()], ['Input ranges', last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's')],
-      ['Input receipts', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, fixed seed']];
+  const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')],
+    ['P10 to P90', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
+    [['Spread', shown ? shown.spread.replace(/^Spread: /, '') : '—'], ['Input receipts', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, fixed seed']];
   for(const [label, value] of rows){
     const row = document.createElement('div'), term = document.createElement('dt'), description = document.createElement('dd');
     term.textContent = label; description.textContent = value; row.append(term, description); facts.appendChild(row);
@@ -707,11 +706,11 @@ function renderResults(){
   const r = last;
   paintLive();
   const question = $('estimatequestion').value.trim(), unit = $('estimateunit').value.trim();
-  $('resultcontext').hidden = !question && !unit;
+  $('resultcontext').hidden = !question && (!unit || !last.caution.sentence);
   $('resultquestion').textContent = question;
   $('resultquestion').hidden = !question;
   $('resultunit').textContent = unit ? 'Results in ' + unit : '';
-  $('resultunit').hidden = !unit;
+  $('resultunit').hidden = !unit || !last.caution.sentence;   // the sentence names the unit itself, unless it is a caution
   $('ph').style.display = 'none';
   $('results').style.display = 'grid';
   setEstimateStatus();
@@ -720,7 +719,6 @@ function renderResults(){
   /* outside the resultsSig gate: the formula label can change without moving a
      percentile (a rename, a whitespace edit), and the row must not go stale */
   updateModelTrace();
-  reviewDetail();
   const otherLetter = active === 'A' ? 'B' : 'A', named = compareOn ? 'Variant ' + active + ': ' : '';
   const sayText = r.caution.sentence ? named + r.caution.sentence : verdictSentence(p10Text, p50Text, p90Text, unit);
   const ratio = (r.p10 > 0) ? r.p90 / r.p10 : NaN;
@@ -741,6 +739,7 @@ function renderResults(){
   }
   const warnText = notes.join(' ');
   shown = {verdict: sayText, spread: spreadText, method: estimateMethod(r.varNames, r.ranges, r.dists, N, !!r.exact)};
+  reviewDetail();
 
   const sens = r.sens;
   const sensSig = sens.map(s => s.name + ':' + s.share.toFixed(4) + ':' + s.label).join(',');
@@ -767,10 +766,8 @@ function renderResults(){
   $('p50').textContent = p50Text;
   $('p90').textContent = p90Text;
   paintVerdict($('verdict'), sayText, r.caution.sentence ? '' : p50Text);
-  $('reviewp50').querySelector('.tl').textContent = 'P50 · ' + p50Name(!!r.caution.sentence);
-  $('provenance').textContent = 'Input receipts: ' + receiptSummary(r.varNames) +
-    '. A receipt shows how a range entered the model. It does not show how certain the range is.';
-  $('spread').textContent = spreadText;
+  $('reviewp50').title = p50Name(!!r.caution.sentence);
+  $('provenance').textContent = 'A receipt shows how a range entered the model. It does not show how certain the range is.';
   $('estmethod').textContent = estimateMethod(r.varNames, r.ranges, r.dists, N, !!r.exact);
   const w = $('warn');
   w.textContent = warnText;
@@ -783,18 +780,22 @@ function renderResults(){
   if(sens.length > 1){
     const fullLabel = isFinite(r.fullRatio) ? '×' + ratioStr(r.fullRatio) : fmt(r.p10) + ' – ' + fmt(r.p90);
     $('senshint').textContent = leverHint(sens, fullLabel);
+    const head = document.createElement('div');
+    head.className = 'srow shead';
+    for(const text of ['Input', 'Its share of the spread', 'Spread if known']){ const cell = document.createElement('span'); cell.textContent = text; head.appendChild(cell); }
+    holder.appendChild(head);
     for(const s of sens){
       const row = document.createElement('div');
       row.className = 'srow';
       const nm = document.createElement('div');
-      nm.className = 'sn mono'; nm.textContent = s.name; nm.title = s.name;
+      nm.className = 'sn mono'; nm.textContent = nmOf(s.name); nm.title = s.name;
       const track = document.createElement('div'); track.className = 'track';
       const bar = document.createElement('div'); bar.className = 'bar';
       bar.style.setProperty('--share', (Math.max(2, Math.round(s.share * 100)) / 100).toString());
       track.appendChild(bar);
       const pct = document.createElement('div');
       pct.className = 'sp';
-      pct.textContent = '→ ' + s.label;
+      pct.textContent = s.label;
       pct.title = 'Spread if ' + s.name + ' were known exactly';
       row.append(nm, track, pct);
       holder.appendChild(row);
@@ -928,11 +929,19 @@ let bins = [], histGeom = null;
 function themeColors(){
   return {...sharedThemeColors(), accent2: getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim()};
 }
+/* the three figures sit over their own lines; with no spread there are no lines, and they stand in a row */
+function placeTiles(L, r){
+  const buttons = ['p10', 'p50', 'p90'].map(key => $('review' + key)), box = buttons[0].parentElement;
+  box.classList.toggle('flat', !L.ok);
+  if(!L.ok || !box.clientWidth) return;
+  const left = placeLabels([r.p10, r.p50, r.p90].map(v => Math.max(0, Math.min(box.clientWidth, L.px(v)))), buttons.map(b => b.offsetWidth), {max: box.clientWidth, gap: 4});
+  buttons.forEach((b, i) => b.style.setProperty('--at', left[i].toFixed(1) + 'px'));
+}
 function drawHist(hoverIdx, output = null){
   const r = last;
   if(!r) return;
   const canvas = output?.canvas || $('hist');
-  const cw = output?.width || canvas.clientWidth, ch = 180;
+  const cw = output?.width || canvas.clientWidth, ch = 220;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(cw * dpr);
   canvas.height = Math.round(ch * dpr);
@@ -944,11 +953,12 @@ function drawHist(hoverIdx, output = null){
   const tv = threshValue();
   const L = histLayout(r.sorted, {width: cw, threshold: tv});   // the shared geometry seam
   if(!output) curLayout = L.ok ? L : null;                                   // the drag maps clientX -> value through this
+  if(!output) placeTiles(L, r);
   if(!L.ok) return;
   const {lo, hi, useLog, tx, inv, tlo, thi, NB, px, cmax} = L;
   const histBins = L.bins;
   if(!output) bins = histBins;
-  const padT = 26, padB = 20;         // drawing constants — stay local to drawHist
+  const padT = tv === null ? 4 : 24, padB = 20;         // drawing constants — stay local to drawHist
   const plotH = ch - padT - padB;
   const bw = cw / NB;
 
@@ -957,11 +967,12 @@ function drawHist(hoverIdx, output = null){
     const h = bin.count / cmax * plotH;
     if(h < 0.5) continue;
     ctx.fillStyle = (active === 'A') ? C.accent : C.accent2;
-    const base = (tv === null) ? 0.82 : ((bin.v0 + bin.v1) / 2 > tv ? 0.95 : 0.4);
+    const mid = (bin.v0 + bin.v1) / 2;
+    const base = tv === null ? (mid < r.p10 || mid > r.p90 ? 0.38 : 0.85) : (mid > tv ? 0.95 : 0.4);   // the 4 runs in 5 the sentence names stand out from the tails
     ctx.globalAlpha = (hoverIdx === b) ? 1 : base;
     const bx = b * bw + 1, bwv = Math.max(1, bw - 2), by = padT + plotH - h;
     ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(bx, by, bwv, h, [3, 3, 0, 0]);
+    if(ctx.roundRect) ctx.roundRect(bx, by, bwv, h, [1, 1, 0, 0]);
     else ctx.rect(bx, by, bwv, h);
     ctx.fill();
   }
@@ -976,7 +987,6 @@ function drawHist(hoverIdx, output = null){
   ctx.stroke();
 
   /* percentile markers */
-  ctx.font = '600 12px ' + String(SANS);
   for(const [v, name] of [[r.p10, 'P10'], [r.p50, 'P50'], [r.p90, 'P90']]){
     const x = px(v);
     if(x < 0 || x > cw) continue;
@@ -984,14 +994,10 @@ function drawHist(hoverIdx, output = null){
     ctx.lineWidth = name === 'P50' ? 1.5 : 1;
     ctx.setLineDash(name === 'P50' ? [] : [3, 3]);
     ctx.beginPath();
-    ctx.moveTo(x + 0.5, padT - 4);
+    ctx.moveTo(x + 0.5, 0);
     ctx.lineTo(x + 0.5, padT + plotH);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = C.ink;
-    ctx.textAlign = name === 'P10' ? 'right' : (name === 'P90' ? 'left' : 'center');
-    const lx = name === 'P10' ? x - 4 : (name === 'P90' ? x + 4 : x);
-    ctx.fillText(name, lx, padT - 8);
   }
   /* inactive scenario as a step outline, own-max normalised */
   if(compareOn){
@@ -1078,7 +1084,7 @@ function drawHist(hoverIdx, output = null){
     const b = bins[idx];
     tip.style.display = 'block';
     tip.style.left = (b.x + b.w / 2) + 'px';
-    tip.style.top = '26px';
+    tip.style.top = '74px';
     tip.textContent = fmt(b.v0) + ' – ' + fmt(b.v1) + ' · ' + (b.shareAll * 100).toFixed(1) + '% of runs';
     if(idx !== lastHover){ lastHover = idx; drawHist(idx); }
   });

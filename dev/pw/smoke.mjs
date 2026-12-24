@@ -1059,32 +1059,32 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): runway example flips the framing', await (async () => {
     await page.getByRole('button', {name: 'Runway'}).click();
-    await page.waitForFunction(() => /RUNWAY/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /Cash lasts until/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /RUNWAY/.test(svg) && /month \d+/.test(svg);
+    return /Cash lasts until/.test(svg) && /month \d+/.test(svg);
   })());
   check('fermi(' + theme + '): geared example renders the financing card', await (async () => {
     await page.getByRole('button', {name: 'Geared build (levered IRR)'}).click();
-    await page.waitForFunction(() => /FINANCING/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => />Unlevered</.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /FINANCING/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
+    return />Unlevered</.test(svg) && />Levered</.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): linking the periods moves the result, the line keeps all three answers, and the link reopens it', await (async () => {
     const line = page.locator('#cflinkline'), svg = () => page.locator('#cfwrap svg').innerHTML();
     await line.waitFor({state: 'visible', timeout: 8000}).catch(() => {});
     const before = await svg(), three = await line.textContent();
     await page.locator('#cflink [data-k="full"]').click();
-    await page.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const shown = await page.locator('#cftout').textContent();
     const agrees = await line.textContent() === three && three.includes(', ' + shown + ' fully linked.');
     await page.waitForTimeout(900);                                 // the address follows the edit
     const again = await page.context().browser().newPage();
     await again.goto(page.url(), {waitUntil: 'networkidle'});
-    await again.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await again.waitForFunction(() => /periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const reopened = await again.locator('#cftout').textContent();
     await again.close();
     await page.locator('#cflink [data-k="none"]').click();
-    await page.waitForFunction(() => !/LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || 'LINKED'), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => !/periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || 'periods fully linked'), null, {timeout: 8000}).catch(() => {});
     return agrees && reopened === shown && await svg() === before;
   })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
@@ -1134,7 +1134,7 @@ if(scope.wants("fermi")){
   await estimateSettled(page);
   const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
   check('fermi: a divisor crossing zero is called "No single answer", naming it',
-    /^“There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
+    /^There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
   check('fermi: the page shows no confident verdict anywhere for it', !/About \d/.test(await page.locator('#results').innerText()));
   check('fermi: no console errors with a crossing divisor', errors.length === 0);
   await page.close();

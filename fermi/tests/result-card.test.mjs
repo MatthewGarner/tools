@@ -16,7 +16,9 @@ const texts = svg => [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(m =>
 
 test('the card carries the question, the three figures, the verdict, the spread and the method line', () => {
   const t = texts(renderResultCard(base, ctx)).join('|');
-  for(const want of ['How many piano tuners', 'Results in tuners', '78', '183', '430', 'Probably around 183 tuners', 'Spread: ×5.5', '20,000 samples']) assert.ok(t.includes(want), want);
+  assert.ok(!t.includes('Results in'), 'the sentence already names the unit');
+  assert.match(texts(renderResultCard({...base, verdict: 'There is no single answer.'}, ctx)).join('|'), /Results in tuners/);
+  for(const want of ['How many piano tuners', '78', '183', '430', 'Probably around 183 tuners', 'Spread: ×5.5', '20,000 samples']) assert.ok(t.includes(want), want);
 });
 test('no link text, a font stack ending in a generic family, and text wrapped at spaces', () => {
   const svg = renderResultCard({...base, question: 'Does the unlocking of cohorts ' + 'word '.repeat(40)}, ctx);

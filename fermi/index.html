@@ -44,30 +44,30 @@
 <link rel="stylesheet" href="/assets/handoff.css">
 <link rel="stylesheet" href="/assets/motion.css">
 <link rel="stylesheet" href="/assets/print-artefact.css" media="print">
-<style>  :is(.trace-label,.source-kicker,.inspector-kicker,.result-review dt,label.field,.vhead,.tile .tl,.cfmeta label){font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+<style>  :is(.trace-label,.source-kicker,.inspector-kicker,.result-review dt,label.field,.vhead,.tile .tl,.cfmeta label){font:500 13px/1.3 var(--ui);color:var(--muted)}
   .wrap{max-width:1424px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
 @media(min-width:761px){.wrap{padding-inline:24px}}
   .card{
     background:var(--card);border:1px solid var(--border);border-radius:0;
     box-shadow:var(--shadow);padding:22px;
   }
-  .fermi-sheet{display:flex;flex-direction:column;background:var(--card);border-block:1px solid var(--border);box-shadow:var(--shadow)}
-  .model-trace{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;padding:18px 22px;border-bottom:1px solid var(--border)}
+  .fermi-sheet{display:flex;flex-direction:column;border-bottom:1px solid var(--border)}
+  .model-trace{display:flex;gap:20px;justify-content:space-between;align-items:center;padding:0 0 14px;border-bottom:1px solid var(--border)}
   .trace-copy{min-width:0}.trace-label,.source-kicker,.inspector-kicker{display:block;margin:0 0 7px}
   #modeltrace{display:block;font-family:var(--ui);white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color:var(--ink)}
   #modelmeta{margin:6px 0 0;overflow-wrap:anywhere;font-size:12.5px;color:var(--muted)}
   .trace-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none}.trace-actions .scentabs{margin:0}
-  .trace-actions .pagemode{margin:0}.model-source{padding:18px 22px 22px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--card) 93%,var(--bg))}
+  .trace-actions .pagemode{margin:0}.model-source{padding:18px 0 22px;border-bottom:1px solid var(--border)}
   .source-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.source-head .source-kicker{margin:0}
   .text-action{border:0;min-height:44px;padding:0 4px;background:none;color:var(--accent-ink);font:500 14px/1.2 var(--ui);cursor:pointer}.text-action:hover{text-decoration:underline}
-  .analysis-stage{padding:24px 22px 22px;min-width:0;position:relative}
+  .analysis-stage{padding:28px 0 24px;min-width:0;position:relative}
   /* the page lands in its final layout: until the first estimate paints, the stage holds the height the default example's result takes */
-  .analysis-stage[data-boot]{min-height:1044px}
+  .analysis-stage[data-boot]{min-height:963px}
   @media (max-width:1020px){.analysis-stage[data-boot]{min-height:1830px}}
   /* the "Updating estimate" line overlays the stage's top padding: it never moves the page */
-  #estimate-status{position:absolute;inset:0 0 auto 0;z-index:3;margin:0;padding:5px 22px;background:var(--card);border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.4}
+  #estimate-status{position:absolute;inset:0 0 auto 0;z-index:3;margin:0;padding:5px 0;background:var(--bg);border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.4}
   @media (max-width:640px){#estimate-status{padding-inline:12px}}.analysis-stage .placeholder{margin:0}
-  #results{grid-template-columns:minmax(0,1fr) minmax(220px,270px);gap:28px;align-items:start}
+  #results{grid-template-columns:minmax(0,1fr) minmax(220px,270px);gap:44px;align-items:start}
   .analysis-main{min-width:0}.result-review{border-left:1px solid var(--border);padding-left:20px;min-width:0}.result-review h2{margin:0 0 8px;font-size:16px}.result-review p{margin:0;color:var(--muted);font-size:13px;line-height:1.48}.result-review dl{margin:18px 0 0}.result-review dl div{padding:9px 0;border-top:1px solid var(--border)}.result-review dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.4}
   label.field{display:block;margin-bottom:7px}
   .fieldrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;flex-wrap:wrap;gap:8px}
@@ -84,8 +84,7 @@
   .tab.on{border-color:var(--ink);color:var(--ink)}
   .cmp{
     display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;font-size:14px;
-    padding:10px 14px;border:1px solid var(--border);border-radius:0;
-    margin-bottom:18px;background:var(--bg);
+    padding:0 0 14px;border-bottom:1px solid var(--border);margin-bottom:20px;
   }
   .cmp .sw{display:inline-block;width:10px;height:10px;border-radius:0;margin-right:6px}
   .cmp .swA{background:var(--accent)}
@@ -126,23 +125,25 @@
   /* while the formula is unreadable, ghost the last result so it can't be mistaken for a current answer */
   #results.is-stale{opacity:.6;filter:grayscale(.35);pointer-events:none}
   @media (prefers-reduced-motion: no-preference){#results{transition:opacity var(--dur-fast) var(--ease-out),filter var(--dur-fast) var(--ease-out)}}
-  .tiles{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:12px;align-items:end}
-  .tile{min-width:0;border:0;padding:4px 0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+  .result-context h2{margin:0;font-size:20px;font-weight:400;color:var(--muted)}#resultunit{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  /* the sentence is the answer: said once, first and large. The chart under it carries the three figures. */
+  .analysis-main .verdict-block{margin:10px 0 0}.verdict-block .vline{font-size:36px;line-height:1.14;max-width:26em}
+  @media (pointer:fine){.analysis-main .vcopy{display:block;margin-bottom:-46px;margin-left:-16px}}   /* it shows on hover: no empty band under the sentence */
+  .chartblock{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:center;margin-top:26px}
+  .chartblock > :is(.histwrap,#driverwrap){grid-column:1/-1}
+  .chartbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  /* each figure stands over its own line on the chart, and is a button that explains it */
+  .tiles{position:relative;height:48px}
+  .tile{position:absolute;top:0;left:var(--at,0);min-width:44px;height:48px;border:0;border-bottom:2px solid transparent;padding:0 2px;background:none;color:inherit;
+    text-align:center;font:inherit;white-space:nowrap;cursor:pointer}
   .tile:hover,.tile[aria-pressed="true"]{border-color:var(--accent)}
-  .tile .tl{display:block;margin-bottom:4px}
-  .tile .tv{display:block;font-family:var(--ui);
-    font-variant-numeric:tabular-nums;font-weight:600;font-size:26px;line-height:1.15;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tile.mid .tv{font-size:36px}
-  .tile.mid .tv .smear{background:var(--hl);padding:0 .14em;border-radius:0;
-    box-decoration-break:clone}
-  /* the say-it-out-loud sentence IS the page verdict (Swiss 6b) — the shared
-     .verdict-block owns its type; only its rhythm against the tiles is local */
-  .verdict-block{margin:24px 0 0}
-  .spread{color:var(--muted);font-size:13px;margin-top:8px}
+  .tile .tl{display:block;font:400 12px/1.3 var(--ui);color:var(--muted)}
+  .tile .tv{display:block;font-family:var(--ui);font-variant-numeric:tabular-nums;font-weight:600;font-size:17px;line-height:1.3}
+  .tile.mid .tv{font-size:21px;line-height:1.1;color:var(--brand-text)}
+  .tiles.flat{display:flex;gap:28px}.tiles.flat .tile{position:static}
   /* the shared .segmented control owns the three toggles here; only their
      placement in the surrounding rows is fermi's business (Swiss 6c) */
-  .viewseg{margin-top:18px}
+  .viewseg{margin:0}
   .pagemode{margin:0 0 0 auto}
   .cfmeta{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
   .cfmeta label{display:flex;gap:8px;align-items:center}
@@ -168,19 +169,21 @@
   #cfdebtfields{margin-top:12px}
   #cfcase{font-size:14px;padding:6px 8px;border:1px solid var(--border);border-radius:0;
     background:var(--bg);color:var(--ink);font-family:inherit}
-  #cfwrap svg{display:block;width:100%;height:auto;margin-top:6px}
-  #driverwrap{margin-top:14px;overflow-x:auto}
+  #cfwrap svg{display:block;width:calc(100% + 72px);max-width:1060px;height:auto;margin:-28px 0 0 -44px}
+  #driverwrap{margin:4px 0 0 -36px;overflow-x:auto}
   #driverwrap svg{display:block;max-width:100%;height:auto;min-width:640px}
-  .histwrap{position:relative;margin-top:20px}
-  #hist{display:block;width:100%;height:180px;cursor:crosshair;touch-action:pan-y}
+  .histwrap{position:relative;margin-top:22px}
+  #hist{display:block;width:100%;height:220px;cursor:crosshair;touch-action:pan-y}
   #tip{
     position:absolute;pointer-events:none;display:none;background:var(--ink);color:var(--bg);
     font-size:12.5px;padding:4px 9px;border-radius:0;white-space:nowrap;
     font-variant-numeric:tabular-nums;transform:translate(-50%,-130%);z-index:8;
   }
-  .replaybtn{margin-top:10px;display:flex;width:fit-content;min-width:11.5em;justify-content:center;user-select:none;-webkit-user-select:none}   /* its own row, and the same width as Skip: the label never moves it */
-  .pourverdict{margin:10px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted);min-height:3em}   /* two lines held, so the verdict arriving never grows the page */
-  @media (max-width:700px){.pourverdict{min-height:4.5em}}
+  .replaybtn{display:inline-flex;justify-content:center;min-width:11.5em;border-color:transparent;padding-inline:10px;user-select:none;-webkit-user-select:none}   /* the same width as Skip: the label never moves it */
+  /* beside the button that starts it: two lines fit the button's height, so the words arriving never move the chart */
+  .pourverdict{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted);min-height:2.9em;display:flex;align-items:center}
+  .pourverdict:empty{visibility:hidden}
+  @media (max-width:1020px){.chartblock > .pourverdict{grid-column:1/-1;order:3;min-height:0}.pourverdict:empty{display:none}}
   .pourverdict b{color:var(--ink);font-weight:600}
   /* the confession — "what must be true" */
   .confessverdict{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
@@ -196,7 +199,7 @@
     background:var(--card);color:var(--ink);cursor:pointer;flex:none}
   .adopt:hover{border-color:var(--ink)}
   .warn{color:var(--err);font-size:13px;margin-top:8px;display:none}
-  .thresh{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:14.5px}
+  .thresh{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:14.5px}
   .thresh input{
     width:112px;font-size:14px;padding:6px 9px;border:1px solid var(--border);
     border-radius:0;background:var(--bg);color:var(--ink);
@@ -205,17 +208,21 @@
   .thresh b{font-variant-numeric:tabular-nums;font-size:15.5px}
   .thresh .hint{color:var(--muted);font-size:12.5px}
   h2{font-family:var(--mg-display);font-weight:600;font-size:18px;margin:26px 0 4px}
-  .senshint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
-  .srow{display:grid;grid-template-columns:minmax(0,160px) 1fr 92px;gap:12px;
-    align-items:center;padding:4px 0}
+  #sens{margin-top:30px;padding-top:22px;border-top:1px solid var(--border)}#sens h2{margin:0;font-size:20px}
+  .senshint{color:var(--muted);font-size:14px;margin:4px 0 14px}
+  .srow{display:grid;grid-template-columns:minmax(0,180px) 1fr 104px;gap:16px;
+    align-items:center;padding:5px 0}
+  .shead{font-size:12px;color:var(--muted)}.shead :last-child{text-align:right}
   .srow .sn{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .srow .track{height:10px;background:var(--track);border-radius:0;overflow:hidden}
+  .srow .track{height:8px;border-radius:0;overflow:hidden}
   .srow .bar{height:100%;background:var(--accent);border-radius:0;transform-origin:0 50%;transform:scaleX(var(--share,1))}
   .srow .sp{font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums;
     color:var(--muted)}
   .method{color:var(--muted);font-size:12.5px}
+  .analysis-main .actions{margin-top:26px;padding-top:14px;border-top:1px solid var(--border);gap:6px}.analysis-main .actions .btn:not(.primary){border-color:transparent;padding-inline:11px}
+  .analysis-main .actions .btn:not(.primary):hover{border-color:var(--ink)}.analysis-main .actions .method{flex-basis:100%;font-size:13px}
   @media (max-width:1020px){
-    .model-trace{display:block}.trace-actions{justify-content:flex-start;margin-top:14px}.trace-actions .scentabs{width:100%}
+    .model-trace{display:block}.trace-actions{justify-content:flex-start;margin-top:14px}.trace-actions .tab{padding-inline:10px}
     #results{grid-template-columns:1fr;gap:18px}.result-review{position:static;border-left:0;border-top:1px solid var(--border);padding:16px 0 0}
   }
   @media (max-width:700px){
@@ -228,13 +235,13 @@
     .vrow .vadopt-adopt{grid-area:adopt}.vrow .vadopt-omit{grid-area:omit}
   }
   @media (max-width:640px){
-    .fermi-sheet{margin-inline:-16px;border-inline:none}.model-source,.analysis-stage{padding-inline:12px}
+    .fermi-sheet .about{padding-inline:16px}#driverwrap{margin-inline:-16px}#cfwrap svg{width:100%;margin:-8px 0 0}#cfwrap{margin-inline:-16px}
+    .fermi-sheet{margin-inline:-16px}.model-source,.analysis-stage{padding-inline:16px}.analysis-main .verdict-block .vline{font-size:28px;line-height:1.18}
+    .histwrap{margin-inline:-6px}
   }
   @media (max-width:560px){
-    .model-trace{padding:16px 12px}.trace-actions #editmodel{width:100%}.model-source,.analysis-stage{padding-inline:12px}.fermi-sheet{margin-inline:-16px}.source-head{margin-bottom:14px}
-    .tiles{grid-template-columns:1fr;gap:8px}
-    .tile.mid{order:-1}
-    .srow{grid-template-columns:minmax(0,100px) 1fr 80px}
+    .model-trace{padding:0 16px 14px}.source-head{margin-bottom:14px}
+    .srow{grid-template-columns:minmax(0,124px) 1fr 76px;gap:10px}
   }
   @media (prefers-reduced-motion: no-preference){
     .chip,#copy{transition:border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
@@ -393,26 +400,26 @@
       <div class="analysis-main">
       <div id="cmp" class="cmp" style="display:none"></div>
       <div class="result-context" id="resultcontext" hidden><h2 id="resultquestion"></h2><p id="resultunit"></p></div>
-      <div class="tiles" aria-label="Estimate range">
-        <button class="tile" id="reviewp10" data-result="p10" aria-pressed="false"><span class="tl">P10 · low</span><span class="tv" id="p10"></span></button>
-        <button class="tile mid" id="reviewp50" data-result="p50" aria-pressed="false"><span class="tl">P50 · median</span><span class="tv"><span class="smear" id="p50"></span></span></button>
-        <button class="tile" id="reviewp90" data-result="p90" aria-pressed="false"><span class="tl">P90 · high</span><span class="tv" id="p90"></span></button>
-      </div>
       <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
       <p class="warn" id="warn"></p>
-      <p class="provenance" id="provenance" aria-live="polite" aria-atomic="true"></p>
-      <p class="spread" id="spread" aria-live="polite" aria-atomic="true"></p>
-      <div class="viewseg segmented" role="tablist" aria-label="Result view">
+      <div class="chartblock">
+      <div class="chartbar"><div class="viewseg segmented" role="tablist" aria-label="Result view">
         <button id="viewdist" class="on" role="tab" data-capability="views.distribution" aria-selected="true">Distribution</button>
         <button id="viewtree" role="tab" data-capability="views.driver-tree" aria-selected="false">Driver tree</button>
       </div>
-      <button id="replay" class="btn primary replaybtn" title="Show how the input ranges build the answer range">↻ Replay the calculation</button>
+      <button id="replay" class="btn replaybtn" title="Show how the input ranges build the answer range">↻ Replay the calculation</button></div>
+      <p class="pourverdict" id="pourverdict" aria-live="polite"></p>
       <div id="driverwrap" hidden></div>
       <div class="histwrap">
+        <div class="tiles" aria-label="Estimate range">
+          <button class="tile" id="reviewp10" data-result="p10" aria-pressed="false"><span class="tl">P10</span><span class="tv" id="p10"></span></button>
+          <button class="tile mid" id="reviewp50" data-result="p50" aria-pressed="false"><span class="tl">P50</span><span class="tv"><span id="p50"></span></span></button>
+          <button class="tile" id="reviewp90" data-result="p90" aria-pressed="false"><span class="tl">P90</span><span class="tv" id="p90"></span></button>
+        </div>
         <canvas id="hist" aria-label="Histogram of 20,000 simulated outcomes"></canvas>
         <div id="tip"></div>
       </div>
-      <p class="pourverdict" id="pourverdict" aria-live="polite"></p>
+      </div>
       <div class="thresh" id="threshrow">
         <span>Chance the answer exceeds</span>
         <input id="tin" placeholder="e.g. 100k" aria-label="Threshold value" spellcheck="false" autocomplete="off">
@@ -427,12 +434,12 @@
         <div id="srows"></div>
       </div>
       <div class="actions">
+        <button id="distcopypng" class="btn primary" data-capability="presentationExports.distribution-png">Copy PNG</button>
         <button id="copy" class="btn">Copy summary</button>
         <button id="copydoc" class="btn" data-capability="presentationExports.estimate-markdown">Copy as Markdown</button>
-        <button id="distcopypng" class="btn" data-capability="presentationExports.distribution-png">Copy PNG</button>
         <button id="png" class="btn" data-capability="presentationExports.distribution-png">Download PNG</button>
         <button id="distsvg" class="btn" data-capability="presentationExports.distribution-svg">Download SVG</button>
-        <button id="treepng" class="btn" data-capability="presentationExports.driver-tree-png" hidden>Tree PNG</button>
+        <button id="treepng" class="btn primary" data-capability="presentationExports.driver-tree-png" hidden>Tree PNG</button>
         <button id="treesvg" class="btn" data-capability="presentationExports.driver-tree-svg" hidden>Tree SVG</button>
         <span class="method" id="estmethod">20,000 samples</span>
       </div>
@@ -441,6 +448,7 @@
         <h2 id="resultreviewtitle">Model basis</h2>
         <p id="resultreviewbody">Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.</p>
         <dl id="resultreviewfacts"></dl>
+        <p class="provenance" id="provenance"></p>
       </aside>
     </div>
     <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>

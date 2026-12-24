@@ -68,7 +68,7 @@ const C = (neg, pos, text = 'price_a − price_b') => ({text, negative: neg, pos
 
 test('wording: a crossing of 10% or more replaces the verdict with a caution that names the divisor and both shares', () => {
   const r = words.divisorCaution([C(0.62, 0.38)]);
-  assert.equal(r.sentence, '“There is no single answer. price_a − price_b is below zero in 62% of runs and above zero in 38%. The result changes sign and has no limit where the divisor is zero.”');
+  assert.equal(r.sentence, 'There is no single answer. price_a − price_b is below zero in 62% of runs and above zero in 38%. The result changes sign and has no limit where the divisor is zero.');
   assert.deepEqual(r.notes, []);
 });
 
