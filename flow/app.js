@@ -38,7 +38,6 @@ function selectLens(next, focus = false){
     const selected = tab.dataset.flowLens === next;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
-    tab.classList.toggle('primary', selected);
     lensPanels.get(tab.dataset.flowLens).hidden = !selected;
     if(selected && focus) tab.focus({preventScroll: true});
   }
@@ -185,16 +184,16 @@ function doRefresh(){
     restartAnim(result);
   }
   const ctx = {colors: themeColors(), measure};
-  const width = Math.min(860, $('verdictwrap').clientWidth || 860);
+  const width = Math.min(1040, $('verdictwrap').clientWidth || 860), lensCtx = {...ctx, width: Math.min(1040, $(activeLens + 'wrap')?.clientWidth || width)};
   if(available('verdict', sweep, failed)){
-    const svg = renderReadout(result, sweep, lastKnee, p, {...ctx, copyTap: true, width});
+    const svg = renderReadout(result, sweep, lastKnee, p, {...ctx, copyTap: true, saidAbove: getComputedStyle($('quick-result')).display !== 'none', width});
     if(readoutPaint(svg, REVEAL)) $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
   }
   if(activeLens === 'triage' && available('triage', triage, failed))
-    paintLens(renderTriage(triage, p, initialBacklog, {...ctx, width}));
-  if(econ) paintLens(renderBatch(econ, costs, ctx));
-  if(expedite) paintLens(renderExpedite(expedite, ctx));
-  if(dice) paintLens(renderDice(dice, ctx));
+    paintLens(renderTriage(triage, p, initialBacklog, lensCtx));
+  if(econ) paintLens(renderBatch(econ, costs, lensCtx));
+  if(expedite) paintLens(renderExpedite(expedite, lensCtx));
+  if(dice) paintLens(renderDice(dice, lensCtx));
 }
 function liveFlowState(){
   return flowHashState(params(), {wip: $('wip').value, transactionCost: $('tcost').value,
@@ -336,21 +335,21 @@ function drawFrame(state, tau){
   const g = strip.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  const laneX = {backlog: 14,
-    wip0: Math.max(100, w * 0.22), wip1: Math.min(w * 0.78, w - 82), done: w - 52};
-  g.font = '600 12px ' + SANS;
+  const laneX = {backlog: 0,
+    wip0: Math.max(84, w * 0.22), wip1: Math.min(w * 0.78, w - 58), done: w - 34};
+  g.font = '400 12px ' + SANS;
   g.fillStyle = C.muted;
-  g.fillText('BACKLOG', laneX.backlog, 12);
+  g.fillText('Backlog', laneX.backlog, 12);
   if(state?.backlogNow > 24){
-    const gap = g.measureText('BACKLOG ').width;
+    const gap = g.measureText('Backlog ').width;
     g.font = '600 12px ' + MONO_FONT;
     g.fillText(String(state.backlogNow), laneX.backlog + gap, 12);
     g.font = '600 12px ' + SANS;
   }
-  g.fillText('IN PROGRESS →', laneX.wip0, 12);
-  g.fillText('DONE', laneX.done, 12);
+  g.fillText('In progress →', laneX.wip0, 12);
+  g.fillText('Done', laneX.done, 12);
   g.strokeStyle = C.border;
-  g.strokeRect(laneX.wip0 - 8, 20, laneX.wip1 - laneX.wip0 + 16, h - 32);
+  for(const x of [laneX.wip0 - 8, laneX.wip1 + 8]){ g.beginPath(); g.moveTo(x + .5, 20); g.lineTo(x + .5, h - 12); g.stroke(); }
   if(!state){                       // reduced-motion static frame
     return;
   }
@@ -369,7 +368,7 @@ function drawFrame(state, tau){
   for(let i = 0; i < bShow; i++){
     const col = Math.floor(i / 12), row = i % 12;
     g.beginPath();
-    g.arc(laneX.backlog + 8 + col * 16, 30 + row * 10, 4, 0, 7);
+    g.arc(laneX.backlog + 5 + col * 16, 30 + row * 10, 4, 0, 7);
     g.fill();
   }
   state.backlogNow = backlog;   // next frame's header shows the count

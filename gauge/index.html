@@ -113,12 +113,12 @@
       </details>
     </aside>
     <button class="railtab" id="railtab" aria-label="Show or hide the editor">‹</button>
-    <section class="stage">
+    <section class="stage" data-drawing-margin>
       <div class="handoff-strip" id="handoffstrip" role="status" aria-live="polite" hidden>
         <p class="handoff-copy"><strong id="handofftitle">Draft from Assumption map</strong><small>This is a separate draft. Changes here don’t update the source.</small></p>
         <div class="handoff-actions"><button class="btn" id="saveimport">Save as new</button><a class="btn" id="returnsource" href="/map/" hidden>Return to Assumption map</a><button class="btn" id="returncurrent">Return to current questions</button></div>
       </div>
-      <div class="workshop-state" aria-label="Facilitator · setup">Facilitator · setup</div>
+      <div class="workshop-state" aria-label="Facilitator setup">Facilitator setup</div>
       <div class="compose-toolbar">
       <div class="viewtoggle segmented" role="group" aria-label="View">
         <button id="viewform" data-capability="views.question-set" aria-pressed="false">Edit questions</button>
@@ -130,8 +130,8 @@
         <button class="btn primary" id="startbtn" disabled>Start session</button>
       </div>
       </div>
-      <p class="viewhint"><b>Start session</b> sends responses, and names if you enable them, to a temporary server for up to 24 hours after activity. <b>Run offline</b> uses paper and a summary on this device.</p>
       <p class="viewhint" id="viewhint">Sample responses show how the results look.</p>
+      <p class="viewhint"><b>Start session</b> sends responses, and names if you enable them, to a temporary server for up to 24 hours after activity. <b>Run offline</b> uses paper and a summary on this device.</p>
       <div class="warnsmirror" id="warnsmirror" data-warnings-mirror hidden><p id="warnsmirrorhead"></p><ul id="warnsmirrorlist"></ul></div>
       <div class="preview" id="preview"><p class="placeholder">Type a question or load an example.</p></div>
       <p id="editstatus" class="sr-only" aria-live="polite"></p>
@@ -158,7 +158,7 @@
 
 <div id="participant" class="wrap narrow" data-capability="editing.network-participants" hidden>
   <h2 class="stitle" id="ptitle"></h2>
-  <p class="workshop-state">Participant · private response</p>
+  <p class="workshop-state">Your private answers</p>
   <p class="viewhint">Drafts stay in this browser. <b>Submit</b> sends your answers, an ID and your name (if the session asks for one) to the session server. The group can see answers after the reveal. The server clears them after 24 hours of inactivity, or when the facilitator ends the session.</p>
   <p class="pintro" id="pintro">Answer privately. Nobody sees your answers until the facilitator reveals them all together, and you can edit them until then.</p>
   <div id="pform"></div>

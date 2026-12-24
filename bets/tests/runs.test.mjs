@@ -79,10 +79,10 @@ test('every sampled figure comes from NSIM = 40,000 runs, and every surface name
   const m = parse(LANTERN), s = simulate(m);
   assert.equal(s.portfolio.runs, NSIM);
   const board = text(renderBoard(m, s, CTX)), narrow = text(renderBoard(m, s, {...CTX, width: 390}));
-  assert.match(board, /40,000 RUNS/);
-  assert.match(narrow, /INDEPENDENT OUTCOMES: 40,000 RUNS/);
-  assert.match(text(renderQuadrant(m, s, CTX)), /40,000 RUNS/);
-  assert.match(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})), /40,000 RUNS/);
+  assert.match(board, /40,000 runs/);
+  assert.match(narrow, /40,000 runs/);
+  assert.match(text(renderQuadrant(m, s, CTX)), /40,000 runs/);
+  assert.match(text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})), /40,000 runs/);
   const html = readFileSync(new URL('bets/index.html', ROOT), 'utf8');
   assert.doesNotMatch(html, /4,000/, 'the page text does not carry a hand-written run count');
   assert.match(html, /data-runs>40,000</);
@@ -140,7 +140,7 @@ test('every surface prints the same stepped figures (board, quadrant, slide, Mar
   const m = parse(LANTERN), s = simulate(m);
   const all = text(renderBoard(m, s, CTX)) + text(renderQuadrant(m, s, CTX)) + text(renderBetsPresentation(m, s, {...CTX, intent: 'presentation'})) + markdown(m, s, '');
   const ind = s.portfolio;
-  assert.match(all, /MEDIAN OUTCOME \+10 · P10 −360 · P90 \+390/);
+  assert.match(all, /P10 −360 \| P50 \+10 \| P90 \+390/);
   assert.match(markdown(m, s, ''), /Median outcome \*\*\+10 £k\*\* \[−360 to \+390\]/);
   assert.match(all, /EV P10 \| EV P50 \| EV P90/);
   /* a bet whose largest EV is 29 prints whole units; one that tops out below 20 prints a decimal */

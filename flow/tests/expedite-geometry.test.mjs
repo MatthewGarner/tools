@@ -15,7 +15,7 @@ const inputs = [
 for(const [name, params, rate] of inputs) test(`expedite panel (${name}): no line crosses a text`, () => {
   const svg = renderExpedite(expediteSensitivity(params, {expeditePerWeek: rate}), ctx);
   const texts = svgTexts(svg, wm), bad = [];
-  assert.ok(texts.some(t => /^STANDARD$/.test(t.text)) && svgSegments(svg).length >= 2, 'known positive: the drawing has texts and ticks');
+  assert.ok(texts.some(t => /^Standard$/.test(t.text)) && svgSegments(svg).length >= 2, 'known positive: the drawing has texts and ticks');
   for(const {seg} of svgSegments(svg)) for(const t of texts) if(segNearBox(seg, t, 1)) bad.push(`"${t.text}" against ${JSON.stringify(seg)}`);
   assert.deepEqual(bad, []);
 });

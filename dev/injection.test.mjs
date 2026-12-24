@@ -44,7 +44,7 @@ const SURVIVES = [/alert\(1\)/i, /gnp\.exe/i, /onmouseover/i, /onerror/i, /quote
    A bare early return would instead let that tool's coverage lapse silently into
    exactly the proves-nothing state this check exists to end. */
 const TEXTLESS = new Set(['frequency', 'fermi-cashflow', 'fermi-cashflow-debt',
-  'flow-readout', 'flow-expedite', 'flow-dice', 'alarm-dist', 'alarm-box']);
+  'flow-readout', 'flow-expedite', 'flow-dice', 'alarm-dist', 'alarm-bins', 'alarm-box']);
 
 function assertClean(out, who){
   assert.ok(!/<script/i.test(out.replace(/&lt;script/gi, '')), who + ': raw <script> leaked');
@@ -450,11 +450,12 @@ test('flow readout + triage renderers escape hostile lever labels (labels are ha
 });
 
 test('alarm renderers stay well-formed under extreme numeric params (no user strings here — the surface is degenerate params, not labels)', async () => {
-  const {renderDistributions, renderBox} = await import('../alarm/render.js');
+  const {renderDistributions, renderBins, renderBox} = await import('../alarm/render.js');
   for(const p of [{baseRate: 0.001, dprime: 0, t: -3}, {baseRate: 0.5, dprime: 4, t: 6},
     {baseRate: 0.02, dprime: 2, t: 1.2}])
     assertClean(renderDistributions(p, ctx.colors, {w: 900, h: 220}), 'alarm-dist');
-  assertClean(renderBox({tp: 10, fp: 990, tn: 0, fn: 0}, {precision: .001, sensitivity: .999, specificity: 0}), 'alarm-box');
+  assertClean(renderBins({tp: 10, fp: 990, tn: 0, fn: 0}), 'alarm-bins');
+  assertClean(renderBox({precision: .001, sensitivity: .999, specificity: 0}), 'alarm-box');
 });
 
 test('signal-vs-noise renderers stay well-formed — names come from a fixed constant, but prove esc() covers a hostile names array (grid + narrow + wide collapse verdict)', async () => {

@@ -6,7 +6,8 @@ const measureFallback = text => String(text || '').length * 7;
 export function causalColours(model, ctx){
   const source = chartColors(model, ctx);
   return {bg:source.bg || '#FBFBFA', card:source.card || '#FFFFFF', ink:source.ink || '#111111', muted:source.muted || '#6B6B68',
-    border:source.border || '#D9D9D5', err:source.err || '#B3403A'};
+    border:source.border || '#D9D9D5', err:source.err || '#B3403A',
+    accent:source.accent || source.ink || '#111111', brandText:source.brandText || source.ink || '#111111'};
 }
 
 /* Unlike prose wrapping, a rendered claim must contain every authored token. */

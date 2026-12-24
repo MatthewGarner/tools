@@ -24,9 +24,9 @@ test('Zone map has one quiet coordinate field and a factual decision margin', ()
   const svg = render(model, resolved, ro, ctx);
   assert.match(svg, /data-map-layout="zone-map"/);
   assert.match(svg, /data-map-field="coordinates"/);
-  assert.match(svg, /NEXT ACTION/);
-  assert.match(svg, /UNPLACED · 1/);
-  assert.match(svg, /TEST FIRST/);
+  assert.match(svg, />Test first: 2</);
+  assert.match(svg, /Not placed yet: 1/);
+  assert.match(svg, />Test first</);
   assert.ok(!svg.includes('data-map-key'), 'the field does not relapse to a separate key-card dashboard');
   assert.ok(!/fill="#[0-9a-f]{3,6}"[^>]*opacity="0\.0[7-9]"/i.test(svg),
     'zones are named geometry, not tinted quadrants');
@@ -35,9 +35,9 @@ test('Zone map has one quiet coordinate field and a factual decision margin', ()
 test('Zone map phone is a source-order audit ledger, not a shrunken plane', () => {
   const svg = render(model, resolved, ro, {...ctx, width:390, edit:true});
   assert.match(svg, /data-map-layout="zone-map-phone"/);
-  assert.match(svg, /SOURCE ORDER · POSITIONS/);
-  assert.match(svg, /X · EVIDENCE — NONE TO STRONG/);
-  assert.match(svg, /Y · IMPORTANCE — LOW TO HIGH/);
+  assert.match(svg, />1</);
+  assert.match(svg, /Across: Evidence \(none to strong\)/);
+  assert.match(svg, /Up: Importance \(low to high\)/);
   assert.match(svg, /data-title-hit/);
   assert.match(svg, /data-position-hit/);
   assert.match(svg, /data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/,
@@ -76,7 +76,7 @@ test('a comparison states every change inside the map', () => {
   const before = parse('preset: assumptions\nA @ 20,80\nGone @ 70,20');
   const after = parse('preset: assumptions\nA @ 40,70\nNew evidence about monthly renewals @ 70,20');
   const rr = resolve(after), svg = render(after, rr, readout(after, rr), ctx, mapDiffView(mapDiff(before, after), 'the prior quarterly review'));
-  const since = [...svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="12"[^>]*>([^<]*)<\/text>/g)].filter(m => +m[1] === 920);
+  const since = [...svg.matchAll(/<text x="([\d.]+)"[^>]*font-size="14"[^>]*>([^<]*)<\/text>/g)].filter(m => +m[1] === 936);
   assert.match(since.map(m => m[2]).join(' '), /Since the prior quarterly review: 1 moved · 1 new \(New evidence about monthly renewals\) · 1 dropped\./);
   for(const [, x, line] of since) assert.ok(+x + line.length * 7 <= 1234, line + ' stays on the page');
   assert.match(svg, /stroke-dasharray/);
@@ -86,7 +86,7 @@ test('Zone map dark mode stays a quiet field with red reserved for the warning',
   const dark = render(model, resolved, ro, {...ctx, dark:true, colors:{...ctx.colors,
     bg:'#121212', card:'#1a1a19', border:'#2e2e2c', ink:'#f4f4f1', muted:'#a7a7a3', accent:'#7c97ff', err:'#ff6b62'}});
   assert.match(dark, /data-map-layout="zone-map"/);
-  assert.match(dark, /fill="#ff6e65">TEST FIRST</);
+  assert.match(dark, /fill="#ff6e65">Test first</);
   assert.ok(!dark.includes('fill="#7c97ff"'), 'the inherited accent never becomes decorative map chrome');
 });
 
@@ -98,7 +98,7 @@ test('Zone map keeps one shared key figure in its verdict, not a colour system',
 test('Zone map treats named-zone labels as placement obstacles', () => {
   const m = parse('zones: grid 2x2\nzone 1,1: One very long deliberate scenario name\nSignal @ 25,25');
   const r = resolve(m), svg = render(m, r, readout(m, r), {...ctx, edit:true});
-  const zone = svg.match(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle"[^>]*>ONE VERY LONG DELIBERATE SCENARIO NAME<\/text>/);
+  const zone = svg.match(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle"[^>]*>One very long deliberate scenario name<\/text>/);
   const signal = svg.match(/<text data-edit="label"[^>]*data-raw="Signal" x="[\d.]+" y="([\d.]+)"[^>]*>Signal<\/text>/);
   assert.ok(zone && signal);
   assert.ok(Math.abs(+zone[1] - +signal[1]) >= 15,

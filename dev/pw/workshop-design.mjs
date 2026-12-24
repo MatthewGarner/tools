@@ -172,7 +172,7 @@ try{
     assert.match(await participant.locator('#pintro').innerText(),/revealed and locked/);
     await participant.screenshot({path:OUT+'/gauge-participant-'+width+'-'+colorScheme+'.png',fullPage:true});
     await p.locator('#cround2').click(); await p.locator('#cround2').click();
-    await p.waitForFunction(()=>document.getElementById('crole').textContent.includes('gathering · round 2'));
+    await p.waitForFunction(()=>document.getElementById('crole').textContent.includes('answers · round 2'));
     await participant.locator('#pview').click(); await participant.waitForFunction(()=>!document.getElementById('psubmit').disabled);
     assert.ok(await participant.locator('#pform input:enabled').count()>0);
     await p.locator('#cend').click(); await p.locator('#cend').click();

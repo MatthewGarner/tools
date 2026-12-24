@@ -1,28 +1,36 @@
-/* Page scaffold (fermi/flow centred column) + the premortem workshop surface. */
-.wrap{max-width:1424px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
-@media(min-width:761px){.wrap{padding-inline:24px}}
-/* per-view width discipline: the wizard flow stays a reading-width document even
-   though the frame is wide; board + register (which shares #wizardview) use the space */
-#workspace[data-view="wizard"] #wizardview{max-width:var(--w-focus);margin-inline:auto}
+/* Premortem: the steps on the left, the one being worked on beside them; board and register use the full width. */
+.wrap{margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
 main{display:flex;flex-direction:column;gap:20px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:0;box-shadow:var(--shadow);padding:22px}
-.card h2,.phase h2{font-family:var(--mg-display);font-size:18px;margin:0 0 4px}
-.phint{color:var(--muted);font-size:13.5px;margin:8px 0 16px;max-width:70ch}
+#home{max-width:860px}
+.card .phase h2{font:400 32px/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;margin:0 0 6px}
+@media (min-width:960px){
+  #workspace[data-view="wizard"] #wizardview{display:grid;grid-template-columns:176px minmax(0,880px);column-gap:56px;grid-template-rows:auto 1fr}
+  #workspace[data-view="wizard"] #wizardview:has(.register){grid-template-columns:176px minmax(0,1fr)}
+  #wizardview > .phaserail{grid-row:1/3}
+  #wizardview > .card,#wizardview > .navbar{grid-column:2}
+}
+#workspace[data-view="register"] #wizardview .card{padding-bottom:12px}
+#wizardview > .card{border-top:0;padding-top:4px}
+.phint{color:var(--muted);font-size:15px;line-height:1.5;margin:6px 0 18px;max-width:70ch}
 .phint b{color:var(--ink);font-weight:600}
-.method{color:var(--muted);font-size:12.5px}
+.method{flex-basis:100%;color:var(--muted);font-size:13px}
 
-/* phase rail — text labels + current/done state (never colour-alone).
-   The kit's control voice (.btn/.chip/.segmented); the active step is INK, not the data hue — it sits beside the shared
-   .segmented view toggle, which inverts to ink the same way. "Done" keeps its
-   ✓ glyph so the three states never rest on colour alone. */
-.phaserail{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
-.phaserail button{font:500 14px/1.2 var(--ui);color:var(--muted);
-  padding:0 12px;border:1px solid var(--border);border-radius:0;background:none;cursor:pointer;
-  min-height:44px;display:inline-flex;align-items:center;gap:5px}
-.phaserail li.done button{color:var(--ink);border-color:var(--ink)}
-.phaserail li.done button::before{content:"✓";letter-spacing:0}
-.phaserail li.current button{border-color:var(--ink);color:var(--bg);background:var(--ink)}
-.phaserail button:disabled{cursor:default;opacity:.6}
+/* The steps: a quiet list beside the work, a wrapped row of words on a phone. The current step carries a rule and
+   ink; a finished step keeps its tick, so the three states never rest on colour alone. */
+.phaserail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.phaserail button{font:400 15px/1.2 var(--ui);color:var(--muted);width:100%;min-height:40px;padding:0 0 0 14px;
+  border:0;border-left:1px solid var(--border);border-radius:0;background:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;text-align:left}
+.phaserail li.done button{color:var(--ink)}
+.phaserail li.done button::after{content:"✓";color:var(--muted);font-size:13px}
+.phaserail li.current button{color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--accent)}
+.phaserail button:not(:disabled):hover{color:var(--accent-ink)}
+.phaserail button:disabled{cursor:default}
+@media (max-width:959px){
+  .phaserail{flex-direction:row;flex-wrap:wrap;column-gap:20px;margin-bottom:12px}
+  .phaserail button{width:auto;min-height:44px;padding:0;border:0;gap:5px}
+  .phaserail li.current button{box-shadow:none;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:7px}
+}
 
 /* toolbar: view toggle (Wizard / Board / Register) + always-visible undo */
 .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -30,35 +38,31 @@ main{display:flex;flex-direction:column;gap:20px}
 /* the shared .segmented control owns Wizard / Board / Register (Swiss 6c) */
 
 /* FAB board — Facts / Assumptions / Beliefs, three columns onto the same doc */
-.board{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.board-sheet{padding:2px 0 0}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:28px}
+.board-sheet{padding:4px 0 0}
 .bcol{display:flex;flex-direction:column;gap:8px;min-width:0}
-.bcolh{font-family:var(--mg-display);font-size:15px;margin:0}
-.bcolhint{color:var(--muted);font-size:12px;margin:0;min-height:2.6em}
-.bcards{display:flex;flex-direction:column;gap:8px}
-.bcard{background:var(--bg);border:1px solid var(--border);border-radius:0;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.bcard.fact{border-style:dashed}                          /* facts are settled — quieter mark */
+.bcolh{font:400 24px/1.2 'Instrument Serif',Georgia,serif;margin:0}
+.bcolhint{color:var(--muted);font-size:14px;margin:-4px 0 6px}
+.bcards{display:flex;flex-direction:column}
+.bcard{border-top:1px solid var(--border);padding:12px 0 14px;display:flex;flex-direction:column;gap:8px}
 .bchead{display:flex;align-items:flex-start;gap:8px}
-.bctext{flex:1;overflow-wrap:anywhere;font-size:14px}
-.bcdel{flex:0 0 auto;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;border-radius:0}
-.bconf,.promoteform .scin{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.bconf label,.promoteform label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.bctext{flex:1;overflow-wrap:anywhere;font-size:16px;line-height:1.45}
+.bcdel{flex:0 0 auto;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;border-radius:0;margin:-10px -14px -10px 0}
+.bconf,.promoteform .scin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.bconf label,.promoteform label{font:400 14px/1.3 var(--ui);color:var(--muted)}
 .bconf input[type=number],.promoteform input[type=number]{width:3.6rem}
 .bcpromote{align-self:flex-start}
-.badd{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px dashed var(--border);border-radius:0;padding:9px 11px}
+.badd{width:100%;font:inherit;font-size:16px;color:var(--ink);background:none;border:0;border-block:1px solid var(--border);border-radius:0;padding:12px 0}
+.badd::placeholder{color:var(--muted)}
 .promoteform{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:8px}
-.pfhint{font-size:12px;color:var(--muted);margin:0}
+.pfhint{font-size:14px;color:var(--muted);margin:0}
 .pfbtns{display:flex;gap:8px;flex-wrap:wrap}
-/* the board's verdict is the shared 6b block (assets/page.css owns its type);
-   it closes the board, so it keeps the top margin and drops the bottom one */
-.board + .verdict-block{margin-bottom:0}
-
 /* generic inputs */
-.fl{display:block;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 0}
+.fl{display:block;font:500 14px/1.3 var(--ui);color:var(--ink);margin:18px 0 0}
 .fl input{display:block;width:100%;margin-top:6px;font:400 16px/1.4 var(--ui);color:var(--ink);
-  background:var(--bg);border:1px solid var(--border);border-radius:0;padding:10px 12px;text-transform:none;letter-spacing:0}
-.inlinelabel{display:inline-flex;align-items:center;gap:8px}
-.inlinelabel input{display:inline-block;width:auto;margin:0;font-size:16px}
+  background:var(--bg);border:1px solid var(--border);border-radius:0;padding:10px 12px}
+.inlinelabel{display:inline-flex;align-items:center;gap:10px;margin:0 0 8px}
+.inlinelabel input,.inlinelabel input[type=number]{display:inline-block;width:5rem;margin:0;font-size:16px}
 [data-add="entry"]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);
   border:1px solid var(--border);border-radius:0;padding:10px 12px;margin-bottom:12px}
 input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--border);
@@ -66,27 +70,31 @@ input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(-
 select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:0;padding:6px 8px}
 
 /* COLLECT */
-.clist,.cllist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.centry{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border)}
+.clist,.cllist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
+.centry{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--border)}
 .ctext{flex:1;min-width:140px;overflow-wrap:anywhere}
-.lexicon{display:flex;gap:6px}
-.lexbtn{font:500 13px var(--ui);min-height:44px;padding:4px 10px;border:1px dashed var(--border);border-radius:0;background:var(--card);color:var(--muted);cursor:pointer}
-.lexbtn.on{border-style:solid;border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.cdel,.acdel{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:0;background:var(--card);color:var(--muted);font-size:18px;cursor:pointer}
+.lexicon{display:flex;gap:18px}
+.lexbtn{font:400 14px var(--ui);min-height:44px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+.lexbtn::first-letter{text-transform:uppercase}
+.lexbtn:hover{color:var(--ink)}
+.lexbtn.on{color:var(--accent-ink);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.cdel,.acdel{min-width:44px;min-height:44px;margin-right:-14px;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
 
 /* CLUSTER */
-.clrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border)}
+.clrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)}
 
 /* SCORE */
 .scrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}
-.scin{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
-.scin label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.essential{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:var(--ink)}
+.scin{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.scin label{font:400 14px/1.3 var(--ui);color:var(--muted);margin-right:4px}
+.scin label::first-letter,.bconf label::first-letter{text-transform:uppercase}
+.scin label,.bconf label{display:inline-block}
+.essential{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:500;color:var(--ink)}
 .essential input{width:18px;height:18px;accent-color:var(--accent-ink)}
 
 /* ACTIONS */
 .acrow{padding:12px 0;border-bottom:1px solid var(--border)}
-.acrisk{font-weight:600;margin:0 0 8px}
+.acrisk{font-weight:500;margin:0 0 8px}
 .acitem{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .acitem input{flex:1;min-width:120px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:0;padding:8px 10px}
 .acitem input[data-action="owner"]{flex:0 0 8rem}
@@ -95,81 +103,73 @@ select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:v
 .vrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
 .vtext{flex:1;overflow-wrap:anywhere}
 .vrow.topvote .vtext{color:var(--accent-ink);font-weight:600}
-.vstep{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:0;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
-.vcount{font-weight:700;min-width:1.5em;text-align:center}
+.vstep{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.vcount{font-size:18px;font-weight:500;min-width:1.5em;text-align:center}
 
-/* REGISTER — the kept artefact: a light header zone, then a data table that
-   sizes to its content and centres (leftover width is margin, not sparse columns) */
-.reghead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
-.regplane{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.regsubject{font-weight:600;font-size:16px;color:var(--ink)}
-.registerwrap{overflow-x:auto;margin-top:4px}
-/* columns stay tight (scannable): the metric columns minimise to content and
-   group tight-right, RISK caps at a reading measure. The table sizes to content
-   and shares its LEFT edge with the header zone + portfolio verdict so the three
-   read as one artefact; residual right space is benign panel background, not the
-   sparse inter-column gaps the old width:100% produced */
-.register{width:auto;min-width:560px;border-collapse:collapse;font-size:13.5px}
+.phase > :is(.scrow,.vrow):last-child{border-bottom:0}   /* the rule above Back and Next closes the list */
+
+/* REGISTER: what to review first, the table across the full width, then the whole portfolio in three figures */
+.reghead{font:400 15px/1.4 var(--ui);color:var(--muted);margin:0 0 8px}
+.reghead:focus{outline:none}
+#phasepanel .regsubject{color:var(--ink);font:500 15px/1.4 var(--ui)}
+.registerwrap{overflow-x:auto;margin-top:24px}
+.register{width:100%;min-width:560px;border-collapse:collapse;font-size:15px}
 .register td:nth-child(n+3),.register th:nth-child(n+3){width:1px;white-space:nowrap}
-.register .rexp{min-width:184px}
-.register th{text-align:left;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 16px;border-bottom:1px solid var(--border)}
-.register td{padding:11px 16px;border-bottom:1px solid var(--border);vertical-align:top}
-.register td:first-child,.register th:first-child{padding-left:2px}
+.register .rexp{min-width:min(26vw,300px)}
+.register th{text-align:left;font:400 14px/1.3 var(--ui);color:var(--muted);padding:6px 32px 8px 0;border-bottom:1px solid var(--border)}
+.register td{padding:14px 32px 14px 0;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.45}
+.register td:last-child,.register th:last-child{padding-right:0}
+.register td:first-child,.register th:first-child{width:28px;padding-right:8px}
 .rnum{color:var(--muted)}
 .rtext{max-width:58ch;overflow-wrap:anywhere}
 .rp{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rexp b{font-variant-numeric:tabular-nums}
-.band{display:block;position:relative;height:5px;background:var(--track);border-radius:0;margin:4px 0 2px}
-.bandfill{position:absolute;top:0;height:5px;background:var(--accent);border-radius:0}
-.bandtext{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.rrow.ageing{opacity:.82}
-.rrow.stale{opacity:.55}
-.rstale{white-space:nowrap;color:var(--muted);font-size:12px}
-/* status tag — the house square: tinted fill AND a coloured label AND a 1px
-   border. Never colour alone. Swiss 6c moved "mitigating" off
-   --accent onto the semantic --st-doing (identical hex in both themes, so no
-   new colour) and gave every state a border. */
-.statuspill{display:inline-block;font:600 12px/1.3 var(--ui);padding:2px 8px;border-radius:0;
-  border:1px solid color-mix(in srgb,var(--muted) 45%,transparent);
-  background:color-mix(in srgb,var(--muted) 15%,transparent);color:var(--ink)}
-.statuspill.mitigating{border-color:color-mix(in srgb,var(--st-doing) 45%,transparent);
-  background:color-mix(in srgb,var(--st-doing) 15%,transparent);color:var(--st-doing-ink)}
-.statuspill.closed{border-color:color-mix(in srgb,var(--st-done) 45%,transparent);
-  background:color-mix(in srgb,var(--st-done) 15%,transparent);color:var(--st-done-ink)}
-.tagchip{display:inline-block;font:600 12px/1.3 var(--ui);padding:1px 7px;border-radius:0;margin-left:6px}
-.tagchip.tiger{background:color-mix(in srgb,var(--err) 15%,transparent);color:var(--st-blocked-ink)}
-.tagchip.paper-tiger{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
-.tagchip.elephant{background:color-mix(in srgb,var(--st-risk) 15%,transparent);color:var(--st-risk-ink)}
-.clusterchip{font-size:10.5px;color:var(--muted);margin-left:6px}
-.actcount{font-size:10.5px;color:var(--muted);margin-left:6px}
+.band{display:block;position:relative;height:4px;background:var(--border);margin:7px 0 5px}
+.bandfill{position:absolute;top:0;height:4px;background:var(--accent)}
+.bandtext{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rstale{white-space:nowrap;color:var(--muted)}
+.rrow.stale .rstale{color:var(--st-risk-ink)}
+/* status and tags: the word carries the state, its colour supports it */
+.statuspill::first-letter,.register .rstale::first-letter{text-transform:uppercase}
+.statuspill{display:inline-block}
+.statuspill.mitigating{color:var(--st-doing-ink)}
+.statuspill.closed{color:var(--st-done-ink)}
+.tagchip,.clusterchip,.actcount,.commitpill,.supportpill{display:inline-block;margin-left:12px;font:400 13px/1.3 var(--ui);color:var(--muted);white-space:nowrap}
+.tagchip::first-letter,.commitpill::first-letter,.supportpill::first-letter{text-transform:uppercase}
+.tagchip.tiger{color:var(--st-blocked-ink)}
+.tagchip.elephant{color:var(--st-risk-ink)}
+.commitpill{color:var(--accent-ink)}
 .unscored{color:var(--muted);font-style:italic}
-.registernote{max-width:68ch;margin:0 0 12px;color:var(--muted);font-size:13.5px}
-.register-conclusion{max-width:70ch;margin:0 0 12px;padding:10px 0;border-block:1px solid var(--border);font-size:15px;font-weight:600;color:var(--ink)}
-.register-conclusion span{display:block;margin-bottom:4px;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.registernote{max-width:68ch;margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.5}
+.register-conclusion{max-width:30em;margin:0;font:400 32px/1.16 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;text-wrap:pretty}
+@media (max-width:640px){.card .phase h2,.register-conclusion{font-size:28px}}
 .promotion-seam{margin:0 0 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
-.commitpill,.supportpill{display:inline-block;margin-left:6px;padding:2px 7px;border:1px solid var(--accent-ink);font:600 12px/1.3 var(--ui);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,transparent)}
-.supportpill{border-style:dashed;border-color:var(--muted);color:var(--muted);background:transparent}
-.portfolio{font-size:15px;margin:18px 0 0;max-width:70ch;padding-top:14px;border-top:1px solid var(--border)}
-.portfolio b{font-size:1.15em;font-variant-numeric:tabular-nums}
-.stalenag{font-size:13px;color:var(--st-risk-ink);margin:8px 0 0}
+.portfolio{margin:28px 0 0}
+.portfolio h3{font:400 22px/1.2 'Instrument Serif',Georgia,serif;margin:0 0 12px}
+.portfolio ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}
+.portfolio li{border-top:1px solid var(--border);padding-top:12px;font-size:14px;line-height:1.5;color:var(--muted);max-width:none}
+.portfolio b{display:block;margin-bottom:4px;font:400 30px/1.1 'Instrument Serif',Georgia,serif;color:var(--ink)}
+.portfolio p{font-size:14px;color:var(--muted);margin:14px 0 0;max-width:80ch}
+@media (max-width:640px){.portfolio ul{grid-template-columns:minmax(0,1fr)}}
+.stalenag{font-size:14px;color:var(--st-risk-ink);margin:8px 0 0}
 
 /* countdown + nav + home */
-.countdown{font-size:34px;font-weight:700;margin:8px 0}
-.navbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.countdown{font:400 88px/1 'Instrument Serif',Georgia,serif;margin:16px 0}
+.navbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;align-self:start;padding-top:16px;border-top:1px solid var(--border)}
 .navbar .primary{margin-left:auto}
 .gatewhy{color:var(--st-risk-ink);font-size:13px}
-#savedlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+#savedlist{display:flex;flex-direction:column;margin-top:8px}
 .savedrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
-.savedrow .stitle{flex:1;font:inherit;font-weight:600;text-align:left;color:var(--ink);cursor:pointer;
+.savedrow .stitle{flex:1;font:inherit;font-weight:500;text-align:left;color:var(--ink);cursor:pointer;
   overflow-wrap:anywhere;border:0;background:none;padding:8px 0;min-height:44px}
-.savedrow .smeta{color:var(--muted);font-size:12.5px}
-.savedrow .sdel{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:0;background:var(--card);color:var(--muted);cursor:pointer}
+.savedrow .smeta{color:var(--muted);font-size:14px}
+.savedrow .sdel{min-width:44px;min-height:44px;border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer}
 .savedempty{color:var(--muted);font-size:14px}
 .deleteundo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;
   padding:10px 12px;border:1px solid var(--border);background:var(--bg);font-size:13.5px}
 .deleteundo[hidden]{display:none}
 .importstrip{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  margin:0 0 16px;padding:12px 14px;border:1px solid var(--border);background:var(--card)}
+  margin:0 0 16px;padding:12px 0;border-block:1px solid var(--border);background:none}
 .importstrip[hidden]{display:none}
 .importstrip p{margin:0;font-size:13.5px;color:var(--muted)}
 .importstrip strong{color:var(--ink)}
@@ -186,7 +186,6 @@ footer a{color:var(--muted)} footer a:hover{color:var(--accent-ink)}
 }
 @media (max-width:640px){
   .board{grid-template-columns:1fr;gap:20px}
-  .bcolhint{min-height:0}
 }
 @media (max-width:560px){
   .scrow,.acitem{gap:8px}
@@ -206,13 +205,8 @@ footer a{color:var(--muted)} footer a:hover{color:var(--accent-ink)}
   .badd{min-height:44px}
 }
 
-/* Phone edge system — "16px prose / 10px surface" (Camp A, assets/workspace.css):
-   the reading gutter lives on the base .wrap (unconditional — prose sat flush
-   through the 640→max-width tablet band too); ≤640 cards full-bleed as native
-   sheets (side borders + radius dropped, top/bottom hairlines kept). */
 @media (max-width:640px){
-  .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
-  .importstrip{align-items:stretch;flex-direction:column;margin-inline:-16px;padding-inline:16px}
+  .importstrip{align-items:stretch;flex-direction:column}
   .importactions .btn{flex:1;justify-content:center}
 }
 
@@ -222,11 +216,25 @@ footer a{color:var(--muted)} footer a:hover{color:var(--accent-ink)}
   .register tbody{display:block}
   .register tr{display:grid;grid-template-columns:28px minmax(0,1fr);padding:16px 0;border-bottom:1px solid var(--border);gap:8px 6px}
   .register td,.register td:nth-child(n+3){width:auto;padding:0;border:0;white-space:normal}
+  .register .rexp{min-width:0}
   .register .rtext{font-size:16px;line-height:1.5}
   .register .rnum{grid-column:1;grid-row:1;color:var(--muted)}
   .register td:not(.rnum){grid-column:2}
   .register td:nth-child(3)::before{content:'Exposure · ';color:var(--muted)}
-  .register td:nth-child(4)::before{content:'Likelihood · ';color:var(--muted)}
+  .register:not(.successregister) tr{grid-template-columns:28px repeat(3,minmax(0,1fr))}
+  .register:not(.successregister) td:nth-child(n+4){grid-column:auto;grid-row:3;font-size:14px}
+  .register:not(.successregister) td:nth-child(4){grid-column:2}
+  .register:not(.successregister) td:nth-child(5){grid-column:3}
+  .register:not(.successregister) td:nth-child(6){grid-column:4}
+  .register td:is(.rtext,.rexp){grid-column:2/-1}
+  .register:not(.successregister) td:nth-child(n+4)::before{display:block;color:var(--muted);font-size:13px}
+  .register td:nth-child(4)::before{content:'Likelihood'}
+  .register td:nth-child(5)::before{content:'Status'}
   .successregister td:nth-child(3)::before,.successregister td:nth-child(4)::before{content:none}
-  .register .rstale::before{content:'Review · ';color:var(--muted)}
+  .register .rstale::before{content:'Review'}
+  .successregister td:nth-child(n+5)::before{content:none}
+  .clist .ctext{flex-basis:calc(100% - 70px)}
+  .clist .lexicon{order:1;flex-basis:100%}
+  .cllist .ctext{flex-basis:100%}
+  .cllist select{flex:1 1 0;min-width:0}
 }

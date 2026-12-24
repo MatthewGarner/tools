@@ -33,14 +33,14 @@ test('no change → says so', () => {
   assert.match(v.sinceLine, /no change/);
 });
 
-test('render with diff: ghost trail, NEW ring, since line, dropped strip', () => {
+test('render with diff: ghost trail, New ring, since line, dropped strip', () => {
   const {m, r, ro} = rig(NEW);
   const v = mapDiffView(mapDiff(parse(OLD), parse(NEW)), 'last review');
   const svg = render(m, r, ro, ctx, v);
   assert.match(svg, /stroke-dasharray="3 4"/);            // trail
-  assert.match(svg, />NEW<\/text>/);
+  assert.match(svg, />New<\/text>/);
   assert.match(svg, /Since last review/);
-  assert.match(svg, /DROPPED SINCE/);
+  assert.match(svg, /Dropped since/);
   assert.match(svg, /line-through/);
   assert.doesNotMatch(svg, /NaN|undefined/);
 });
@@ -48,7 +48,7 @@ test('render with diff: ghost trail, NEW ring, since line, dropped strip', () =>
 test('no-diff render is untouched by the feature', () => {
   const {m, r, ro} = rig(NEW);
   const plain = render(m, r, ro, ctx);
-  assert.doesNotMatch(plain, />NEW<\/text>|DROPPED SINCE|Since /);
+  assert.doesNotMatch(plain, />New<\/text>|Dropped since|Since /);
   assert.equal(plain, render(m, r, ro, ctx, null));
 });
 

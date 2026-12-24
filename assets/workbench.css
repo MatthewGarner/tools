@@ -1,5 +1,6 @@
 #workbench-bar{width:calc(100% - 2 * var(--page-gutter));max-width:calc(var(--page-max) - 2 * var(--page-gutter));margin:0 auto}
 #workspace.workbench{background:transparent;margin-top:0;max-width:1440px}
+#workspace.workbench{border-top:0}
 #workspace.workbench .stage{padding:0!important;background:transparent;border:none;min-width:0}
 #workbench-bar :is(#railtab,.touch-undo){display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font:600 14px var(--ui);color:var(--accent);border:0;background:transparent;padding:0 12px;cursor:pointer}
 #workbench-bar :is(#railtab,.touch-undo):hover{background:var(--card)}

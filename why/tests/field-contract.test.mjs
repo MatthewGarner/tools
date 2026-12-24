@@ -59,7 +59,7 @@ test('Causal Tree restores direct parent-to-child geometry with ruled assumption
   const card = line => {
     const tag = svg.match(new RegExp('<g data-causal-node="' + line + '"[^>]*data-causal-card=""[^>]*'))?.[0];
     assert.ok(tag, 'source line ' + (line + 1) + ' owns a measured tree card');
-    const value = name => +tag.match(new RegExp(name + '="([\\d.]+)"'))?.[1];
+    const value = name => +tag.match(new RegExp(' ' + name + '="([\\d.]+)"'))?.[1];
     return {x:value('data-causal-x'), y:value('data-causal-y'), w:value('data-causal-w'), h:value('data-causal-h')};
   };
   const outcome = card(1), opportunity = card(2), solution = card(3);
@@ -140,7 +140,7 @@ test('Causal Tree separates long sibling branches at every shared physical depth
 
 test('Causal Tree preserves all state words, while broken is the sole alert claim', () => {
   const svg = render(renderOst);
-  for(const word of ['CANDIDATE', 'TESTING', 'DELIVERING', 'SHIPPED', 'PARKED', 'UNTESTED', 'HOLDS', 'BROKEN'])
+  for(const word of ['Candidate', 'Testing', 'Delivering', 'Shipped', 'Parked', 'Untested', 'Holds', 'Broken'])
     assert.match(svg, new RegExp('>' + word + '<'), word + ' remains legible as text');
   assert.match(svg, /data-causal-claim="broken"/, 'broken is a semantic alert, not a coloured decoration');
   assert.equal((svg.match(/data-causal-claim="broken"/g) || []).length, 1);
@@ -156,16 +156,16 @@ test('Causal Tree phone layout is a source-order outline with named ancestry, no
     'phone rows retain stage and full causal ancestry as one compact reading unit');
   const breadcrumb = svg.match(new RegExp('<g data-causal-breadcrumb="SOLUTION · Improve 90-day retention › Readers lose their place between sessions"[^>]*>([\\s\\S]*?)</g>'))[1];
   const visibleRoute = [...breadcrumb.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(match => match[1]).join(' ');
-  assert.match(visibleRoute, /SOLUTION · Improve 90-day retention › Readers lose their place between sessions/);
-  assert.ok((breadcrumb.match(/<text/g) || []).length > 1,
-    'the complete stage-and-ancestry line is visibly wrapped without a separate PATH or stage label');
+  assert.equal(visibleRoute, 'Solution', 'a card directly under its parent needs only its kind');
+  const apart = render(renderOst, 'outcome: O\n  First need\n    One [testing]\n    Two [testing]', {width:390});
+  assert.match(apart, />Solution for First need</, 'a card that does not follow its parent names it');
   assert.match(svg, /aria-label="More options: solution · Improve 90-day retention › Readers lose their place between sessions › Reading reminders · TESTING"/,
     'the phone menu target announces stage, full ancestry, label and state');
   assert.match(svg, /<g data-causal-node="3"[^>]*>[\s\S]*?<rect data-edit="cardmenu-solution"[^>]*data-hit=""/, 'phone claim retains its own contextual hit plane over its measured card');
   const rect = edit => {
     const tag = svg.match(new RegExp('<rect(?=[^>]*data-edit="' + edit + '")(?=[^>]*data-line="3")[^>]*>'))?.[0];
     assert.ok(tag, edit + ' has a source-owned phone hit plane');
-    const value = name => +tag.match(new RegExp(name + '="([\\d.]+)"'))?.[1];
+    const value = name => +tag.match(new RegExp(' ' + name + '="([\\d.]+)"'))?.[1];
     return {x:value('x'), y:value('y'), w:value('width'), h:value('height')};
   };
   const menu = rect('cardmenu-solution'), state = rect('status');
@@ -185,7 +185,7 @@ test('Causal Tree phone layout is a source-order outline with named ancestry, no
 test('Delivery Lens is a derived readiness ledger, never a temporal roadmap', () => {
   const svg = render(renderMap, FIELD_DOC, {edit:true});
   assert.match(svg, /data-readiness-ledger="why"/);
-  for(const heading of ['DELIVERING', 'TESTING', 'UNADDRESSED', 'NO WHY'])
+  for(const heading of ['Delivering', 'Testing', 'No active solution', 'No opportunity behind it'])
     assert.match(svg, new RegExp('>' + heading + '<'), heading + ' has an explicit derived place');
   assert.doesNotMatch(svg, />NOW<|>NEXT<|>LATER</, 'derived readiness must not read as a delivery schedule');
   assert.match(svg, /data-readiness-excluded="candidate"/, 'candidate is honestly absent from readiness');
@@ -202,7 +202,7 @@ test('Delivery Lens phone wraps its factual path and keeps the non-temporal read
   ].join('\n');
   const svg = render(renderMap, source, {width:390});
   assert.match(svg, /data-readiness-layout="stack"/);
-  assert.match(svg, /NOT DELIVERY TIME/);
+  assert.match(svg, /It is not a/);
   assert.ok(svg.includes('A deliberately named opportunity needs enough'));
   assert.ok(svg.includes('wrap inside the narrow delivery lens'));
   assert.doesNotMatch(svg, />A deliberately named opportunity needs enough words to wrap inside the narrow delivery lens<\/text>/,
@@ -310,6 +310,6 @@ test('Delivery Lens keeps active comparison facts as a factual receipt rather th
   const diff = whyDiffView(whyDiff(oldModel, model), 'Monday review');
   const live = renderMap(model, project(model), ctx(), diff);
   assert.match(live, /data-readiness-comparison/, 'the live Lens states that a comparison is active');
-  assert.match(live, /WAS TESTING/, 'a changed solution retains its prior state in its own factual row');
+  assert.match(live, /was testing/i, 'a changed solution retains its prior state in its own factual row');
 });
 

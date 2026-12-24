@@ -72,21 +72,25 @@ function marker(node, x, y, C, active){
 }
 
 function head(model, results, ctx, C, W, verdictParts, presentation = false){
-  const pad = presentation ? 72 : T.pad, titleSize = presentation ? 38 : 22;
+  const pad = presentation ? 72 : W < NARROW && intent(ctx) === 'live-narrow' ? TREE_GEOM.narrowPad : T.pad, vp = verdictParts(model, results);
+  /* with no verdict to introduce, the title is the lead line and keeps the ink */
+  const titleSize = presentation ? 34 : vp.line ? 20 : 22;
   const date = ctx.today || new Date().toISOString().slice(0, 10), dateSize = presentation ? 18 : 12;
   /* the title keeps clear of the date: the date's own width and a gap, never more than the old fixed 150 */
   const titleFont = '400 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - Math.min(150, Math.ceil(ctx.measure(date, dateSize + 'px ' + MONO_FONT)) + 24);
   /* a long title wraps and pushes down what is below it; only past four lines is it cut, at a word, with its full text in the SVG title */
   const lines = model.title ? clipLines(wrapText(model.title, titleFont, titleW, ctx.measure), 4, titleFont, titleW, ctx.measure).lines : [];
   const out = [];
-  let y = pad;
-  lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' + titleSize + '" font-weight="400" fill="' + C.ink + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
+  /* the phone gutter is narrower than a line of title is tall */
+  const top = lines.length ? Math.max(pad, titleSize + 8) : pad;
+  let y = top;
+  lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' + titleSize + '" font-weight="400" fill="' + (vp.line ? C.muted : C.ink) + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
   if(!lines.length) y = presentation ? 54 : 20;
-  out.push('<text font-family="' + MONO_FONT + '" x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
-  const vy = y + (presentation ? 6 : 4), vp = verdictParts(model, results);
+  out.push('<text font-family="' + MONO_FONT + '" x="' + (W - pad) + '" y="' + top + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
+  const vy = y + (presentation ? 6 : 4);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
-  const block = svgVerdict({numberFont:String(MONO_FONT), x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
-    brandText:C.brandText || C.ink, font:String(SANS), measure:ctx.measure, size:presentation ? 28 : 24,
+  const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
+    brandText:C.brandText || C.ink, font:String(SERIF), measure:ctx.measure, size:36,
     scale:presentation ? 1.3 : 1, edit:ctx.edit ? {raw:model.verdict ?? ''} : undefined});
   const authored = model.verdict != null && String(model.verdict).trim() !== '';
   const rec = results.policy.get(model.root), st = results.stats.get(model.root), v = values(model);
@@ -109,10 +113,10 @@ function head(model, results, ctx, C, W, verdictParts, presentation = false){
       msg += ' · ' + (model.min ? 'lower' : 'higher') + ' expected value than ' + rival.label + ' in ' + sharePct(share, pairCertain(results, rec, rival)) + ' of runs';
     }
     if(model.root.children.length > HEAD_TO_HEAD_ALL) msg += ' · Head-to-head shows the recommended option only.';
-    const size=presentation ? 18 : 12, lineHeight=presentation ? 24 : 16;
-    const lines=wrapText(msg+' · This compares model assumptions. It does not give the probability of success.',size+'px '+SANS,W-pad*2,ctx.measure || ((text)=>text.length*size*.55));
-    ev=lines.map((line,i)=>'<text x="'+pad+'" y="'+(vy+block.height+3+i*lineHeight)+'" font-size="'+size+'" fill="'+C.muted+'">'+e(line)+'</text>').join('');
-    evHeight=lines.length*lineHeight+10;
+    const size=presentation ? 18 : 13, lineHeight=presentation ? 24 : 18;
+    const lines=wrapText(msg+' · This compares model assumptions. It does not give the probability of success.',size+'px '+SANS,presentation?W-pad*2:Math.min(W-pad*2,720),ctx.measure || ((text)=>text.length*size*.55));
+    ev=lines.map((line,i)=>'<text x="'+pad+'" y="'+(vy+block.height+(presentation?3:-7)+i*lineHeight)+'" font-size="'+size+'" fill="'+C.muted+'">'+e(line)+'</text>').join('');
+    evHeight=lines.length*lineHeight+(presentation?10:12);
   }
   out.push((ctx.edit ? '<g data-verdict="">' : '') + block.svg + ev + (ctx.edit ? '</g>' : ''));
   return {svg:out.join(''), h:vy + block.height + (ev ? evHeight : 18)};
@@ -123,29 +127,43 @@ function evSide(st){
   const eps=1e-9*Math.max(1,Math.abs(st.mean),Math.abs(st.p90),Math.abs(st.p10));
   return st.mean>st.p90+eps?1:st.mean<st.p10-eps?-1:0;
 }
-const evRowsFor=results=>node=>{ const st=results.stats.get(node); return st?2+(evSide(st)?1:0):1; };
+/* a leaf still waiting for its value has nothing to expect */
+const evOf=(results,node)=>node.noValue&&!node.children.length?undefined:results.stats.get(node);
+const evRowsFor=results=>node=>{ const st=evOf(results,node); return st?2+(evSide(st)?1:0):1; };
 
 function card(item, model, results, ctx, C, layout, v, tops){
   const node=item.node, x=item.x, y=item.y, active=layout.policy.has(node), hot=ctx.hot || new Set();
   const out=['<g data-tree-node="'+node.srcLine+'" data-policy-state="'+(active?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'>'];
   if(item.clipped) out.push('<title>'+e(node.label)+'</title>');
-  out.push('<rect x="'+x+'" y="'+y+'" width="'+item.w+'" height="'+item.h+'" fill="'+C.card+'" stroke="'+(active?C.accent:C.border)+'"/>');
-  out.push('<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+item.h)+'" stroke="'+(active?C.accent:C.muted)+'" stroke-width="3"/>');
-  out.push(marker(node,x,y+22,C,active));
-  let ty=y+23;
-  item.lines.forEach((line,i)=>{ out.push('<text x="'+(x+15)+'" y="'+ty+'" font-size="13" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,ctx.edit&&!node.implicit&&i===0)+'</text>'); ty+=17; });
-  ty+=3;
-  if(node.p!=null){ const text=v.prob(node.p), h=ctx.edit&&hot.has('prob:'+node.srcLine); out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),text,'Edit probability: '+node.label,ctx.edit,h)+'</text>'); if(h) out.push('<line x1="'+(x+15)+'" y1="'+(ty+2)+'" x2="'+(x+75)+'" y2="'+(ty+2)+'" stroke="'+C.accent+'" stroke-dasharray="1.5,2"/>'); ty+=14; }
-  if(node.value){ const text=v.value(node), h=ctx.edit&&!node.noValue&&hot.has('value:'+node.srcLine); out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',text,'Edit payoff: '+node.label,ctx.edit,h)+'</text>'); if(h) out.push('<line x1="'+(x+15)+'" y1="'+(ty+2)+'" x2="'+(x+105)+'" y2="'+(ty+2)+'" stroke="'+C.accent+'" stroke-dasharray="1.5,2"/>'); ty+=14; }
-  const st=results.stats.get(node);
+  out.push('<rect x="'+x+'" y="'+y+'" width="'+item.w+'" height="'+item.h+'" fill="'+C.bg+'" stroke="'+(active?C.accent:C.border)+'"/>');
+  out.push('<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+item.h)+'" stroke="'+(active?C.accent:C.border)+'" stroke-width="3"/>');
+  out.push(marker(node,x,y+21,C,active));
+  /* one baseline per row, on the steps layout.js cardFor adds up: the name, what was typed in, then what it comes to */
+  const G=TREE_GEOM, tx=x+16;
+  let ty=y+G.labelTop-G.labelLeading;
+  item.lines.forEach((line,i)=>{ ty+=G.labelLeading; out.push('<text x="'+tx+'" y="'+ty+'" font-size="'+G.labelSize+'" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,ctx.edit&&!node.implicit&&i===0)+'</text>'); });
+  const input=(kind,raw,text,label,hot)=>{
+    ty+=G.detailLeading;
+    out.push('<text font-family="' + MONO_FONT + '" x="'+tx+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field(kind,node,raw,text,label+node.label,ctx.edit,hot)+'</text>');
+    if(hot) out.push('<line x1="'+tx+'" y1="'+(ty+3.5)+'" x2="'+n2(tx+ctx.measure(text,'12px '+MONO_FONT))+'" y2="'+(ty+3.5)+'" stroke="'+C.accent+'" stroke-dasharray="1.5,2"/>');
+  };
+  if(node.p!=null) input('prob',node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: ',ctx.edit&&hot.has('prob:'+node.srcLine));
+  if(node.value) input('value',node.valueRaw||'',v.value(node),'Edit payoff: ',ctx.edit&&!node.noValue&&hot.has('value:'+node.srcLine));
+  const st=evOf(results,node);
   if(st){
-    const ev=v.money(st.mean);
-    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+(active?'EXPECTED ':ev.length>(item.w-145)/7?'EV ':'ALTERNATIVE · EV ')+e(ev)+'</text>'); ty+=14;
-    out.push('<text font-family="' + MONO_FONT + '" x="'+(x+15)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+e(v.pair(st.p10,st.p90))+'</text>'); ty+=14;
+    ty+=G.evGap;
+    /* the value first, then as much of its label as the card has room for: a goal in minutes or people is a long figure */
+    const mean=v.money(st.mean), room=item.w-16-G.cardPad, wide=(size,label)=>ctx.measure(mean,'650 '+size+'px '+MONO_FONT)+ctx.measure(label,'12px '+SANS)<=room;
+    const labels=active?[' expected','']:[' expected · alternative',' · alternative',''];
+    const size=wide(16,labels.at(-2))?16:13, says=labels.find(label=>wide(size,label))??'';
+    out.push('<text font-family="' + MONO_FONT + '" x="'+tx+'" y="'+ty+'" font-size="'+size+'" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+e(mean)+(says?'<tspan font-family="'+SANS+'" font-size="12" font-weight="400" fill="'+C.muted+'">'+says+'</tspan>':'')+'</text>');
+    ty+=G.detailLeading;
+    out.push('<text font-family="' + MONO_FONT + '" x="'+tx+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+e(v.pair(st.p10,st.p90))+'</text>');
     const side=evSide(st);
     if(side){
-      const tri=side>0?(x+15)+','+(ty-1)+' '+(x+23)+','+(ty-1)+' '+(x+19)+','+(ty-8):(x+15)+','+(ty-8)+' '+(x+23)+','+(ty-8)+' '+(x+19)+','+(ty-1);
-      out.push('<polygon points="'+tri+'" fill="'+C.err+'"/><text x="'+(x+28)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+C.err+'">'+(side>0?'above its own range':'below its own range')+'</text>');
+      ty+=G.detailLeading;
+      const a=tx, b=tx+8, m=tx+4, tri=side>0?a+','+(ty-1)+' '+b+','+(ty-1)+' '+m+','+(ty-8):a+','+(ty-8)+' '+b+','+(ty-8)+' '+m+','+(ty-1);
+      out.push('<polygon points="'+tri+'" fill="'+C.err+'"/><text x="'+(tx+13)+'" y="'+ty+'" font-size="12" font-weight="650" fill="'+C.err+'">'+(side>0?'above its own range':'below its own range')+'</text>');
     }
   }
   if(ctx.edit) out.push(menu(node,x+item.w-18,y+item.h-18,C,model.root));
@@ -167,7 +185,7 @@ function flips(results,v,C,x,y,w,measure,seam='',showSeam=true){
   if(!rows.length) return {svg:'',h:0};
   const out=['<text x="'+x+'" y="'+y+'" font-size="12" font-weight="650" letter-spacing="1.2" fill="'+C.muted+'">'+(seam?'FLIP POINTS AT AVERAGE VALUES':'FLIP POINTS')+'</text>']; let cy=y+24;
   if(seam&&showSeam){ wrapText(seam,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="12" font-style="italic" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); cy+=4; }
-  rows.forEach(msg=>{ wrapText('– '+msg,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+(x+8)+'" y="'+cy+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); });
+  rows.forEach(msg=>{ wrapText('– '+msg,'12px '+SANS,w,measure).forEach(line=>{out.push('<text x="'+x+'" y="'+cy+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>');cy+=18;}); });
   return {svg:out.join(''),h:cy-y};
 }
 
@@ -191,9 +209,9 @@ function wide(model,results,ctx,C,layout,verdictParts){
 }
 
 function narrow(model,results,ctx,C,layout,verdictParts){
-  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,rec=model.root.kind==='decision'?results.policy.get(model.root):null,lead=rec?48:0,start=h.h+lead+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg]; if(rec) out.push('<rect x="'+x0+'" y="'+h.h+'" width="'+(W-x0*2)+'" height="38" fill="none" stroke="'+C.accent+'"/><text x="'+(x0+12)+'" y="'+(h.h+15)+'" font-size="12" font-weight="650" letter-spacing="1.4" fill="'+C.accent+'">RECOMMENDED PATH</text><text x="'+(x0+12)+'" y="'+(h.h+30)+'" font-size="12" font-weight="650" fill="'+C.ink+'">'+e(rec.label)+'</text>');
-  layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.card+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.muted)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=results.stats.get(node);if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="12" font-weight="650" fill="'+C.ink+'"'+(ctx.edit?' data-mc=""':'')+'>EV '+e(v.money(st.mean))+'</text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
+  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,start=h.h+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg];
+  layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.bg+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.border)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=evOf(results,node);if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="16" font-weight="650" fill="'+(row.onPolicy?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+e(v.money(st.mean))+'<tspan font-family="'+SANS+'" font-size="12" font-weight="400" fill="'+C.muted+'"> expected</tspan></text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
 }
 
 function presentation(model,results,ctx,C,layout,verdictParts){

@@ -2,7 +2,7 @@
 .paths-views-label,.planning-boundary span,.paths-viewbar .method,.projection-kicker,.projection-choices legend,.projection-choice-reference,
 .projection-ledger h4,.inspector-kicker,.inspector-label,.inspector-contract h3,.receipt-contract h3,.inspector-arm h3,.receipt-fact dt,
 .impact-section h3,.focus-kind h4,.receipt-provenance,.receipt-next h3,.closeout-currency,.closeout-status dt,.closeout-truth h3,
-.closeout-authoring h3,.closeout-history h3,.closeout-truth-grid dt{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.closeout-authoring h3,.closeout-history h3,.closeout-truth-grid dt{font:500 13px/1.4 var(--ui);color:var(--muted)}
 /* Selected-decision receipt: the tree chooses a question; this quiet ledger
    edits its source fields. The accent rule is the visual tether between them. */
 .preview [data-select-decision]{cursor:pointer; outline:none}

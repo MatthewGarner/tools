@@ -103,7 +103,7 @@ test('6b: the readout draws no VERDICT label and exactly one brand-coloured run'
 test('6b: red discipline — "waiting" is inked, not status-red (err stays for the overload warning)', () => {
   const h = rig(healthy), o = rig(overloaded);
   // the verdict region = everything above the histogram label
-  const head = svg => svg.slice(0, svg.indexOf('LEAD TIME'));
+  const head = svg => svg.slice(0, svg.indexOf('Lead time, from'));
   assert.ok(!head(renderReadout(h.result, h.sweep, h.knee, healthy, ctx)).includes('#b33'),
     'the healthy verdict block carries no status red — the display line is uniform ink');
   assert.ok(head(renderReadout(o.result, o.sweep, o.knee, overloaded, ctx)).includes('#b33'),

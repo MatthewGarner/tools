@@ -71,8 +71,8 @@ test('Causal Tree with diff: narrative, new/moved labels, and dropped receipt', 
   const v = whyDiffView(whyDiff(parse(OLD), parse(NEW)), 'last sprint');
   const svg = renderOst(m, project(m), ctx, v);
   assert.match(svg, /Since last sprint/);
-  assert.match(svg, />NEW<\/text>/);
-  assert.match(svg, />WAS TESTING<\/text>/);
+  assert.match(svg, />New<\/text>/);
+  assert.match(svg, />Was testing<\/text>/);
   assert.match(svg, /data-causal-dropped=""/);
   assert.match(svg, /line-through/);
   assert.doesNotMatch(svg, /NaN|undefined/);
@@ -81,7 +81,7 @@ test('Causal Tree with diff: narrative, new/moved labels, and dropped receipt', 
 test('renderOst without diff is untouched by the feature', () => {
   const m = parse(NEW);
   const plain = renderOst(m, project(m), ctx);
-  assert.doesNotMatch(plain, />NEW<\/text>|DROPPED SINCE|Since /);
+  assert.doesNotMatch(plain, />New<\/text>|Dropped:|Since /);
   assert.equal(plain, renderOst(m, project(m), ctx, null));
 });
 
@@ -90,8 +90,8 @@ test('a new outcome stays a restrained text receipt, not an accent pill', () => 
   const m = parse(withNewOutcome);
   const v = whyDiffView(whyDiff(parse(OLD), m), 'x');
   const svg = renderOst(m, project(m), ctx, v);
-  assert.match(svg, /data-causal-diff="new"[^>]*>NEW<\/text>/);
-  assert.doesNotMatch(svg, /rx="[\d.]+"[^>]*>NEW<\/text>/);
+  assert.match(svg, /data-causal-diff="new"[^>]*>New<\/text>/);
+  assert.doesNotMatch(svg, /rx="[\d.]+"[^>]*>New<\/text>/);
 });
 
 test('duplicate authored labels remain separate source claims in diff badges', () => {

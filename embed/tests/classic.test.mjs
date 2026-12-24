@@ -69,7 +69,7 @@ test('Premortem output has no dead app controls and imports without changing ass
 });
 test('Gauge discloses sample data and question-only handoff',async()=>{
  const d=definitions.gauge,r=await d.views.sample.render(d.initialState,context());
- assert.match(r.svg,/SAMPLE DATA/);assert.match(d.fullTool.description,/questions.*sample responses/s);
+ assert.match(r.svg,/Sample data/);assert.match(d.fullTool.description,/questions.*sample responses/s);
 });
 test('Cycles opens an article written by the earlier tool at the middle of each range',()=>{
  const d=definitions['energy-cycles'],src='battery: 100MW / 200MWh\nspread: 35..85\nrte: 86..90%\nfade: 0.006..0.012 %/cycle\ncalendar: 1.0..1.8 %/yr\ncycles: 6000 over 15yr';

@@ -146,7 +146,7 @@ export function leverLine(sens, fullLabel){
 /* ---------- statements about the answer ---------- */
 /* P10 to P90 holds four runs in five; the sentence says so and claims no more */
 export function verdictSentence(p10, p50, p90, unit){
-  return '“About ' + p50 + (unit ? ' ' + unit : '') + '. 4 runs in 5 give a value between ' + p10 + ' and ' + p90 + '.”';
+  return 'About ' + p50 + (unit ? ' ' + unit : '') + '. 4 runs in 5 give a value between ' + p10 + ' and ' + p90 + '.';
 }
 /* the middle figure is a best guess only while there is one answer to guess at */
 export const p50Name = split => split ? 'middle run' : 'median';
@@ -162,12 +162,12 @@ export function divisorCaution(crossings){
   if(!ranked.length || small(ranked[0]) < 0.1) return {sentence: null, notes: ranked.map(noteFor)};
   const [worst, ...others] = ranked, below = Math.round(worst.negative * 100);
   return {
-    sentence: '“There is no single answer. ' + worst.text + ' is below zero in ' + below + '% of runs and above zero in ' + (100 - below) +
-      '%. The result changes sign and has no limit where the divisor is zero.”',
+    sentence: 'There is no single answer. ' + worst.text + ' is below zero in ' + below + '% of runs and above zero in ' + (100 - below) +
+      '%. The result changes sign and has no limit where the divisor is zero.',
     notes: others.map(noteFor)};
 }
 /* a caution as plain sentences; with a variant name (compare mode), each line says whose it is */
-export const cautionLines = (c, v) => [c?.sentence?.replace(/[“”]/g, ''), ...(c?.notes || [])].filter(Boolean).map(t => v ? 'Variant ' + v + ': ' + t : t);
+export const cautionLines = (c, v) => [c?.sentence, ...(c?.notes || [])].filter(Boolean).map(t => v ? 'Variant ' + v + ': ' + t : t);
 /* "already at even odds" is about P(>T) being within 2 points of 50%, not how near T is to P50.
    Takes an estimate summary (exact or counted) or, for plain arrays, a sorted sample. */
 export function evenOdds(src, t){

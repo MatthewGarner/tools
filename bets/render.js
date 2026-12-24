@@ -1,90 +1,22 @@
 /* Pure model + sim → Allocation Field. Wide is a shared exposure ledger;
    narrow is a menu-first register. Compare data is precomputed in app.js. */
 import {averageStake} from '../assets/averages.js';
-import {resolveVerdict} from '../assets/verdict-core.js';
 import {esc, tint, editTarget, btnAttrs} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
-import {railLabels} from './labels.js';
 import {paintCtx} from './paint.js';
 import {betKey, comparisonHeadline, sameUnit} from './diff.js';
+import {heading, outcomeSection, factsLine, mc} from './outcome.js';
 import {boardPlan, conditionReadings, measuredLines} from './layout.js';
-import {NSIM_TEXT, outcomeText, averageText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, stakeRaw, payoffRaw, oddsOf,
-  concentrationLine, togetherNote, signNote} from './format.js';
+import {NSIM_TEXT, averageText, evv, amount, lossText, p50Alt, rangeText, oddsText, stakeOf, payoffOf, stakeRaw, payoffRaw, oddsOf, auditText} from './format.js';
 
 const WIDE = 1240, SNUG = 1152;
 /* the ledger's width in a pane: a pane a little short of 1240 gets a board that fits it, any other the whole one (a small pane pans) */
 export const boardWidth = room => room >= SNUG && room < WIDE ? Math.floor(room) : WIDE;
-/* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
-const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
 const r2 = n => Math.round(n * 100) / 100;
 const recOf = (sim, b) => sim.bets.get(b.srcLine) || {ev: {p10: 0, p50: 0, p90: 0}, audits: [], scoreable: false};
-/* concentration (a null when no bet reaches the ≥40%-of-total-stake line, so callers
-   reserve no gap for it) and the shared-scenario note come from format.js */
 const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf) + (averageText(pf) ? ', ' + averageText(pf).toLowerCase() : '');
-/* the portfolio median notch: one tick, or two ticks joined by a hairline when the
-   median is split across an empty stretch of outcomes */
-function medianNotches(pf, xOf, y1, y2, stroke, width){
-  const tick = v => '<line data-mc="" x1="' + r2(xOf(v)) + '" y1="' + y1 + '" x2="' + r2(xOf(v)) + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + width + '"/>';
-  if(!pf.split) return tick(pf.p50);
-  const ym = (y1 + y2) / 2;
-  return '<line data-median-split="" data-mc="" x1="' + r2(xOf(pf.split.lo)) + '" y1="' + ym + '" x2="' + r2(xOf(pf.split.hi)) + '" y2="' + ym +
-    '" stroke="' + stroke + '" stroke-width="1"/>' + tick(pf.split.lo) + tick(pf.split.hi);
-}
 const menuFacts = b => ' data-name-raw="' + esc(b.name) + '" data-stake-raw="' + esc(stakeRaw(b)) +
   '" data-odds-raw="' + esc(oddsOf(b)) + '" data-payoff-raw="' + esc(payoffRaw(b)) + '"';
-
-/* The paired condition receipt is the board's thesis. It deliberately owns no
-   surface of its own: the comparison is typography and a rule, not two tiles. */
-const sentence = s => s[0] + s.slice(1).toLowerCase().replace('worst', 'Worst');
-function conditionCards(readings, x0, y0, width, c, narrow, measure){
-  if(narrow){
-    const parts = []; let y = y0;
-    for(const item of [readings.baseline, readings.stress]){
-      const pf = item.result, tone = lossIsHigh(pf) ? c.err : c.accentInk;
-      parts.push('<g data-condition-receipt="" data-condition="'+item.key+'">');
-      parts.push(txt(x0,y+16,item.label.toUpperCase(),12,c.muted,{weight:700}));
-      parts.push(mc(txt(x0,y+40,!pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) '+lossText(pf),16,tone,{weight:700,mono:true})));
-      parts.push(mc(txt(x0,y+60,pf ? 'Median outcome '+p50Text(pf) : 'Outcome not available',12,c.ink,{weight:600,mono:true})));
-      if(pf) parts.push(mc(txt(x0,y+79,'P10 '+pv(pf, pf.p10)+' · P90 '+pv(pf, pf.p90),12,c.ink,{mono:true})));
-      if(averageText(pf)){ for(const line of measuredLines(sentence(averageText(pf)),'12px '+MONO_FONT,width,t=>String(t).length*7.3)){ parts.push(mc(txt(x0,y+98,line,12,c.ink,{mono:true}))); y+=19; } }
-      y+=98;
-      const lines=measuredLines(item.condition,'12px '+SANS,width,t=>String(t).length*6);
-      for(const line of lines){parts.push(txt(x0,y,line,12,c.muted));y+=15;}
-      parts.push('<line x1="'+x0+'" y1="'+(y+1)+'" x2="'+(x0+width)+'" y2="'+(y+1)+'" stroke="'+c.border+'"/>','</g>');
-      y+=14;
-    }
-    return {parts,height:y-y0};
-  }
-
-  const gap = narrow ? 10 : 18, receiptW = (width - gap) / 2;
-  const more = [readings.baseline, readings.stress].some(item => averageText(item.result)) ? 16 : 0;   // the average and the worst runs
-  const out = [];
-  /* the whole condition is printed: a sentence cut short can be finished the wrong way */
-  const copyOf = item => measuredLines(item.condition, (narrow ? '12px ' : '12px ') + SANS, receiptW - (narrow ? 0 : 10) - 4,
-    narrow ? s => String(s).length * 4.3 : measure);
-  /* two medians make a long line, which wraps rather than run into the next reading */
-  const outcomeOf = item => narrow ? [outcomeText(item.result)] : measuredLines(outcomeText(item.result), '600 12px ' + MONO_FONT, receiptW - 10, measure);
-  const extra = 14 * (Math.max(...[readings.baseline, readings.stress].map(item => outcomeOf(item).length)) - 1);
-  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4 + more + extra;
-  [readings.baseline, readings.stress].forEach((item, i) => {
-    const x = x0 + i * (receiptW + gap), pf = item.result;
-    const tone = lossIsHigh(pf) ? c.err : c.accentInk;
-    const px = narrow ? 0 : 10;
-    out.push('<g data-condition-receipt="" data-condition="' + item.key + '">');
-    if(i) out.push('<line x1="' + r2(x - gap / 2) + '" y1="' + r2(y0 + 2) + '" x2="' + r2(x - gap / 2) +
-      '" y2="' + r2(y0 + h - 2) + '" stroke="' + c.border + '" stroke-width="1"/>');
-    out.push(txt(x + px, y0 + 14, item.label.toUpperCase(), 12, c.muted,
-      {weight: 700, tracking: narrow ? '0.035em' : '0.07em'}));
-    out.push(mc(txt(x + px, y0 + (narrow ? 35 : 37), !pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf),
-      narrow ? 13 : 15, tone, {weight: 700, mono: true})));
-    outcomeOf(item).forEach((line, li) => out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55) + li * 14, line, 12, c.ink, {weight: 600, mono: true}))));
-    if(averageText(pf)) out.push(mc(txt(x + px, y0 + 71 + extra, averageText(pf), 12, c.ink, {mono: true})));
-    copyOf(item).forEach((line, li) => out.push(txt(x + px,
-      y0 + (narrow ? 71 : 70) + more + extra + li * (narrow ? 11 : 14), line, 12, c.muted)));
-    out.push('</g>');
-  });
-  return {parts: out, height: h};
-}
 
 export function renderBoard(model, sim, ctx = {}){
   ctx = paintCtx(model, ctx);
@@ -124,8 +56,8 @@ function killedByGroup(compare){
 
 /* Audits remain urgent through wording and one semantic colour—not badges. */
 function stampRow(parts, audits, xRight, cy, c, size = 12){
-  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 14, audit, size, c.err,
-    {weight: 700, anchor: 'end', tracking: '0.045em'}))));
+  audits.forEach((audit, i) => parts.push(mc(txt(xRight, cy + i * 16, auditText(audit), size, c.err,
+    {weight: 600, anchor: 'end'}))));
 }
 
 /* compare markers (NEW/KILLED): a small tinted, ruled tag — quieter than the
@@ -148,46 +80,38 @@ function renderWide(model, sim, ctx){
   const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure});
-  const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
-  const togetherLine = model.verdict == null ? [signNote(conditions.baseline.result), togetherNote(conditions.baseline.result, conditions.stress.result)].filter(Boolean).join(' ') : null;   // the tool's supporting line leaves with its own
   /* Name, quote, exposure and audit annotation each own a non-overlapping
      region. Long names wrap inside nameEnd; the shared range is the visual
      anchor, not a miniature chart inside every row. */
-  const C = {left: 40, id: 44, name: 84, nameEnd: 322,
-    strip0: 334, stake: 410, odds: 500, payoff: 596, strip1: 620,
-    p10: 704, p50: 774, p90: 844, bar0: 866, bar1: 1000,
-    audit0: 1022, audit1: 1200, right: 1200};
-  /* a snugger board gives up its side margins first (40 down to 16), then some of the range column; words keep their size */
-  const W = boardWidth(ctx.room), side = Math.min(24, Math.floor((WIDE - W) / 2)), squeeze = WIDE - W - 2 * side;
+  const C = {left: 32, id: 32, name: 74, nameEnd: 322,
+    stake: 410, odds: 500, payoff: 596,
+    p10: 690, p50: 764, p90: 838, bar0: 866, bar1: 1030,
+    audit1: 1208, right: 1208};
+  /* a snugger board gives up its side margins first (32 down to 16), then some of the range column; words keep their size */
+  const W = boardWidth(ctx.room), side = Math.min(16, Math.floor((WIDE - W) / 2)), squeeze = WIDE - W - 2 * side;
   for(const k in C) C[k] -= side + (C[k] >= 1000 ? squeeze : 0);
   const ex = v => C.bar0 + (v - elo) / (ehi - elo || 1) * (C.bar1 - C.bar0);
   const parts = [], body = [];
 
-  /* Header title owns a measured left rail. The condition receipt remains a
-     separate right reading, so neither truncates authored source. */
-  const titleLines = measuredLines(model.title || 'Bets board', '400 24px ' + SERIF, 500 - squeeze, measure);
-  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="' + C.left + '" y="' + (48 + i * 26) +
-    '" font-family="' + SERIF + '" font-size="24" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  const strapY = Math.max(70, 48 + (titleLines.length - 1) * 26 + 22);
-  parts.push(txt(C.left, strapY, 'TOTAL STAKE ' + amount(totalStake) + ' · ' + flagged + ' FLAGGED', 12, c.muted, {mono: true, tracking: '0.05em'}));
-  const receipt = conditionCards(conditions, C.right - 640, 16, 640, c, false, measure);
-  parts.push(...receipt.parts);
-  let panelTop = Math.max(strapY + 42, 16 + receipt.height + 6);
+  const lead = heading({model, conditions, concentration: conc, facts: factsLine({totalStake, flagged, unit: model.unit}), x: C.left, width: C.right - C.left,
+    top: 36, c, measure, titleSize: 20, size: 36});
+  parts.push(lead.svg);
+  let y = lead.y;
   if(compare){
-    const compareLines = measuredLines(comparisonHeadline(compare, model), '700 12px ' + SANS, 540, measure);
-    compareLines.forEach((line, i) => parts.push(txt(C.left, strapY + 36 + i * 15, line, 12, c.accentInk, {weight: 700, tracking: '0.01em'})));
-    panelTop = strapY + 36 + compareLines.length * 15 + 1;
+    for(const line of measuredLines(comparisonHeadline(compare, model), '600 13px ' + SANS, 820, measure)){
+      parts.push(txt(C.left, y + 6, line, 13, c.accentInk, {weight: 600})); y += 18;
+    }
   }
+  const outcome = outcomeSection({conditions, x0: C.left, x1: C.right, y: y + 4, c, measure, previous: sameUnit(compare, model) && compare?.prevSim?.portfolio});
+  parts.push(outcome.svg);
 
   // column heads
-  const colHeadY = panelTop + 26;
-  for(const [s, x, a] of [['POSITION', C.left, 'start'], ['STAKE', C.stake, 'end'], ['ODDS', C.odds, 'end'],
-    ['PAYOFF', C.payoff, 'end'], ['EV P10', C.p10, 'end'], ['EV P50', C.p50, 'end'], ['EV P90', C.p90, 'end']])
-    body.push(txt(x, colHeadY, s, 12, c.muted, {weight: 700, tracking: '0.08em', anchor: a}));
-  body.push(txt((C.bar0 + C.bar1) / 2, colHeadY, 'P10 to P90', 12, c.muted, {weight: 700, tracking: '0.08em', anchor: 'middle'}));
-  body.push(txt((C.audit0 + C.audit1) / 2, colHeadY, 'AUDIT NOTE', 12, c.muted,
-    {weight: 700, tracking: '0.08em', anchor: 'middle'}));
-  body.push('<line x1="' + C.left + '" y1="' + (colHeadY + 9) + '" x2="' + C.right + '" y2="' + (colHeadY + 9) + '" stroke="' + c.ink + '" stroke-width="1.5" stroke-opacity="0.8"/>');
+  const colHeadY = outcome.y + 34;
+  for(const [s, x, a] of [['Bet', C.left, 'start'], ['Stake', C.stake, 'end'], ['Odds', C.odds, 'end'],
+    ['Payoff', C.payoff, 'end'], ['EV P10', C.p10, 'end'], ['EV P50', C.p50, 'end'], ['EV P90', C.p90, 'end'],
+    ['P10 to P90', C.bar0, 'start'], ['Audit note', C.audit1 - (edit ? 30 : 0), 'end']])
+    body.push(txt(x, colHeadY, s, 12, c.muted, {weight: 600, anchor: a}));
+  body.push('<line x1="' + C.left + '" y1="' + (colHeadY + 10) + '" x2="' + C.right + '" y2="' + (colHeadY + 10) + '" stroke="' + c.ink + '" stroke-opacity="0.8"/>');
 
   const killedMap = killedByGroup(compare), usedKilledKeys = new Set();
   /* a ghost row for a killed bet: same column rhythm as a live row so it
@@ -207,29 +131,13 @@ function renderWide(model, sim, ctx){
     body.push('<line x1="' + C.left + '" y1="' + y + '" x2="' + C.right + '" y2="' + y + '" stroke="' + c.border + '" stroke-width="0.75" stroke-dasharray="2 2"/>');
   }
 
-  let y = colHeadY + 14;
-  if(plan.mode === 'ledger'){
-    body.push('<rect x="' + C.left + '" y="' + y + '" width="' + (C.right - C.left) + '" height="58" fill="' + c.accent + '" fill-opacity="0.07"/>');
-    body.push(txt(C.left + 14, y + 23, 'PORTFOLIO LEDGER', 12, c.accentInk, {weight: 700, tracking: '0.12em'}));
-    body.push(mc(txt(C.left + 14, y + 45, 'TOTAL STAKE ' + amount(totalStake) + ' · P50 ' + (pf ? p50Text(pf) : '…') + ' · ' + flagged + ' FLAGGED',
-      12, c.ink, {mono: true, weight: 700})));
-    y += 72;
-    body.push(txt(C.left, y, 'FULL BET REGISTER · SOURCE ORDER', 12, c.muted, {weight: 700, tracking: '0.1em'}));
-    y += 14;
-  }
+  y = colHeadY + 14;
   for(const g of model.groups){
-    /* a long group heading wraps inside the ledger (tracking widens it, so it is measured wider) and pushes the rows down */
-    const headSize = 12, headTrack = plan.mode === 'board' ? '0.14em' : '0.12em';
-    const headLines = measuredLines(g.name.toUpperCase(), '700 ' + headSize + 'px ' + SANS, (C.right - C.left - 110) / 1.16, measure);
-    const headBase = plan.mode === 'board' ? 17 : 14;
-    headLines.forEach((ln, i) => body.push(txt(C.left, y + headBase + i * 13, ln, headSize, c.accentInk, {weight: 700, tracking: headTrack})));
-    if(plan.mode === 'board'){
-      const gStake = g.bets.reduce((t, b) => t + averageStake(b), 0);
-      body.push(txt(C.right, y + 17, 'STAKE ' + amount(gStake), 12, c.muted, {mono: true, anchor: 'end'}));
-      y += 25 + (headLines.length - 1) * 13;
-    } else {
-      y += 20 + (headLines.length - 1) * 13;
-    }
+    /* a long group heading wraps before the stake column and pushes the rows down */
+    const headLines = measuredLines(g.name, '650 14px ' + SANS, C.nameEnd - C.left, measure);
+    headLines.forEach((ln, i) => body.push(txt(C.left, y + 20 + i * 17, ln, 14, c.accentInk, {weight: 650})));
+    if(plan.mode === 'board') body.push(txt(C.stake, y + 20, amount(g.bets.reduce((t, b) => t + averageStake(b), 0)), 12, c.muted, {mono: true, anchor: 'end'}));
+    y += 30 + (headLines.length - 1) * 17;
     for(const b of g.bets){
       const rec = recOf(sim, b), e = rec.ev;
       const row = plan.byLine.get(b.srcLine);
@@ -245,7 +153,7 @@ function renderWide(model, sim, ctx){
          ones meant for the smaller cells (roadmap's cardmenu row is the
          proven precedent for this ordering). */
       body.push('<g data-row="bet" data-field-item="' + row.id + '" data-id="' + row.id + '">');
-      body.push(txt(C.id, y + row.nameTop, row.id, 12, plan.mode === 'ledger' ? c.accentInk : c.muted, {weight: 700, mono: true}));
+      body.push(txt(C.id, y + row.nameTop, row.id, 12, c.muted, {mono: true}));
       const nameY = y + row.nameTop;
       const nameTxt = row.nameLines.map((line, i) => txt(C.name, nameY + i * 16, line, 13, c.ink, {weight: 600})).join('');
       if(edit) body.push(editTarget(nameTxt,
@@ -263,7 +171,7 @@ function renderWide(model, sim, ctx){
       cell(body, C.odds, y + 4, oddsOf(b), e, c, {kind: 'odds', line: b.srcLine, raw: oddsOf(b)}, mv && mv.odds ? c.accentInk : null, edit);
       cell(body, C.payoff, y + 4, payoffOf(b), e, c, {kind: 'payoff', line: b.srcLine, raw: payoffRaw(b)}, mv && mv.payoff ? c.accentInk : null, edit);
       if(rec.scoreable === false){
-        body.push(txt(C.p50, y + 23, 'NOT SCORED', 12, c.err, {mono: true, anchor: 'end', weight: 700}));
+        body.push(txt(C.p50, y + 23, 'Not scored', 12, c.err, {mono: true, anchor: 'end', weight: 700}));
         body.push(txt((C.bar0 + C.bar1) / 2, y + 23, 'Correct invalid or missing terms', 12, c.muted, {anchor: 'middle'}));
       } else if(rec.pending){
         for(const x of [C.p10, C.p50, C.p90]) body.push(mc(txt(x, y + 23, '…', 12, c.muted, {mono: true, anchor: 'end'})));
@@ -293,7 +201,7 @@ function renderWide(model, sim, ctx){
         if(mv.odds) body.push(txt(C.odds, wy, 'was ' + oddsText(mv.odds), 12, c.muted, {mono: true, anchor: 'end'}));
         if(mv.payoff) body.push(txt(C.payoff, wy, 'was ' + rangeText(mv.payoff), 12, c.muted, {mono: true, anchor: 'end'}));
       }
-      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - (edit ? 30 : 12), y + 17, c);   // clear of the row's ⋯
+      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - (edit ? 30 : 0), y + 23, c);   // clear of the row's ⋯
       if(edit) body.push('<g data-edit="cardmenu" data-line="' + b.srcLine + '" data-menu=""' + menuFacts(b) + btnAttrs('More options: ' + b.name) + '>' +
         '<rect data-hit="" x="' + (C.right - 44) + '" y="' + y + '" width="44" height="44" fill="transparent"/>' +
         txt(C.right - 14, y + 27, '⋯', 14, c.muted, {weight: 700, anchor: 'middle'}) + '</g>');
@@ -306,51 +214,26 @@ function renderWide(model, sim, ctx){
       usedKilledKeys.add(gk);
       for(const kb of killedMap.get(gk).bets) pushGhostRow(kb);
     }
-    if(plan.mode === 'board') y += 6;
+    y += 10;
   }
   for(const [gk, glane] of killedMap){
     if(usedKilledKeys.has(gk)) continue;
-    body.push(txt(C.left, y + 17, (glane.name || 'REMOVED').toUpperCase(), 12, c.muted, {weight: 700, tracking: '0.14em'}));
-    body.push(txt(C.right, y + 17, glane.bets.length + ' KILLED', 12, c.muted, {mono: true, anchor: 'end'}));
+    body.push(txt(C.left, y + 17, glane.name || 'Removed', 14, c.muted, {weight: 650}));
+    body.push(txt(C.right, y + 17, glane.bets.length + ' killed', 12, c.muted, {mono: true, anchor: 'end'}));
     y += 25;
     for(const kb of glane.bets) pushGhostRow(kb);
     y += 6;
   }
 
   // portfolio total
-  y += 2;
-  body.push('<line x1="' + C.left + '" y1="' + y + '" x2="' + C.right + '" y2="' + y + '" stroke="' + c.ink + '" stroke-width="1.5" stroke-opacity="0.8"/>');
-  // the three figures on this row are OUTCOME percentiles, under columns headed EV for the bets above
-  body.push(txt(C.left, y + 24, 'PORTFOLIO OUTCOME', 12, c.ink, {weight: 700, tracking: '0.05em'}));
+  y -= 10;
+  body.push('<line x1="' + C.left + '" y1="' + y + '" x2="' + C.right + '" y2="' + y + '" stroke="' + c.ink + '" stroke-opacity="0.8"/>');
+  body.push(txt(C.left, y + 24, 'Total', 14, c.ink, {weight: 650}));
   body.push(txt(C.stake, y + 24, amount(totalStake), 13, c.ink, {mono: true, anchor: 'end', weight: 700}));
-  if(pf){
-    body.push(mc(txt(C.p10, y + 24, pv(pf, pf.p10), 13, pf.p10 < 0 ? c.err : c.ink, {mono: true, anchor: 'end', weight: 700})));
-    if(pf.split){      // two stacked values: "−230" over "or −127"
-      body.push(mc(txt(C.p50, y + 17, pv(pf, pf.split.lo), 12, pf.split.lo < 0 ? c.err : c.ink, {mono: true, anchor: 'end', weight: 700})));
-      body.push(mc(txt(C.p50, y + 31, 'or ' + pv(pf, pf.split.hi), 12, pf.split.hi < 0 ? c.err : c.ink, {mono: true, anchor: 'end', weight: 700})));
-    } else body.push(mc(txt(C.p50, y + 24, pv(pf, pf.p50), 13, pf.p50 < 0 ? c.err : c.ink, {mono: true, anchor: 'end', weight: 700})));
-    body.push(mc(txt(C.p90, y + 24, pv(pf, pf.p90), 13, pf.p90 < 0 ? c.err : c.ink, {mono: true, anchor: 'end', weight: 700})));
-  } else if(conditions.pending) body.push(mc(txt(C.p50, y + 24, '…', 13, c.muted, {mono: true, anchor: 'end'})));
-  else body.push(txt(C.p50, y + 24, 'NOT AVAILABLE · NO SCOREABLE BETS', 12, c.err, {mono: true, anchor: 'end', weight: 700}));
-  body.push(mc(txt(C.right, y + 24, flagged + ' FLAGGED', 12, flagged ? c.err : c.muted, {weight: 700, anchor: 'end', tracking: '0.05em'})));
-  y += 40;
-
-  // concentration honesty note — one line, only when the engine flags a bet
-  if(concLine){
-    body.push(txt(C.left, y + 12, concLine, 12, c.status.risk, {weight: 600}));
-    y += 22;
-  }
-  if(togetherLine){
-    body.push(mc(txt(C.left, y + 12, togetherLine, 12, c.muted)));
-    y += 22;
-  }
-
-  // outcome rail
-  y = outcomeRail(body, conditions, C.left, C.right, y, c, false, compare, sameUnit(compare, model), measure);
-  const panelBot = y + 8;
+  if(flagged) body.push(mc(txt(C.right - (edit ? 30 : 0), y + 24, flagged + ' of ' + flat.length + ' flagged', 12, c.err, {weight: 600, anchor: 'end'})));
+  const panelBot = y + 38;
   parts.push(...body);
-  parts.push(txt(C.left, panelBot + 22, 'P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 12, c.muted, {tracking: '0.04em'}));
-  if(model.unit) parts.push(txt(C.right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 12, c.muted, {anchor: 'end', tracking: '0.05em'}));
+  parts.push(txt(C.left, panelBot + 22, 'EV is expected value. Ranges run from P10 to P90 across ' + NSIM_TEXT + ' runs.', 12, c.muted));
 
   const H = panelBot + 40;
   const stress = conditions.stress.result;
@@ -367,89 +250,6 @@ function cell(body, x, y, str, e, c, hooks, tone, edit){
   const inner = txt(x, y + 19, str, 12, tone || c.ink, {mono: true, anchor: 'end'});
   if(edit) body.push(editTarget(inner, {x: r2(x - 64), y: r2(y + 2), w: 68, h: 26, bg: c.bg}, hooks));
   else body.push(inner);
-}
-
-function outcomeRail(body, conditions, x0, x1, y, c, narrow, compare, ghostOk = true, measure = s => String(s).length * 6){
-  const pf = conditions.baseline.result;
-  const stress = conditions.stress.result;
-  if(!pf && conditions.pending){
-    body.push(mc(txt(x0, y + 10, 'SIMULATED OUTCOMES · …', 12, c.muted, {weight: 700, tracking: '0.06em'})));
-    return y + 38;
-  }
-  if(!pf){
-    body.push(txt(x0, y + 10, 'SIMULATED OUTCOMES · NOT AVAILABLE', 12, c.err,
-      {weight: 700, tracking: '0.06em'}));
-    body.push(txt(x0, y + 28, 'No scoreable bets. Correct invalid or missing stake, odds and payoff terms.',12, c.muted));
-    return y + 38;
-  }
-  const pl = lossText(pf);
-  const bins = pf.histogram || [[0, 1, 0]];
-  const stressBins = stress && stress.histogram;
-  const prevPf = ghostOk && compare && compare.prevSim && compare.prevSim.portfolio;
-  const prevBins = prevPf && prevPf.histogram;
-  /* one shared scale for both bands — the ghost must sit on the same ruler
-     as the live one, or "drift" reads as noise instead of movement. */
-  const hlo = Math.min(bins[0][0], 0, stressBins ? stressBins[0][0] : Infinity,
-    prevBins ? prevBins[0][0] : Infinity);
-  const hhi = Math.max(bins[bins.length - 1][1], 1,
-    stressBins ? stressBins[stressBins.length - 1][1] : -Infinity,
-    prevBins ? prevBins[prevBins.length - 1][1] : -Infinity);
-  const rx = v => x0 + (v - hlo) / (hhi - hlo || 1) * (x1 - x0);
-  if(narrow){                                              // stack — the two captions collide on a phone
-    const heading = 'INDEPENDENT OUTCOMES: ' + NSIM_TEXT + ' RUNS';
-    const rows = measuredLines(heading, '700 12px ' + SANS, x1-x0, (s,font) => measure(s,font) + s.length * 0.72);
-    rows.forEach((s,i) => body.push(txt(x0, y + 6 + i * 15, s, 12, c.muted, {weight: 700, tracking: '0.06em'})));
-    y += (rows.length - 1) * 15;
-    body.push(mc(txt(x0, y + 20, pl + ' BELOW ZERO · MEDIAN ' + p50Text(pf), 12,
-      lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, tracking: '0.04em'})));
-    y += 18;
-  } else {
-    body.push(txt(x0, y + 10, 'INDEPENDENT BASELINE', 12, c.muted, {weight: 700, tracking: '0.08em'}));
-    body.push(mc(txt(x1, y + 10, pl + ' BELOW ZERO · MEDIAN ' + p50Text(pf), 12,
-      lossIsHigh(pf) ? c.err : c.accentInk, {weight: 700, tracking: '0.05em', anchor: 'end'})));
-  }
-  const ry = y + 18;
-  body.push('<rect x="' + x0 + '" y="' + ry + '" width="' + (x1 - x0) + '" height="8" rx="0" fill="' + c.track + '"/>');
-  if(hlo < 0) body.push('<rect x="' + x0 + '" y="' + ry + '" width="' + r2(rx(0) - x0) + '" height="8" rx="0" fill="' + c.err + '" fill-opacity="0.14"/>');
-  body.push('<rect data-mc="" x="' + r2(rx(pf.p10)) + '" y="' + ry + '" width="' + r2(Math.max(1, rx(pf.p90) - rx(pf.p10))) + '" height="8" rx="0" fill="' + c.accent + '" fill-opacity="0.5"/>');
-  if(hlo < 0) body.push('<line x1="' + r2(rx(0)) + '" y1="' + (ry - 3) + '" x2="' + r2(rx(0)) + '" y2="' + (ry + 11) + '" stroke="' + c.muted + '" stroke-width="1" stroke-dasharray="2 2"/>');
-  body.push(medianNotches(pf, rx, ry - 4, ry + 12, c.ink, 2));
-  const labels = railLabels([
-    {key: 'P10', valueText: pv(pf, pf.p10), x: rx(pf.p10)},
-    {key: 'P50', valueText: p50Text(pf), x: rx(pf.split ? (pf.split.lo + pf.split.hi) / 2 : pf.p50)},
-    {key: 'P90', valueText: pv(pf, pf.p90), x: rx(pf.p90)}],
-    {x0, x1, measure, font: '12px ' + MONO_FONT, zero: hlo < 0 ? {x: rx(0)} : null});
-  for(const l of labels.labels)
-    body.push(mc(txt(l.x, ry + 26 + l.row * 12, l.text, 12, /P50/.test(l.key) ? c.ink : c.muted, {anchor: l.anchor, mono: true, weight: /P50/.test(l.key) ? 700 : undefined})));
-  let bottom = ry + 34 + (labels.rows - 1) * 12;
-  if(stress){
-    const sy = bottom + (narrow ? 24 : 6);
-    body.push(mc(txt(x0, sy + (narrow ? -12 : 7), 'SHARED-OUTCOME STRESS', 12, lossIsHigh(stress) ? c.err : c.accentInk,
-      {weight: 700, tracking: '0.05em'})));
-    body.push(mc(txt(x1, sy + (narrow ? 6 : 7), lossText(stress) + ' BELOW ZERO · MEDIAN ' + p50Text(stress), 12,
-      lossIsHigh(stress) ? c.err : c.muted, {weight: 700, anchor: 'end'})));
-    const s0 = rx(stress.p10), s1 = rx(stress.p90);
-    body.push('<rect data-mc="" x="' + r2(Math.min(s0, s1)) + '" y="' + (sy + 12) + '" width="' +
-      r2(Math.max(1, Math.abs(s1 - s0))) + '" height="6" fill="' + c.err +
-      '" fill-opacity="0.28" stroke="' + c.err + '" stroke-width="1" stroke-dasharray="3 2"/>');
-    body.push(medianNotches(stress, rx, sy + 9, sy + 21, c.err, 1.5));
-    bottom = sy + 26;
-  }
-  /* ghost portfolio band: the snapshot's own P10-P90, faint/dashed, drawn
-     beneath the live band on the same scale — re-simulated once and
-     memoised in app.js (never here; see the file header). */
-  if(prevPf){
-    const gy = bottom + 6;
-    body.push(txt(x0, gy + 6, 'SNAPSHOT P10–P90', 12, c.muted, {weight: 600, tracking: '0.05em'}));
-    const g0 = rx(prevPf.p10), g1 = rx(prevPf.p90);
-    body.push('<rect x="' + r2(Math.min(g0, g1)) + '" y="' + (gy + 11) + '" width="' +
-      r2(Math.max(1, Math.abs(g1 - g0))) + '" height="6" rx="0" fill="' + c.muted +
-      '" fill-opacity="0.16" stroke="' + c.muted + '" stroke-width="1" stroke-dasharray="2 2"/>');
-    body.push('<line x1="' + r2(rx(prevPf.p50)) + '" y1="' + (gy + 8) + '" x2="' + r2(rx(prevPf.p50)) +
-      '" y2="' + (gy + 20) + '" stroke="' + c.muted + '" stroke-width="1" stroke-dasharray="1 2"/>');
-    bottom = gy + 11 + 6 + 8;
-  }
-  return bottom;
 }
 
 /* ---------------- NARROW: continuous position register ---------------- */
@@ -469,43 +269,21 @@ function renderNarrow(model, sim, ctx){
   const {flat, flagged, totalStake, elo, ehi, pf, conc} = prep(model, sim);
   const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
-  const plan = boardPlan(model, sim, {measure, nameWidth: inner - 24, killWidth: inner - 24});
-  const concLine = resolveVerdict(model.verdict, {line: concentrationLine(conc)}).line;
-  const togetherLine = model.verdict == null ? [signNote(conditions.baseline.result), togetherNote(conditions.baseline.result, conditions.stress.result)].filter(Boolean).join(' ') : null;   // the tool's supporting line leaves with its own
+  const plan = boardPlan(model, sim, {measure, nameWidth: inner, killWidth: inner});
   const ex = (v, x0, w) => x0 + (v - elo) / (ehi - elo || 1) * w;
   const parts = [];
-  let y = 30;
-  const titleLines = measuredLines(model.title || 'Bets board', '400 21px ' + SERIF, inner, measure);
-  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="' + pad + '" y="' + (y + i * 24) +
-    '" font-family="' + SERIF + '" font-size="21" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  y += titleLines.length * 24 - 2;
-  parts.push(mc(txt(pad, y, 'Stake ' + amount(totalStake) + (flagged ? ' · ' + flagged + ' flagged' : ''), 12, c.muted))); y += 12;
-  const receipt = conditionCards(conditions, pad, y, inner, c, true);
-  parts.push(...receipt.parts); y += receipt.height + 12;
+  const lead = heading({model, conditions, concentration: conc, facts: factsLine({totalStake, flagged, unit: model.unit}), x: pad, width: inner, top: 30, narrow: true, c, measure, titleSize: 18, size: 28});
+  parts.push(lead.svg);
+  let y = lead.y;
   if(compare){
-    // wrapped — the label can carry a title, easily wider than a phone card
-    for(const ln of measuredLines(comparisonHeadline(compare, model), '700 12px ' + SANS, inner, measure)){
-      parts.push(txt(pad, y, ln, 12, c.accentInk, {weight: 700})); y += 15;
+    // wrapped: the label can carry a title, easily wider than a phone card
+    for(const ln of measuredLines(comparisonHeadline(compare, model), '600 13px ' + SANS, inner, measure)){
+      parts.push(txt(pad, y + 6, ln, 13, c.accentInk, {weight: 600})); y += 18;
     }
-    y += 5;
   }
-  if(concLine){
-    for(const ln of measuredLines(concLine, '600 12px ' + SANS, inner, measure)){
-      parts.push(txt(pad, y, ln, 12, c.status.risk, {weight: 600})); y += 14;
-    }
-    y += 6;
-  }
-  if(togetherLine){
-    for(const ln of measuredLines(togetherLine, '12px ' + SANS, inner, measure)){
-      parts.push(mc(txt(pad, y, ln, 12, c.muted))); y += 14;
-    }
-    y += 6;
-  }
-  if(plan.mode === 'ledger'){
-    parts.push(txt(pad, y + 10, 'FULL BET REGISTER · SOURCE ORDER', 12, c.muted, {weight: 700, tracking: '0.08em'}));
-    parts.push('<line x1="' + pad + '" y1="' + (y + 18) + '" x2="' + (W - pad) + '" y2="' + (y + 18) + '" stroke="' + c.border + '"/>');
-    y += 30;
-  }
+  const outcome = outcomeSection({conditions, x0: pad, x1: W - pad, y: y + 6, narrow: true, c, measure, previous: sameUnit(compare, model) && compare?.prevSim?.portfolio});
+  parts.push(outcome.svg);
+  y = outcome.y + 14;
 
   const killedMap = killedByGroup(compare), usedKilledKeys = new Set();
   /* a ghost register row for a killed bet — retained but un-editable. */
@@ -513,8 +291,8 @@ function renderNarrow(model, sim, ctx){
     const top = y;
     y += 8;
     const card = [];
-    card.push(txt(pad + 12, y + 10, b.name, 14, c.muted, {weight: 600, strike: true})); y += 22;
-    card.push(txt(pad + 12, y, 'STAKE ' + stakeOf(b) + ' · ODDS ' + oddsOf(b) + ' · PAYOFF ' + payoffOf(b), 12, c.muted, {mono: true}));
+    card.push(txt(pad, y + 14, b.name, 15, c.muted, {weight: 600, strike: true})); y += 34;
+    card.push(txt(pad, y, 'Stake ' + stakeOf(b) + ' · odds ' + oddsOf(b) + ' · payoff ' + payoffOf(b), 12, c.muted));
     y += 18;
     const cardH = y - top + 8;
     parts.push('<line x1="' + pad + '" y1="' + top + '" x2="' + (W - pad) + '" y2="' + top + '" stroke="' + c.border + '" stroke-dasharray="4 3"/>');
@@ -524,9 +302,9 @@ function renderNarrow(model, sim, ctx){
   }
 
   for(const g of model.groups){
-    parts.push('<rect x="' + pad + '" y="' + y + '" width="4" height="16" rx="0" fill="' + c.accent + '"/>');
-    parts.push(txt(pad + 12, y + 13, g.name.toUpperCase(), 12, c.accentInk, {weight: 700, tracking: '0.1em'}));
-    y += 24;
+    const headLines = measuredLines(g.name, '650 15px ' + SANS, inner, measure);
+    headLines.forEach((line, i) => parts.push(txt(pad, y + 16 + i * 18, line, 15, c.accentInk, {weight: 650})));
+    y += 28 + (headLines.length - 1) * 18;
     for(const b of g.bets){
       const rec = recOf(sim, b), e = rec.ev, top = y;
       const bk = compare && betKey(b);
@@ -539,31 +317,31 @@ function renderNarrow(model, sim, ctx){
       /* the rename target (edit only): the menu's Rename… row routes here, and a
          fine tap on the name opens it directly. Painted before the value cells,
          so their own hit boxes win the small overlap band below the name. */
-      const nameLines = measuredLines(b.name, '600 14px ' + SANS, inner - 24, measure);
-      const nameTxt = nameLines.map((line, i) => txt(pad + 12, y + 10 + i * 17, line, 14, c.ink, {weight: 600})).join('');
+      const nameLines = measuredLines(b.name, '600 15px ' + SANS, inner - 44, measure);
+      const nameTxt = nameLines.map((line, i) => txt(pad, y + 14 + i * 18, line, 15, c.ink, {weight: 600})).join('');
       if(edit && !coarse) card.push(editTarget(nameTxt,
-        {x: pad + 8, y: r2(y - 6), w: inner - 16, h: Math.max(26, nameLines.length * 17 + 8), bg: c.bg},
+        {x: pad - 4, y: r2(y - 4), w: inner - 40, h: Math.max(28, nameLines.length * 18 + 8), bg: c.bg},
         {kind: 'name', line: b.srcLine, raw: b.name, label: 'Rename: ' + b.name}));
       else card.push(nameTxt);
       if(isNew){
-        const nameW = measure(b.name, '600 14px ' + SANS);
-        card.push(pill(Math.min(pad + 12 + nameW + 8, pad + inner - 40), y + 3, 'NEW', c.accentInk));
+        const nameW = measure(b.name, '600 15px ' + SANS);
+        card.push(pill(Math.min(pad + nameW + 8, pad + inner - 84), y + 9, 'NEW', c.accentInk));
       }
-      y += 22 + (nameLines.length - 1) * 17;
+      y += 37 + (nameLines.length - 1) * 18;
       // stake / odds / payoff, editable
-      ncell(card, pad + 12, y, 'STAKE', stakeOf(b), c, {kind: 'stake', line: b.srcLine, raw: stakeRaw(b)}, mv && mv.stake ? c.accentInk : null, edit && !coarse);
-      ncell(card, pad + 12 + inner / 3, y, 'ODDS', oddsOf(b), c, {kind: 'odds', line: b.srcLine, raw: oddsOf(b)}, mv && mv.odds ? c.accentInk : null, edit && !coarse);
-      ncell(card, pad + 12 + inner * 2 / 3, y, 'PAYOFF', payoffOf(b), c, {kind: 'payoff', line: b.srcLine, raw: payoffRaw(b)}, mv && mv.payoff ? c.accentInk : null, edit && !coarse);
-      y += 34;
+      ncell(card, pad, y, 'Stake', stakeOf(b), c, {kind: 'stake', line: b.srcLine, raw: stakeRaw(b)}, mv && mv.stake ? c.accentInk : null, edit && !coarse);
+      ncell(card, pad + inner / 3, y, 'Odds', oddsOf(b), c, {kind: 'odds', line: b.srcLine, raw: oddsOf(b)}, mv && mv.odds ? c.accentInk : null, edit && !coarse);
+      ncell(card, pad + inner * 2 / 3, y, 'Payoff', payoffOf(b), c, {kind: 'payoff', line: b.srcLine, raw: payoffRaw(b)}, mv && mv.payoff ? c.accentInk : null, edit && !coarse);
+      y += 38;
       if(mv){
         const was = [mv.stake && ('stake was ' + rangeText(mv.stake)), mv.odds && ('odds was ' + oddsText(mv.odds)),
           mv.payoff && ('payoff was ' + rangeText(mv.payoff))].filter(Boolean).join(' · ');
-        card.push(txt(pad + 12, y, was, 12, c.muted)); y += 14;
+        card.push(txt(pad, y, was, 12, c.muted)); y += 14;
       }
       // shared-scale exposure rule + P10/P50/P90
-      const bx = pad + 12, bw = inner - 24, neg = e.p50 < 0;
+      const bx = pad, bw = inner, neg = e.p50 < 0;
       if(rec.scoreable === false){
-        card.push(txt(bx, y + 8, 'NOT SCORED', 12, c.err, {mono: true, weight: 700}));
+        card.push(txt(bx, y + 8, 'Not scored', 12, c.err, {mono: true, weight: 700}));
         card.push(txt(bx, y + 24, 'Correct invalid or missing terms', 12, c.muted));
         y += 36;
       } else if(rec.pending){
@@ -574,20 +352,21 @@ function renderNarrow(model, sim, ctx){
       if(elo < 0) card.push('<line x1="' + r2(ex(0, bx, bw)) + '" y1="' + (y - 3) + '" x2="' + r2(ex(0, bx, bw)) + '" y2="' + (y + 11) + '" stroke="' + c.muted + '" stroke-width="1" stroke-dasharray="2 2"/>');
       card.push('<line data-exposure-range="" data-mc="" x1="' + r2(ex(e.p10, bx, bw)) + '" y1="' + (y + 4) + '" x2="' + r2(ex(e.p90, bx, bw)) + '" y2="' + (y + 4) + '" stroke="' + (neg ? c.err : c.accent) + '" stroke-width="4" stroke-opacity="0.7"/>');
       card.push('<line data-exposure-median="" data-mc="" x1="' + r2(ex(e.p50, bx, bw)) + '" y1="' + (y - 3) + '" x2="' + r2(ex(e.p50, bx, bw)) + '" y2="' + (y + 11) + '" stroke="' + c.ink + '" stroke-width="1.5"/>');
-      y += 20;
-      card.push(mc(txt(pad + 12, y, 'EV ' + evv(e, e.p50) + ' [' + evv(e, e.p10) + ' – ' + evv(e, e.p90) + ']', 12, neg ? c.err : c.muted, {mono: true, weight: neg ? 700 : 400})));
+      y += 27;
+      card.push(mc(txt(pad, y, 'EV ' + evv(e, e.p50) + ', from ' + evv(e, e.p10) + ' to ' + evv(e, e.p90), 13, neg ? c.err : c.ink)));
       y += 16;
       }
       if(b.kill){
-        const killLines = measuredLines('fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''), '12px ' + SANS, inner - 24, measure);
-        const kinner = killLines.map((line, i) => txt(pad + 12, y + 8 + i * 14, line, 12, c.muted)).join('');
-        if(edit && !coarse) card.push(editTarget(kinner, {x: pad + 12, y: r2(y - 4), w: r2(inner - 24), h: killLines.length * 14 + 8, bg: c.bg},
+        const killLines = measuredLines('Fold if ' + b.kill.text + (b.kill.by ? ', by ' + b.kill.by : ''), '12px ' + SANS, inner, measure);
+        const kinner = killLines.map((line, i) => txt(pad, y + 8 + i * 14, line, 12, c.muted)).join('');
+        if(edit && !coarse) card.push(editTarget(kinner, {x: pad, y: r2(y - 4), w: r2(inner), h: killLines.length * 14 + 8, bg: c.bg},
           {kind: 'kill', line: b.kill.srcLine, raw: b.kill.text + (b.kill.by ? ' by ' + b.kill.by : '')}));
         else card.push(kinner);
         y += killLines.length * 14 + 2;
       }
-      if(rec.scoreable !== false && rec.audits.length){ y += 12; stampRow(card, rec.audits, W - pad - 8, y, c, 12); y += rec.audits.length * 14; }
-      y += 6;
+      if(rec.scoreable !== false && rec.audits.length)
+        for(const line of measuredLines(rec.audits.map(auditText).join(' · '), '600 13px ' + SANS, inner, measure)){ y += 14; card.push(mc(txt(pad, y, line, 13, c.err, {weight: 600}))); y += 4; }
+      y += 10;
       const cardH = y - top;
       parts.push('<g data-row="bet">');
       parts.push('<line x1="' + pad + '" y1="' + top + '" x2="' + (W - pad) + '" y2="' + top + '" stroke="' + c.border + '" stroke-width="1"/>');
@@ -611,16 +390,13 @@ function renderNarrow(model, sim, ctx){
   }
   for(const [gk, glane] of killedMap){
     if(usedKilledKeys.has(gk)) continue;
-    parts.push('<rect x="' + pad + '" y="' + y + '" width="4" height="16" rx="0" fill="' + c.muted + '"/>');
-    parts.push(txt(pad + 12, y + 13, (glane.name || 'REMOVED').toUpperCase() + ' · GONE', 12, c.muted, {weight: 700, tracking: '0.1em'}));
-    y += 24;
+    parts.push(txt(pad, y + 16, (glane.name || 'Removed') + ' · gone', 15, c.muted, {weight: 650}));
+    y += 28;
     for(const kb of glane.bets) pushGhostCard(kb);
     y += 4;
   }
   if(edit){ parts.push(addCapsule('＋ Add group', 'Add group', 'addgroup', -1, y)); y += 56; }
-  // portfolio outcome rail
-  parts.push(txt(pad, y + 10, 'PORTFOLIO', 12, c.ink, {weight: 700, tracking: '0.05em'})); y += 22;
-  y = outcomeRail(parts, conditions, pad, W - pad, y, c, true, compare, sameUnit(compare, model), measure);
+  for(const line of measuredLines('EV is expected value. Ranges run from P10 to P90 across ' + NSIM_TEXT + ' runs.', '12px ' + SANS, inner, measure)){ parts.push(txt(pad, y + 12, line, 12, c.muted)); y += 16; }
   parts.push('<rect data-narrow="" width="0" height="0" fill="none"/>');
   const stress = conditions.stress.result;
   return svgShell(W, y + 20, c, parts.join(''), true,
@@ -630,7 +406,7 @@ function renderNarrow(model, sim, ctx){
 }
 
 function ncell(parts, x, y, label, val, c, hooks, tone, direct = true){
-  const inner = txt(x, y, label, 12, c.muted, {weight: 700, tracking: '0.06em'}) + txt(x, y + 16, val, 13, tone || c.ink, {mono: true});
+  const inner = txt(x, y, label, 12, c.muted) + txt(x, y + 17, val, 14, tone || c.ink, {mono: true});
   if(direct) parts.push(editTarget(inner, {x: r2(x - 2), y: r2(y - 12), w: 96, h: 34, bg: c.bg}, hooks));
   else parts.push(inner);
 }

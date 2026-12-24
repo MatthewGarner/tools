@@ -72,7 +72,7 @@ function renderHead(){
     nm.setAttribute('aria-label', 'Criterion ' + (ci+1) + ' name');
     const wrow = document.createElement('div');
     wrow.className = 'wrow';
-    const wl = document.createElement('span'); wl.textContent = 'w';
+    const wl = document.createElement('span'); wl.textContent = 'weight';
     const w = document.createElement('input');
     w.className = 'weight'; w.type = 'number'; w.min = '0'; w.step = '0.5'; w.value = c.w;
     w.setAttribute('aria-label', c.name + ' weight');

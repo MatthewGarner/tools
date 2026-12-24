@@ -8,7 +8,7 @@ export function sampleResponses(model){
   const shapes = model.questions.map(question => question.type === 'rank' ? {}
     : question.type === 'prob'
     ? {split: rand() < 0.4, a: 15 + rand() * 25, b: 60 + rand() * 30}
-    : {base: Math.pow(10, 1 + Math.floor(rand() * 2)) * (0.5 + rand()),
+    : {base: Math.pow(10, 1 + Math.floor(rand() * 2)) * (0.5 + rand()) / (/week|month|sprint|year/i.test(question.unit || '') ? 10 : 1),   // a duration reads as a duration
       outlier: rand() < 0.5 ? Math.floor(rand() * names.length) : -1});
 
   return names.map((name, participant) => {

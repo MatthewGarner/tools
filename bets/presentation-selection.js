@@ -20,7 +20,7 @@ export function presentationSelection(model, sim, limit = PRESENTATION_LIMIT){
     omitted: ranked.slice(Math.max(0, limit)),
     remainder: Math.max(0, scoreable.length - selected.length),
     total: records.length,
-    rule: 'highest stake upper bound · then |P50 EV| · source order',
+    rule: 'chosen by largest stake, then by size of expected value',
   };
 }
 

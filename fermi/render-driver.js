@@ -2,14 +2,14 @@
    one — leaves (your ranged inputs) on the left, the outcome on the right, and the
    value-of-information share printed on every leaf edge. Pure: SVG string out,
    colours and text measure from ctx only. */
-import {esc, tint} from '../assets/svg.js';
+import {esc} from '../assets/svg.js';
 import {SANS, MONO_FONT, SERIF, FIG, txt, useFace} from './face.js';
 import {fmt, ratioStr} from './engine.js';
 import {topDrivers, treeHeadline} from './words.js';
 import {normalizeReceipt, receiptChipLabel, receiptLabel} from './state.js';
 
 const OP = {'*': '×', '/': '÷', '+': '+', '-': '−', '^': '^', neg: '−'};
-const PAD = 36, ROW_H = 72, COL_W = 128, CAP_H = 58, OP_R = 13, OUT_W = 236, OUT_H = 96, HEAD_H = 64;
+const PAD = 36, ROW_H = 68, COL_W = 128, CAP_H = 48, OP_R = 13, OUT_H = 84, HEAD_H = 58;
 
 const f1 = n => (Math.round(n * 100) / 100).toString();
 
@@ -18,7 +18,7 @@ const f1 = n => (Math.round(n * 100) / 100).toString();
 export function renderDriverTree(model, ctx){
   useFace(ctx);
   const c = ctx.colors, measure = ctx.measure, MONO = MONO_FONT;
-  const TOP = model.title ? 26 : 0;   // room for the question above the kicker
+  const TOP = model.title ? 28 : 0;   // room for the question above the finding
   const {ast, ranges, sens = [], p10, p50, p90, fullRatio, scenLabel, bases} = model;
   const HEAD = HEAD_H + TOP;
   const shares = Object.fromEntries(sens.map(s => [s.name, s.share]));
@@ -57,13 +57,17 @@ export function renderDriverTree(model, ctx){
   const root = place(ast, 0);
 
   const leafTexts = nodes.filter(nd => nd.leaf).map(nd => nd.n.t === 'var'
-    ? Math.max(measure(nd.n.name, '600 12px ' + SANS),
-        measure(rangeText(ranges[nd.n.name]), '12px ' + MONO),
+    ? Math.max(measure(nameOf(nd.n.name), '600 14px ' + SANS),
+        measure(rangeText(ranges[nd.n.name]), '13px ' + MONO),
         measure(receiptChipLabel(baseFor(nd.n.name)), '600 12px ' + SANS))
     : measure(fmt(nd.n.v), '600 12px ' + MONO));
   const capW = Math.min(260, Math.max(110, ...leafTexts) + 26);
   const rootCx = PAD + capW + maxD * COL_W + (maxD ? 0 : 30);
-  const W = Math.round(rootCx + 30 + OUT_W + PAD);
+  const fullLabel = isFinite(fullRatio) ? '×' + ratioStr(fullRatio) : fmt(p10) + ' – ' + fmt(p90);
+  const lead = (scenLabel ? 'Variant ' + scenLabel + ': ' : '') + treeHeadline(sens, fullLabel);
+  const range = 'P10 ' + fmt(p10) + ' to P90 ' + fmt(p90), spread = 'Spread ' + fullLabel + (isFinite(fullRatio) ? ' (P90 / P10)' : '');
+  const outW = 14 + Math.max(measure(fmt(p50), '600 40px ' + SANS), measure(range, '400 13px ' + SANS), measure(spread, '400 13px ' + SANS));
+  const W = Math.ceil(Math.max(rootCx + 30 + outW, PAD + measure(lead, '400 16px ' + SERIF)) + PAD);
   const H = Math.round(Math.max(HEAD + li * ROW_H, root.y + OUT_H / 2 + 8) + PAD - 8);
   const cx = nd => nd.leaf ? null : PAD + capW + (maxD - nd.d) * COL_W;
 
@@ -72,12 +76,10 @@ export function renderDriverTree(model, ctx){
 
   const s = [];
   /* header */
-  if(model.title) s.push(txt(PAD, PAD + 8, fit(model.title, W - PAD * 2, '400 22px ' + SERIF, measure), 22, c.ink, {weight: 400, family: SERIF}));
-  s.push(txt(PAD, PAD + 4 + TOP, 'DRIVER TREE' + (scenLabel ? ': VARIANT ' + scenLabel : ''),
-    12, c.muted, {weight: 600, tracking: 1}));
-  const fullLabel = isFinite(fullRatio) ? '×' + ratioStr(fullRatio) : fmt(p10) + ' – ' + fmt(p90);
-  const headline = treeHeadline(sens, fullLabel);
-  s.push(txt(PAD, PAD + 24 + TOP, headline, 13, c.ink));
+  if(model.title) s.push(txt(PAD, PAD + 4, fit(model.title, W - PAD * 2, '400 19px ' + SERIF, measure), 19, c.muted, {weight: 400, family: SERIF}));
+  let size = 24;   // the finding leads, as large as the width allows
+  while(size > 16 && measure(lead, '400 ' + size + 'px ' + SERIF) > W - PAD * 2) size--;
+  s.push(txt(PAD, PAD + 6 + TOP, lead, size, c.ink, {weight: 400, family: SERIF}));
 
   /* edges (drawn beneath nodes) */
   function edgeAnchors(child){
@@ -98,8 +100,8 @@ export function renderDriverTree(model, ctx){
       '"' + (isVar ? '' : ' stroke-opacity="0.9"') + '/>');
     if(isVar && sh >= 0.005 && !labelled.has(child.n.name)){
       labelled.add(child.n.name);
-      s.push(txt((x1 + x2) / 2, (y1 + y2) / 2 - 6, Math.round(sh * 100) + '%', 12,
-        isTop ? c.accent : c.muted, {weight: isTop ? 700 : 600, anchor: 'middle'}));
+      s.push(txt(x1 + 6, y1 - 7, Math.round(sh * 100) + '%', 13,
+        isTop ? c.accent : c.muted, {weight: 600}));   // at the input's own end, clear of every other line
     }
   }
   for(const nd of nodes){
@@ -117,16 +119,15 @@ export function renderDriverTree(model, ctx){
       if(nd.n.t === 'var'){
         const isTop = tied.has(nd.n.name);
         s.push('<rect data-node="var" data-name="' + esc(nd.n.name) + '" x="' + PAD + '" y="' + f1(y0) +
-          '" width="' + f1(capW) + '" height="' + CAP_H + '" rx="0" fill="' +
-          (isTop ? tint(c.accent) : c.card) + '" stroke="' + (isTop ? c.accent : c.border) + '"/>');
-        const shownName = fit(nd.n.name, capW - 26, '600 12px ' + SANS, measure);
-        let nameText = txt(PAD + 13, nd.y - 10, shownName, 12, c.ink, {weight: 600});
-        if(shownName !== nd.n.name) nameText = nameText.replace(/<\/text>$/, ' <title>' + esc(nd.n.name) + '</title></text>');   // a cut name keeps its full text
+          '" width="' + f1(capW) + '" height="' + CAP_H + '" rx="0" fill="' + c.card + '"/>' +
+          '<line' + (isTop ? ' data-top="' + esc(nd.n.name) + '"' : '') + ' x1="' + PAD + '" y1="' + f1(y0) + '" x2="' + PAD + '" y2="' + f1(y0 + CAP_H) + '" stroke="' + (isTop ? c.accent : c.border) + '" stroke-width="' + (isTop ? 3 : 1) + '"/>');
+        const base = baseFor(nd.n.name), full = nameOf(nd.n.name), shownName = fit(full, capW - 26, '600 14px ' + SANS, measure);
+        let nameText = txt(PAD + 13, nd.y - (base ? 11 : 4), shownName, 14, c.ink, {weight: 600});
+        if(shownName !== full) nameText = nameText.replace(/<\/text>$/, ' <title>' + esc(full) + '</title></text>');   // a cut name keeps its full text
         s.push(nameText);
-        s.push(txt(PAD + 13, nd.y + 5, rangeText(ranges[nd.n.name]), 12, isTop ? c.ink : c.muted, {family: MONO}));   /* on the highlighted card muted ink is under 4.5:1 */
-        const receipt = receiptChipLabel(baseFor(nd.n.name));
-        s.push(txt(PAD + 13, nd.y + 20, fit(receipt, capW - 26, '600 12px ' + SANS, measure),
-          12, baseFor(nd.n.name) ? c.accent : (isTop ? c.ink : c.muted), {weight: 600}));
+        s.push(txt(PAD + 13, nd.y + (base ? 6 : 14), rangeText(ranges[nd.n.name]), 13, c.muted, {family: MONO}));
+        /* a range typed here needs no note; one that came from somewhere else says so */
+        if(base) s.push(txt(PAD + 13, nd.y + 22, fit(receiptChipLabel(base), capW - 26, '600 12px ' + SANS, measure), 12, c.accent, {weight: 600}));
       } else {
         s.push('<rect data-node="num" x="' + PAD + '" y="' + f1(nd.y - 12) + '" width="' + f1(capW) +
           '" height="24" rx="0" fill="none" stroke="' + c.border + '" stroke-dasharray="3 3"/>');
@@ -146,19 +147,16 @@ export function renderDriverTree(model, ctx){
   /* outcome card */
   const oy = Math.max(HEAD + OUT_H / 2, Math.min(root.y, H - PAD - OUT_H / 2));
   const ox = rootCx + 30;
-  s.push('<rect data-node="out" x="' + f1(ox) + '" y="' + f1(oy - OUT_H / 2) + '" width="' + OUT_W +
-    '" height="' + OUT_H + '" rx="0" fill="' + tint(c.accent) + '" stroke="' + c.accent + '"/>');
-  s.push(txt(ox + 16, oy - OUT_H / 2 + 22, 'ANSWER', 12, c.ink, {weight: 600, tracking: 1}));   /* ink, not muted: on the tinted card muted is under 4.5:1 */
-  s.push(txt(ox + 16, oy - OUT_H / 2 + 46, fmt(p50), 21, c.ink, {weight: 700}));
-  s.push(txt(ox + 16, oy - OUT_H / 2 + 64, 'P10 ' + fmt(p10) + '  ·  P90 ' + fmt(p90), 12, c.ink));
-  s.push(txt(ox + 16, oy - OUT_H / 2 + 82, 'spread ' + fullLabel +
-    (isFinite(fullRatio) ? ' (P90 ÷ P10)' : ''), 12, c.ink));
+  s.push('<g data-node="out">' +
+    txt(ox + 14, oy + 13, fmt(p50), 40, c.accent, {weight: 600}) +
+    txt(ox + 14, oy + 36, range, 13, c.ink) +
+    txt(ox + 14, oy + 54, spread, 13, c.muted) + '</g>');
 
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants) */
   const provenanceSummary = nodes.filter(nd => nd.leaf && nd.n.t === 'var')
     .map(nd => nd.n.name.replace(/_/g, ' ') + ': ' + receiptLabel(baseFor(nd.n.name))).join('. ');
-  const accessibleSummary = 'Driver tree: ' + headline +
+  const accessibleSummary = 'Driver tree: ' + treeHeadline(sens, fullLabel) +
     ' Median ' + fmt(p50) + '. P10 ' + fmt(p10) + '. P90 ' + fmt(p90) + '. Spread ' + fullLabel + '.' +
     (provenanceSummary ? ' Input sources. ' + provenanceSummary + '.' : '');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
@@ -167,6 +165,7 @@ export function renderDriverTree(model, ctx){
     '<rect width="' + W + '" height="' + H + '" fill="' + c.card + '"/>' + s.join('') + '</svg>';
 }
 
+const nameOf = name => name.replace(/_/g, ' ');
 function rangeText(r){
   return r ? fmt(r[0]) + ' – ' + fmt(r[1]) : '';
 }

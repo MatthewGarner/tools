@@ -106,6 +106,7 @@ function pageLoad(page, skip = LAZY){
 }
 
 // Per-page code and content. Shared allowances are applied once in effectiveLimit.
+// roadmap +1_500, gauge +2_000, tree +400, proxy +1_800 and timeline +1_500 with the editor: the shared one-surface workspace (assets/workspace.css), 2026-12-24
 const PAGES = {
   'embed/v1/flow/index.html': 40_000,
   'explore/index.html': 91_000,
@@ -122,11 +123,11 @@ const PAGES = {
   'duel/index.html': 93_000,
   'premortem/index.html': 141_000,
   'signal-vs-noise/index.html': 111_600,
-  'roadmap/index.html': 925_600,
+  'roadmap/index.html': 927_100,
   'why/index.html': 750_000,
-  'tree/index.html': 717_100, // +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
+  'tree/index.html': 720_000, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
   'map/index.html': 589_400,
-  'gauge/index.html': 660_200, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
+  'gauge/index.html': 662_200, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
   'timeline/index.html': 781_200,
   'wardley/index.html': 567_300,
   'bets/index.html': 716_100,
@@ -144,7 +145,7 @@ const PAGES = {
 // timeline +2_000: an exact day's chance counts in full, and work that started early is named (timeline/derive.js, mergebias.js)
 // bets +1_400: amounts in k, M and B read in the board's unit (bets/parse.js), +1_000: the board fits a pane a little short of its width (bets/render.js); tree +400: "800-900k" shares its k (tree/parse.js)
 // bets +5_400, tree +4_100: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js)
-const ARTICLE_BUDGETS={roadmap:326000,timeline:292000,case:215000,paths:217000,bets:210800,tree:180000};   // tree +2500: the average of a ranged probability, and moving a range to one
+const ARTICLE_BUDGETS={roadmap:326000,timeline:292000,case:215000,paths:217000,bets:210800,tree:181000};   // tree +1000: a card's label is fitted to its card; +2500: the average of a ranged probability, and moving a range to one
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -235,7 +236,7 @@ test('Paths and Proxy Hunt defer the editor and bound the complete authoring loa
   // +200: work passed on by another page saves at once (assets/mobile.js).
   // Proxy +200: the shared footer row of sites.
   // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
-  for(const [tool,extra] of [['paths',18000],['proxy',38000]]){
+  for(const [tool,extra] of [['paths',18000],['proxy',39800]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));
@@ -255,7 +256,7 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   // +2_000: late work and skewed finishes (timeline/derive.js, mergebias.js).
   // +12_000: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses).
   // +2_000: an exact day's chance counts in full, and work that started early is named.
-  assert.ok(bytes<=limit+92000,'Timeline with editor: '+bytes);
+  assert.ok(bytes<=limit+93800,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

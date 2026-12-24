@@ -93,6 +93,16 @@ export function signNote(pf){
   return null;
 }
 
+/* the answer the board, the quadrant and the slide lead with */
+export function headline(independent, shared){
+  if(!independent) return {line: '', fig: ''};
+  const fig = lossText(independent), other = shared && lossText(shared);
+  return {fig, line: fig + ' chance of losing money' + (!other ? '.' : other === fig ? ', whether or not the bets move together.'
+    : ', or ' + other + ' if the bets move together.')};
+}
+/* an audit as a reader sees it: the engine's name in sentence case */
+export const auditText = audit => (audit[0] + audit.slice(1).toLowerCase()).replace(/p50/, 'P50');
+
 /* ---------- authored inputs, as written ---------- */
 const full = r => r[0] === r[1] ? String(r[0]) : r[0] + '–' + r[1];
 const plain = r => r ? compactText(full(r)) : '—';

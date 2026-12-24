@@ -68,7 +68,7 @@ test('policy path uses scheme accent; rejected branches stay readable and explic
   const ocean = render(parse('palette: ocean\n' + BID), evaluate(parse(BID)), ctx());
   assert.ok(ocean.includes('#1F4FD8'), 'palette: ocean keeps the ocean scheme accent on the policy path (light)');
   assert.ok(svg.includes('data-policy-state="alternative"'));
-  assert.ok(svg.includes('ALTERNATIVE · EV'));
+  assert.ok(svg.includes(' expected · alternative<'), 'said in words, not by colour alone');
   assert.ok(!svg.includes('opacity="0.42"'), 'alternatives are never globally faded');
 });
 
@@ -263,7 +263,7 @@ test('every authored line has one canonical editable label in wide and narrow', 
 
 test('phone remains a memo; Copy PNG is a complete, full-strength root decision comparison', () => {
   const m=parse(DENSE),results=evaluate(m),phone=render(m,results,ctx({intent:'live-narrow',width:390}));
-  assert.match(phone,/width="390"/); assert.ok(phone.includes('data-memo-row')&&phone.includes('RECOMMENDED PATH')); assert.ok(!phone.includes('data-tree-edge'));
+  assert.match(phone,/width="390"/); assert.ok(phone.includes('data-memo-row')&&phone.includes('ON POLICY')); assert.ok(!phone.includes('data-tree-edge'));
   const slide=render(m,results,ctx({intent:'presentation'}));
   assert.match(slide,/^<svg[^>]*width="1920" height="1080"/);
   for(const label of ['Commit to the comprehensive', 'Run a carefully bounded pilot', 'Hold the current course']) assert.ok(slide.includes(label));
@@ -398,4 +398,42 @@ test('probability labels round for reading while edit targets retain the exact s
   assert.match(svg,/>p=0\.632</);
   assert.match(svg,/data-raw="0\.631578947368421"/);
   assert.match(svg,/does not give the probability of/);
+});
+
+test('card text: every row has its own line, clear of the row above and of a dotted edit mark, and stays inside the card', () => {
+  const m = parse(BID), r = evaluate(m), hot = new Set(m.root.children.flatMap(function walk(n){ return ['prob:' + n.srcLine, 'value:' + n.srcLine, ...n.children.flatMap(walk)]; }));
+  const svg = render(m, r, ctx({edit: true, hot, intent: 'live-wide'}));
+  const cards = svg.split('<g data-tree-node=').slice(1).map(card => card.split('data-menu')[0]);
+  assert.ok(cards.length >= 5);
+  for(const card of cards){
+    const box = card.match(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/).slice(1).map(Number);
+    const rows = [...card.matchAll(/<text[^>]*? x="[\d.]+" y="([\d.]+)" font-size="([\d.]+)"/g)].map(t => ({y: +t[1], size: +t[2]}));
+    const marks = [...card.matchAll(/y1="([\d.]+)"[^>]*stroke-dasharray="1.5,2"/g)].map(t => +t[1]);
+    rows.forEach((row, i) => {
+      if(i) assert.ok(row.y - .75 * row.size >= rows[i - 1].y + 4, `row ${i} starts ${row.y - .75 * row.size - rows[i - 1].y}px under the baseline above`);
+      for(const mark of marks) assert.ok(mark > row.y || mark < row.y - .75 * row.size, 'a dotted mark never crosses a row');
+    });
+    assert.ok(box[0] + box[1] - rows.at(-1).y >= 10, 'the last row keeps clear of the card edge');
+  }
+});
+
+test('card text: a long figure keeps its label inside the card and still says which path is the alternative', () => {
+  const m = parse('min: minutes\nChoose\n  Bus: 28.5\n  Cycle: 27'), r = evaluate(m);
+  const measure = (t, f) => String(t).length * (+f.match(/(\d+)px/)[1]) * .56;
+  const svg = render(m, r, ctx({measure}));
+  const bus = svg.match(/>28.5 minutes<tspan[^>]*>([^<]*)</);
+  assert.equal(bus?.[1], ' · alternative');
+  assert.match(svg, />27 minutes<tspan[^>]*> expected</);
+});
+
+test('the title leads in ink when the verdict is off, and never touches the top of a narrow drawing', () => {
+  const title = (source, extra) => { const m = parse(source); return render(m, evaluate(m), ctx(extra)).match(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*fill="([^"]+)">Bid decision</).slice(1); };
+  const off = BID.replace('\n', '\nverdict: off\n');
+  const ink = render(parse(BID), evaluate(parse(BID)), ctx()).match(/font-weight="650" fill="([^"]+)"/)[1];
+  assert.equal(title(off)[2], ink);
+  assert.notEqual(title(BID)[2], ink);
+  for(const source of [BID, off]){
+    const [y, size] = title(source, {intent: 'live-narrow', width: 360}).map(Number);
+    assert.ok(y - size >= 8);
+  }
 });

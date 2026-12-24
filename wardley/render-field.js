@@ -8,11 +8,11 @@ import {clipQuoted} from '../assets/input-clip.js';
 import {svgVerdict} from '../assets/verdict-svg.js';
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {diffItems} from '../assets/diff-items.js';
-import {STAGES, stageOf} from './parse.js';
-import {layoutMap} from './layout.js';
+import {STAGES} from './parse.js';
+import {stageText} from './layout.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 
-export const GEOM = {w:1200, pad:56};
+export const GEOM = {w:1200, pad:32};
 export const NARROW = 520;
 
 const r = n => Math.round(n * 100) / 100;
@@ -65,17 +65,6 @@ function lines(text, font, width, measure){
   return out.length ? out : [''];
 }
 
-function stageText(value){
-  const node = value && typeof value === 'object' ? value : null;
-  const x = node ? node.x : value;
-  if(x === null || x === undefined) return 'UNPLACED';
-  /* A named stage is a compact categorical source claim; a direct `@ 0.3333`
-     is an exact coordinate and must never be rounded into a different claim. */
-  const position = node && !node.stage && node.positionRaw !== null && node.positionRaw !== undefined
-    ? node.positionRaw : Number(x).toFixed(2);
-  return stageOf(x).name.toUpperCase() + ' · ' + position;
-}
-
 function relationIndex(model){
   const names = new Map();
   for(const anchor of model.anchors) names.set(norm(anchor.name), anchor.name);
@@ -112,11 +101,11 @@ export function mapReadout(model, layout, opts = {}){
   if(indexed[0]?.direct){
     const lead = indexed[0];
     fig = count(lead.direct, 'direct dependant');
-    derived = lead.node.name + ' has ' + fig + '. Its evolution position is ' + stageText(lead.node) + '. This is not a delivery forecast.';
+    derived = lead.node.name + ' has ' + fig + ' and sits at ' + stageText(lead.node).replace(' · ', ', ').toLowerCase() + '.';
   }else if(placed.length){
     const left = placed.filter(node => node.x < .5).length;
     fig = left + ' of ' + placed.length;
-    derived = fig + ' placed components are before product. Evolution positions are current claims. They are not a delivery forecast.';
+    derived = fig + ' placed components ' + (left === 1 ? 'is' : 'are') + ' before product.';
   }else derived = 'No evolution positions are placed yet.';
   const flags = [];
   /* Parser warnings are factual source diagnostics. Keep their line identity
@@ -160,16 +149,16 @@ function strategicDiff(model, compare){
   const facts = [];
   for(const movement of moved){
     const beforeNode = previousByName.get(norm(movement.item.name));
-    const before = beforeNode?.x === null || !beforeNode ? 'UNPLACED' : stageText(beforeNode);
-    const after = movement.item.x === null ? 'UNPLACED' : stageText(movement.item);
-    facts.push('WAS ' + before + ' → ' + after + ' · ' + movement.item.name);
+    const before = beforeNode?.x === null || !beforeNode ? 'Unplaced' : stageText(beforeNode);
+    const after = movement.item.x === null ? 'Unplaced' : stageText(movement.item);
+    facts.push(movement.item.name + ': was ' + before + ', now ' + after);
   }
   for(const added of nodeDiff.added) facts.push('NEW · ' + added.name);
-  for(const dropped of nodeDiff.dropped) facts.push('DROPPED · ' + dropped.name);
+  for(const dropped of nodeDiff.dropped) facts.push('Dropped: ' + dropped.name);
   for(const edge of edges.added) facts.push('DEPENDENCY ADDED · ' + currentNames.label(edge.from) + ' → ' + currentNames.label(edge.to));
-  for(const edge of edges.dropped) facts.push('DEPENDENCY DROPPED · ' + previousNames.label(edge.from) + ' → ' + previousNames.label(edge.to));
+  for(const edge of edges.dropped) facts.push('Dependency dropped: ' + previousNames.label(edge.from) + ' → ' + previousNames.label(edge.to));
   for(const anchor of model.anchors) if(!oldAnchors.has(norm(anchor.name))) facts.push('USER NEED ADDED · ' + anchor.name);
-  for(const anchor of previous.anchors) if(!newAnchors.has(norm(anchor.name))) facts.push('USER NEED DROPPED · ' + anchor.name);
+  for(const anchor of previous.anchors) if(!newAnchors.has(norm(anchor.name))) facts.push('User need dropped: ' + anchor.name);
   return {label:compare.label || 'snapshot', facts};
 }
 
@@ -179,7 +168,7 @@ function comparisonReceipt(diff, x, y, width, c, measure, size = 12){
   const rendered = [];
   let cursor = y;
   rendered.push('<g data-strategic-diff="" aria-label="Comparison with ' + esc(diff.label) + '">');
-  rendered.push('<text x="' + x + '" y="' + cursor + '" font-size="12" font-weight="700" letter-spacing="1.5" fill="' + c.muted + '">COMPARE · ' + esc(diff.label.toUpperCase()) + '</text>');
+  rendered.push('<text x="' + x + '" y="' + cursor + '" font-size="12" font-weight="600" fill="' + c.muted + '">Compared with ' + esc(diff.label) + '</text>');
   cursor += 18;
   for(const fact of all){
     for(const line of lines(fact, '600 ' + size + 'px ' + SANS, width, measure)){
@@ -193,17 +182,18 @@ function comparisonReceipt(diff, x, y, width, c, measure, size = 12){
 
 function labelPlane(node, relations, c, edit = false, drag = false){
   const x = node.cardX, y = node.y - node.cardH / 2, w = node.cardW, h = node.cardH;
-  const detail = node.anchor ? 'USER NEED' : stageText(node);
+  const detail = node.anchor ? 'User need' : stageText(node), mid = r(x + w / 2);
   const needs = relations.needs.get(norm(node.name)) || [];
   const by = relations.neededBy.get(norm(node.name)) || [];
   const accessible = node.name + '. ' + (node.anchor ? 'User need.' : 'Evolution ' + detail + '.') +
     (needs.length ? ' Needs ' + needs.map(relations.label).join(', ') + '.' : '') +
     (by.length ? ' Needed by ' + by.map(relations.label).join(', ') + '.' : '');
   const inner = [];
+  /* the plane is paper, so a dependency passing behind a label never runs through its words; only a user need is boxed */
   inner.push('<rect class="strategic-label-plane" x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(h) +
-    '" fill="' + c.bg + '" stroke="' + (node.ghost ? c.muted : c.border) + '" stroke-width="1"' +
-    (node.ghost ? ' stroke-dasharray="4 3"' : '') + '/>');
-  if(!node.anchor && node.x !== null) inner.push('<line data-evolution-pin="" data-authored-x="' + node.x + '" x1="' + r(node.px) + '" y1="' + r(y-8) + '" x2="' + r(node.px) + '" y2="' + r(y) + '" stroke="' + c.ink + '" stroke-width="1.5"/>');
+    '" fill="' + c.bg + '"' + (node.anchor ? ' stroke="' + c.ink + '" stroke-width="1.25"' : '') + '/>');
+  if(!node.anchor) inner.push('<circle' + (node.x === null ? '' : ' data-evolution-pin="" data-authored-x="' + node.x + '"') + ' cx="' + r(node.px) + '" cy="' + r(y) + '" r="5.5" ' +
+    (node.x === null ? 'fill="' + c.bg + '" stroke="' + c.muted + '" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>' : 'fill="' + c.accent + '" stroke="' + c.bg + '" stroke-width="2"/>'));
   const editKind = node.anchor ? 'anchor' : 'name';
   /* The wide Field keeps one 44px rename plane and one 44px evolution plane
      physically separate. A title never doubles as an ambiguous stage tap. */
@@ -211,11 +201,11 @@ function labelPlane(node, relations, c, edit = false, drag = false){
   if(edit) inner.push('<rect data-title-hit="" data-edit="' + editKind + '" data-line="' + node.srcLine + '" data-raw="' + esc(node.name) +
     '" x="' + r(x+4) + '" y="' + r(y) + '" width="' + r(hitW) + '" height="' + r(hitH) +
     '" fill="' + c.bg + '" fill-opacity="0" tabindex="0" role="button" aria-label="Rename ' + (node.anchor ? 'user need' : 'component') + ': ' + esc(node.name) + '"/>');
-  const lineY = y + 18;
+  const lineY = node.anchor ? y + 21 : y + 23, leading = node.anchor ? 18 : 17;
   node.lines.forEach((line, index) => {
-    inner.push('<text x="' + r(x+12) + '" y="' + r(lineY+index*16) + '" font-size="13" font-weight="650" fill="' + (node.ghost ? c.muted : c.ink) + '" pointer-events="none">' + esc(line) + '</text>');
+    inner.push('<text x="' + mid + '" y="' + r(lineY+index*leading) + '" text-anchor="middle" font-size="14" font-weight="650" fill="' + (node.ghost ? c.muted : c.ink) + '" pointer-events="none">' + esc(line) + '</text>');
   });
-  if(!node.anchor) inner.push('<text font-family="' + MONO_FONT + '" x="' + r(x+w-10) + '" y="' + r(y+h-8) + '" text-anchor="end" font-size="12" font-weight="700" letter-spacing=".9" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
+  inner.push('<text x="' + mid + '" y="' + r(node.anchor ? y-8 : y+h-7) + '" text-anchor="middle" font-size="12" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
   if(node.anchor) return '<g class="strategic-anchor" data-source-line="' + node.srcLine + '" aria-label="' + esc(accessible) + '">' + inner.join('') + '</g>';
   const raw = node.stage || (node.x === null ? '' : String(node.x));
   const stageHit = !edit || node.ghost ? '' : '<rect data-stage-hit="" data-edit="stage" data-line="' + node.srcLine + '" data-raw="' + esc(raw) +
@@ -248,7 +238,7 @@ function addZone(stage, y, width, pad, c){
   const x = pad + stage.mid * (width - 2*pad);
   return '<g data-edit="additem" data-stage="' + stage.name + '" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component in ' + stage.name + '">' +
     '<rect x="' + r(x-46) + '" y="' + r(y-16) + '" width="92" height="32" fill="none" stroke="' + c.border + '" stroke-dasharray="3 4"/>' +
-    '<text x="' + r(x) + '" y="' + r(y+4) + '" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.2" fill="' + c.muted + '" pointer-events="none">ADD</text>' +
+    '<text x="' + r(x) + '" y="' + r(y+4) + '" text-anchor="middle" font-size="13" fill="' + c.muted + '" pointer-events="none">+ Add</text>' +
     '<rect x="' + r(x-54) + '" y="' + r(y-22) + '" width="108" height="44" fill="' + c.bg + '" fill-opacity="0" data-hit=""/></g>';
 }
 
@@ -264,17 +254,42 @@ function edgePath(link, c){
 }
 
 function ruler(layout, c){
-  const {w,pad,axisY} = layout;
+  const {w,pad,axisY} = layout, right = w-pad, span = right-pad, y = axisY+26;
   const fragments = ['<g data-evolution-ruler="">',
-    '<line x1="' + pad + '" y1="' + axisY + '" x2="' + (w-pad) + '" y2="' + axisY + '" stroke="' + c.ink + '" stroke-width="1.2"/>',
-    '<text x="' + pad + '" y="' + (axisY+49) + '" font-size="12" font-weight="700" letter-spacing="1.4" fill="' + c.muted + '">EVOLUTION →</text>'];
-  for(const stage of STAGES){
-    const x = pad + stage.mid * (w-2*pad);
-    fragments.push('<line x1="' + x + '" y1="' + (axisY-7) + '" x2="' + x + '" y2="' + (axisY+7) + '" stroke="' + c.ink + '" stroke-width="1"/>');
-    fragments.push('<text x="' + x + '" y="' + (axisY+30) + '" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.3" fill="' + c.muted + '">' + stage.name.toUpperCase() + '</text>');
-  }
+    '<path d="M' + pad + ' ' + axisY + 'H' + right + 'M' + (right-7) + ' ' + (axisY-4) + 'L' + right + ' ' + axisY + 'L' + (right-7) + ' ' + (axisY+4) + '" fill="none" stroke="' + c.ink + '" stroke-width="1.2"/>',
+    '<text x="' + pad + '" y="' + y + '" font-size="12" fill="' + c.muted + '">Evolution</text>'];
+  for(const stage of STAGES)
+    fragments.push('<text x="' + r(pad + stage.mid * span) + '" y="' + y + '" text-anchor="middle" font-size="13" font-weight="650" fill="' + c.ink + '">' + stage.name[0].toUpperCase() + stage.name.slice(1) + '</text>');
   fragments.push('</g>');
   return fragments.join('');
+}
+/* where one stage gives way to the next: behind everything, so a position reads against its column */
+function columns(layout, c){
+  const {w,pad,axisY} = layout;
+  return STAGES.slice(1).map((stage, i) => (STAGES[i].mid + stage.mid) / 2).map(at => pad + at * (w-2*pad))
+    .map(x => '<line data-stage-boundary="" x1="' + r(x) + '" y1="0" x2="' + r(x) + '" y2="' + axisY + '" stroke="' + c.border + '" stroke-dasharray="2 5"/>').join('');
+}
+
+/* Title, answer, then how to read the picture. With no answer to introduce, the title leads in ink. */
+function mapHeader(model, readout, ctx, opts, {W, pad, top, size}){
+  const c = ctx.colors, measure = ctx.measure, out = [], shown = readout.verdict, titleSize = shown ? 20 : 24;
+  const date = typeof ctx.today === 'string' ? ctx.today : '', room = date ? measure(date, '12px ' + MONO_FONT) + 24 : 0;
+  let y = top;
+  for(const line of lines(model.title || 'Wardley map', '400 ' + titleSize + 'px ' + SERIF, W-pad*2-room, measure)){
+    out.push('<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' + titleSize + '" font-weight="400" fill="' + (shown ? c.muted : c.ink) + '">' + esc(line) + '</text>');
+    y += titleSize * 1.18;
+  }
+  if(date) out.push('<text font-family="' + MONO_FONT + '" x="' + (W-pad) + '" y="' + top + '" text-anchor="end" font-size="12" fill="' + c.muted + '">' + esc(date) + '</text>');
+  const verdict = svgVerdict({x:pad, y:y+4, width:W-pad*2, line:shown, fig:readout.fig,
+    ink:c.ink, muted:c.muted, brandText:c.brandText || c.ink, font:String(SERIF), measure, size:size/1.25, scale:1.25,
+    edit:opts.edit ? {raw:model.verdict ?? ''} : undefined});
+  out.push(verdict.svg);
+  y += shown ? 4 + verdict.height : 0;
+  for(const line of lines('Left to right is how evolved each part is today. It is not a delivery forecast.', '13px ' + SANS, W-pad*2, measure)){
+    out.push('<text x="' + pad + '" y="' + r(y) + '" font-size="13" fill="' + c.muted + '">' + esc(line) + '</text>');
+    y += 18;
+  }
+  return {svg:out.join(''), y};
 }
 
 function fieldWide(model, suppliedLayout, ctx, opts = {}){
@@ -282,30 +297,16 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
   let layout = suppliedLayout;
   const {w,pad} = layout;
   const relations = relationIndex(model);
-  const title = lines(model.title || 'Wardley map', '400 24px ' + SERIF, w-pad*2-100, measure);
   const diff = strategicDiff(model, opts.compare);
   const components = layout.nodes.filter(node => !node.anchor);
-  const header = [];
-  let y = 38;
-  title.forEach((line, index) => header.push('<text x="' + pad + '" y="' + (y+index*28) + '" font-family="' + SERIF +
-    '" font-size="24" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
-  y += title.length*28 + 10;
-  /* The document palette has one deliberate job in this restrained system:
-     a short inspection rule. It never re-colours evolution positions. */
-  /* The quiet document rule sits in its own title/metadata gutter. It must
-     never bisect the first factual metric line at the plate's text baseline. */
-  const accentY = y - 16;
-  header.push('<line data-document-accent="" x1="' + pad + '" y1="' + accentY + '" x2="' + (pad+24) + '" y2="' + accentY + '" stroke="' + c.accent + '" stroke-width="2"/>');
-  if(typeof ctx.today === 'string') header.push('<text font-family="' + MONO_FONT + '" x="' + (w-pad) + '" y="26" text-anchor="end" font-size="12" fill="' + c.muted + '">' + esc(ctx.today) + '</text>');
-  header.push('<text x="' + pad + '" y="' + y + '" font-size="12" fill="' + c.muted + '">' +
-    'Horizontal positions are current claims.</text>');
-  y += 20;
+  const readout = mapReadout(model, layout, {exported: !opts.edit});
+  const lead = mapHeader(model, readout, ctx, opts, {W:w, pad, top:32, size:36}), header = [lead.svg];
+  let y = lead.y;
   const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure);
-  header.push(receipt.svg); y += receipt.height;
-  y += 22;
+  header.push(receipt.svg); y += receipt.height + 14;
   const fieldTop = y;
-  const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">',
-    ];
+  const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">'];
+  const columnsAt = plane.push('') - 1;
   for(const edge of layout.links) plane.push(edgePath(edge, c));
   for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
@@ -332,18 +333,13 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
     plane.push('<g data-strategic-add-row=""><rect data-add-bridge="" aria-hidden="true" x="'+pad+'" y="'+(bottom-22)+'" width="'+(w-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/>');
     for(const stage of STAGES) plane.push(addZone(stage, bottom, w, pad, c));
     plane.push('</g>');
-    layout = {...layout, fieldControlBottom:bottom+28};
+    layout = {...layout, axisY:Math.max(layout.axisY, bottom+34)};
   }
+  plane[columnsAt] = columns(layout, c);
   plane.push(ruler(layout, c), '</g>');
-  const fieldH = Math.max(opts.edit ? layout.h+36 : 0, layout.fieldControlBottom || 0, layout.axisY+65);   // the room under the axis is for the live add row; an export ends a normal gap under the labels
-  const readout = mapReadout(model, layout, {exported: !opts.edit});
-  const readTop = fieldTop + fieldH + 10;
-  const read = ['<line x1="' + pad + '" y1="' + readTop + '" x2="' + (w-pad) + '" y2="' + readTop + '" stroke="' + c.border + '"/>'];
-  const verdict = svgVerdict({numberFont:String(MONO_FONT), x:pad, y:readTop+24, width:w-pad*2, line:readout.verdict, fig:readout.fig,
-    ink:c.ink, muted:c.muted, brandText:c.ink, font:SANS, measure, size:20,
-    edit:opts.edit ? {raw:model.verdict ?? ''} : undefined});
-  read.push(verdict.svg);
-  let readY = readTop + 24 + verdict.height - 4;
+  const fieldH = layout.axisY+26;
+  const read = [];
+  let readY = fieldTop + fieldH + (readout.flags.length ? 20 : 0);
   for(const flag of readout.flags) for(const line of lines(flag, '12px ' + SANS, w-pad*2, measure)){
     readY += 17;
     read.push('<text x="' + pad + '" y="' + readY + '" font-size="12" fill="' + c.err + '">' + esc(line) + '</text>');
@@ -353,32 +349,30 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
 
 function ledgerRow(node, relations, c, measure, W, pad, y, opts){
   const inner=W-pad*2,key=norm(node.name),need=(relations.needs.get(key)||[]).map(relations.label),by=(relations.neededBy.get(key)||[]).map(relations.label),from=relations.ancestors(key);
-  const title=lines(node.name,'650 16px '+SANS,inner-70,measure),facts=node.anchor?['USER NEED']:[stageText(node),need.length?'NEEDS · '+need.join(' · '):'NEEDS · —',by.length?'NEEDED BY · '+by.join(' · '):'NEEDED BY · —',from.length?'FROM · '+from.join(' · '):'FROM · —'];
-  if(node.ghost)facts.unshift('UNPLACED: TAP RULER TO PLACE');
-  const factLines=facts.flatMap(f=>{
-    const family=!node.anchor && f===stageText(node)?MONO_FONT:SANS;
-    return lines(f,'600 12px '+family,inner-28,measure).map(text=>({text,family}));
-  }),h=30+title.length*19+factLines.length*16+(node.anchor?4:32)+18;
-  const row=['<g data-strategic-row="'+node.srcLine+'"'+(!node.anchor&&opts.edit?' data-drag="evo" data-strip="" data-name="'+esc(node.name)+'" data-line="'+node.srcLine+'"':'')+' aria-label="'+esc(node.name+'. '+facts.join('. '))+'">','<rect x="'+pad+'" y="'+y+'" width="'+inner+'" height="'+h+'" fill="'+c.bg+'" stroke="'+(node.ghost?c.muted:c.border)+'" stroke-width="1"'+(node.ghost?' stroke-dasharray="4 3"':'')+'/>'];
+  const title=lines(node.name,'650 16px '+SANS,inner-70,measure),facts=node.anchor?['User need']:[stageText(node)];
+  if(!node.anchor){
+    if(need.length)facts.push('Needs '+need.join(', '));
+    if(by.length)facts.push('Needed by '+by.join(', '));
+    /* with a single user need every row would repeat the same root */
+    if(opts.needs>1&&from.length)facts.push('Serves '+from.join(', '));
+  }
+  if(node.ghost&&opts.edit)facts[0]='Unplaced. Tap the line to place it';
+  const factLines=facts.flatMap(f=>lines(f,'13px '+SANS,inner-56,measure)),h=30+title.length*19+factLines.length*18+(node.anchor?0:32)+12;
+  const row=['<g data-strategic-row="'+node.srcLine+'"'+(!node.anchor&&opts.edit?' data-drag="evo" data-strip="" data-name="'+esc(node.name)+'" data-line="'+node.srcLine+'"':'')+' aria-label="'+esc(node.name+'. '+facts.join('. '))+'">','<rect x="'+pad+'" y="'+y+'" width="'+inner+'" height="'+h+'" fill="'+c.bg+'"/><line x1="'+pad+'" y1="'+y+'" x2="'+(pad+inner)+'" y2="'+y+'" stroke="'+c.border+'"/>'];
   const titleKind=node.anchor?'anchor':'name',titleHitH=Math.max(44,title.length*19+12),titleHitW=Math.max(44,inner-68);
   if(opts.edit) row.push('<rect data-title-hit="" data-edit="'+titleKind+'" data-line="'+node.srcLine+'" data-raw="'+esc(node.name)+'" x="'+(pad+8)+'" y="'+(y+6)+'" width="'+titleHitW+'" height="'+titleHitH+'" fill="'+c.bg+'" fill-opacity="0" tabindex="0" role="button" aria-label="Rename '+(node.anchor?'user need':'component')+': '+esc(node.name)+'"/>');
-  title.forEach((line,index)=>row.push('<text x="'+(pad+14)+'" y="'+(y+25+index*19)+'" font-size="16" font-weight="650" fill="'+(node.ghost?c.muted:c.ink)+'" pointer-events="none">'+esc(line)+'</text>'));
-  let factY=y+31+title.length*19;factLines.forEach(({text:f,family})=>{row.push('<text font-family="'+family+'" x="'+(pad+14)+'" y="'+factY+'" font-size="12" font-weight="600" fill="'+c.muted+'" pointer-events="none">'+esc(f)+'</text>');factY+=16;});
-  if(!node.anchor){const tx=pad+14,tw=inner-28,ty=y+h-22,dot=node.x===null?tx:tx+node.x*tw;row.push('<line x1="'+tx+'" y1="'+ty+'" x2="'+(tx+tw)+'" y2="'+ty+'" stroke="'+c.ink+'" stroke-width="1"/>');for(const stage of STAGES){const sx=tx+stage.mid*tw;row.push('<line x1="'+sx+'" y1="'+(ty-4)+'" x2="'+sx+'" y2="'+(ty+4)+'" stroke="'+c.muted+'" stroke-width="1"/>');}row.push('<rect data-track="" data-x0="'+tx+'" data-w="'+tw+'" x="'+tx+'" y="'+(ty-22)+'" width="'+tw+'" height="44" fill="'+c.bg+'" fill-opacity="0"/><circle data-dot="" cx="'+dot+'" cy="'+ty+'" r="5" fill="'+(node.ghost?c.bg:c.ink)+'" stroke="'+c.ink+'" stroke-width="1.4"'+(node.ghost?' stroke-dasharray="2 2"':'')+'/>');/* Phone has one unambiguous menu plane; exact evolution is edited on the ruler, so a second stage plane would overlap it. */if(opts.edit)row.push('<g data-edit="componentmenu" data-line="'+node.srcLine+'" data-raw="'+esc(node.name)+'" tabindex="0" role="button" aria-label="More options: '+esc(node.name)+'"><rect data-hit="" x="'+(pad+inner-52)+'" y="'+(y+8)+'" width="44" height="44" fill="'+c.bg+'" fill-opacity="0"/><text x="'+(pad+inner-30)+'" y="'+(y+37)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+c.muted+'" pointer-events="none">⋯</text></g>');}
+  title.forEach((line,index)=>row.push('<text x="'+pad+'" y="'+(y+26+index*19)+'" font-size="16" font-weight="650" fill="'+(node.ghost?c.muted:c.ink)+'" pointer-events="none">'+esc(line)+'</text>'));
+  let factY=y+28+title.length*19;factLines.forEach(f=>{row.push('<text x="'+pad+'" y="'+factY+'" font-size="13" fill="'+c.muted+'" pointer-events="none">'+esc(f)+'</text>');factY+=18;});
+  if(!node.anchor){const tx=pad+6,tw=inner-12,ty=y+h-22,dot=node.x===null?tx:tx+node.x*tw;row.push('<line x1="'+tx+'" y1="'+ty+'" x2="'+(tx+tw)+'" y2="'+ty+'" stroke="'+c.muted+'" stroke-width="1"/>');for(const at of [0,.25,.5,.75,1]){const sx=tx+at*tw;row.push('<line x1="'+sx+'" y1="'+(ty-4)+'" x2="'+sx+'" y2="'+(ty+4)+'" stroke="'+c.muted+'" stroke-width="1"/>');}row.push('<rect data-track="" data-x0="'+tx+'" data-w="'+tw+'" x="'+tx+'" y="'+(ty-22)+'" width="'+tw+'" height="44" fill="'+c.bg+'" fill-opacity="0"/><circle data-dot="" cx="'+dot+'" cy="'+ty+'" r="6" fill="'+(node.ghost?c.bg:c.accent)+'" stroke="'+(node.ghost?c.muted:c.bg)+'" stroke-width="1.6"'+(node.ghost?' stroke-dasharray="2 2"':'')+'/>');/* Phone has one unambiguous menu plane; exact evolution is edited on the ruler, so a second stage plane would overlap it. */if(opts.edit)row.push('<g data-edit="componentmenu" data-line="'+node.srcLine+'" data-raw="'+esc(node.name)+'" tabindex="0" role="button" aria-label="More options: '+esc(node.name)+'"><rect data-hit="" x="'+(pad+inner-52)+'" y="'+(y+8)+'" width="44" height="44" fill="'+c.bg+'" fill-opacity="0"/><text x="'+(pad+inner-10)+'" y="'+(y+31)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+c.muted+'" pointer-events="none">⋯</text></g>');}
   row.push('</g>');return {svg:row.join(''),h};
 }
 
 function renderNarrow(model, layout, ctx, opts){
-  const c=ctx.colors,measure=ctx.measure,W=Math.max(280,Math.round(ctx.width||390)),pad=16,relations=relationIndex(model),diff=strategicDiff(model,opts.compare),parts=[];let y=32;
-  for(const line of lines(model.title||'Wardley map','400 22px '+SERIF,W-pad*2,measure)){parts.push('<text x="'+pad+'" y="'+y+'" font-family="'+SERIF+'" font-size="22" font-weight="400" fill="'+c.ink+'">'+esc(line)+'</text>');y+=27;}
-  for(const line of lines('STRATEGIC LEDGER · SOURCE ORDER · DEPENDENCY FACTS','12px '+SANS,W-pad*2,measure)){
-    parts.push('<text x="'+pad+'" y="'+y+'" font-size="12" fill="'+c.muted+'">'+esc(line)+'</text>');y+=16;
-  }
-  y+=9;
+  const c=ctx.colors,measure=ctx.measure,W=Math.max(280,Math.round(ctx.width||390)),pad=16,relations=relationIndex(model),diff=strategicDiff(model,opts.compare),read=mapReadout(model,layout,{narrow:true,exported:!opts.edit}),lead=mapHeader(model,read,ctx,opts,{W,pad,top:28,size:28}),parts=[lead.svg];let y=lead.y+6;
   const receipt=comparisonReceipt(diff,pad,y,W-pad*2,c,measure,12);parts.push(receipt.svg);y+=receipt.height;parts.push('<g data-strategic-ledger="">');
-  for(const node of [...layout.nodes].sort(sourceOrder)){const row=ledgerRow(node,relations,c,measure,W,pad,y,opts);parts.push(row.svg);y+=row.h+8;}parts.push('</g>');
-  if(opts.edit){parts.push('<g data-edit="additem" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component"><rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="none" stroke="'+c.border+'" stroke-dasharray="3 4"/><text x="'+(W/2)+'" y="'+(y+27)+'" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.1" fill="'+c.muted+'" pointer-events="none">ADD COMPONENT</text><rect data-hit="" x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/></g>');y+=60;}
-  const read=mapReadout(model,layout,{narrow:true,exported:!opts.edit});parts.push('<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="'+c.border+'"/>');const verdict=svgVerdict({numberFont:String(MONO_FONT), x:pad,y:y+24,width:W-pad*2,line:read.verdict,fig:read.fig,ink:c.ink,muted:c.muted,brandText:c.ink,font:SANS,measure,size:17,edit:opts.edit?{raw:model.verdict??''}:undefined});parts.push(verdict.svg);y+=24+verdict.height;for(const flag of read.flags)for(const line of lines(flag,'12px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="12" fill="'+c.err+'">'+esc(line)+'</text>');}
+  for(const node of [...layout.nodes].sort(sourceOrder)){const row=ledgerRow(node,relations,c,measure,W,pad,y,{...opts,needs:model.anchors.length});parts.push(row.svg);y+=row.h;}parts.push('</g>');
+  if(opts.edit){parts.push('<g data-edit="additem" data-line="-1" data-raw="" tabindex="0" role="button" aria-label="Add component"><rect x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="none" stroke="'+c.border+'" stroke-dasharray="3 4"/><text x="'+(W/2)+'" y="'+(y+27)+'" text-anchor="middle" font-size="13" fill="'+c.muted+'" pointer-events="none">+ Add component</text><rect data-hit="" x="'+pad+'" y="'+y+'" width="'+(W-pad*2)+'" height="44" fill="'+c.bg+'" fill-opacity="0"/></g>');y+=60;}
+  for(const flag of read.flags)for(const line of lines(flag,'12px '+SANS,W-pad*2,measure)){y+=16;parts.push('<text x="'+pad+'" y="'+y+'" font-size="12" fill="'+c.err+'">'+esc(line)+'</text>');}
   const H=Math.ceil(y+24);return '<svg xmlns="http://www.w3.org/2000/svg" data-narrow="" data-strategic-ledger="" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/>'+parts.join('')+'</svg>';
 }
 

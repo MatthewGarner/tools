@@ -300,14 +300,14 @@ for(const theme of FLOW_THEMES){
     await page.locator('#preview [data-kind="failure-theory"]').count() >= 1);
   check('proxy(' + theme + '): keyboard selection has visible state and causal limitation',
     await page.locator('[data-select-theory][data-selected="true"]').count() === 1 &&
-    /SELECTED/.test(await page.locator('#preview').innerText()) &&
+    /Selected/.test(await page.locator('#preview').innerText()) &&
     /Causal limit/i.test(await page.locator('.causal-note').innerText()));
   check('proxy(' + theme + '): selection moves focus to its reachable scoped receipt',
     await page.evaluate(() => document.activeElement?.dataset?.kind) === 'selected-theory-receipt' &&
     await page.locator('#viewreceipt').isEnabled());
   check('proxy(' + theme + '): scoped receipt carries applicable reported context separately',
     await page.locator('[data-kind="selected-theory-receipt"] [data-kind="receipt-reported-pattern"]').count() === 1 &&
-    /NON-CAUSAL CONTEXT/.test(await page.locator('[data-kind="receipt-reported-pattern"]').textContent() || ''));
+    /non-causal\s*context/.test(await page.locator('[data-kind="receipt-reported-pattern"]').textContent() || ''));
   check('proxy(' + theme + '): scoped receipt export becomes available',
     await page.locator('#receiptsvg').isEnabled() && await page.locator('#receiptpng').isEnabled());
   await page.getByRole('button',{name:'Pressure test',exact:true}).click();
@@ -336,7 +336,7 @@ if(scope.wants("proxy")){
     await page.waitForSelector('#preview svg text');
     const gaps = await page.evaluate(() => {
       const texts = [...document.querySelectorAll('#preview svg text')];
-      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(t.textContent))
+      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(Review state|Author-stated verdict)/.test(t.textContent))
         .map(([label, head]) => (+head.getAttribute('y') - 0.72 * +head.getAttribute('font-size')) - +label.getAttribute('y'));
     });
     check('proxy(' + width + '): the review-state label clears the verdict by 2px or more (gap ' + gaps.map(g => g.toFixed(1)).join(', ') + ')',
@@ -817,7 +817,8 @@ for(const theme of FLOW_THEMES){
     /in [\d,]+ (alarms|cases)/.test(before));
   check('alarm(' + theme + '): counts, percentages and dots are labelled as the average, not one sample',
     /precision/i.test(await page.locator('#boxwrap').innerText()) &&
-    /1,000 cases, on average/i.test(await page.locator('#boxwrap').innerText()));
+    /1,000 cases, on average/i.test(await page.locator('.cases h2').innerText()) &&
+    /^\d+ alarms?\s*\d+ real, \d+ false/.test((await page.locator('#bins').innerText()).trim()));
   await page.locator('#threshold').evaluate(e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await page.waitForTimeout(300);
   const after = (await page.locator('#verdictAlarm').innerText()).trim();
@@ -1058,32 +1059,32 @@ for(const theme of FLOW_THEMES){
   })());
   check('fermi(' + theme + '): runway example flips the framing', await (async () => {
     await page.getByRole('button', {name: 'Runway'}).click();
-    await page.waitForFunction(() => /RUNWAY/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /Cash lasts until/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /RUNWAY/.test(svg) && /month \d+/.test(svg);
+    return /Cash lasts until/.test(svg) && /month \d+/.test(svg);
   })());
   check('fermi(' + theme + '): geared example renders the financing card', await (async () => {
     await page.getByRole('button', {name: 'Geared build (levered IRR)'}).click();
-    await page.waitForFunction(() => /FINANCING/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => />Unlevered</.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const svg = await page.locator('#cfwrap svg').innerHTML();
-    return /FINANCING/.test(svg) && /LEVERED/.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
+    return />Unlevered</.test(svg) && />Levered</.test(svg) && /equity IRR/i.test(svg) && !/NaN|undefined/.test(svg);
   })());
   check('fermi(' + theme + '): linking the periods moves the result, the line keeps all three answers, and the link reopens it', await (async () => {
     const line = page.locator('#cflinkline'), svg = () => page.locator('#cfwrap svg').innerHTML();
     await line.waitFor({state: 'visible', timeout: 8000}).catch(() => {});
     const before = await svg(), three = await line.textContent();
     await page.locator('#cflink [data-k="full"]').click();
-    await page.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => /periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const shown = await page.locator('#cftout').textContent();
     const agrees = await line.textContent() === three && three.includes(', ' + shown + ' fully linked.');
     await page.waitForTimeout(900);                                 // the address follows the edit
     const again = await page.context().browser().newPage();
     await again.goto(page.url(), {waitUntil: 'networkidle'});
-    await again.waitForFunction(() => /PERIODS FULLY LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
+    await again.waitForFunction(() => /periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || ''), null, {timeout: 8000}).catch(() => {});
     const reopened = await again.locator('#cftout').textContent();
     await again.close();
     await page.locator('#cflink [data-k="none"]').click();
-    await page.waitForFunction(() => !/LINKED/.test(document.querySelector('#cfwrap svg')?.innerHTML || 'LINKED'), null, {timeout: 8000}).catch(() => {});
+    await page.waitForFunction(() => !/periods fully linked/i.test(document.querySelector('#cfwrap svg')?.innerHTML || 'periods fully linked'), null, {timeout: 8000}).catch(() => {});
     return agrees && reopened === shown && await svg() === before;
   })());
   check('fermi(' + theme + '): cashflow svg decodes as an image', await svgDecodes(page, '#cfwrap svg'));
@@ -1133,7 +1134,7 @@ if(scope.wants("fermi")){
   await estimateSettled(page);
   const verdict = (await page.locator('#verdict .vline').textContent() || '').trim();
   check('fermi: a divisor crossing zero is called "No single answer", naming it',
-    /^“There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
+    /^There is no single answer\. price_a − price_b is below zero in \d+% of runs and above zero in \d+%/.test(verdict) && !/About \d/.test(verdict));
   check('fermi: the page shows no confident verdict anywhere for it', !/About \d/.test(await page.locator('#results').innerText()));
   check('fermi: no console errors with a crossing divisor', errors.length === 0);
   await page.close();
@@ -1277,7 +1278,7 @@ if(scope.wants("rank")) for(const [label, viewport] of [['1280', {width: 1280, h
   await page.locator('#mode-units').click();
   await page.locator('#uverdict .vline').waitFor();
   check(tag + 'the example verdict reads from the engine', (await page.locator('#uverdict .vline').innerText()).trim() === '4 of 7 are settled for 28 weeks.');
-  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /^Result$/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
+  check(tag + 'the capacity field, header and rows (no repeated capacity strip)', await page.locator('#ucap').inputValue() === '28' && await page.locator('#umetrics').count() === 0 && /^Plan$/i.test(await page.locator('#uresultcard .khead h2').innerText()) && (await names()).length === 7);
   check(tag + 'wobble controls and weight sliders are not on the page in this mode', !await page.locator('#resultcard').isVisible() && !await page.locator('#ww').isVisible());
   check(tag + 'Do two orders agree? stays', await page.locator('#oda').isVisible());
   check(tag + 'the pill, the needs line and a strip on the shared axis', await page.locator('#urrows .urow.knife').count() === 2 && /needs Sync engine rewrite/.test(await page.locator('#urrows .uneeds').first().innerText()) && await page.locator('#urrows .ustrip .ucap').count() === 7);
@@ -1517,14 +1518,14 @@ for(const theme of FLOW_THEMES){
   const field = await page.locator('#preview svg').innerHTML();
   check('why(' + theme + '): Causal Tree retains the rooted source topology and explicit assumption claims',
     ['outcome', 'opportunity', 'solution', 'assumption'].every(stage => field.includes('data-causal-stage="' + stage + '"')) &&
-    field.includes('data-causal-assumption-band') && field.includes('ASSUMPTIONS'));
+    field.includes('data-causal-assumption-band') && field.includes('>Assumptions<'));
   await page.locator('#viewmap').click();
   await page.waitForTimeout(500);
   /* The Lens identity is a root-SVG contract; innerHTML cannot observe root
      attributes and would turn this into a permanent false negative. */
   const lens = await page.locator('#preview svg').evaluate(el => el.outerHTML);
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
-    lens.includes('data-readiness-ledger="why"') && lens.includes('DELIVERING') && lens.includes('TESTING') && lens.includes('UNADDRESSED') &&
+    lens.includes('data-readiness-ledger="why"') && lens.includes('>Delivering<') && lens.includes('>Testing<') && lens.includes('>No active solution<') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
     (await page.locator('#viewnote').textContent()).includes('Check capacity separately before making a commitment'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
@@ -1544,7 +1545,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return /Since /.test(svg) && /data-causal-narrative-line/.test(svg) && />NEW<\/text>/.test(svg);
+    return /Since /.test(svg) && /data-causal-narrative-line/.test(svg) && />New<\/text>/.test(svg);
   })());
   check('why(' + theme + '): no console errors', errors.length === 0);
   await page.close();
@@ -1559,26 +1560,26 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(600);
   check('map(' + theme + '): renders SVG', await page.locator('#preview svg').count() === 1);
   const svg = await page.locator('#preview svg').innerHTML();
-  check('map(' + theme + '): zones labelled', svg.includes('TEST FIRST'));
+  check('map(' + theme + '): zones labelled', svg.includes('>Test first<'));
   check('map(' + theme + '): verdict present (6b anatomy: one brand key figure, no label)',
     !svg.includes('VERDICT') && /<tspan class="vfig" fill=['"](#594278|#d6ec79)['"](?: font-family="[^"]+")?>/i.test(svg));
-  check('map(' + theme + '): unplaced tray', svg.includes('UNPLACED') && svg.includes('Legal sign-off'));
-  check('map(' + theme + '): no-test flag', svg.includes('no test designed'));
+  check('map(' + theme + '): unplaced tray', svg.includes('Not placed yet: 1') && svg.includes('Legal sign-off'));
+  check('map(' + theme + '): no-test flag', svg.includes('No test designed'));
   await openExamples(page); await page.getByRole('button', {name: 'Risk grid'}).click();
   await page.waitForTimeout(500);
   const risk = await page.locator('#preview svg').innerHTML();
-  check('map(' + theme + '): risk preset severity bands', risk.includes('SEVERE') && risk.includes('MODERATE'));
+  check('map(' + theme + '): risk preset severity bands', risk.includes('>Severe<') && risk.includes('>Moderate<'));
   check('map(' + theme + '): skills preset flags the bus factor (#69)', await (async () => {
     await openExamples(page); await page.getByRole('button', {name: 'Skills coverage'}).click();
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return svg.includes('BUS FACTOR') && /no backup named/.test(svg);
+    return /Bus factor/i.test(svg) && /no backup named/i.test(svg);
   })());
   check('map(' + theme + '): rag preset calls the watermelon (#70)', await (async () => {
     await openExamples(page); await page.getByRole('button', {name: 'RAG honesty'}).click();
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return svg.includes('WATERMELON WATCH') && /reported green/.test(svg);
+    return /Watermelon watch/i.test(svg) && /reported green/i.test(svg);
   })());
   check('map(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   check('map(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
@@ -1618,7 +1619,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#snapsel').selectOption({index: n - 1});
     await page.waitForTimeout(500);
     const svg = await page.locator('#preview svg').innerHTML();
-    return /Since /.test(svg) && />NEW<\/text>/.test(svg);
+    return /Since /.test(svg) && />New<\/text>/.test(svg);
   })());
   check('map(' + theme + '): no console errors', errors.length === 0);
   await page.close();
@@ -1719,7 +1720,7 @@ for(const theme of FLOW_THEMES){
     await page.locator('#backlog').fill('20');
     await page.waitForFunction(() => document.querySelector('#triagewrap svg')?.textContent.includes('backlog of 20 items'));
     const t = await page.locator('#triagewrap svg').innerHTML();
-    return /QUEUE TRIAGE/.test(t) && (t.match(/data-bar/g) || []).length === 4;
+    return /<text/.test(t) && (t.match(/data-bar/g) || []).length === 4;
   })());
   check('flow(' + theme + '): triage drain framing on an overloaded pile',
     /pile|clears|never/i.test(await page.locator('#triagewrap svg').innerHTML()));
@@ -1728,19 +1729,19 @@ for(const theme of FLOW_THEMES){
     await page.locator('#expedite').fill('1');
     await page.waitForFunction(() => document.querySelector('#expeditewrap svg')?.textContent.includes('same people and WIP'));
     const e = await page.locator('#expeditewrap svg').innerHTML();
-    return /EXPEDITE LANE/.test(e) && /same people and WIP/i.test(e) && /STANDARD/.test(e);
+    return /Expedited work averages/.test(e) && /same people and WIP/i.test(e) && />Standard</.test(e);
   })());
   await lens('dice');
   check('flow(' + theme + '): dependent dice keeps local capacity distinct from flow', await (async () => {
     const d = await page.locator('#dicewrap svg').innerHTML();
-    return /DEPENDENT DICE/.test(d) && /STEP 1/.test(d) && /WORK WAITING/.test(d);
+    return /Every station averages/.test(d) && /Step 1/.test(d) && /Work waiting/.test(d);
   })());
   check('flow(' + theme + '): dependent dice can be re-rolled without losing its artifact', await (async () => {
     const before = await page.locator('#dicewrap svg').innerHTML();
     await page.getByRole('button', {name: 'Roll again'}).click();
     await page.waitForFunction(old => document.querySelector('#dicewrap svg').innerHTML !== old, before);
     const after = await page.locator('#dicewrap svg').innerHTML();
-    return after !== before && /DEPENDENT DICE/.test(after);
+    return after !== before && /Every station averages/.test(after);
   })());
   check('flow(' + theme + '): readout svg decodes as an image', await svgDecodes(page, '#verdictwrap svg'));
   check('flow(' + theme + '): no undefined/NaN leaks into any svg', await (async () => {
@@ -1814,10 +1815,10 @@ for(const theme of FLOW_THEMES){
   /* Allocation Field is a root-SVG contract; innerHTML cannot observe its
      data surface and would turn the regression into a false negative. */
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('PORTFOLIO'));
+  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('Independent baseline'));
   check('bets(' + theme + '): board uses the Allocation Field surface, not legacy cards',
     svg.includes('data-bets-surface="allocation-field"') && !svg.includes('data-bet-card'));
-  check('bets(' + theme + '): audits stamp the flagged bet', /NO KILL CRITERION/.test(svg) && /ODDS IMPLY CERTAINTY/.test(svg));
+  check('bets(' + theme + '): audits stamp the flagged bet', /No kill criterion/.test(svg) && /Odds imply certainty/.test(svg));
   check('bets(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));
   const editorSource=()=>page.locator('.cm-content').textContent();
   const fullBoard=await editorSource();
@@ -1846,7 +1847,7 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(300);
   const qsvg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
   check('bets(' + theme + '): quadrant view renders a bubble', qsvg.includes('<circle'));
-  check('bets(' + theme + '): quadrant axis title present', qsvg.includes('ODDS OF SUCCESS'));
+  check('bets(' + theme + '): quadrant axis title present', qsvg.includes('Odds of success'));
   check('bets(' + theme + '): quadrant is a rule-led Allocation Plane, not shaded zones',
     qsvg.includes('data-allocation-guide') && !qsvg.includes('data-zone'));
   if(theme === 'dark') check('bets(dark): quadrant lanes are the page accent then ember, not ocean',
@@ -1859,7 +1860,7 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(300);
   const backSvg = await page.locator('#preview svg').innerHTML();
   check('bets(' + theme + '): toggling back to Board restores the ledger',
-    backSvg.includes('Referral flow v2') && backSvg.includes('PORTFOLIO'));
+    backSvg.includes('Referral flow v2') && backSvg.includes('Independent baseline'));
   check('bets(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('bets(' + theme + '): no console errors', errors.length === 0);
   /* a document with a stray indented line: the warning names the line, in words, never "[object Object]".

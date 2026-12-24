@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {batchEconomics} from '../economics.js';
 import {simulate, wipSweep, kneeWip, leverTriage} from '../engine.js';
 import {renderBatch, renderReadout, renderTriage} from '../render.js';
-import {svgTexts, svgRects, svgSegments, segNearBox, boxesNear} from '../../dev/svg-geometry.mjs';
+import {svgTexts, svgSegments, segNearBox, boxesNear} from '../../dev/svg-geometry.mjs';
 
 const colors = {card: '#fff', border: '#ddd', ink: '#222', muted: '#667', accent: '#08c', bg: '#f7f8f6', err: '#b33', track: '#edf0ee', brandText: '#D62015'};
 const px = f => +f.match(/([\d.]+)px/)[1];
@@ -25,7 +25,7 @@ test('batch lens: the "economic batch" label keeps clear of the curves, the mark
     const svg = renderBatch(batchEconomics(p), p, ctx);
     const texts = svgTexts(svg, (t, size) => textW(t, size));
     const label = texts.find(t => t.text.startsWith('economic batch'));
-    const frame = svgRects(svg).find(r => /stroke="#ddd"/.test(r.a) && /fill="none"/.test(r.a));
+    const [fx, fy, fw, fh] = svg.match(/data-plot="([^"]+)"/)[1].split(' ').map(Number), frame = {x: fx, y: fy, w: fw, h: fh};
     const why = [];
     for(const {seg} of svgSegments(svg)) if(segNearBox(seg, label, GAP)) why.push('a line at ' + seg.map(q => q.map(Math.round)).join('-'));
     for(const t of texts) if(t !== label && boxesNear(label, t, GAP)) why.push('text "' + t.text + '"');
@@ -43,8 +43,7 @@ test('readout: the WIP knee label sits inside the throughput plot with a gap to 
     const svg = renderReadout(result, sweep, knee, p, {...ctx, width: 860});
     const texts = svgTexts(svg, (t, size) => textW(t, size));
     const label = texts.find(t => t.text === 'WIP ' + knee && t.size >= 12 && t.y0 > 300);
-    const frames = svgRects(svg).filter(r => /fill="none"/.test(r.a) && /stroke="#ddd"/.test(r.a));
-    const frame = frames[0];
+    const [fx, fy, fw, fh] = svg.match(/data-plot="([^"]+)"/)[1].split(' ').map(Number), frame = {x: fx, y: fy, w: fw, h: fh};
     assert.ok(label, 'label found');
     assert.ok(label.y0 >= frame.y + GAP && label.y1 <= frame.y + frame.h - GAP, 'WIP ' + knee + ' label box ' + label.y0.toFixed(1) + '..' + label.y1.toFixed(1) + ' inside frame ' + frame.y + '..' + (frame.y + frame.h));
     for(const {seg} of svgSegments(svg)) assert.ok(!segNearBox(seg, label, GAP), 'WIP ' + knee + ' label is clear of the plotted line');

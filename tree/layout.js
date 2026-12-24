@@ -10,16 +10,18 @@ export const TREE_GEOM = {
   cardPad: 14,
   colGap: 58,
   rowGap: 20,
-  labelSize: 13,
-  labelLeading: 17,
+  labelSize: 14,
+  labelLeading: 18,
   detailSize: 12,
-  detailLeading: 14,
+  detailLeading: 17,
+  labelTop: 26,       // card top to the first label baseline
+  evGap: 26,          // last input (or label) baseline to the expected value's
   registerW: 1180,
   registerGap: 34,
   registerHeadH: 46,
   registerPad: 18,
   registerRowGap: 12,
-  narrowPad: 18,
+  narrowPad: 16,     // the page's own phone gutter
   narrowGap: 12,
 };
 
@@ -85,17 +87,18 @@ function rawRange(node){
 
 export {clipLines};
 
-/* `evRows(node)`: how many detail rows the expected-value block of this card takes (the renderer owns that text) */
+/* `evRows(node)`: how many rows the expected-value block of this card takes, the value itself included (the renderer owns that
+   text). render-density.js card() steps down the same baselines. */
 function cardFor(node, measure, {maxLines = 2, evRows, g = TREE_GEOM} = {}){
   const full = wrapText(node.label, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
   const {lines, clipped} = clipLines(full, maxLines, font(g.labelSize), g.cardW - g.cardPad * 2, measure);
-  const detailRows = (node.p !== null && node.p !== undefined ? 1 : 0) + (node.value ? 1 : 0) + (evRows ? evRows(node) : 1);
+  const inputs = (node.p !== null && node.p !== undefined ? 1 : 0) + (node.value ? 1 : 0), ev = evRows ? evRows(node) : 1;
   return {
     lines,
     clipped,
     fullLines: full,
     w: g.cardW,
-    h: g.cardPad * 2 + lines.length * g.labelLeading + detailRows * g.detailLeading + 2,
+    h: g.labelTop + (lines.length - 1) * g.labelLeading + (inputs + ev - 1) * g.detailLeading + g.evGap + g.cardPad,
   };
 }
 

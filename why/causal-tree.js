@@ -1,31 +1,37 @@
 /* Causal Tree: a rooted, measured continuation of the production OST geometry. */
 import {resolveVerdict} from '../assets/verdict-core.js';
 import {whyVerdict} from './project.js';
+import {svgVerdict} from '../assets/verdict-svg.js';
 import {esc, btnAttrs} from '../assets/svg.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {causalColours, wrapCausal} from './causal-shared.js';
 
 const STATE = {
-  candidate:'CANDIDATE', testing:'TESTING', delivering:'DELIVERING', shipped:'SHIPPED', parked:'PARKED',
-  untested:'UNTESTED', holds:'HOLDS', broken:'BROKEN',
+  candidate:'Candidate', testing:'Testing', delivering:'Delivering', shipped:'Shipped', parked:'Parked',
+  untested:'Untested', holds:'Holds', broken:'Broken',
 };
-const PAD = 44, STEP = 238, GAP = 14;
+const KIND = {outcome:'Outcome', opportunity:'Opportunity', solution:'Solution', assumption:'Assumption'};
+const PAD = 32, STEP = 258, GAP = 16, INSET = 14, NOTE_LEADING = 15;
 const measureFallback = text => String(text || '').length * 7;
-const state = node => (node.kind === 'solution' || node.kind === 'assumption') ? (STATE[node.status] || 'UNTESTED') : '';
+const state = node => (node.kind === 'solution' || node.kind === 'assumption') ? (STATE[node.status] || STATE.untested) : '';
 const broken = node => node.kind === 'assumption' && node.status === 'broken';
 const kind = node => ['outcome', 'opportunity', 'solution', 'assumption'].includes(node.kind) ? node.kind : 'opportunity';
-const type = entry => entry.kind === 'outcome' ? {size:18, leading:22, weight:700, width:220} : entry.kind === 'opportunity' ? {size:15, leading:19, weight:650, width:208} : entry.kind === 'solution' ? {size:14, leading:18, weight:650, width:196} : {size:12, leading:15, weight:650, width:174};
+const type = entry => entry.kind === 'outcome' ? {size:18, leading:23, weight:700, width:224} : entry.kind === 'opportunity' ? {size:15, leading:20, weight:650, width:224} : entry.kind === 'solution' ? {size:15, leading:20, weight:650, width:224} : {size:13, leading:17, weight:650, width:200};
+/* committed work: the solutions a team is building, trying or has shipped */
+const committed = node => node.kind === 'solution' && ['delivering', 'testing', 'shipped'].includes(node.status);
+const hasSolution = node => (node.children || []).some(child => child.kind === 'solution' || hasSolution(child));
 /* The note inside a node only points at the source line: the full sentence lives in the warnings
    list under the editor, where it has room. A long sentence here broke mid-word and left the node. */
 const nodeWarning = (model, node) => (model.warnings || []).some(w => w.startsWith('line ' + (node.srcLine + 1) + ':')) ? 'line ' + (node.srcLine + 1) : '';
 /* the full sentence(s) for a node's source line, for the live page's tooltip and screen readers */
 const nodeWarningText = (model, node) => (model.warnings || []).filter(w => w.startsWith('line ' + (node.srcLine + 1) + ':')).map(w => w.replace(/^line \d+:\s*/, '')).join(' ');
 const nodeTrail = entry => entry.trail.slice(0, -1).map(node => node.label).join(' › ');
-const semanticName = entry => entry.kind + ' · ' + entry.trail.map(node => node.label).join(' › ') + (state(entry.node) ? ' · ' + state(entry.node) : '');
+const semanticName = entry => entry.kind + ' · ' + entry.trail.map(node => node.label).join(' › ') + (state(entry.node) ? ' · ' + state(entry.node).toUpperCase() : '');
 const menu = entry => ' data-edit="cardmenu-' + entry.kind + '" data-line="' + entry.node.srcLine + '" data-raw="" data-menu=""' + btnAttrs('More options: ' + semanticName(entry));
-const rename = entry => ' data-edit="label" data-line="' + entry.node.srcLine + '" data-raw="' + esc(entry.node.label) + '"' + btnAttrs('Rename: ' + semanticName(entry));
+const rename = entry => ' data-edit="label" data-line="' + entry.node.srcLine + '" data-raw="' + esc(entry.node.label) + '" data-in-menu=""' + btnAttrs('Rename: ' + semanticName(entry));
 const stateEdit = entry => ' data-edit="' + (entry.kind === 'solution' ? 'status' : 'astatus') + '" data-line="' + entry.node.srcLine + '" data-raw="' + esc(entry.node.status) + '"' + btnAttrs('Set ' + entry.kind + ' state: ' + semanticName(entry));
-const badge = (entry, diff) => diff?.badge?.(entry.node)?.label?.toUpperCase() || '';
+const sentence = label => label ? label[0].toUpperCase() + label.slice(1).toLowerCase() : '';
+const badge = (entry, diff) => sentence(diff?.badge?.(entry.node)?.label);
 
 function makeEntry(node, parent, outcome, trail, depth){
   const entry = {node, parent, outcome:outcome || node, trail:[...trail, node], depth, kind:kind(node), children:[], assumptions:[]};
@@ -40,31 +46,36 @@ function makeEntry(node, parent, outcome, trail, depth){
 }
 function roots(model){ return (model.outcomes || []).map(node => makeEntry(node, null, node, [], 0)); }
 
-/* `compact` (a picture, which has no tap targets) sizes a card to its text; the page keeps its 44px rows for fingers */
-function measureEntry(entry, model, diff, measure, widthOverride = null, compact = false){
-  entry.w = widthOverride || type(entry).width;
-  const width = entry.w;
+/* Every row of a card has its own baseline: a kicker, the title, the state and a comparison note, then the
+   assumptions. `compact` (a picture, which has no tap targets) sizes a card to its text; the page keeps 44px planes. */
+function measureEntry(entry, model, diff, measure, widthOverride = null, compact = false, kicker = null){
   const spec = type(entry);
-  const stateReserve = state(entry.node) ? 94 : 20;
-  entry.lines = wrapCausal(entry.node.label, spec.weight + ' ' + spec.size + 'px ' + SANS, width - stateReserve, measure);
+  entry.w = widthOverride || spec.width;
+  const inner = entry.w - INSET * 2;
+  entry.kicker = kicker || (entry.kind === 'outcome' ? [KIND.outcome] : []);
+  entry.lines = wrapCausal(entry.node.label, spec.weight + ' ' + spec.size + 'px ' + SANS, inner, measure);
   entry.note = state(entry.node); entry.badge = badge(entry, diff);
+  entry.gap = entry.kind === 'opportunity' && !hasSolution(entry.node);
   entry.warning = nodeWarning(model, entry.node); entry.warningText = nodeWarningText(model, entry.node);
-  entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 12px ' + SANS, width - 20, measure) : [];
-  entry.menuH = Math.max(compact ? (entry.note ? 36 : 0) : 44, 12 + entry.lines.length * spec.leading + (entry.badge ? 13 : 0));
+  entry.warningLines = entry.warning ? wrapCausal('SOURCE WARNING · ' + entry.warning, '400 12px ' + SANS, inner, measure) : [];
+  entry.titleY = entry.kicker.length ? 21 + (entry.kicker.length - 1) * 16 + spec.leading : 11 + spec.size;
+  let last = entry.titleY + (entry.lines.length - 1) * spec.leading;
+  if(entry.note || entry.gap) entry.stateY = last += 21;
+  if(entry.badge) entry.badgeY = last += 18;
+  entry.menuH = Math.max(compact ? 0 : 44, last + 14);
   entry.assumptions.forEach(assumption => {
-    assumption.w = width - 20;
+    assumption.w = inner;
     assumption.note = state(assumption.node); assumption.badge = badge(assumption, diff);
-    // The status and its tap target share a column. Include tracking when
-    // measuring a wide face so the adjacent label can wrap before it.
-    assumption.stateWidth = Math.max(64, Math.ceil(measure(assumption.note, '700 12px ' + SANS) + 0.45 * assumption.note.length));
-    assumption.lines = wrapCausal(assumption.node.label, '600 12px ' + SANS, assumption.w - assumption.stateWidth - 8, measure);
+    // The status and its tap target share a column, measured so the label beside it wraps before it.
+    assumption.stateWidth = Math.max(compact ? 0 : 56, Math.ceil(measure(assumption.note, '12px ' + SANS)));
+    assumption.lines = wrapCausal(assumption.node.label, '500 13px ' + SANS, inner - assumption.stateWidth - 26, measure);
     assumption.warning = nodeWarning(model, assumption.node); assumption.warningText = nodeWarningText(model, assumption.node);
-    assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 12px ' + SANS, assumption.w - 12, measure) : [];
-    assumption.h = Math.max(compact ? 32 : 44, 13 + assumption.lines.length * 13 + (assumption.badge ? 12 : 0) + assumption.warningLines.length * 11 + (assumption.warning ? 4 : 0) + (compact ? 2 : 8));
+    assumption.warningLines = assumption.warning ? wrapCausal('SOURCE WARNING · ' + assumption.warning, '400 12px ' + SANS, inner - 12, measure) : [];
+    const text = 17 + (assumption.lines.length - 1) * 17 + (assumption.badge ? 17 : 0);
+    assumption.h = Math.max(compact ? 0 : 44, text + 9) + assumption.warningLines.length * NOTE_LEADING + (assumption.warning ? 4 : 0);
   });
-  const assumptions = entry.assumptions.length ? 19 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) : 0;
-  /* the last assumption row already ends under its text: a card that closes on one needs no further pad */
-  entry.h = entry.menuH + assumptions + entry.warningLines.length * 12 + (entry.warning && !entry.assumptions.length ? 8 : 0) + (assumptions && !entry.warning ? 0 : 10);
+  const assumptions = entry.assumptions.length ? 28 + entry.assumptions.reduce((sum, assumption) => sum + assumption.h, 0) + 5 : 0;
+  entry.h = entry.menuH + assumptions + (entry.warning ? entry.warningLines.length * NOTE_LEADING + 8 : 0);
 }
 
 /* The layout model is immutable: connectors only ever cross their reserved gutter,
@@ -120,74 +131,103 @@ function attrs(entry){
 function drawNote(out, e, c, edit, x, bottom, lh, w){
   const n = e.warningLines.length;
   if(!n) return;
-  const top = bottom - n * lh - 5, title = edit ? '<title>' + esc(e.warningText) + '</title>' : '';
-  if(edit) out.push('<rect data-warn-source="' + e.node.srcLine + '" x="' + (x - 3) + '" y="' + (top - 9) + '" width="' + w + '" height="' + (n * lh + 6) + '" fill="transparent" pointer-events="all" style="cursor:pointer"' + btnAttrs('Show source line ' + (e.node.srcLine + 1) + ': ' + e.warningText) + '><title>' + esc(e.warningText) + '</title></rect>');
+  const top = bottom - (n - 1) * lh - 10, title = edit ? '<title>' + esc(e.warningText) + '</title>' : '';
+  if(edit) out.push('<rect data-warn-source="' + e.node.srcLine + '" x="' + (x - 3) + '" y="' + (top - 12) + '" width="' + w + '" height="' + (n * lh + 6) + '" fill="transparent" pointer-events="all" style="cursor:pointer"' + btnAttrs('Show source line ' + (e.node.srcLine + 1) + ': ' + e.warningText) + '><title>' + esc(e.warningText) + '</title></rect>');
   e.warningLines.forEach((line, index) => out.push('<text data-causal-diagnostic-line="' + e.node.srcLine + '" pointer-events="none" x="' + x + '" y="' + (top + index * lh) + '" font-size="12" fill="' + c.muted + '">' + title + esc(line) + '</text>'));
+}
+/* A state is a word with a mark beside it, so it reads without colour: filled is settled, half is under way,
+   open is not started, a cross is broken. */
+export function stateMark(status, x, y, c){
+  const ring = '<circle cx="' + x + '" cy="' + y + '" r="4" fill="none" stroke="' + c.muted + '" stroke-width="1.4"/>';
+  if(status === 'broken') return '<path d="M' + (x - 3.5) + ' ' + (y - 3.5) + 'l7 7m0-7l-7 7" fill="none" stroke="' + c.err + '" stroke-width="1.8"/>';
+  if(status === 'parked') return '<path d="M' + (x - 4) + ' ' + y + 'h8" fill="none" stroke="' + c.muted + '" stroke-width="1.8"/>';
+  if(status === 'testing') return '<circle cx="' + x + '" cy="' + y + '" r="4" fill="none" stroke="' + c.accent + '" stroke-width="1.4"/><path d="M' + x + ' ' + (y - 4) + 'a4 4 0 0 1 0 8z" fill="' + c.accent + '"/>';
+  if(status === 'delivering' || status === 'shipped' || status === 'holds') return '<circle cx="' + x + '" cy="' + y + '" r="4.7" fill="' + c.accent + '"/>';
+  return ring;
 }
 function drawAssumptions(out, entry, c, edit, y){
   if(!entry.assumptions.length) return y;
-  out.push('<line x1="' + (entry.x + 10) + '" y1="' + y + '" x2="' + (entry.x + entry.w - 10) + '" y2="' + y + '" stroke="' + c.border + '"/><text data-causal-assumption-band="' + entry.node.srcLine + '" x="' + (entry.x + 10) + '" y="' + (y + 13) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.muted + '">ASSUMPTIONS</text>');
-  y += 19;
+  const x = entry.x + INSET, right = entry.x + entry.w - INSET;
+  out.push('<line x1="' + x + '" y1="' + y + '" x2="' + right + '" y2="' + y + '" stroke="' + c.border + '"/><text data-causal-assumption-band="' + entry.node.srcLine + '" x="' + x + '" y="' + (y + 20) + '" font-size="12" fill="' + c.muted + '">' + (entry.assumptions.length === 1 ? 'Assumption' : 'Assumptions') + '</text>');
+  y += 28;
   for(const assumption of entry.assumptions){
-    const menuW = assumption.w - assumption.stateWidth - 8, stateX = entry.x + 10 + menuW + 8, alert = broken(assumption.node);
+    const menuW = assumption.w - assumption.stateWidth - 8, stateX = x + menuW + 8, alert = broken(assumption.node);
     out.push('<g data-causal-node="' + assumption.node.srcLine + '" data-line="' + assumption.node.srcLine + '" data-causal-stage="assumption" data-causal-context="' + esc(nodeTrail(assumption)) + '" data-causal-parent="' + entry.node.srcLine + '"' + (alert ? ' data-causal-claim="broken"' : '') + '>');
-    if(edit) out.push('<rect' + menu(assumption) + ' data-hit="" x="' + (entry.x + 10) + '" y="' + y + '" width="' + menuW + '" height="' + assumption.h + '" fill="transparent" pointer-events="all"/><rect' + stateEdit(assumption) + ' data-hit="" x="' + stateX + '" y="' + y + '" width="' + assumption.stateWidth + '" height="44" fill="transparent" pointer-events="all"/>');
-    let ay = y + 14;
-    assumption.lines.forEach((line, index) => { out.push('<text' + (edit && index === 0 ? rename(assumption) : ' pointer-events="none"') + ' x="' + (entry.x + 10) + '" y="' + ay + '" font-size="12" font-weight="600" fill="' + c.ink + '">' + esc(line) + '</text>'); ay += 13; });
-    out.push('<text data-causal-state="' + esc(assumption.node.status) + '" pointer-events="none" x="' + (stateX + assumption.stateWidth) + '" y="' + (y + 27) + '" text-anchor="end" font-size="12" font-weight="700" letter-spacing=".45" fill="' + (alert ? c.err : c.muted) + '">' + esc(assumption.note) + '</text>');
-    if(assumption.badge) out.push('<text data-causal-diff="' + esc(assumption.badge.toLowerCase()) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (y + assumption.h - 7) + '" font-size="12" font-weight="700" letter-spacing=".7" fill="' + c.muted + '">' + esc(assumption.badge) + '</text>');
-    drawNote(out, assumption, c, edit, entry.x + 10, y + assumption.h, 11, assumption.w - 14);
+    if(edit) out.push('<rect' + menu(assumption) + ' data-hit="" x="' + x + '" y="' + y + '" width="' + menuW + '" height="' + assumption.h + '" fill="transparent" pointer-events="all"/><rect' + stateEdit(assumption) + ' data-hit="" x="' + stateX + '" y="' + y + '" width="' + assumption.stateWidth + '" height="44" fill="transparent" pointer-events="all"/>');
+    let ay = y + 17;
+    out.push(stateMark(assumption.node.status, x + 5, ay - 4.5, c));
+    assumption.lines.forEach((line, index) => { out.push('<text' + (edit && index === 0 ? rename(assumption) : ' pointer-events="none"') + ' x="' + (x + 18) + '" y="' + ay + '" font-size="13" font-weight="500" fill="' + c.ink + '">' + esc(line) + '</text>'); ay += 17; });
+    out.push('<text data-causal-state="' + esc(assumption.node.status) + '" pointer-events="none" x="' + right + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="' + (alert ? c.err : c.muted) + '">' + esc(assumption.note) + '</text>');
+    if(assumption.badge) out.push('<text data-causal-diff="' + esc(assumption.badge.toLowerCase()) + '" pointer-events="none" x="' + (x + 18) + '" y="' + ay + '" font-size="12" font-weight="700" fill="' + c.muted + '">' + esc(assumption.badge) + '</text>');
+    drawNote(out, assumption, c, edit, x + 18, y + assumption.h, NOTE_LEADING, assumption.w - 18);
     out.push('</g>'); y += assumption.h;
   }
   return y;
 }
+/* One card for both layouts. A solution someone has committed to carries the accent on its edge; an opportunity
+   nobody has answered is dashed and says so. */
 function drawCard(out, entry, c, edit){
-  const spec = type(entry), alert = broken(entry.node), border = entry.kind === 'outcome' ? c.ink : c.border;
-  const menuW = entry.note ? entry.w - 88 : entry.w;
-  out.push('<g' + attrs(entry) + '><rect x="' + entry.x + '" y="' + entry.y + '" width="' + entry.w + '" height="' + entry.h + '" fill="' + c.card + '" stroke="' + border + '" stroke-width="' + (entry.kind === 'outcome' ? 2 : 1) + '"/>');
-  if(edit) out.push('<rect' + menu(entry) + ' data-hit="" x="' + entry.x + '" y="' + entry.y + '" width="' + menuW + '" height="' + entry.menuH + '" fill="transparent" pointer-events="all"/>');
-  if(entry.kind === 'outcome') out.push('<text x="' + (entry.x + 10) + '" y="' + (entry.y + 14) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.muted + '">OUTCOME</text>');
-  let ty = entry.y + (entry.kind === 'outcome' ? 18 : 10) + spec.size;
-  entry.lines.forEach((line, index) => { out.push('<text' + (edit && index === 0 ? rename(entry) : ' pointer-events="none"') + ' x="' + (entry.x + 10) + '" y="' + ty + '" font-size="' + spec.size + '" font-weight="' + spec.weight + '" fill="' + c.ink + '">' + esc(line) + '</text>'); ty += spec.leading; });
-  if(entry.badge) out.push('<text data-causal-diff="' + esc(entry.badge.toLowerCase()) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (entry.y + entry.menuH - 7) + '" font-size="12" font-weight="700" letter-spacing=".7" fill="' + c.muted + '">' + esc(entry.badge) + '</text>');
-  let y = entry.y + entry.menuH;
-  if(entry.note){
-    const stateX = entry.x + menuW;
-    if(edit) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + stateX + '" y="' + entry.y + '" width="88" height="44" fill="transparent" pointer-events="all"/>');
-    out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (stateX + 78) + '" y="' + (entry.y + 27) + '" text-anchor="end" font-size="12" font-weight="700" letter-spacing=".45" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>');
+  const spec = type(entry), alert = broken(entry.node), x = entry.x + INSET, live = committed(entry.node);
+  const border = entry.kind === 'outcome' ? c.ink : c.border;
+  out.push('<g' + attrs(entry) + '><rect x="' + entry.x + '" y="' + entry.y + '" width="' + entry.w + '" height="' + entry.h + '" fill="' + c.bg + '" stroke="' + (entry.gap ? c.muted : border) + '" stroke-width="' + (entry.kind === 'outcome' ? 1.5 : 1) + '"' + (entry.gap ? ' stroke-dasharray="4 4"' : '') + '/>');
+  if(live) out.push('<rect x="' + (entry.x - 1) + '" y="' + entry.y + '" width="3" height="' + entry.h + '" fill="' + c.accent + '"/>');
+  /* the state plane is the bottom left of the head; the menu plane is everything beside it, so neither covers the other */
+  const planeW = entry.note ? 104 : 0;
+  if(edit) out.push('<rect' + menu(entry) + ' data-hit="" x="' + (entry.x + planeW) + '" y="' + entry.y + '" width="' + (entry.w - planeW) + '" height="' + entry.menuH + '" fill="transparent" pointer-events="all"/>');
+  if(edit && entry.note) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + entry.x + '" y="' + (entry.y + entry.menuH - 44) + '" width="' + planeW + '" height="44" fill="transparent" pointer-events="all"/>');
+  if(entry.kicker.length){
+    out.push('<g data-causal-breadcrumb="' + esc(entry.path || entry.kind.toUpperCase()) + '" pointer-events="none">');
+    entry.kicker.forEach((line, index) => out.push('<text x="' + x + '" y="' + (entry.y + 21 + index * 16) + '" font-size="12" fill="' + c.muted + '">' + esc(line) + '</text>'));
+    out.push('</g>');
   }
-  y = drawAssumptions(out, entry, c, edit, y);
-  drawNote(out, entry, c, edit, entry.x + 10, entry.y + entry.h, 12, entry.w - 14);
+  entry.lines.forEach((line, index) => out.push('<text' + (edit && index === 0 ? rename(entry) : ' pointer-events="none"') + ' x="' + x + '" y="' + (entry.y + entry.titleY + index * spec.leading) + '" font-size="' + spec.size + '" font-weight="' + spec.weight + '" fill="' + c.ink + '">' + esc(line) + '</text>'));
+  if(entry.note){
+    out.push(stateMark(entry.node.status, x + 5, entry.y + entry.stateY - 4.5, c) +
+      '<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (x + 18) + '" y="' + (entry.y + entry.stateY) + '" font-size="13" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>');
+  }else if(entry.gap) out.push('<text data-causal-gap="" pointer-events="none" x="' + x + '" y="' + (entry.y + entry.stateY) + '" font-size="13" fill="' + c.muted + '">No solution yet</text>');
+  if(entry.badge) out.push('<text data-causal-diff="' + esc(entry.badge.toLowerCase()) + '" pointer-events="none" x="' + x + '" y="' + (entry.y + entry.badgeY) + '" font-size="12" font-weight="700" fill="' + c.muted + '">' + esc(entry.badge) + '</text>');
+  drawAssumptions(out, entry, c, edit, entry.y + entry.menuH);
+  drawNote(out, entry, c, edit, x, entry.y + entry.h, NOTE_LEADING, entry.w - INSET * 2);
   out.push('</g>');
 }
 /* The published line: the author's own, or the tool's when the source says `verdict: auto`. The live page shows
    its verdict above the canvas, so only a finished drawing carries one. */
-function conclusion(model, projection, ctx, width){
-  if(ctx.edit || ctx.bare) return [];
-  const {line} = resolveVerdict(model.verdict, model.autoVerdict && whyVerdict(model, projection) || {line: '', fig: ''});
-  return line ? wrapCausal(line, '500 15px ' + SANS, width, ctx.measure || measureFallback) : [];
+function conclusion(model, projection, ctx){
+  if(ctx.edit || ctx.bare) return {line: '', fig: ''};
+  return resolveVerdict(model.verdict, model.autoVerdict && whyVerdict(model, projection) || {line: '', fig: ''});
 }
-const drawConclusion = (lines, x, y, c) => lines.map((line, i) => '<text data-causal-verdict="" x="' + x + '" y="' + (y + i * 20) + '" font-size="15" font-weight="500" fill="' + c.ink + '">' + esc(line) + '</text>').join('');
+/* Title, then the published line at reading size. With no line to introduce, the title leads in ink. */
+export function heading(model, projection, ctx, c, {W, pad, top, size}){
+  if(ctx.bare) return {svg:'', y:16};
+  const measure = ctx.measure || measureFallback, answer = conclusion(model, projection, ctx), titleSize = answer.line ? 20 : size === 36 ? 27 : 23;
+  const date = String(ctx.today || ''), room = date ? measure(date, '12px ' + MONO_FONT) + 24 : 0, out = [];
+  let y = top;
+  wrapCausal(model.title || 'Untitled discovery', '400 ' + titleSize + 'px ' + SERIF, Math.max(96, W - pad * 2 - room), measure).forEach(line => {
+    out.push('<text x="' + pad + '" y="' + y + '" font-size="' + titleSize + '" font-family="' + SERIF + '" font-weight="400" fill="' + (answer.line ? c.muted : c.ink) + '">' + esc(line) + '</text>');
+    y += Math.round(titleSize * 1.16);
+  });
+  if(date) out.push('<text x="' + (W - pad) + '" y="' + top + '" text-anchor="end" font-family="' + MONO_FONT + '" font-size="12" fill="' + c.muted + '">' + esc(date) + '</text>');
+  if(answer.line){
+    const block = svgVerdict({x:pad, y:y + 4, width:W - pad * 2, line:answer.line, fig:answer.fig, ink:c.ink, muted:c.muted, brandText:c.brandText, font:String(SERIF), measure, size});
+    out.push('<g data-causal-verdict="">' + block.svg + '</g>'); y += 4 + block.height;
+  }
+  return {svg:out.join(''), y};
+}
 function wide(model, projection, ctx, diff, c){
   const layout = layoutCausalTree(model, ctx, diff), measure = ctx.measure || measureFallback;
-  // Two 44px margins, the measured dateline with its tracking, and a 24px gutter.
-  const date = String(ctx.today || '');
-  const dateWidth = !ctx.bare && date ? measure(date, '12px ' + MONO_FONT) + date.length + 24 : 0;
-  const title = ctx.bare ? [] : wrapCausal(model.title || 'Untitled discovery', '400 27px ' + SERIF, Math.max(96, layout.width - 88 - dateWidth), measure);
-  const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 12px ' + SANS, Math.max(360, layout.width - 88), measure) : [];
-  const verdict = conclusion(model, projection, ctx, Math.max(360, layout.width - 88)), lead = verdict.length * 20 + (verdict.length ? 6 : 0);
-  const header = ctx.bare ? 16 : 74 + title.length * 31 + lead + narrative.length * 15;
-  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 12px ' + SANS, Math.max(360, layout.width - 88), measure) : [];
-  const W = Math.ceil(layout.width), H = Math.ceil(header + layout.height + (dropped.length ? 14 + dropped.length * 14 : 0) + 18);
+  const W = Math.ceil(layout.width), lead = heading(model, projection, ctx, c, {W, pad:PAD, top:36, size:36});
+  const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 13px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];
+  const header = ctx.bare ? 16 : lead.y + narrative.length * 17 + 14;
+  const dropped = diff?.dropped?.length ? wrapCausal('Dropped: ' + diff.dropped.join(' · '), '600 12px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];
+  const H = Math.ceil(header + layout.height + (dropped.length ? 14 + dropped.length * 14 : 0) + 18);
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="tree" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Opportunity tree" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>'];
-  if(!ctx.bare){ let y = 48; title.forEach(line => { out.push('<text x="44" y="' + y + '" font-size="27" font-family="' + SERIF + '" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'); y += 31; }); out.push(drawConclusion(verdict, 44, y - 4, c)); y += lead; out.push('<text x="' + (W - 44) + '" y="48" text-anchor="end" font-family="' + MONO_FONT + '" font-size="12" letter-spacing="1" fill="' + c.muted + '">' + esc(String(ctx.today || '')) + '</text><text x="44" y="' + (y + 4) + '" font-size="12" font-weight="700" letter-spacing="1.35" fill="' + c.muted + '">CAUSAL TREE</text>'); narrative.forEach((line, index) => out.push('<text data-causal-narrative-line="' + index + '" x="44" y="' + (y + 25 + index * 15) + '" font-size="12" font-weight="600" fill="' + c.muted + '">' + esc(line) + '</text>')); }
-  layout.links.forEach(({parent, child}) => { const x1 = parent.x + parent.w, y1 = header + parent.y + parent.h / 2, x2 = child.x, y2 = header + child.y + child.h / 2, mid = (x1 + x2) / 2; out.push('<path data-causal-link="' + parent.node.srcLine + ':' + child.node.srcLine + '" d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + c.border + '" stroke-width="1.25" aria-hidden="true"/>'); });
+  out.push(lead.svg);
+  narrative.forEach((line, index) => out.push('<text data-causal-narrative-line="' + index + '" x="' + PAD + '" y="' + (lead.y + index * 17) + '" font-size="13" font-weight="600" fill="' + c.muted + '">' + esc(line) + '</text>'));
+  layout.links.forEach(({parent, child}) => { const x1 = parent.x + parent.w, y1 = header + parent.y + parent.h / 2, x2 = child.x, y2 = header + child.y + child.h / 2, mid = (x1 + x2) / 2; out.push('<path data-causal-link="' + parent.node.srcLine + ':' + child.node.srcLine + '" d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + (committed(child.node) ? c.accent : c.muted) + '" stroke-opacity="' + (committed(child.node) ? 1 : .5) + '" stroke-width="1.25" aria-hidden="true"/>'); });
   layout.cards.sort((a, b) => a.depth - b.depth || a.y - b.y || a.node.srcLine - b.node.srcLine).forEach(entry => drawCard(out, {...entry, y:entry.y + header}, c, ctx.edit));
-  if(dropped.length){ let y = H - 18 - (dropped.length - 1) * 14; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="44" y="' + y + '" font-size="12" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
+  if(dropped.length){ let y = H - 18 - (dropped.length - 1) * 14; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="' + PAD + '" y="' + y + '" font-size="12" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
   return out.join('') + '</svg>';
 }
-/* phone: the title's first baseline sits (title size + 4) under the last breadcrumb baseline, not a flat 12 (capitals rise ~0.72 em) */
-const crumbGap = entry => entry.pathLines.length ? type(entry).size - 8 : 0;
 function narrow(model, projection, ctx, diff, c){
   /* The mobile stage is already inset by its workspace. Keep a precise 16px
      internal edge so even a depth-clamped source claim has a 300px reading
@@ -195,53 +235,20 @@ function narrow(model, projection, ctx, diff, c){
   const W = ctx.width || 390, pad = 16, measure = ctx.measure || measureFallback, tree = roots(model), rows = [];
   const prep = entry => {
     entry.x = pad + Math.min(entry.depth, 3) * 10;
-    measureEntry(entry, model, diff, measure, W - entry.x - pad);
-    /* The root needs an equally quiet but explicit causal identity on phone:
-       there is no ancestry before an outcome, so its minimal context is just
-       the stage rather than a repeated or empty breadcrumb. */
+    /* the attribute keeps the full ancestry; the eye needs it only where the card above is not the parent */
     entry.path = entry.parent ? entry.kind.toUpperCase() + ' · ' + nodeTrail(entry) : entry.kind.toUpperCase();
-    /* Canvas sans-serif metrics understate the inherited system face plus
-       .25px tracking. Keep a measured 54px end reserve: a deep card's long
-       ancestry then wraps before, never through, its right border. */
-    entry.pathLines = entry.path ? wrapCausal(entry.path, '600 12px ' + SANS, entry.w - 54, measure) : [];
-    /* One measured context line carries both stage and full ancestry. It keeps
-       the direct state plane below—not under—a wrapped context or label on a
-       coarse phone without repeating a PATH label and a separate stage label. */
-    entry.menuH += entry.pathLines.length * 12 + crumbGap(entry);
-    /* The compact state control owns a full row below the menu plane. That
-       row must be measured into the card before a ruled assumption band begins:
-       otherwise a solution state and its first assumption contend for one
-       coarse hit area, and standalone malformed assumptions paint below their
-       own card boundary. */
-    entry.h += entry.pathLines.length * 12 + crumbGap(entry) + (entry.note ? 48 : 0);
+    const named = entry.parent && rows.at(-1) !== entry.parent ? KIND[entry.kind] + ' for ' + entry.parent.node.label : KIND[entry.kind];
+    const width = W - entry.x - pad;
+    measureEntry(entry, model, diff, measure, width, !ctx.edit, wrapCausal(named, '12px ' + SANS, width - INSET * 2, measure));
     rows.push(entry); entry.children.forEach(prep);
   };
-  tree.forEach(prep); let y = 30;
+  tree.forEach(prep);
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="outline" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Opportunity tree, source-order outline" width="' + W + '" height="HEIGHT" viewBox="0 0 ' + W + ' HEIGHT" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="HEIGHT" fill="' + c.bg + '"/>'];
-  wrapCausal(model.title || 'Untitled discovery', '400 22px ' + SERIF, W - pad * 2, measure).forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-size="22" font-family="' + SERIF + '" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'); y += 27; });
-  const verdict = conclusion(model, projection, ctx, W - pad * 2);
-  if(verdict.length){ out.push(drawConclusion(verdict, pad, y - 2, c)); y += verdict.length * 20 + 6; }
-  out.push('<text x="' + pad + '" y="' + y + '" font-size="12" font-weight="700" letter-spacing="1.25" fill="' + c.muted + '">CAUSAL TREE · SOURCE ORDER</text>'); y += 30;
-  if(ctx.today){
-    for(const line of wrapCausal(String(ctx.today),'12px '+MONO_FONT,W - pad * 2,measure)){
-      out.push('<text x="' + pad + '" y="' + (y-10) + '" font-family="' + MONO_FONT + '" font-size="12" fill="' + c.muted + '">' + esc(line) + '</text>');
-      y += 18;
-    }
-  }
-  for(const entry of rows){
-    entry.y = y; const spec = type(entry), alert = broken(entry.node), menuW = entry.note ? entry.w - 96 : entry.w;
-    out.push('<g' + attrs(entry) + '><rect x="' + entry.x + '" y="' + entry.y + '" width="' + entry.w + '" height="' + entry.h + '" fill="' + c.card + '" stroke="' + (entry.kind === 'outcome' ? c.ink : c.border) + '" stroke-width="' + (entry.kind === 'outcome' ? 2 : 1) + '"/>');
-    if(ctx.edit) out.push('<rect' + menu(entry) + ' data-hit="" x="' + entry.x + '" y="' + entry.y + '" width="' + menuW + '" height="' + entry.menuH + '" fill="transparent" pointer-events="all"/>');
-    let ty = entry.y + (entry.pathLines.length ? 14 : 18 + spec.size); const path = entry.pathLines;
-    if(path.length){ out.push('<g data-causal-breadcrumb="' + esc(entry.path) + '" pointer-events="none">'); path.forEach(line => { out.push('<text x="' + (entry.x + 10) + '" y="' + ty + '" font-size="12" font-weight="600" letter-spacing=".25" fill="' + c.muted + '">' + esc(line) + '</text>'); ty += 12; }); ty += crumbGap(entry); out.push('</g>'); }
-    entry.lines.forEach((line, index) => { out.push('<text' + (ctx.edit && index === 0 ? rename(entry) : ' pointer-events="none"') + ' x="' + (entry.x + 10) + '" y="' + ty + '" font-size="' + spec.size + '" font-weight="' + spec.weight + '" fill="' + c.ink + '">' + esc(line) + '</text>'); ty += spec.leading; });
-    let cy = entry.y + entry.menuH;
-    if(entry.note){ if(ctx.edit) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + (entry.x + 10) + '" y="' + (cy + 2) + '" width="96" height="44" fill="transparent" pointer-events="all"/>'); out.push('<text data-causal-state="' + esc(entry.node.status) + '" pointer-events="none" x="' + (entry.x + 10) + '" y="' + (cy + 29) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + (alert ? c.err : c.muted) + '">' + esc(entry.note) + '</text>'); cy += 48; }
-    cy = drawAssumptions(out, entry, c, ctx.edit, cy);
-    drawNote(out, entry, c, ctx.edit, entry.x + 10, entry.y + entry.h, 12, entry.w - 14);
-    out.push('</g>'); y += entry.h + 13;
-  }
-  const dropped = diff?.dropped?.length ? wrapCausal('DROPPED · ' + diff.dropped.join(' · '), '600 12px ' + SANS, W - pad * 2, measure) : [];
+  const lead = heading(model, projection, ctx, c, {W, pad, top:30, size:28});
+  out.push(lead.svg); let y = lead.y;
+  if(!ctx.bare && diff) wrapCausal(diff.narrative || '', '600 13px ' + SANS, W - pad * 2, measure).forEach(line => { out.push('<text data-causal-narrative-line="" x="' + pad + '" y="' + y + '" font-size="13" font-weight="600" fill="' + c.muted + '">' + esc(line) + '</text>'); y += 17; });
+  for(const entry of rows){ entry.y = y; drawCard(out, entry, c, ctx.edit); y += entry.h + 12; }
+  const dropped = diff?.dropped?.length ? wrapCausal('Dropped: ' + diff.dropped.join(' · '), '600 12px ' + SANS, W - pad * 2, measure) : [];
   if(dropped.length){ y += 6; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="' + pad + '" y="' + y + '" font-size="12" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
   return out.join('').replaceAll('HEIGHT', String(Math.ceil(y + 18))) + '</svg>';
 }

@@ -23,88 +23,84 @@ export function tFromSvgX(svgX, w){
 
 export function renderDistributions({baseRate, dprime, t}, c, {w, h, intent}){
   useFace(intent);
-  const ml = AXIS.ML, mr = AXIS.MR, mt = 30, mb = 40;
+  const ml = AXIS.ML, mr = AXIS.MR, mt = 44, mb = 62, narrow = w < 520;
   const px = w - ml - mr, py = h - mt - mb, base = mt + py;
   const xp = x => ml + (x - X0) / (X1 - X0) * px;
-  const yp = v => base - clamp(v, 0, 1) * py * 0.9;   // v in 0..1, headroom at top
+  const yp = v => base - clamp(v, 0, 1) * py;
+  const centre = clamp(dprime, 0, X1), cut = clamp(t, X0, X1), tx = xp(cut);
 
-  const curve = center => {
+  /* one class's curve between two scores */
+  const points = (mid, from, to) => {
     const pts = [];
     for(let k = 0; k <= 120; k++){
-      const x = X0 + (X1 - X0) * k / 120;
-      pts.push([xp(x), yp(pdf(x - center) / PEAK)]);
+      const x = from + (to - from) * k / 120;
+      pts.push(r1(xp(x)) + ',' + r1(yp(pdf(x - mid) / PEAK)));
     }
-    return pts;
+    return pts.join(' L');
   };
-  const line = pts => 'M' + pts.map(p => r1(p[0]) + ',' + r1(p[1])).join(' L');
-  const area = pts => 'M' + r1(pts[0][0]) + ',' + r1(base) + ' L' +
-    pts.map(p => r1(p[0]) + ',' + r1(p[1])).join(' L') + ' L' + r1(pts[pts.length - 1][0]) + ',' + r1(base) + ' Z';
-
-  const benign = curve(0), real = curve(clamp(dprime, 0, X1));
-  const tx = xp(clamp(t, X0, X1));
+  const area = (mid, from, to, fill, opacity) => to - from < 1e-6 ? '' :
+    '<path d="M' + r1(xp(from)) + ',' + r1(base) + ' L' + points(mid, from, to) + ' L' + r1(xp(to)) + ',' + r1(base) +
+    ' Z" fill="' + fill + '" fill-opacity="' + opacity + '"/>';
 
   const parts = [];
   parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
     '" viewBox="0 0 ' + w + ' ' + h + '" class="dists" font-family="' + SANS + '"' + FIG + '>');
 
-  // alarm region wash (score > t)
-  parts.push('<rect x="' + r1(tx) + '" y="' + mt + '" width="' + r1(ml + px - tx) + '" height="' + py +
-    '" fill="' + c.accent + '" fill-opacity="0.05"/>');
+  // each class is pale where it stays quiet and strong where it sets off the alarm
+  parts.push(area(0, X0, cut, c.muted, 0.12), area(centre, X0, cut, c.accent, 0.10));
+  parts.push(area(centre, cut, X1, c.accent, 0.40), area(0, cut, X1, c.ink, 0.62));   // false alarms in ink, like their dots
+  parts.push('<path d="M' + points(0, X0, X1) + '" fill="none" stroke="' + c.muted + '" stroke-width="1.5"/>');
+  parts.push('<path d="M' + points(centre, X0, X1) + '" fill="none" stroke="' + c.accent + '" stroke-width="2"/>');
 
   // baseline + integer ticks
   parts.push('<line x1="' + ml + '" y1="' + base + '" x2="' + (ml + px) + '" y2="' + base +
     '" stroke="' + c.border + '" stroke-width="1"/>');
   for(let x = X0; x <= X1; x++){
-    parts.push('<line x1="' + r1(xp(x)) + '" y1="' + base + '" x2="' + r1(xp(x)) + '" y2="' + (base + 4) +
-      '" stroke="' + c.border + '" stroke-width="1"/>');
-    parts.push(txt(xp(x), base + 16, String(x), 12, c.muted, {anchor: 'middle'}));
+    if(narrow && x % 2) continue;
+    parts.push(txt(xp(x), base + 18, String(x).replace('-', '−'), 12, c.muted, {anchor: 'middle'}));
   }
 
-  // curves: benign (muted ring-language), real (accent), area fills then strokes
-  parts.push('<path d="' + area(benign) + '" fill="' + c.muted + '" fill-opacity="0.10"/>');
-  parts.push('<path d="' + area(real) + '" fill="' + c.accent + '" fill-opacity="0.14"/>');
-  parts.push('<path d="' + line(benign) + '" fill="none" stroke="' + c.muted + '" stroke-width="1.5"/>');
-  parts.push('<path d="' + line(real) + '" fill="none" stroke="' + c.accent + '" stroke-width="2"/>');
+  // curve labels, pushed apart when the curves nearly coincide
+  const close = xp(centre) - xp(0) < 96;
+  parts.push(txt(xp(0) + (close ? -8 : 0), mt - 8, 'Benign', 13, c.muted, {anchor: close ? 'end' : 'middle', weight: 600}));
+  parts.push(txt(Math.min(w - 40, xp(centre) + (close ? 8 : 0)), mt - 8, 'Real issues', 13, c.accentInk || c.accent, {anchor: close ? 'start' : 'middle', weight: 600}));
 
-  // curve labels
-  parts.push(txt(xp(0) - (xp(dprime) - xp(0) < 52 ? 28 : 0), yp(1) - 6, 'benign', 12, c.muted, {anchor: 'middle', weight: 600}));
-  parts.push(txt(Math.min(w - 22, xp(clamp(dprime, 0, X1)) + (xp(dprime) - xp(0) < 52 ? 18 : 0)), yp(1) - 6, 'real', 12, c.accentInk || c.accent, {anchor: 'middle', weight: 700}));
-
-  // threshold: drag group — visible grip pill + 44px invisible hit rect + value
+  // threshold: drag group — line, round grip, value, 44px invisible hit rect
   parts.push('<g data-drag="threshold" tabindex="0" role="slider" aria-label="Alarm threshold"' +
     ' aria-valuemin="-3" aria-valuemax="6" aria-valuenow="' + r1(t) + '">');
-  parts.push('<line x1="' + r1(tx) + '" y1="' + mt + '" x2="' + r1(tx) + '" y2="' + base +
-    '" stroke="' + c.ink + '" stroke-width="1.5" stroke-dasharray="4 3"/>');
-  parts.push('<rect x="' + r1(tx - 6) + '" y="' + (mt - 4) + '" width="12" height="14" rx="0" fill="' + c.ink + '"/>');
-  parts.push(txt(clamp(tx, 64, w - 64), mt - 8, 'threshold ' + r1(t), 12, c.ink, {anchor: 'middle', weight: 600, halo: c.card}));
-  parts.push('<rect data-hit="" x="' + r1(tx - 22) + '" y="' + mt + '" width="44" height="' + py +
+  parts.push('<line x1="' + r1(tx) + '" y1="20" x2="' + r1(tx) + '" y2="' + (base + 42) +
+    '" stroke="' + c.ink + '" stroke-width="1.5"/>');
+  parts.push('<circle cx="' + r1(tx) + '" cy="' + r1(mt + py / 2) + '" r="8" fill="' + c.ink + '" stroke="' + c.card + '" stroke-width="2"/>');
+  parts.push(txt(clamp(tx, 64, w - 64), 13, 'Threshold ' + r1(t).replace('-', '−'), 13, c.ink, {anchor: 'middle', weight: 600, halo: c.card}));
+  parts.push('<rect data-hit="" x="' + r1(tx - 22) + '" y="0" width="44" height="' + (base + 42) +
     '" fill="' + c.bg + '" fill-opacity="0"/>');
   parts.push('</g>');
+  // what each side of the threshold means
+  if(tx - 10 > ml + 72) parts.push(txt(tx - 10, base + 38, '← Stays quiet', 12, c.ink, {anchor: 'end', weight: 600}));
+  if(tx + 10 < w - 96) parts.push(txt(tx + 10, base + 38, 'Sets off the alarm →', 12, c.ink, {weight: 600}));
 
   // caption
-  parts.push(txt(ml, h - 4, 'Curves have equal height. The dots below show the base rate.', 12, c.muted));
+  parts.push(txt(ml, h - 4, narrow ? 'Detector score. Both curves are drawn at one height.' :
+    'Detector score. Both curves are drawn at the same height; the dots below show the base rate.', 12, c.muted));
 
   parts.push('</svg>');
   return parts.join('');
 }
 
-/* HTML natural-frequency box of 1,000 + precision/sensitivity/specificity chips. */
-export function renderBox(counts, rates){
-  const {tp, fp, tn, fn} = counts;
-  const cell = (n, label, kind) =>
-    '<div class="fq-cell fq-' + kind + '"><b>' + n + '</b><span>' + esc(label) + '</span></div>';
-  const chip = (label, val) => '<span class="cap"><i>' + esc(label) + '</i> ' + val + '</span>';
-  return '<div class="fqbox">' +
-    '<p class="fq-label">1,000 cases, on average</p>' +
-    '<div class="fq-grid" role="table" aria-label="Outcomes per 1,000">' +
-      cell(tp, 'true alarms', 'tp') + cell(fn, 'missed', 'fn') +
-      cell(fp, 'false alarms', 'fp') + cell(tn, 'correctly quiet', 'tn') +
-    '</div>' +
-    '<div class="fq-chips">' +
-      chip('precision', esc(ratePct(rates.precision))) +
-      chip('sensitivity', esc(ratePct(rates.sensitivity))) +
-      chip('specificity', esc(ratePct(rates.specificity))) +
-    '</div></div>';
+/* The headings of the two groups of dots: every count sits with the dots it counts. */
+export function renderBins({tp, fp, tn, fn}){
+  const bin = (n, name, parts) => '<h3 class="bin"><b>' + n + '</b> ' + name + '<span>' + parts + '</span></h3>';
+  return bin(tp + fp, tp + fp === 1 ? 'alarm' : 'alarms', tp + ' real, ' + fp + ' false') +
+    bin(tn + fn, 'quiet', tn + ' correctly quiet, ' + fn + ' missed');
+}
+
+/* The three rates, each with what it is a share of. */
+export function renderBox(rates){
+  const rate = (label, val, means) => '<div><dt>' + label + '</dt><dd><b class="fig">' + esc(ratePct(val)) + '</b> ' + means + '</dd></div>';
+  return '<dl class="rates">' +
+    rate('Precision', rates.precision, 'of alarms are real') +
+    rate('Sensitivity', rates.sensitivity, 'of real issues set off the alarm') +
+    rate('Specificity', rates.specificity, 'of benign cases stay quiet') + '</dl>';
 }
 
 /* A recipient needs the base-rate argument, not just the detector curves.
@@ -124,10 +120,9 @@ export function renderArtefact(params, counts, reading, c, href = '', intent){
   line('Base rate ' + Number((params.baseRate * 100).toPrecision(3)) + '% · detector d′ ' + r1(params.dprime) + ' · threshold ' + r1(params.t), 14, c.muted);
   line(ratesLine(reading.rates), 13, c.muted);
   y += 18;
-  const plot = renderDistributions(params, c, {w: W - P * 2, h: 220, intent})
-    .replace('class="dists"', 'x="' + P + '" y="' + y + '"')
-    .replace('The dots below show the base rate.', 'The population below shows the base rate.');
-  s.push(plot); y += 246;
+  const plot = renderDistributions(params, c, {w: W - P * 2, h: 238, intent})
+    .replace('class="dists"', 'x="' + P + '" y="' + y + '"');
+  s.push(plot); y += 264;
   line('1,000 CASES, ON AVERAGE', 12, c.muted, 700); y += 8;
   /* Three small groups on row one; the large quiet group is a full-width band on row two (same dot size and pitch). */
   const group = (x, top, key, label, columns) => {

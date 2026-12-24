@@ -26,9 +26,12 @@ function render(){
   $('setupcard').hidden = started;
   $('duelcard').hidden = !started;
   $('readoutcard').hidden = !started;
+  $('main').classList.toggle('started', started);
+  if(!started) $('main').classList.remove('done');
   if(!started){ curPair = null; paintVerdict($('verdict'), '', ''); return; }
 
   curPair = state.finished ? null : nextPair(n(), state.duels);
+  $('main').classList.toggle('done', !curPair);   // no pair left to judge: the order leads
   if(curPair){
     $('duelwrap').innerHTML = renderDuel(state, curPair);
   } else {

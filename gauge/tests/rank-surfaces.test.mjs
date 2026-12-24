@@ -51,7 +51,7 @@ test('rank overlay: rows in pooled order, counts in cells, mean and first places
   const svg = renderOverlay(M, stats, ctx);
   assert.match(svg, /mean 1\.3 · 2 of 3 first/);
   assert.match(svg, /agreement W 0\.78 \(0 = none, 1 = identical orders\)/);
-  assert.match(svg, /Strong agreement on the order: Offline reading first, Reading goals last\./);
+  assert.match([...svg.matchAll(/font-size="15" fill="[^"]*">([^<]*)</g)].map(m => m[1]).join(' '), /Strong agreement on the order: Offline reading first, Reading goals last\./);
   assert.ok(svg.indexOf('Offline reading') < svg.indexOf('Book clubs') && svg.indexOf('Book clubs') < svg.indexOf('Onboarding polish'));
   assert.equal((svg.match(/fill-opacity="/g) || []).length > 0, true);
   assert.doesNotMatch(svg, /undefined|NaN/);
@@ -134,12 +134,12 @@ test('camps overlay: two camp lines inside the panel, no bracket or split text, 
     const svg = renderOverlay(SEVEN_Q, stats, ctx, {width});
     assert.doesNotMatch(svg, /split \d/);
     assert.doesNotMatch(svg, /stroke="#9A6A00" stroke-width="1.5"/);
-    const flat = [...svg.matchAll(/<text x="0" y="[\d.]+" font-size="12" fill="#[0-9a-fA-F]{6}">([^<]*)<\/text>/g)].map(m => m[1]);
+    const flat = [...svg.matchAll(/<text x="0" y="[\d.]+" font-size="13" fill="#[0-9a-fA-F]{6}">([^<]*)<\/text>/g)].map(m => m[1]);
     const joined = flat.join(' ');
     assert.ok(joined.includes('4 people: Sync engine rewrite, Offline reading, Publisher data export, Book clubs, Reading goals, Home screen widget'));
     assert.ok(joined.includes('3 people: Book clubs, Reading goals, Home screen widget, Offline reading, Sync engine rewrite, Publisher data export'));
     const panel = svg.match(/<rect data-gauge-question-index="0" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/);
-    const inner = +panel[2] - (width && width < 520 ? 24 : 36);   // the panel's own padding
+    const inner = +panel[1] + +panel[2] - +svg.match(/<g transform="translate\(([\d.]+),/)[1];   // from the chart column to the panel's edge
     for(const line of flat) assert.ok(ctx.measure(line) <= inner, 'camp line inside the panel at ' + (width || 960) + ': ' + line);
   }
 });

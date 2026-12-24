@@ -6,6 +6,7 @@ test('narrowWidth returns only a non-zero width below the threshold', () => {
   assert.equal(narrowWidth({clientWidth: 519}), 519);
   assert.equal(narrowWidth({clientWidth: 520}, {fallback: 900}), 900);
   assert.equal(narrowWidth({clientWidth: 0}, {fallback: 900}), 900);
+  assert.equal(narrowWidth({clientWidth: 1}), 200, 'a pane caught mid-resize never lays out narrower than its own margins');
   assert.equal(narrowWidth({clientWidth: 399}, {threshold: 400}), 399);
 });
 

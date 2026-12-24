@@ -67,7 +67,7 @@ test('16:9 Allocation Field export is a single legible instrument, not a selecte
   assert.match(svg, /data-bets-surface="allocation-field-presentation"/);
   assert.equal((svg.match(/data-exposure-range=""/g) || []).length, 5);
   assert.equal((svg.match(/data-condition-receipt=""/g) || []).length, 2);
-  assert.equal((svg.match(/data-portfolio-exposure=""/g) || []).length, 2,
+  assert.match(svg, /<g data-condition-receipt="" data-condition="shared">.*?P90 /,
     'the presentation closes with the two portfolio ranges rather than unused slide space');
   assert.doesNotMatch(svg, /data-bet-card=/);
   for(const name of ['Referral flow v2', 'Paid acquisition push', 'Sync engine rewrite', 'Publisher storefront pilot', 'E-reader sync'])

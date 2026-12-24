@@ -3,47 +3,19 @@
    is reserved for loss and the missing-kill ring. */
 import {averageStake} from '../assets/averages.js';
 import {esc} from '../assets/svg.js';
-import {SANS, SERIF, MONO_FONT, FIG, txt, useFace} from './face.js';
+import {SANS, FIG, txt, useFace} from './face.js';
 import {PALETTES, niceTicks} from '../assets/series.js';
 import {paintCtx, schemeLanes} from './paint.js';
 import {conditionReadings, measuredLines, quadrantDensity, sourceBets} from './layout.js';
-import {NSIM_TEXT, outcomeText, averageText, sgn, pv, amount, lossText, lossIsHigh, p50Text, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
+import {heading, outcomeSection, factsLine, mc} from './outcome.js';
+import {NSIM_TEXT, averageText, sgn, lossText, p50Alt, stakeOf, payoffOf, oddsOf} from './format.js';
 
 const WIDE = 960;
 const r2 = n => Math.round(n * 100) / 100;
 const axisNum = v => Math.abs(v) < 1e-9 ? '0' : sgn(v);
 const recOf = (sim, b) => sim.bets.get(b.srcLine) || {ev: {p10: 0, p50: 0, p90: 0}, audits: [], scoreable: false};
 const oddsRange = b => b.odds || [0, 0];
-/* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
-const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
 const lossAlt = pf => lossText(pf) + ' lose money, ' + p50Alt(pf) + (averageText(pf) ? ', ' + averageText(pf).toLowerCase() : '');
-
-function conditionReceipt(readings, x0, y0, width, c, narrow, measure){
-  const gap = 18, stack = width < 480, receiptW = stack ? width : (width - gap) / 2;
-  const parts = [];
-  let height = 0;
-  [readings.baseline, readings.stress].forEach((item, i) => {
-    const x = stack ? x0 : x0 + i * (receiptW + gap), pf = item.result;
-    let y = y0 + (stack ? height : 0);
-    parts.push('<g data-condition-receipt="" data-condition="' + item.key + '">');
-    function line(value, fill, weight, mono = false, pending = false){
-      for(const row of measuredLines(value, weight + ' 12px ' + (mono ? MONO_FONT : SANS), receiptW, measure)){
-        y += 16;
-        const label = txt(x, y, row, 12, fill, {weight, mono});
-        parts.push(pending ? mc(label) : label);
-      }
-    }
-    line(item.label.toUpperCase(), c.muted, 700);
-    line(!pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf), lossIsHigh(pf) ? c.err : c.accentInk, 700, true, true);
-    line(pf ? outcomeText(pf) : 'ADD SCOREABLE BETS', c.ink, 600, true, true);
-    if(averageText(pf)) line(averageText(pf), c.ink, 400, true, true);
-    if(narrow) line(item.condition, c.muted, 400);
-    parts.push('</g>');
-    height = Math.max(height, y - y0 + 10);
-  });
-  if(!stack) parts.push(`<path d="M${x0+receiptW+gap/2} ${y0+2}v${height-5}" stroke="${c.border}"/>`);
-  return {parts, height};
-}
 
 /* lane hues: the shared, contrast-validated ramp — cycled, never invented.
    `dark` defaults false (bets/app.js doesn't thread a theme flag into the
@@ -293,18 +265,18 @@ export function labelPlan(items, geo, measure, extraAvoid = []){
 }
 
 /* the two zone captions at the top of the plot */
-const CAP_HIGH = 'HIGH ODDS OF SUCCESS: 90% OR MORE';
-const CAP_LOW = 'LOW ODDS OF SUCCESS: 10% OR LESS';
+const CAP_HIGH = 'High odds: 90% or more';
+const CAP_LOW = 'Low odds: 10% or less';
 /* where the two do not fit side by side (a phone) each goes on two short lines; the axis title below still says what the odds are of */
 function captionLines(geo, measure){
-  const font = '700 ' + geo.tickSize + 'px ' + SANS, w = s => measure(s, font) + s.length * .06 * geo.tickSize;
+  const font = geo.tickSize + 'px ' + SANS, w = s => measure(s, font);
   return w(CAP_HIGH) + w(CAP_LOW) + 24 <= geo.plotX1 - geo.plotX0 ? [[CAP_HIGH], [CAP_LOW]]
-    : w('90% OR MORE') + w('10% OR LESS') + 24 > geo.plotX1 - geo.plotX0
-      ? [['HIGH ODDS', '≥ 90%'], ['LOW ODDS', '≤ 10%']]
-      : [['HIGH ODDS', '90% OR MORE'], ['LOW ODDS', '10% OR LESS']];
+    : w('90% or more') + w('10% or less') + 24 > geo.plotX1 - geo.plotX0
+      ? [['High odds', '≥ 90%'], ['Low odds', '≤ 10%']]
+      : [['High odds', '90% or more'], ['Low odds', '10% or less']];
 }
 function captionBoxes(geo, measure){
-  const font = '700 ' + geo.tickSize + 'px ' + SANS, [high, low] = captionLines(geo, measure);
+  const font = geo.tickSize + 'px ' + SANS, [high, low] = captionLines(geo, measure);
   const hw = Math.max(...high.map(s => measure(s, font))) + 8, lw = Math.max(...low.map(s => measure(s, font))) + 8;
   const h = geo.tickSize + 6 + (high.length - 1) * (geo.tickSize + 2);
   return [{x: geo.plotX1 - 6 - hw, y: geo.plotY0 + 4, w: hw, h},
@@ -393,9 +365,9 @@ function plotAndLegend(model, sim, c, measure, P, geo){
   /* the zone captions sit in the top margin of the plot box, clear of the bubble band */
   const [capHigh, capLow] = captionLines(geo, measure);
   capHigh.forEach((line, i) => parts.push(txt(plotX1 - 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
-    {weight: 700, anchor: 'end', tracking: '0.06em', halo: c.bg})));
+    {anchor: 'end', halo: c.bg})));
   capLow.forEach((line, i) => parts.push(txt(plotX0 + 6, plotY0 + tickSize + 6 + i * (tickSize + 2), line, tickSize, c.muted,
-    {weight: 700, anchor: 'start', tracking: '0.06em', halo: c.bg})));
+    {anchor: 'start', halo: c.bg})));
 
   // y ticks (0 is always in-domain by construction — drawn prominent)
   for(const t of niceTicks(elo, ehi)){
@@ -413,13 +385,13 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     parts.push(txt(x, plotY1 + 4 + tickSize + 2, t + '%', tickSize, c.muted, {anchor: 'middle', mono: true}));
   }
   // axis titles
-  parts.push(txt((plotX0 + plotX1) / 2, plotY1 + 4 + tickSize + 2 + axisTitleSize + 8, 'ODDS OF SUCCESS',
-    axisTitleSize, c.muted, {weight: 700, anchor: 'middle', tracking: '0.1em'}));
+  parts.push(txt((plotX0 + plotX1) / 2, plotY1 + 4 + tickSize + 2 + axisTitleSize + 8, 'Odds of success',
+    axisTitleSize, c.muted, {weight: 600, anchor: 'middle'}));
   {
     const ax = plotX0 - 8 - 30, ay = (plotY0 + plotY1) / 2;
     parts.push('<g transform="rotate(-90 ' + r2(ax) + ' ' + r2(ay) + ')">' +
-      txt(ax, ay, 'P50 EV' + (unit ? ', ' + unit.toUpperCase() : ''), axisTitleSize, c.muted,
-        {weight: 700, anchor: 'middle', tracking: '0.1em'}) + '</g>');
+      txt(ax, ay, 'EV P50' + (unit ? ', ' + unit : ''), axisTitleSize, c.muted,
+        {weight: 600, anchor: 'middle'}) + '</g>');
   }
 
   // per-bet marks (whiskers + bubble + no-kill ring); a whisker stops where a number chip sits on it
@@ -468,12 +440,12 @@ function plotAndLegend(model, sim, c, measure, P, geo){
 
   // legend: lane swatches + mark-language notes, flow-wrapped; each mark is drawn as the shape it names (a glyph would fall
   // outside the embedded face)
-  const legendFont = '700 ' + legendSize + 'px ' + SANS;
-  const legendItems = model.groups.map((g, gi) => ({text: g.name.toUpperCase(), color: laneHue(gi, dark, geo.ramp), shape: 'dot'}));
-  legendItems.push({text: 'dashed ring = no kill criterion', color: c.err, shape: 'dashed'});
-  legendItems.push({text: 'bubble area grows with stake', color: c.muted, shape: 'ring'});
-  if(items.some(it => it.fanned)) legendItems.push({text: 'identical figures fan out around their point', color: c.muted, shape: 'ring'});
-  let lx = plotX0, ly = plotY1 + 4 + tickSize + 2 + axisTitleSize + 22;
+  const legendFont = '600 ' + legendSize + 'px ' + SANS;
+  const legendItems = model.groups.map((g, gi) => ({text: g.name, color: laneHue(gi, dark, geo.ramp), shape: 'dot'}));
+  legendItems.push({text: 'Dashed ring: no kill criterion', color: c.err, shape: 'dashed'});
+  legendItems.push({text: 'Bubble area grows with stake', color: c.muted, shape: 'ring'});
+  if(items.some(it => it.fanned)) legendItems.push({text: 'Identical figures fan out around their point', color: c.muted, shape: 'ring'});
+  let lx = plotX0, ly = plotY1 + 4 + tickSize + 2 + axisTitleSize + 34;
   const rowH = legendSize + 8, SW = 14;
   for(const it of legendItems){
     const tracked = (s,font) => measure(s,font) + s.length * legendSize * 0.02;
@@ -483,7 +455,7 @@ function plotAndLegend(model, sim, c, measure, P, geo){
     const cy = ly - legendSize * 0.35, r = it.shape === 'dot' ? 3.5 : 4.5;
     parts.push('<circle data-legend="" cx="' + r2(lx + 5) + '" cy="' + r2(cy) + '" r="' + r + '" fill="' + (it.shape === 'dot' ? it.color : 'none') +
       '" stroke="' + it.color + '" stroke-width="1.25"' + (it.shape === 'dashed' ? ' stroke-dasharray="2 2"' : '') + '/>');
-    rows.forEach((row,i) => parts.push(txt(lx + SW, ly + i * rowH, row, legendSize, it.color, {weight: 700, tracking: '0.02em'})));
+    rows.forEach((row,i) => parts.push(txt(lx + SW, ly + i * rowH, row, legendSize, it.color, {weight: 600})));
     ly += (rows.length - 1) * rowH;
     lx += w;
   }
@@ -527,17 +499,19 @@ function makeKey(chips, geo, measure, x0, x1, y0){
 
 function drawKey(K, c, all = false){
   const out = ['<rect data-quadrant-key="" x="' + r2(K.x0) + '" y="' + r2(K.y0) + '" width="' + r2(K.x1 - K.x0) + '" height="' + r2(K.height) +
-    '" fill="' + c.card + '" stroke="' + c.border + '"/>'];
-  out.push(txt(K.x0 + 14, K.y0 + 24, (all ? 'KEY' : 'KEY · BETS WITH A NUMBER'), 12, c.accentInk, {weight: 700, tracking: '0.09em'}));
+    '" fill="none"/>'];
+  out.push(txt(K.x0, K.y0 + 24, (all ? 'Key' : 'Key: bets with a number'), 12, c.ink, {weight: 600}));
   for(const {row, col, y} of K.cells){
-    const cx0 = K.x0 + 12 + col * (K.colW + K.colGap), ky = K.y0 + 38 + y;
-    out.push('<line x1="' + r2(cx0) + '" y1="' + r2(ky) + '" x2="' + r2(cx0 + K.colW - 12) + '" y2="' + r2(ky) + '" stroke="' + c.border + '"/>');
-    out.push(txt(cx0 + 2, ky + 20, row.id, 12, row.hue, {weight: 700, mono: true}));
+    const cx0 = K.x0 + col * (K.colW + K.colGap), ky = K.y0 + 38 + y;
+    out.push('<line x1="' + r2(cx0) + '" y1="' + r2(ky) + '" x2="' + r2(cx0 + K.colW) + '" y2="' + r2(ky) + '" stroke="' + c.border + '"/>');
+    out.push(txt(cx0, ky + 20, row.id, 12, row.hue, {weight: 700, mono: true}));
     row.nameLines.forEach((ln, i) => out.push(txt(cx0 + 46, ky + 19 + i * 14, ln, 12, c.ink, {weight: 600})));
     out.push(txt(cx0 + 46, ky + 21 + row.nameLines.length * 14, row.micro, 12, c.muted, {mono: true}));
   }
   return out;
 }
+
+const unscoredLine = P => 'Not scored: ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
 
 /* ---------------- WIDE ---------------- */
 function renderWide(model, sim, ctx){
@@ -546,37 +520,29 @@ function renderWide(model, sim, ctx){
   const P = prep(model, sim);
   const nameOnly = P.flat.length > NAME_ONLY_THRESHOLD;
   const parts = [];
-  const right = 930;
+  const right = 928;
 
-  const titleLines = measuredLines(model.title || 'Bets board', '400 24px ' + SERIF, 400, measure);
-  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="30" y="' + (52 + i * 26) +
-    '" font-family="' + SERIF + '" font-size="24" font-weight="400" fill="' + c.ink + '">' +
-    esc(line) + '</text>'));
-  const strapY = Math.max(74, 52 + (titleLines.length - 1) * 26 + 22);
-  parts.push(txt(30, strapY, 'TOTAL STAKE ' + amount(P.totalStake),
-    12, c.muted, {mono: true, tracking: '0.05em'}));
-  const receipt = conditionReceipt(P.conditions, 460, 16, right - 460, c, false, measure);
-  parts.push(...receipt.parts);
-
-  let panelTop = Math.max(strapY + 28, 16 + receipt.height);
+  const lead = heading({model, conditions: P.conditions, concentration: sim.concentration, facts: factsLine({totalStake: P.totalStake, unit: model.unit}), x: 32, width: right - 32, top: 36, c, measure, titleSize: 17, size: 28});
+  parts.push(lead.svg);
+  const outcome = outcomeSection({conditions: P.conditions, x0: 32, x1: right, y: lead.y + 4, c, measure});
+  parts.push(outcome.svg);
+  let panelTop = outcome.y + 14;
   if(P.unscored.length){
-    const copy = 'NOT SCORED · ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
-    for(const line of measuredLines(copy, '700 12px ' + SANS, right - 60, measure)){
-      parts.push(txt(30, panelTop + 12, line, 12, c.err, {weight: 700, tracking: '0.03em'}));
-      panelTop += 13;
+    for(const line of measuredLines(unscoredLine(P), '600 13px ' + SANS, right - 60, measure)){
+      parts.push(txt(32, panelTop + 12, line, 13, c.err, {weight: 600}));
+      panelTop += 17;
     }
     panelTop += 5;
   }
   let geo = {plotX0: 92, plotY0: panelTop + 22, plotX1: right, plotY1: panelTop + 22 + 400,
     dark, ramp: laneRamp(model, ctx), rMin: 10, rMax: 30, nameSize: 12.5, microSize: nameOnly ? null : 12, tickSize: 12, axisTitleSize: 12,
     legendSize: 12, unit: model.unit, padX: 16, padTop: 16};
-  geo = {...geo, keyX0: 30, keyX1: right, keyCols: 2};
+  geo = {...geo, keyX0: 32, keyX1: right, keyCols: 2};
   const {parts: body, bottomY} = plotAndLegend(model, sim, c, measure, P, geo);
 
   const panelBot = bottomY + 14;
   parts.push(...body);
-  parts.push(txt(30, panelBot + 22, 'PER-BET P50 EV · P10–P90 RANGES · ' + NSIM_TEXT + ' RUNS', 12, c.muted, {tracking: '0.04em'}));
-  if(model.unit) parts.push(txt(right, panelBot + 22, 'ALL FIGURES ' + model.unit.toUpperCase(), 12, c.muted, {anchor: 'end', tracking: '0.05em'}));
+  parts.push(txt(32, panelBot + 22, 'Each mark sits at a bet’s median expected value (EV P50). Ranges run from P10 to P90 across ' + NSIM_TEXT + ' runs.', 12, c.muted));
 
   const H = panelBot + 40;
   const stress = P.conditions.stress.result;
@@ -594,19 +560,14 @@ function renderNarrow(model, sim, ctx){
   const W = Math.max(260, Math.round(ctx.width)), pad = 16;
   const P = prep(model, sim);
   const parts = [];
-  let y = 30;
-  const titleLines = measuredLines(model.title || 'Bets board', '400 21px ' + SERIF, W - pad * 2, measure);
-  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="' + pad + '" y="' + (y + i * 24) +
-    '" font-family="' + SERIF + '" font-size="21" font-weight="400" fill="' + c.ink + '">' +
-    esc(line) + '</text>'));
-  y += titleLines.length * 24 - 2;
-  parts.push(txt(pad, y, (P.flat.length + P.unscored.length) + ' bets · ' + model.groups.filter(g => g.bets.length).length + ' lanes · stake ' + amount(P.totalStake), 12, c.muted)); y += 12;
-  const receipt = conditionReceipt(P.conditions, pad, y, W - pad * 2, c, true, measure);
-  parts.push(...receipt.parts); y += receipt.height + 12;
+  const lead = heading({model, conditions: P.conditions, concentration: sim.concentration, facts: factsLine({totalStake: P.totalStake, bets: P.flat.length + P.unscored.length, unit: model.unit}), x: pad, width: W - pad * 2, top: 30, narrow: true, c, measure, titleSize: 18, size: 28});
+  parts.push(lead.svg);
+  const outcome = outcomeSection({conditions: P.conditions, x0: pad, x1: W - pad, y: lead.y + 6, narrow: true, c, measure});
+  parts.push(outcome.svg);
+  let y = outcome.y + 14;
   if(P.unscored.length){
-    const copy = 'NOT SCORED · ' + P.unscored.map(record => record.id + ' ' + record.b.name).join(', ');
-    for(const line of measuredLines(copy, '700 12px ' + SANS, W - pad * 2, measure)){
-      parts.push(txt(pad, y, line, 12, c.err, {weight: 700})); y += 13;
+    for(const line of measuredLines(unscoredLine(P), '600 13px ' + SANS, W - pad * 2, measure)){
+      parts.push(txt(pad, y, line, 13, c.err, {weight: 600})); y += 17;
     }
     y += 4;
   }

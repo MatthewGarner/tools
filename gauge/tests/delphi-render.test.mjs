@@ -29,9 +29,9 @@ function renderDelphi(){
   return renderOverlay(model, stats, ctx, {delphi, round1});
 }
 
-test('delphi overlay: header pill, pooled markers, round-1 strips, convergence line', () => {
+test('delphi overlay: round named, pooled markers, round-1 strips, convergence line', () => {
   const svg = renderDelphi();
-  assert.match(svg, /DELPHI ROUND 2/);
+  assert.match(svg, /Delphi round 2\./);
   assert.match(svg, /pooled/i);
   assert.match(svg, /round 1/i);
   assert.match(svg, /narrowed|barely moved|widened/i);
@@ -40,12 +40,12 @@ test('delphi overlay: header pill, pooled markers, round-1 strips, convergence l
 
 test('delphi overlay: prob median label becomes the pooled median', () => {
   const svg = renderDelphi();
-  assert.match(svg, /pooled median 50%/);
+  assert.match(svg, /Pooled median 50%/);
 });
 
 test('range panel scale covers round-1 extremes even when round 2 is narrower', () => {
   const svg = renderDelphi();
-  assert.match(svg, /round 1: 2–20/);          // the round-1 pooled band label
+  assert.match(svg, /Round 1: 2–20/);          // the round-1 pooled band label
 });
 
 test('without opts the overlay is byte-identical to before (regression guard)', () => {

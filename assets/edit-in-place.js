@@ -487,13 +487,14 @@ export function attachEditInPlace(preview, {kinds, onCommit, hitSlop = 0}){
        card's menu (which routes to the same field at a 44px row) instead of
        the field, and can't silently cycle a status pill. Gate on the tap
        landing inside the menu's own hit-rect, so a field that shares the line
-       but lives elsewhere (map's readout panel) keeps its direct edit. Fine
+       but lives elsewhere (map's readout panel) keeps its direct edit; `data-in-menu`
+       marks a field that belongs to the card but sits beside its hit-rect. Fine
        pointers are unchanged. */
     if(coarse() && !el.hasAttribute('data-menu') && el.dataset.line != null){
       const svg = el.closest('svg');
       if(svg) for(const m of svg.querySelectorAll('[data-menu][data-line="' + el.dataset.line + '"]')){
         const r = (m.querySelector('[data-hit]') || m).getBoundingClientRect();
-        if(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom){ el = m; break; }
+        if(el.hasAttribute('data-in-menu') || e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom){ el = m; break; }
       }
     }
     e.preventDefault();

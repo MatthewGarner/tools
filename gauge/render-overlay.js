@@ -11,7 +11,14 @@ import {resolveVerdict} from '../assets/verdict-core.js';
 import {displayTitle} from './parse.js';
 
 const WIDE_W = 960, NARROW = 520, MIN_W = 300;   // 300 floor matches bets' narrow clamp
-const ROW_H = 24, DOT_STEP = 11, DOT_R = 4.5;
+const ROW_H = 24, DOT_STEP = 13, DOT_R = 5.5;
+
+/* On screen the text should land near its real size: a phone or a middling pane is drawn at the width it has, a wide stage
+   on a wider sheet. Exports pass nothing and get WIDE_W. */
+export const overlayWidth = el => {
+  const w = el.clientWidth;
+  return !w || w >= WIDE_W && w < 1180 ? undefined : w >= 1180 ? 1240 : Math.max(w, 200);
+};
 
 /* keep a centred label inside the chart plane (narrow-only guard) */
 const clampX = (x, halfW, cw) => Math.max(halfW, Math.min(cw - halfW, x));
@@ -27,21 +34,13 @@ function niceTicks(lo, hi, target = 4){
   return out;
 }
 
-function pill(xRight, y, label, color, measure){
-  const up = label.toUpperCase();
-  const w = measure(up, '600 12px ' + SANS) + up.length * .72 + 16;
-  return '<rect x="' + (xRight - w) + '" y="' + y + '" width="' + w + '" height="18" rx="0" fill="' + tint(color) + '"/>' +
-    '<text x="' + (xRight - w / 2) + '" y="' + (y + 12.5) + '" text-anchor="middle" font-size="12"' +
-    ' font-weight="600" letter-spacing=".06em" fill="' + color + '">' + esc(up) + '</text>';
-}
-
 /* Each panel builder returns {h, body} with body in panel-local coords.
    `narrow` (and `wrapW` for messages) is the phone relayout: guarded branches
    only — the wide output stays byte-identical. */
 function messagePanel(msg, c, wrapW, measure){
-  const lines = wrapW ? wrapText(msg, '13px ' + SANS, wrapW, measure) : [msg];
-  return {h: 26 + (lines.length - 1) * 17, body: lines.map((t, i) =>
-    '<text x="0" y="' + (17 + i * 17) + '" font-size="13" fill="' + c.muted + '">' + esc(t) + '</text>').join('')};
+  const lines = wrapW ? wrapText(msg, '15px ' + SANS, wrapW, measure) : [msg];
+  return {h: 26 + (lines.length - 1) * 20, body: lines.map((t, i) =>
+    '<text x="0" y="' + (17 + i * 20) + '" font-size="15" fill="' + c.muted + '">' + esc(t) + '</text>').join('')};
 }
 
 function rangePanel(q, s, cw, c, dl, narrow, measure){
@@ -65,50 +64,50 @@ function rangePanel(q, s, cw, c, dl, narrow, measure){
     parts.push('<rect x="' + X(s.overlap.lo) + '" y="' + rowsTop + '" width="' +
       Math.max(2, X(s.overlap.hi) - X(s.overlap.lo)) + '" height="' + (axisY - rowsTop) +
       '" fill="' + tint(c.status.done) + '"/>');
-    const gLabel = 'overlap ' + fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + q.unit : '');
-    const gx = narrow ? clampX(X((s.overlap.lo + s.overlap.hi) / 2),
-      measure(gLabel, '600 12px ' + SANS) / 2, cw) : X((s.overlap.lo + s.overlap.hi) / 2);
+    const gLabel = 'Everyone includes ' + fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + q.unit : '');
+    const gx = clampX(X((s.overlap.lo + s.overlap.hi) / 2),
+      measure(gLabel, '600 13px ' + SANS) / 2, cw);
     parts.push('<text x="' + gx + '" y="' + (rowsTop - 6) +
-      '" text-anchor="middle" font-size="12" font-weight="600" fill="' + c.status.done + '">overlap ' +
-      fmt(s.overlap.lo) + '–' + fmt(s.overlap.hi) + (q.unit ? ' ' + esc(q.unit) : '') + '</text>');
+      '" text-anchor="middle" font-size="13" font-weight="600" fill="' + c.status.done + '">' + esc(gLabel) + '</text>');
   }
   s.rows.forEach((r, i) => {
     const y = rowsTop + i * ROW_H + ROW_H / 2;
     if(r.name) parts.push('<text x="' + (labelW - 10) + '" y="' + (y + 4) +
-      '" text-anchor="end" font-size="12" fill="' + c.muted + '">' + esc(r.name) + '</text>');
+      '" text-anchor="end" font-size="13" fill="' + c.muted + '">' + esc(r.name) + '</text>');
     parts.push('<line x1="' + X(r.low) + '" y1="' + y + '" x2="' + X(r.high) + '" y2="' + y +
-      '" stroke="' + c.accent + '" stroke-width="2.5" stroke-linecap="round"/>');
-    for(const v of [r.low, r.high]) parts.push('<line x1="' + X(v) + '" y1="' + (y - 5) +
-      '" x2="' + X(v) + '" y2="' + (y + 5) + '" stroke="' + c.accent + '" stroke-width="2.5"/>');
-    parts.push('<circle cx="' + X(r.mid) + '" cy="' + y + '" r="3" fill="' + c.accent + '"/>');
+      '" stroke="' + c.accent + '" stroke-opacity=".4" stroke-width="5"/>');
+    parts.push('<circle cx="' + X(r.mid) + '" cy="' + y + '" r="5" fill="' + c.accent + '"/>');
   });
   if(dl){
     const d = dl.d, prev = dl.prev;
     const py = rowsTop + s.rows.length * ROW_H + ROW_H / 2;
     if(d.pooledRange){
       parts.push('<line x1="' + X(d.pooledRange[0]) + '" y1="' + py + '" x2="' + X(d.pooledRange[1]) +
-        '" y2="' + py + '" stroke="' + c.ink + '" stroke-width="4" stroke-linecap="round"/>');
-      parts.push('<circle cx="' + X(d.pooledMid) + '" cy="' + py + '" r="4" fill="' + c.ink +
-        '" stroke="' + c.card + '" stroke-width="1.5"/>');
-      parts.push('<text x="' + x1 + '" y="' + (py - 8) + '" text-anchor="end" font-size="12"' +
-        ' font-weight="600" fill="' + c.ink + '">pooled ' + fmt(d.pooledRange[0]) + '–' +
+        '" y2="' + py + '" stroke="' + c.ink + '" stroke-width="5"/>');
+      parts.push('<circle cx="' + X(d.pooledMid) + '" cy="' + py + '" r="5" fill="' + c.ink +
+        '" stroke="' + c.bg + '" stroke-width="1.5"/>');
+      parts.push('<text x="' + x1 + '" y="' + (py - 8) + '" text-anchor="end" font-size="13"' +
+        ' font-weight="600" fill="' + c.ink + '">Pooled ' + fmt(d.pooledRange[0]) + '–' +
         fmt(d.pooledRange[1]) + (q.unit ? ' ' + esc(q.unit) : '') + '</text>');
     }
     if(prev && prev.pooled){
       const ry = py + ROW_H;
       parts.push('<line x1="' + X(prev.pooled.lo) + '" y1="' + ry + '" x2="' + X(prev.pooled.hi) +
         '" y2="' + ry + '" stroke="' + c.muted + '" stroke-width="1.5" stroke-dasharray="5 4"/>');
-      parts.push('<text x="' + x1 + '" y="' + (ry - 8) + '" text-anchor="end" font-size="12" fill="' +
-        c.muted + '">round 1: ' + fmt(prev.pooled.lo) + '–' + fmt(prev.pooled.hi) + '</text>');
+      parts.push('<text x="' + x1 + '" y="' + (ry - 8) + '" text-anchor="end" font-size="13" fill="' +
+        c.muted + '">Round 1: ' + fmt(prev.pooled.lo) + '–' + fmt(prev.pooled.hi) + '</text>');
     }
   }
   parts.push('<line x1="' + x0 + '" y1="' + axisY + '" x2="' + x1 + '" y2="' + axisY +
     '" stroke="' + c.border + '"/>');
-  for(const t of niceTicks(lo, hi, narrow ? 3 : 4)) parts.push('<text font-family="' + MONO_FONT + '" x="' + X(t) + '" y="' + (axisY + 16) +
-    '" text-anchor="middle" font-size="12" fill="' + c.muted + '">' + fmt(t) + '</text>');
-  if(q.unit) parts.push('<text x="' + x1 + '" y="' + (axisY + 32) +
-    '" text-anchor="end" font-size="12" fill="' + c.muted + '">' + esc(q.unit) + '</text>');
-  return {h: axisY + (q.unit ? 38 : 24), body: parts.join('')};
+  /* the unit is said once, on the last tick; a label near an edge stays inside the drawing */
+  const ticks = niceTicks(lo, hi, narrow ? 3 : 4);
+  ticks.forEach((t, i) => {
+    const label = fmt(t) + (q.unit && i === ticks.length - 1 ? ' ' + q.unit : '');
+    parts.push('<text x="' + clampX(X(t), measure(label, '13px ' + SANS) / 2, cw).toFixed(1) + '" y="' + (axisY + 18) +
+      '" text-anchor="middle" font-size="13" fill="' + c.muted + '">' + esc(label) + '</text>');
+  });
+  return {h: axisY + 24, body: parts.join('')};
 }
 
 function probPanel(s, cw, c, dl, narrow, measure){
@@ -128,45 +127,43 @@ function probPanel(s, cw, c, dl, narrow, measure){
   const parts = [];
   const mx = X(s.median);
   parts.push('<line x1="' + mx + '" y1="' + top + '" x2="' + mx + '" y2="' + axisY +
-    '" stroke="' + c.ink + '" stroke-width="1.5" stroke-dasharray="4 3"/>');
-  const mLabel = (dl ? 'pooled median ' : 'median ') + Math.round(s.median) + '%';
-  const mlx = narrow ? clampX(mx, measure(mLabel, '600 12px ' + SANS) / 2, cw) : mx;
-  parts.push('<text x="' + mlx + '" y="' + (top - 4) + '" text-anchor="middle" font-size="12"' +
-    ' font-weight="600" fill="' + c.ink + '">' + (dl ? 'pooled median ' : 'median ') +
-    Math.round(s.median) + '%</text>');
+    '" stroke="' + c.ink + '" stroke-width="1.5"/>');
+  const mLabel = (dl ? 'Pooled median ' : 'Median ') + Math.round(s.median) + '%';
+  const mlx = clampX(mx, measure(mLabel, '600 13px ' + SANS) / 2, cw);
+  parts.push('<text x="' + mlx + '" y="' + (top - 4) + '" text-anchor="middle" font-size="13"' +
+    ' font-weight="600" fill="' + c.ink + '">' + mLabel + '</text>');
   for(const d of dots) parts.push('<circle cx="' + d.x + '" cy="' + (baseY - DOT_R - d.stack * DOT_STEP) +
-    '" r="' + DOT_R + '" fill="' + c.accent + '" fill-opacity=".85"/>');
+    '" r="' + DOT_R + '" fill="' + c.accent + '" stroke="' + c.bg + '"/>');
   parts.push('<line x1="0" y1="' + axisY + '" x2="' + cw + '" y2="' + axisY + '" stroke="' + c.border + '"/>');
-  for(const t of [0, 25, 50, 75, 100]) parts.push('<text font-family="' + MONO_FONT + '" x="' + X(t) + '" y="' + (axisY + 16) +
-    '" text-anchor="middle" font-size="12" fill="' + c.muted + '">' + t + '%</text>');
+  for(const t of [0, 25, 50, 75, 100]) parts.push('<text font-family="' + MONO_FONT + '" x="' + X(t) + '" y="' + (axisY + 18) +
+    '" text-anchor="' + (t === 0 ? 'start' : t === 100 ? 'end' : 'middle') + '" font-size="13" fill="' + c.muted + '">' + t + '%</text>');
   let h = axisY + 24;
   if(dl && dl.prev && dl.prev.rows && dl.prev.rows.length > 1){
     /* compact round-1 strip; replaces the camps annotation in delphi view */
     const p = dl.prev;
     const pmin = p.rows[0].value, pmax = p.rows[p.rows.length - 1].value;
-    const sy = axisY + 38;                 // clear of the axis tick labels
+    const sy = axisY + 44;                 // clear of the axis tick labels
     parts.push('<line x1="' + X(pmin) + '" y1="' + sy + '" x2="' + X(pmax) + '" y2="' + sy +
       '" stroke="' + c.muted + '" stroke-width="1.5" stroke-dasharray="5 4"/>');
     parts.push('<line x1="' + X(p.median) + '" y1="' + (sy - 4) + '" x2="' + X(p.median) +
       '" y2="' + (sy + 4) + '" stroke="' + c.muted + '" stroke-width="1.5"/>');
-    parts.push('<text x="' + cw + '" y="' + (sy - 6) + '" text-anchor="end" font-size="12" fill="' +
-      c.muted + '">round 1: ' + Math.round(pmin) + '–' + Math.round(pmax) + '%, median ' +
+    parts.push('<text x="' + cw + '" y="' + (sy - 6) + '" text-anchor="end" font-size="13" fill="' +
+      c.muted + '">Round 1: ' + Math.round(pmin) + '–' + Math.round(pmax) + '%, median ' +
       Math.round(p.median) + '%</text>');
     h = sy + 14;
   } else if(s.camps && !dl){
     for(const camp of [s.camps.lo, s.camps.hi]) parts.push('<text font-family="' + MONO_FONT + '" x="' +
-      (narrow ? clampX(X(camp.center), measure(camp.n + ' here', '600 12px ' + MONO_FONT) / 2, cw) : X(camp.center)) + '" y="' +
-      (axisY + 32) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' +
+      clampX(X(camp.center), measure(camp.n + ' here', '600 13px ' + MONO_FONT) / 2, cw) + '" y="' +
+      (axisY + 38) + '" text-anchor="middle" font-size="13" font-weight="600" fill="' +
       c.status.risk + '">' + camp.n + ' here</text>');
-    h = axisY + 40;
+    h = axisY + 44;
   }
   return {h, body: parts.join('')};
 }
 
-/* Confidence auction reveal: a bar per option (chip share; conviction winner in
-   full accent), the first-choice count, an outlined SHOW OF HANDS pill on the
-   stated winner, and a dot strip under each bar (one dot per person's allocation
-   to that option, on a 0–100 scale). measure (not dl — chips are delphi-excluded). */
+/* Confidence auction reveal: a bar per option (chip share; the conviction winner in full accent), the first-choice
+   count with the most of them named, and a dot strip under each bar (one dot per person's allocation to that option,
+   on a 0–100 scale). measure (not dl: chips are delphi-excluded). */
 // Two people often give exactly the same number of chips. Keep their dots
 // on the true scale and stack names that would otherwise be printed together.
 function allocationDots(parts, values, rows, X, right, dy, c, measure){
@@ -177,15 +174,17 @@ function allocationDots(parts, values, rows, X, right, dy, c, measure){
   });
   values.map((v,k)=>({x:X(v),name:rows[k]?.name})).sort((a,b)=>a.x-b.x).forEach(({x,name})=>{
     if(!name)return;
-    const half = measure(name,'12px ' + SANS)/2;
+    const half = measure(name,'13px ' + SANS)/2;
     const center = Math.max(half,Math.min(x,right-half));
     let lane = ends.findIndex(end=>end+8<=center-half);
     if(lane<0)lane=ends.length;
     ends[lane]=center+half;
-    parts.push('<text x="' + center.toFixed(1) + '" y="' + (dy+16+lane*16) + '" text-anchor="middle" font-size="12" fill="' + c.muted + '">' + esc(name) + '</text>');
+    parts.push('<text x="' + center.toFixed(1) + '" y="' + (dy+16+lane*16) + '" text-anchor="middle" font-size="13" fill="' + c.muted + '">' + esc(name) + '</text>');
   });
   return ends.length * 16;
 }
+
+const votesText = (o, most) => o.votes + ' first choice' + (o.votes === 1 ? '' : 's') + (most ? ', the most' : '');
 
 function chipsPanel(q, s, cw, c, measure, narrow){
   const named = s.rows.some(r => r.name);
@@ -197,67 +196,54 @@ function chipsPanel(q, s, cw, c, measure, narrow){
     let yy = 0;
     s.perOption.forEach((o, j) => {
       const isConv = j === s.conviction, isStated = j === s.stated;
-      const right = Math.round(o.share) + '% · ' + o.votes + ' first choice' + (o.votes === 1 ? '' : 's');
-      const rightW = measure(right, '600 12px ' + MONO_FONT);
-      const labels = wrapText(o.option, '600 12px ' + SANS, Math.max(40, cw - rightW - 12), measure);
-      labels.forEach((label, line) => parts.push('<text x="0" y="' + (yy + 11 + line * 15) + '" font-size="12" font-weight="600" fill="' + c.ink + '">' + esc(label) + '</text>'));
-      parts.push('<text font-family="' + MONO_FONT + '" x="' + cw + '" y="' + (yy + 11) + '" text-anchor="end" font-size="12" font-weight="600" fill="' +
+      const right = Math.round(o.share) + '% · ' + votesText(o, isStated);
+      const rightW = measure(right, '600 13px ' + MONO_FONT);
+      const labels = wrapText(o.option, '600 13px ' + SANS, Math.max(40, cw - rightW - 12), measure);
+      labels.forEach((label, line) => parts.push('<text x="0" y="' + (yy + 11 + line * 15) + '" font-size="13" font-weight="600" fill="' + c.ink + '">' + esc(label) + '</text>'));
+      parts.push('<text font-family="' + MONO_FONT + '" x="' + cw + '" y="' + (yy + 11) + '" text-anchor="end" font-size="13" font-weight="600" fill="' +
         (isConv ? c.accent : c.muted) + '">' + esc(right) + '</text>');
       const barY = yy + Math.max(18, labels.length * 15 + 3), barH = 14;
       const w = Math.max(2, o.share / 100 * cw);
-      parts.push('<rect x="0" y="' + barY + '" width="' + w.toFixed(1) + '" height="' + barH + '" rx="3" fill="' +
+      parts.push('<rect x="0" y="' + barY + '" width="' + w.toFixed(1) + '" height="' + barH + '" fill="' +
         (isConv ? c.accent : tint(c.accent)) + '"' + (isConv ? '' : ' stroke="' + c.accent + '"') + '/>');
       const dy = barY + barH + 11;
       const showNames = named && s.n <= 8;
       yy = dy + 8 + allocationDots(parts,o.allocs,showNames ? s.rows : [],X,cw,dy,c,measure);
-      if(isStated){
-        const sohW = measure('FIRST CHOICES', '600 12px ' + SANS) + 16;
-        parts.push('<rect x="0" y="' + yy + '" width="' + sohW.toFixed(1) + '" height="18" rx="0" fill="none" stroke="' + c.ink + '"/>' +
-          '<text x="' + (sohW / 2).toFixed(1) + '" y="' + (yy + 12.5) + '" text-anchor="middle" font-size="12"' +
-          ' font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">FIRST CHOICES</text>');
-        yy += 24;
-      }
       yy += 8;
     });
     let h = Math.max(26, yy - 6);
     if(s.abstentions){
-      parts.push('<text x="0" y="' + (h + 4) + '" font-size="12" fill="' + c.muted + '">' +
+      parts.push('<text x="0" y="' + (h + 4) + '" font-size="13" fill="' + c.muted + '">' +
         s.abstentions + ' gave equal chips to their top options</text>');
       h += 18;
     }
     return {h, body: parts.join('')};
   }
-  const labelW = Math.min(260, Math.max(64, ...s.perOption.map(o => Math.min(260, measure(o.option, '600 12px ' + SANS) + 12))));
+  const labelW = Math.min(260, Math.max(64, ...s.perOption.map(o => Math.min(260, measure(o.option, '600 13px ' + SANS) + 12))));
   const x0 = labelW, barW = cw - x0;
   const X = v => x0 + Math.max(0, Math.min(100, v)) / 100 * barW;
   const parts = [];
   let yy = 0;
   s.perOption.forEach((o, j) => {
-    const labels = wrapText(o.option, '600 12px ' + SANS, labelW - 8, measure);
+    const labels = wrapText(o.option, '600 13px ' + SANS, labelW - 8, measure);
     const rowH = Math.max(46, labels.length * 15 + 31);
     const y = yy;
     const isConv = j === s.conviction, isStated = j === s.stated;
     const barY = y + 2, barH = 14;
     const w = Math.max(2, o.share / 100 * barW);
-    labels.forEach((label, line) => parts.push('<text x="0" y="' + (barY + 11 + line * 15) + '" font-size="12" font-weight="600" fill="' + c.ink + '">' + esc(label) + '</text>'));
-    parts.push('<rect x="' + x0 + '" y="' + barY + '" width="' + w.toFixed(1) + '" height="' + barH + '" rx="3" fill="' +
+    labels.forEach((label, line) => parts.push('<text x="0" y="' + (barY + 11 + line * 15) + '" font-size="13" font-weight="600" fill="' + c.ink + '">' + esc(label) + '</text>'));
+    parts.push('<rect x="' + x0 + '" y="' + barY + '" width="' + w.toFixed(1) + '" height="' + barH + '" fill="' +
       (isConv ? c.accent : tint(c.accent)) + '"' + (isConv ? '' : ' stroke="' + c.accent + '"') + '/>');
-    parts.push('<text font-family="' + MONO_FONT + '" x="' + (x0 + w + 6).toFixed(1) + '" y="' + (barY + 11) + '" font-size="12" font-weight="600" fill="' + c.ink + '">' + Math.round(o.share) + '%</text>');
-    const votesLabel = o.votes + ' first choice' + (o.votes === 1 ? '' : 's');
-    parts.push('<text font-family="' + MONO_FONT + '" x="' + cw + '" y="' + (barY + 11) + '" text-anchor="end" font-size="12" fill="' + (isConv ? c.accent : c.muted) + '">' + votesLabel + '</text>');
-    if(isStated){
-      const vw = measure(votesLabel, '12px ' + MONO_FONT), sohW = measure('FIRST CHOICES', '600 12px ' + SANS) + 16;
-      const xR = cw - vw - 12;
-      parts.push('<rect x="' + (xR - sohW).toFixed(1) + '" y="' + (barY - 2) + '" width="' + sohW.toFixed(1) + '" height="18" rx="0" fill="none" stroke="' + c.ink + '"/>' +
-        '<text x="' + (xR - sohW / 2).toFixed(1) + '" y="' + (barY + 10.5) + '" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".06em" fill="' + c.ink + '">FIRST CHOICES</text>');
-    }
+    parts.push('<text font-family="' + MONO_FONT + '" x="' + (x0 + w + 6).toFixed(1) + '" y="' + (barY + 11) + '" font-size="13" font-weight="600" fill="' + c.ink + '">' + Math.round(o.share) + '%</text>');
+    const votesLabel = votesText(o, isStated);
+    parts.push('<text font-family="' + MONO_FONT + '" x="' + cw + '" y="' + (barY + 11) + '" text-anchor="end" font-size="13"' + (isStated ? ' font-weight="600"' : '') + ' fill="' + (isStated ? c.ink : c.muted) + '">' + votesLabel + '</text>');
     const dy = barY + barH + 11;
     const namesH = allocationDots(parts,o.allocs,named && s.n <= 8 ? s.rows : [],X,cw,dy,c,measure);
     yy += Math.max(rowH, dy - y + namesH + 12);
   });
   let h = yy + 2;
   if(s.abstentions){
-    parts.push('<text x="0" y="' + (h + 4) + '" font-size="12" fill="' + c.muted + '">' +
+    parts.push('<text x="0" y="' + (h + 4) + '" font-size="13" fill="' + c.muted + '">' +
       s.abstentions + ' gave equal chips to their top options</text>');
     h += 18;
   }
@@ -278,7 +264,7 @@ const meanText = o => o.mean.toFixed(1);
 function rankPanel(q, s, cw, c, measure, narrow){
   const k = q.options.length, n = s.n, parts = [];
   const track = c.track || c.border;
-  const FONT = '600 12px ' + SANS;
+  const FONT = '600 13px ' + SANS;
   const numW = narrow ? 22 : 28;
   const gapRow = j => s.brackets.some(p => p.at === j) ? 20 : 8;
   let x0, cellW, labelW, rightX;
@@ -287,7 +273,7 @@ function rankPanel(q, s, cw, c, measure, narrow){
     cellW = Math.floor((cw - x0 - 2 * (k - 1)) / k);
   } else {
     labelW = Math.min(230, Math.max(80, ...q.options.map(o => measure(o, FONT) + 12)));
-    const rightW = Math.max(...s.perOption.map(o => measure('mean ' + meanText(o) + ' · ' + o.first + ' of ' + n + ' first', '12px ' + SANS))) + 4;
+    const rightW = Math.max(...s.perOption.map(o => measure('mean ' + meanText(o) + ' · ' + o.first + ' of ' + n + ' first', '13px ' + SANS))) + 4;
     x0 = numW + labelW + 12;
     cellW = Math.min(48, Math.floor((cw - x0 - rightW - 16 - 2 * (k - 1)) / k));
     rightX = x0 + k * cellW + 2 * (k - 1) + 16;
@@ -296,7 +282,7 @@ function rankPanel(q, s, cw, c, measure, narrow){
   let y = 0;
   /* place captions over the strip: 1st … kth */
   for(let p = 0; p < k; p++) parts.push('<text font-family="' + MONO_FONT + '" x="' + (x0 + p * (cellW + 2) + cellW / 2) + '" y="' + (y + 10) +
-    '" text-anchor="middle" font-size="12" fill="' + c.muted + '">' + ordinal(p + 1) + '</text>');
+    '" text-anchor="middle" font-size="13" fill="' + c.muted + '">' + ordinal(p + 1) + '</text>');
   y += 16;
   const tops = [];
   s.order.forEach((j, pos) => {
@@ -308,16 +294,16 @@ function rankPanel(q, s, cw, c, measure, narrow){
     tops.push(top);
     parts.push('<text font-family="' + MONO_FONT + '" x="0" y="' + (top + 13) + '" font-size="13" font-weight="700" fill="' + c.ink + '">' + (pos + 1) + '</text>');
     lines.forEach((t, i) => parts.push('<text x="' + numW + '" y="' + (top + 13 + i * 15) +
-      '" font-size="12" font-weight="600" fill="' + c.ink + '">' + esc(t) + '</text>'));
+      '" font-size="13" font-weight="600" fill="' + c.ink + '">' + esc(t) + '</text>'));
     let stripY, rowH;
     if(narrow){
       const ry = top + 13 + lines.length * 15;
-      parts.push('<text x="' + numW + '" y="' + (ry - 1) + '" font-size="12" fill="' + c.muted + '">' + esc(right) + '</text>');
+      parts.push('<text x="' + numW + '" y="' + (ry - 1) + '" font-size="13" fill="' + c.muted + '">' + esc(right) + '</text>');
       stripY = ry + 5;
       rowH = stripY - top + 18;
     } else {
       stripY = top + Math.max(0, (lines.length * 15 - 18) / 2);
-      parts.push('<text x="' + rightX + '" y="' + (stripY + 13) + '" font-size="12" fill="' + c.muted + '">' + esc(right) + '</text>');
+      parts.push('<text x="' + rightX + '" y="' + (stripY + 13) + '" font-size="13" fill="' + c.muted + '">' + esc(right) + '</text>');
       rowH = Math.max(lines.length * 15 + 2, 18);
     }
     share.forEach((f, p) => {
@@ -329,8 +315,8 @@ function rankPanel(q, s, cw, c, measure, narrow){
       const op = rankOpacity(f);
       parts.push('<rect x="' + cx + '" y="' + stripY + '" width="' + cellW + '" height="18" fill="' + c.accent +
         '" fill-opacity="' + op + '"/>');
-      parts.push('<text font-family="' + MONO_FONT + '" x="' + (cx + cellW / 2) + '" y="' + (stripY + 13) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' +
-        (op >= 0.7 ? c.card : c.ink) + '">' + o.counts[p] + '</text>');
+      parts.push('<text font-family="' + MONO_FONT + '" x="' + (cx + cellW / 2) + '" y="' + (stripY + 13) + '" text-anchor="middle" font-size="13" font-weight="600" fill="' +
+        (op >= 0.7 ? c.bg : c.ink) + '">' + o.counts[p] + '</text>');
     });
     y = top + rowH + gapRow(pos);
   });
@@ -339,22 +325,22 @@ function rankPanel(q, s, cw, c, measure, narrow){
     const a = tops[pair.at], b = tops[pair.at + 1];
     const x = 8;
     parts.push('<path d="M' + (x + 3) + ' ' + (a + 19) + 'H' + x + 'V' + (b - 5) + 'H' + (x + 3) + '" fill="none" stroke="' + c.status.risk + '" stroke-width="1.5"/>');
-    parts.push('<text x="' + numW + '" y="' + (b - 6) + '" font-size="12" font-weight="600" fill="' + c.status.risk + '">split ' +
+    parts.push('<text x="' + numW + '" y="' + (b - 6) + '" font-size="13" font-weight="600" fill="' + c.status.risk + '">split ' +
       pair.agree + '–' + pair.against + '</text>');
   });
   y -= gapRow(k - 1) - 6;
   /* two camps: one line each, the camp's own pooled order, inside the panel */
   s.camps.forEach(camp => {
     const text = camp.size + ' people: ' + camp.order.map(j => q.options[j]).join(', ');
-    const lines = wrapText(text, '12px ' + SANS, cw, measure);
+    const lines = wrapText(text, '13px ' + SANS, cw, measure);
     y += 6;
-    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 15) + '" font-size="12" fill="' + c.ink + '">' + esc(t) + '</text>'));
+    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 15) + '" font-size="13" fill="' + c.ink + '">' + esc(t) + '</text>'));
     y += lines.length * 15;
   });
   if(s.W != null){
     const small = 'agreement W ' + s.W.toFixed(2) + ' (0 = none, 1 = identical orders)';
-    const lines = narrow ? wrapText(small, '12px ' + SANS, cw, measure) : [small];
-    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 14) + '" font-size="12" fill="' + c.muted + '">' + esc(t) + '</text>'));
+    const lines = narrow ? wrapText(small, '13px ' + SANS, cw, measure) : [small];
+    lines.forEach((t, i) => parts.push('<text x="0" y="' + (y + 11 + i * 14) + '" font-size="13" fill="' + c.muted + '">' + esc(t) + '</text>'));
     y += 6 + lines.length * 14;
   }
   return {h: y + 2, body: parts.join('')};
@@ -368,110 +354,78 @@ export function renderOverlay(model, stats, ctx, opts = {}){
      the phone preview passes its container width and re-lays-out below 520 */
   const W = opts.width ? Math.max(MIN_W, Math.round(opts.width)) : WIDE_W;
   const narrow = W < NARROW;
-  const PAD = narrow ? 16 : 28, PP = narrow ? 12 : 18;    // page pad, panel pad
-  const panelW = W - PAD * 2, cw = panelW - PP * 2;
+  const PAD = narrow ? 16 : 28;
+  /* with room, each question is read on the left and drawn on the right */
+  const panelW = W - PAD * 2, side = W >= 760, leftW = side ? Math.min(380, Math.round(panelW * .3)) : panelW, cw = side ? panelW - leftW - 48 : panelW;
   const count = Math.max(0, ...stats.map(s => s.n));
 
   /* header */
   const head = [];
-  let y = PAD + 24;
-  if(delphi && narrow){    // no room beside the title — the pill gets its own row
-    head.push(pill(W - PAD, PAD - 4, 'Delphi round 2', c.accent, measure));
-    y += 24;
-  }
-  const title = displayTitle(model, 'Group estimates');
-  /* a long title wraps inside the panel; past four lines it is cut at a word and ends in an ellipsis */
-  const titleW = panelW - (delphi && !narrow ? 180 : 0), titleFont = '400 26px ' + SERIF;
-  const titleLines = clipLines(wrapText(title, titleFont, titleW, measure), 4, titleFont, titleW, measure).lines;
-  titleLines.forEach((t, i) => {
-    if(i) y += 26;
-    head.push('<text x="' + PAD + '" y="' + y + '" font-family="' + SERIF +
-      '" font-size="26" font-weight="400" fill="' + c.ink + '">' + esc(t) + '</text>');
+  const vv = resolveVerdict(model.verdict, delphi ? delphiVerdictOf(delphi) : verdictOf(stats));   // the author's `verdict:` wins
+  const titleSize = vv.line ? (narrow ? 18 : 20) : 26, titleFont = '400 ' + titleSize + 'px ' + SERIF;
+  let y = PAD + 12;
+  /* title, then the answer. A long title wraps; past four lines it is cut at a word and ends in an ellipsis. */
+  clipLines(wrapText(displayTitle(model, 'Group estimates'), titleFont, panelW, measure), 4, titleFont, panelW, measure).lines.forEach(t => {
+    head.push('<text data-title-line="" x="' + PAD + '" y="' + y + '" font-family="' + SERIF +
+      '" font-size="' + titleSize + '" font-weight="400" fill="' + (vv.line ? c.muted : c.ink) + '">' + esc(t) + '</text>');
+    y += Math.round(titleSize * 1.2);
   });
-  if(delphi && !narrow) head.push(pill(W - PAD, PAD + 6, 'Delphi round 2', c.accent, measure));
-  y += 24;
-  if(sample){
-    // The disclosure must remain readable on phones and in the exported artefact.
-    const disclosure = narrow ? ['SAMPLE DATA', 'NOT PARTICIPANT DATA'] :
-      ['SAMPLE DATA · NOT PARTICIPANT DATA'];
-    for(const line of disclosure){
-      head.push('<text x="' + PAD + '" y="' + y + '" font-size="12" font-weight="700" letter-spacing="1" fill="' +
-        c.accent + '">' + line + '</text>');
-      y += 20;
-    }
-  }
-  /* The Swiss 6b verdict, drawn INTO the artefact: this is gauge's one display
-     verdict (the HTML console keeps only a plain supporting headline), so the
-     export carries the finding wherever it's pasted. Red discipline: the line is
-     ink and exactly ONE run — the key figure — is brandText. It is NOT accent;
-     the old wholly-accent 14px line put data blue on a verdict. Narrow re-wraps
-     at 17px; exports never pass a width, so they stay pinned to the 24px block. */
-  /* `verdict:` (2026-07-31): the author's override, resolved before the band. */
-  const vv = resolveVerdict(model.verdict, delphi ? delphiVerdictOf(delphi) : verdictOf(stats));
+  /* The finding is drawn into the artefact, so an export carries it wherever it is pasted: ink, with one coloured key figure. */
   if(vv.line){
-    const block = svgVerdict({x: PAD, y, width: panelW, line: vv.line, fig: vv.fig,
+    const size = narrow ? 28 : 36;
+    const block = svgVerdict({x: PAD, y: y + 4, width: panelW, line: vv.line, fig: vv.fig,
       ink: c.ink, muted: c.muted, brandText: c.brandText || c.ink,
-      font: SERIF, numberFont: MONO_FONT, measure, size: narrow ? 17 : 24,
+      font: SERIF, numberFont: SERIF, measure, size,
       edit: opts.edit ? {raw: model.verdict ?? ''} : undefined});
     head.push(block.svg);
     y += block.height + 4;   // height already clears the last baseline by one advance
   }
-  const countText = count + (sample ? ' sample' : '') + ' response' + (count === 1 ? '' : 's') + ' · ' + stats.length + ' question' + (stats.length === 1 ? '' : 's') +
-    (sample ? ' · not live' : '') +
-    (delphi ? ' · final answers (round 2, with round 1 answers where not revised)' : '');
-  const countLines = narrow ? wrapText(countText, '12px ' + SANS, panelW, measure) : [countText];
-  countLines.forEach((t, i) => {
-    if(i) y += 16;
-    head.push('<text x="' + PAD + '" y="' + y + '" font-size="12" fill="' + c.muted + '">' + esc(t) + '</text>');
-  });
-  y += 18;
+  /* what the answers are: the disclosure must stay readable on a phone and in an export */
+  const note = (sample ? 'Sample data, not participant data. ' : delphi ? 'Delphi round 2. ' : '') +
+    count + ' response' + (count === 1 ? '' : 's') + ' to ' + stats.length + ' question' + (stats.length === 1 ? '' : 's') + '.' +
+    (delphi ? ' Round 1 answers stand where they were not revised.' : '');
+  for(const t of wrapText(note, '14px ' + SANS, panelW, measure)){
+    head.push('<text x="' + PAD + '" y="' + y + '" font-size="14" fill="' + (sample ? c.accent : c.muted) + '">' + esc(t) + '</text>');
+    y += 19;
+  }
+  y += 5;
 
   /* panels */
   const parts = [];
   stats.forEach((s, i) => {
     const q = s.question;
-    /* narrow: the status pill gets its own row, so the title wraps at full width
-       (the wide 110px pill reserve would leave next to nothing on a phone) */
-    const qLines = wrapText((i + 1) + '. ' + q.text, '600 15px ' + SANS, narrow ? cw : cw - 110, measure);
-    const pillRow = narrow ? 22 : 0;
+    const qFont = '400 24px ' + SERIF, qLines = wrapText((i + 1) + '. ' + q.text, qFont, leftW, measure);
     const dl = delphi && s.kind !== 'empty' && s.kind !== 'single'
       ? {d: delphi[i], prev: round1 ? round1[i] : null} : null;
     const isMsg = s.kind === 'empty' || s.kind === 'single';
-    const hLines = isMsg ? []
-      : narrow ? wrapText(dl ? delphi[i].headline : s.headline, '13px ' + SANS, cw, measure)
-      : [dl ? delphi[i].headline : s.headline];
-    const headH = pillRow + qLines.length * 20 + 24 + Math.max(0, hLines.length - 1) * 17;
-    const inner = isMsg ? messagePanel(s.headline, c, narrow ? cw : 0, measure)
-      : q.type === 'chips' ? (dl ? messagePanel(delphi[i].headline, c, narrow ? cw : 0, measure)
+    const status = isMsg ? null
+      : s.discuss ? ['Discuss', c.status.risk]
+      : ['Aligned', c.status.done];
+    const hLines = isMsg ? [] : wrapText(dl ? delphi[i].headline : s.headline, '15px ' + SANS, leftW, measure);
+    const headH = (isMsg ? 0 : 26) + qLines.length * 28 + 2 + hLines.length * 20;
+    const inner = isMsg ? messagePanel(s.headline, c, cw, measure)
+      : q.type === 'chips' ? (dl ? messagePanel(delphi[i].headline, c, cw, measure)
         : chipsPanel(q, s, cw, c, measure, narrow))
       : q.type === 'rank' ? rankPanel(q, s, cw, c, measure, narrow)
       : q.type === 'range' ? rangePanel(q, s, cw, c, dl, narrow, measure)
       : probPanel(s, cw, c, dl, narrow, measure);
-    const panelH = PP + headH + inner.h + PP;
+    const top = 14, gap = isMsg ? 6 : 22, chartX = side ? PAD + leftW + 48 : PAD, chartY = y + (side ? top + 6 : headH + gap);
+    const panelH = Math.ceil(side ? Math.max(headH, inner.h + 6) + top + 18 : headH + gap + inner.h + 22);
     parts.push('<rect data-gauge-question-index="' + i + '" x="' + PAD + '" y="' + y + '" width="' + panelW + '" height="' + panelH +
-      '" rx="0" fill="' + c.card + '" stroke="' + c.border + '"/>');
-    let ty = y + PP + 15 + pillRow;
+      '" fill="none"/><path d="M' + PAD + ' ' + (y + .5) + 'h' + panelW + '" stroke="' + c.border + '"/>');
+    let ty = y + top + 20;
     for(const lnText of qLines){
-      parts.push('<text x="' + (PAD + PP) + '" y="' + ty + '" font-size="15" font-weight="600" fill="' +
+      parts.push('<text x="' + PAD + '" y="' + ty + '" font-family="' + SERIF + '" font-size="24" font-weight="400" fill="' +
         c.ink + '">' + esc(lnText) + '</text>');
-      ty += 20;
+      ty += 28;
     }
-    const pillSpec = s.kind === 'empty' ? {label: 'no responses', color: c.muted}
-      : s.kind === 'single' ? {label: '1 response', color: c.muted}
-      : s.discuss ? {label: 'discuss', color: c.status.risk}
-      : {label: 'aligned', color: c.status.done};
-    parts.push(pill(PAD + panelW - PP, y + PP - 2, pillSpec.label, pillSpec.color, measure));
-    if(!isMsg){
-      hLines.forEach((t, k) => {
-        parts.push('<text x="' + (PAD + PP) + '" y="' + (ty - 2 + k * 17) + '" font-size="13" fill="' +
-          c.muted + '">' + esc(t) + '</text>');
-      });
-    }
-    parts.push('<g transform="translate(' + (PAD + PP) + ',' + (y + PP + headH) + ')">' + inner.body + '</g>');
-    y += panelH + 16;
+    if(status) parts.push('<text x="' + PAD + '" y="' + (ty - 3) + '" font-size="15" font-weight="600" fill="' + status[1] + '">' + status[0] + '</text>');
+    hLines.forEach((t, k) => parts.push('<text x="' + PAD + '" y="' + (ty + 18 + k * 20) + '" font-size="15" fill="' + c.muted + '">' + esc(t) + '</text>'));
+    parts.push('<g transform="translate(' + chartX + ',' + chartY + ')">' + inner.body + '</g>');
+    y += panelH;
   });
 
-  const H = Math.round(y + PAD - 16);
+  const H = Math.round(y + (narrow ? 0 : 8));
   /* pure display — no data-edit targets here, so a role="img" summary is
      safe (it never hides interactive descendants); the same headline is
      also mirrored as HTML next to this overlay (session.js/app.js) */

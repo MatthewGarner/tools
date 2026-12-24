@@ -32,9 +32,9 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
   .stage-head .metrics{margin:0 0 10px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
   .composition-bar #grouppicker{margin-left:0;flex-basis:100%}
 }
-.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:500 13px/1.4 var(--ui);color:var(--muted)}
 .narrow-composition-note{display:none;margin:0;flex-basis:100%;color:var(--muted);font-size:12px;line-height:1.4}
-@media (max-width:900px){.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:900px){.composition-label,#boardwindowlabel,.inspector-kicker,.receipt-ledger dt,.action-menu-label,.slide-set-kicker,.conditionality-label{font:500 13px/1.4 var(--ui);color:var(--muted)}
 .narrow-composition-note{display:block}}
 select.ctl{max-width:210px}
 .board-window[hidden]{display:none}
@@ -421,3 +421,4 @@ select.ctl:hover:not(:disabled){border-color:var(--ink)}
  .chapter-app .workspace.collapsed .railtab{font-size:13px;padding-inline:5px}
  .chapter-app #stylepicker button{letter-spacing:-.02em}
 }
+@media(max-width:900px){.chapter-app #workspace .stage > :not(.preview){margin-inline:var(--page-gutter)}}

@@ -6,7 +6,7 @@ import {DEFAULT_TEXT} from '../examples.js';
 const ctx={width:960,measure:(s,f)=>s.length*(parseFloat(f.match(/([\d.]+)px/)?.[1])||16)*.5};
 test('brief distinguishes approval scope, unresolved choice and qualifications',()=>{
  const svg=render(parse(DEFAULT_TEXT),ctx,{live:true,selected:'claim:policy'});
- for(const s of ['Fund the pilot. Keep launch open.','Pilot approved','Paid-tier launch remains undecided','Expected value compares authored','REASONS &amp; BASIS'])assert.ok(svg.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').includes(s),s);
+ for(const s of ['Fund the pilot. Keep launch open.','Pilot approved','Paid-tier launch remains undecided','Expected value compares authored','Reasons and basis'])assert.ok(svg.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').includes(s),s);
  assert.doesNotMatch(svg,/\d+ exhibits|\d+ lanes|no verdict yet/);assert.match(svg,/data-kind="claim" data-id="policy"/);
 });
 test('every view wraps phone content and retains its reading purpose',()=>{
@@ -14,14 +14,14 @@ test('every view wraps phone content and retains its reading purpose',()=>{
  const svg=render(parse(DEFAULT_TEXT+'\nview: '+view),{...ctx,width:390},{live:true});
  assert.match(svg,/width="390"/);assert.doesNotMatch(svg,/NaN|Infinity/);
  if(view==='brief')assert.ok(svg.includes('launch open.'));
- if(view==='compare')assert.ok(svg.includes('WHAT MUST BE TRUE'));
+ if(view==='compare')assert.ok(svg.includes('What must be true'));
  if(view==='review')assert.ok(svg.includes('Record a review'));
  }
 });
 test('legacy exhibits retain the full Paths assumption receipt',()=>{
  const model=parse('title: Legacy case\nDecision: Projection -> /roadmap/#x // Conditional only');
  model.exhibits[0].planning={role:'Delivery projection',scope:'One exact conditional plan outcome',basis:{source:'Growth <review>',known:[],assumed:[{key:'value',direction:'yes',date:'2026-09-05'}]}};
- const svg=render(model,ctx);assert.match(svg,/Assumed: value=yes @ 2026-09-05/);assert.match(svg,/Growth &lt;review&gt;/);assert.match(svg,/BASIS NOT STATED/);
+ const svg=render(model,ctx);assert.match(svg,/Assumed: value=yes @ 2026-09-05/);assert.match(svg,/Growth &lt;review&gt;/);assert.match(svg,/Basis not stated/);
 });
 test('selection controls have named keyboard targets and 44px hit areas',()=>{
  const svg=render(parse(DEFAULT_TEXT),ctx,{live:true});

@@ -93,9 +93,9 @@ test('Volvelle tells the author, and keeps the sentence out of the figure', () =
 test('the readings end above the picture they head', () => {
   const rows = svg => [...svg.matchAll(/<text[^>]* y="([\d.]+)"[^>]*>([^<]*)/g)].map(m => [+m[1], m[2]]);
   const m = build(LONG), sim = simulate(m);
-  for(const [svg, first] of [[renderQuadrant(m, sim, {colors}), /ODDS OF SUCCESS:/], [renderBoard(m, sim, {colors}), /^POSITION$/]]){
+  for(const [svg, first] of [[renderQuadrant(m, sim, {colors}), /^High odds/], [renderBoard(m, sim, {colors}), /^Bet$/]]){
     const all = rows(svg), next = Math.min(...all.filter(r => first.test(r[1])).map(r => r[0]));
-    const last = Math.max(...all.filter(r => /WORST 5%|ranges stay independent/.test(r[1])).map(r => r[0]));
+    const last = Math.max(...all.filter(r => /Worst 5%|independent$/.test(r[1])).map(r => r[0]));
     assert.ok(next - last >= 16, `${first}: ${last} then ${next}`);
   }
 });

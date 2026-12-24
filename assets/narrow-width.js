@@ -8,9 +8,11 @@
    threshold if it ever needs one — both default to the 520px the whole
    suite has settled on. */
 
+const MIN_DRAWING_WIDTH = 200;   // a pane caught mid-resize can be 1px wide
+
 export function narrowWidth(el, {threshold = 520, fallback} = {}){
   const w = el.clientWidth;
-  return (w && w < threshold) ? w : fallback;
+  return (w && w < threshold) ? Math.max(w, MIN_DRAWING_WIDTH) : fallback;
 }
 
 /* Observes `el`; calls onFlip() only when the narrow/wide bucket changes

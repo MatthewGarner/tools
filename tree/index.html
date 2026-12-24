@@ -127,7 +127,7 @@
       </details>
     </aside>
     <button class="railtab" id="railtab" aria-label="Toggle the editor panel">‹</button>
-    <section class="stage">
+    <section class="stage" data-drawing-margin>
       <div class="preview" id="preview" data-capability="views.decision-diagram"><p class="placeholder" data-boot>Enter text or load an example.</p></div>
       <!-- B3: the priced-insistence walk. ONE persistent slider, created once, living
            OUTSIDE #preview (the refresh loop innerHTMLs that container) — hidden until a
@@ -151,6 +151,7 @@
         <div class="zoomctl segmented" id="zoomctl" role="group" aria-label="Zoom"></div>
         <button class="btn" type="button" id="scenarios" aria-haspopup="dialog" title="Change assumptions, work backwards or value a test" disabled>Compare scenarios</button>
         <button class="btn" type="button" id="todecision" aria-haspopup="dialog" title="Keep one number as an estimate of its own" disabled>Link an estimate…</button>
+        <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
         <button class="btn primary" id="copypng" data-capability="presentationExports.png">Copy PNG</button>
         <details class="action-disclosure">
           <summary class="btn">Export</summary>
@@ -161,7 +162,6 @@
             <button class="btn" id="exportmd" type="button" aria-haspopup="dialog" disabled>Editable Markdown…</button>
           </div>
         </details>
-        <details class="action-disclosure" id="appearance"><summary class="btn">Appearance</summary><div class="action-menu"><div id="palettemenu"></div></div></details>
         <span class="method">Fixed inputs give exact values. Ranges use 60,000 runs with a fixed seed.</span>
       </div>
       <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>

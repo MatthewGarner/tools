@@ -181,7 +181,7 @@ test('alarm: classify + gate-layout of 1000 dots under 60ms', async () => {
   const pop = population();
   await timed(60, () => {
     const {dots} = classify(pop, {baseRate: 0.02, dprime: 2, t: 1.2});
-    layoutFlow(dots, [{split: d => d.alarm, fail: 'Quiet'}], {w: 900, h: 360, dotR: 3}, {passLabel: 'ALARM'});
+    layoutFlow(dots, [{split: d => d.alarm}], {w: 900, pitch: 15});
   });
 });
 

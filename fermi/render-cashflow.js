@@ -7,7 +7,6 @@ import {fmt} from './engine.js';
 import {pctProb, pctOne, cashflowMethod, linkWords, moneyTrio} from './words.js';
 import {mdEscape} from './md.js';
 
-const GUTTER = 62;   // the right gutter holds the axis end values, clear of the band and the line
 const f1 = n => (Math.round(n * 100) / 100).toString();
 const pctS = p => pctProb(p, 'whole');   // counted from the runs: whole percent
 /* deterministic money (axis labels, typed ranges): fmt's own figures. Sampled money prints to a shared
@@ -68,7 +67,7 @@ export function verdictLines(r){
   }
   const [m10, m50, m90] = trioOf(npv);
   const head = 'NPV P50 ' + m50 + '. 80% range ' + m10 + ' to ' + m90 + '.';
-  const bits = ['P(NPV > 0) ' + pctS(npv.pPos)];
+  const bits = [pctS(npv.pPos) + ' chance NPV is above zero'];
   if(r.outlay === false){
     bits.push('no outlay, so no payback or IRR');
     return {head, sub: bits.join(' · ')};
@@ -91,37 +90,35 @@ export function renderCashflow(r, spec, ctx){
   const W = nw ? Math.max(320, ctx.width) : 860, PAD = nw ? 16 : 36;   // 36: the distribution export's outer padding
   const measure = ctx.measure || (str => str.length * 6.2);   // the live page passes none on a wide stage
   const s = [];
-  const TOP = ctx.title ? 32 : 0;   // room for the model's title above the kicker, as the other exports show it
-  let y = PAD - 16 + TOP;
+  let y = PAD + (nw ? 4 : 6);
   if(ctx.title){
     let shown = ctx.title;
-    while(shown.length > 1 && measure(shown, '400 22px ' + SERIF) > W - PAD * 2) shown = shown.slice(0, -2).trimEnd() + '…';
-    s.push(txt(PAD, PAD + 8, shown, 22, c.ink, {weight: 400, family: SERIF}));
+    while(shown.length > 1 && measure(shown, '400 19px ' + SERIF) > W - PAD * 2) shown = shown.slice(0, -2).trimEnd() + '…';
+    s.push(txt(PAD, y, shown, 19, c.muted, {weight: 400, family: SERIF}));
+    y += 6;
   }
   /* one line at the wide width; broken to the stage's width on a phone, `lh` a line and `tail` after the last */
   const para = (text, size, fill, lh, tail, o) => {
     for(const ln of nw || ctx.measure ? wrapText(text, (o?.weight || 400) + ' ' + size + 'px ' + (o?.family || SANS), W - PAD * 2, measure) : [text]){ s.push(txt(PAD, y, ln, size, fill, o)); y += lh; }
     y += tail;
   };
-  s.push(txt(PAD, y + 14, (r.framing === 'runway' ? 'RUNWAY' : 'CASHFLOW') + (r.link ? ' · PERIODS ' + linkWords(r.link).toUpperCase() : ''),
-    12, c.muted, {weight: 600, tracking: 1}));
-  y += 38;
   const v = verdictLines(r);
-  para(v.head, 22, c.ink, 26, 0, {weight: 400, family: SERIF});
-  para(v.sub, 12.5, c.muted, nw ? 17 : 26, nw ? 9 : 0);
+  y += ctx.title ? 28 : 18;
+  para(v.head, nw ? 26 : 30, c.ink, nw ? 30 : 34, -8, {weight: 400, family: SERIF});
+  para(v.sub + (r.link ? ' · periods ' + linkWords(r.link) : ''), 13, c.muted, 18, nw ? 24 : 30);
 
   /* fan chart: cumulative cash, undiscounted */
   if(nw) y += 16;   // room for the caption's second line
-  const chW = W - PAD * 2 - GUTTER, chH = 190, top = y;
+  const chH = 220, top = y;
   const H = r.horizon;
   let lo = Math.min(0, ...r.band.map(b => b.p10));
   let hi = Math.max(0, ...r.band.map(b => b.p90));
   const padSpan = (hi - lo) * 0.06 || 1;
   lo -= padSpan; hi += padSpan;
+  const chW = W - PAD * 2 - 8 - Math.ceil(Math.max(...[hi - padSpan, lo + padSpan].map(v => measure(money(v), '400 12px ' + SANS))));   // the axis end values stand right of the plot, clear of the band and the line
   const X = t => PAD + t / H * chW;
   const Y = val => top + (chH - 30) * (1 - (val - lo) / (hi - lo));
-  s.push('<rect x="' + PAD + '" y="' + top + '" width="' + chW + '" height="' + (chH - 30) +
-    '" fill="none" stroke="' + c.border + '"/>');
+  s.push('<line x1="' + PAD + '" y1="' + (top + chH - 30) + '" x2="' + (PAD + chW) + '" y2="' + (top + chH - 30) + '" stroke="' + c.border + '"/>');
   const up = r.band.map((b, t) => f1(X(t)) + ',' + f1(Y(b.p90)));
   const down = r.band.map((b, t) => f1(X(t)) + ',' + f1(Y(b.p10))).reverse();
   s.push('<polygon points="' + up.concat(down).join(' ') + '" fill="' + tint(c.accent) + '"/>');
@@ -130,23 +127,24 @@ export function renderCashflow(r, spec, ctx){
   s.push('<line data-zero="" x1="' + PAD + '" y1="' + f1(Y(0)) + '" x2="' + (PAD + chW) + '" y2="' + f1(Y(0)) +
     '" stroke="' + c.ink + '" stroke-width="1" stroke-dasharray="4 3"/>');
   if(r.period.p50 !== null && r.outlay !== false){
-    const ex = X(r.period.p50);
+    const ex = X(r.period.p50), evInk = r.period.kind === 'cashout' ? c.err : c.ink;   // running out is the bad news; paying back is not
     s.push('<line data-event="" x1="' + f1(ex) + '" y1="' + top + '" x2="' + f1(ex) + '" y2="' + (top + chH - 30) +
-      '" stroke="' + c.err + '" stroke-width="1" stroke-dasharray="3 3"/>');
+      '" stroke="' + evInk + '" stroke-width="1" stroke-dasharray="3 3"/>');
     /* its label sits below the plot on the period row, centred on the line and kept off the year labels */
-    const evLabel = (r.period.kind === 'cashout' ? 'cash out' : 'payback') + ' P50';
+    const evLabel = (r.period.kind === 'cashout' ? 'Cash out' : 'Paid back') + ' P50';
     const evW = ctx.measure ? ctx.measure(evLabel, '600 12px ' + SANS) : evLabel.length * 6;
-    s.push(txt(Math.min(Math.max(ex, PAD + 70 + evW / 2), PAD + chW - 70 - evW / 2), top + chH - 10, evLabel, 12, c.err, {weight: 600, anchor: 'middle'}));
+    s.push(txt(Math.min(Math.max(ex, PAD + 70 + evW / 2), PAD + chW - 70 - evW / 2), top + chH - 10, evLabel, 12, evInk, {weight: 600, anchor: 'middle'}));
   } else {
     s.push('<g data-event="" display="none"></g>');
   }
   s.push(txt(PAD, top + chH - 10, periodWord(r.grain, 0), 12, c.muted));
   s.push(txt(PAD + chW, top + chH - 10, periodWord(r.grain, H), 12, c.muted, {anchor: 'end'}));
-  const cap = 'CUMULATIVE CASH (UNDISCOUNTED) · P10–P90 BAND, P50 LINE';
-  (nw ? cap.split(' · ') : [cap]).reverse().forEach((t, i) => s.push(txt(PAD, top - 6 - i * 16, t, 12, c.muted, {weight: 600, tracking: .35})));
-  /* the axis end values stand in the gutter to the right of the plot, level with the top and bottom of the axis */
-  s.push(txt(W - PAD, Y(hi - padSpan) + 4, money(hi - padSpan), 12, c.muted, {anchor: 'end'}));
-  s.push(txt(W - PAD, Y(lo + padSpan) + 4, money(lo + padSpan), 12, c.muted, {anchor: 'end'}));
+  const cap = 'Cumulative cash, undiscounted · line P50, band P10 to P90';
+  (nw ? cap.split(' · ') : [cap]).reverse().forEach((t, i) => s.push(txt(PAD, top - 8 - i * 16, t, 12, c.muted)));
+  /* level with the top, zero and the bottom of the axis */
+  s.push(txt(PAD + chW + 8, Y(hi - padSpan) + 4, money(hi - padSpan), 12, c.muted));
+  if(Math.min(Y(lo + padSpan) - Y(0), Y(0) - Y(hi - padSpan)) > 16) s.push(txt(PAD + chW + 8, Y(0) + 4, '0', 12, c.muted));
+  s.push(txt(PAD + chW + 8, Y(lo + padSpan) + 4, money(lo + padSpan), 12, c.muted));
   y = top + chH + 8;
 
   /* financing card — appended only when debt is sized, so existing renders
@@ -158,10 +156,9 @@ export function renderCashflow(r, spec, ctx){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    s.push(txt(PAD, y, 'FINANCING', 12, c.muted, {weight: 600, tracking: 1}));
-    y += 22;
-    para(fv.head, 18, c.ink, 22, 0, {weight: 600});
-    for(const ln of wrapText(fv.sub, '12.5px ' + SANS, W - PAD * 2, measure)){ s.push(txt(PAD, y, ln, 12.5, c.muted)); y += 17; }
+    y += 4;
+    para(fv.head, 22, c.ink, 26, -4, {weight: 400, family: SERIF});
+    for(const ln of wrapText(fv.sub.charAt(0).toUpperCase() + fv.sub.slice(1), '12.5px ' + SANS, W - PAD * 2, measure)){ s.push(txt(PAD, y, ln, 12.5, c.muted)); y += 17; }
     y += 16;
 
     // Keep the 12px paired-caption baselines 16px apart, including at the narrowest stage.
@@ -172,7 +169,7 @@ export function renderCashflow(r, spec, ctx){
     const axSpan = (axHi - axLo) || 0.1; axLo -= axSpan * 0.06; axHi += axSpan * 0.06;
     const axX0 = PAD + 90;   // the axis starts right of the row names: no rule runs under a label
     const XI = irr => axX0 + (irr - axLo) / (axHi - axLo) * (W - PAD - axX0);
-    for(const t of nw ? ['PROJECT vs EQUITY IRR', 'P10–P90 BAND, P50 MARK'] : ['PROJECT vs EQUITY IRR · P10–P90 BAND, P50 MARK']){ s.push(txt(PAD, y, t, 12, c.muted, {weight: 600, tracking: .35})); y += 16; }
+    for(const t of nw ? ['Project and equity IRR', 'Mark P50, band P10 to P90'] : ['Project and equity IRR · mark P50, band P10 to P90']){ s.push(txt(PAD, y, t, 12, c.muted)); y += 16; }
     y -= 4;
     const grid = [[0, '0%'], [d.costOfDebt, 'debt ' + pct1(d.costOfDebt)]].filter(([gx]) => gx >= axLo && gx <= axHi).sort((p, q) => p[0] - q[0]);
     const gridAt = s.length, shut = [];   // the gridlines are drawn after the rows, in two or more pieces where a value label stands
@@ -182,8 +179,8 @@ export function renderCashflow(r, spec, ctx){
       s.push(txt(flip ? xx - 3 : xx + 3, y + 9, lbl, 12, c.muted, {family: MONO_FONT, anchor: flip ? 'end' : undefined}));
     });
     let ry = y + 10;
-    for(const [name, qd, col] of [['UNLEVERED', d.unlevIrr, c.muted], ['LEVERED', d.levIrr, c.accent]]){
-      s.push(txt(PAD, ry + 14, name, 12, c.ink, {weight: 600, tracking: 0.5}));
+    for(const [name, qd, col] of [['Unlevered', d.unlevIrr, c.muted], ['Levered', d.levIrr, c.accent]]){
+      s.push(txt(PAD, ry + 14, name, 13, c.ink, {weight: 600}));
       const bx = PAD + 82;
       if(nn(qd.p10) && nn(qd.p90)){
         const x0 = Math.max(bx, XI(qd.p10)), x1 = XI(qd.p90);
@@ -212,32 +209,32 @@ export function renderCashflow(r, spec, ctx){
     y = ry + 4;
 
     // stat strip
-    const stats = [['GEARING', Math.round(d.gearingPct * 100) + '%'],
-      ['EQUITY NPV P50', trioOf(d.eqNpv)[1]],
-      ['UNDER COVER', Math.round(d.coverShortfall * 100) + '%'],
-      ['WORST-YEAR DSCR', d.minDscr.p10 != null ? dscrF(d.minDscr.p10) + '×' : '—']];
-    if(d.levIrr.undefinedShare >= 0.01) stats.push(['LEV IRR UNDEF', Math.round(d.levIrr.undefinedShare * 100) + '%']);
+    const stats = [['Gearing', Math.round(d.gearingPct * 100) + '%'],
+      ['Equity NPV P50', trioOf(d.eqNpv)[1]],
+      ['Under cover', Math.round(d.coverShortfall * 100) + '%'],
+      ['Worst-year DSCR', d.minDscr.p10 != null ? dscrF(d.minDscr.p10) + '×' : '—']];
+    if(d.levIrr.undefinedShare >= 0.01) stats.push(['Levered IRR undefined', Math.round(d.levIrr.undefinedShare * 100) + '%']);
     const minCell = Math.max(...stats.flatMap(([lbl,val]) => [
-      measure(lbl, '600 12px ' + SANS) + lbl.length * 0.5, measure(val, '600 15px ' + MONO_FONT)
+      measure(lbl, '400 12px ' + SANS), measure(val, '600 17px ' + MONO_FONT)
     ])) + 12;
     const columns = Math.max(1, Math.min(nw ? 2 : stats.length, Math.floor((W - PAD * 2) / minCell)));
     const cell = (W - PAD * 2) / columns;
     stats.forEach(([lbl, val], i) => {
       const sx = PAD + (i % columns) * cell, sy = y + Math.floor(i / columns) * 46;
-      s.push(txt(sx, sy + 11, lbl, 12, c.muted, {weight: 600, tracking: 0.5}));
-      s.push(txt(sx, sy + 30, val, 15, c.ink, {weight: 600, family: MONO_FONT}));
+      s.push(txt(sx, sy + 11, lbl, 12, c.muted));
+      s.push(txt(sx, sy + 31, val, 17, c.ink, {weight: 600, family: MONO_FONT}));
     });
     y += Math.ceil(stats.length / columns) * 46;
   } else if(r.debt && !r.debt.ok){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    para('DEBT SIZING: ' + r.debt.reason, 12.5, c.muted, nw ? 17 : 12, 0, {weight: 600});
+    para('Debt sizing: ' + r.debt.reason, 12.5, c.muted, nw ? 17 : 12, 0, {weight: 600});
   } else if(spec.debtError){
     y += 12;
     s.push('<line x1="' + PAD + '" y1="' + f1(y) + '" x2="' + (W - PAD) + '" y2="' + f1(y) + '" stroke="' + c.border + '"/>');
     y += 24;
-    para('DEBT SIZING PAUSED: ' + spec.debtError, 12.5, c.muted, nw ? 17 : 12, 0, {weight: 600});
+    para('Debt sizing paused: ' + spec.debtError, 12.5, c.muted, nw ? 17 : 12, 0, {weight: 600});
   }
 
   const HT = y;
