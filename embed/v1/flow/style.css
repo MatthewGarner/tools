@@ -1,15 +1,21 @@
+/* The house faces and paper, as every later embed has them. */
+@font-face{font-family:'DM Sans';font-weight:100 1000;font-display:swap;src:url('../../../assets/fonts/dm-sans-latin.woff2') format('woff2')}
+@font-face{font-family:'Instrument Serif';font-weight:400;font-display:swap;src:url('../../../assets/fonts/instrument-serif-latin.woff2') format('woff2')}
+:root{--bg:#faf8f2;--ink:#24212c;--muted:#686170;--border:#c9c2d1;--card:#eee9f3;--accent:#594278;--accent-ink:#594278}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#24212c;--ink:#f4f0e6;--muted:#bdb5c8;--border:#62596d;--card:#35303e;--accent:#d6ec79;--accent-ink:#d6ec79}}
+:root[data-theme=dark]{--bg:#24212c;--ink:#f4f0e6;--muted:#bdb5c8;--border:#62596d;--card:#35303e;--accent:#d6ec79;--accent-ink:#d6ec79}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif}
 main{padding:22px 24px 16px}
-h1{margin:0;font-size:clamp(21px,4vw,28px);line-height:1.2;letter-spacing:-.035em;font-weight:650}
-.eyebrow{margin:0 0 6px;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+h1{margin:0;font:400 clamp(26px,4.6vw,34px)/1.15 'Instrument Serif',Georgia,serif}
+.eyebrow{margin:0 0 6px;color:var(--muted);font-size:14px}
 .control{margin:24px 0 8px}
 label{display:flex;gap:16px;justify-content:space-between;font-weight:600}
 output{font-weight:400;font-variant-numeric:tabular-nums}
 input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
 #chart{width:100%;margin-top:18px}
 svg{display:block;max-width:100%;overflow:visible}
-svg text{font:12px system-ui,sans-serif;fill:var(--muted)}
+svg text{font:12px 'DM Sans',system-ui,sans-serif;fill:var(--muted)}
 .grid{stroke:var(--border);stroke-width:1}
 .curve{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
 .capacity{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1}

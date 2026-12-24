@@ -108,7 +108,7 @@ function pageLoad(page, skip = LAZY){
 // Per-page code and content. Shared allowances are applied once in effectiveLimit.
 // roadmap +1_500, gauge +2_000, tree +400, proxy +1_800 and timeline +1_500 with the editor: the shared one-surface workspace (assets/workspace.css), 2026-12-24
 const PAGES = {
-  'embed/v1/flow/index.html': 40_000,
+  'embed/v1/flow/index.html': 92_100, // +52_100: the two house faces, as every later embed has
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
   'privacy/index.html': 75_000,
