@@ -126,7 +126,7 @@ const PAGES = {
   'why/index.html': 750_000,
   'tree/index.html': 713_500, // +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
   'map/index.html': 589_400,
-  'gauge/index.html': 660_000,
+  'gauge/index.html': 660_200, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
   'timeline/index.html': 781_200,
   'wardley/index.html': 567_300,
   'bets/index.html': 716_100,
@@ -141,7 +141,9 @@ const PAGES = {
 // timeline +11_500: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses)
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)
 // bets +3_200: the average and the worst 5% of runs, on every Bets view
-const ARTICLE_BUDGETS={roadmap:326000,timeline:290000,case:215000,paths:217000,bets:203000,tree:175500};   // tree +2500: the average of a ranged probability, and moving a range to one
+// timeline +2_000: an exact day's chance counts in full, and work that started early is named (timeline/derive.js, mergebias.js)
+// bets +1_400: amounts in k, M and B read in the board's unit (bets/parse.js); tree +400: "800-900k" shares its k (tree/parse.js)
+const ARTICLE_BUDGETS={roadmap:326000,timeline:292000,case:215000,paths:217000,bets:204400,tree:175900};   // tree +2500: the average of a ranged probability, and moving a range to one
 for(const tool of ARTICLE_TOOLS)PAGES[tool.route.slice(1)+'index.html']=ARTICLE_BUDGETS[tool.id]??(tool.id.startsWith('lab-')?130000:165000);
 
 function effectiveLimit(page, files){
@@ -251,7 +253,8 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   // Decision chart, scenario controls and background search add about 70k uncompressed.
   // +2_000: late work and skewed finishes (timeline/derive.js, mergebias.js).
   // +12_000: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses).
-  assert.ok(bytes<=limit+90000,'Timeline with editor: '+bytes);
+  // +2_000: an exact day's chance counts in full, and work that started early is named.
+  assert.ok(bytes<=limit+92000,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

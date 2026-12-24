@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFigure} from '../figure-entry.js';
-import {treeFields,withEstimate} from '../link-estimate.js';
+import {treeFields,startValue,withEstimate} from '../link-estimate.js';
 import {readDocument} from '../tree-document.js';
 import {calculationsIn} from '../../volvelle/metric-decision.js';
 import {evaluate} from '../../tree/engine.js';
@@ -37,6 +37,19 @@ test('a fixed estimate preserves precision, settings and surrounding comments',(
  assert.equal(best(readDocument(withEstimate(two,fields(two)[1])).model)[0],'Two');
  const hours='min: hours\nPick\n  Train: 4\n  Drive: 3';
  assert.match(withEstimate(hours,fields(hours)[0]),/Amount = 4 hours/);
+});
+
+test('a ranged number starts from its average, so linking it keeps the recommendation',()=>{
+ const wide='Launch: -150\n  Strong (p=40%): 10-1000\n  Weak (p=rest): 0\nDo nothing: 0';
+ const all=fields(wide),payoff=all.find(f=>f.fixed===null);
+ // 10 to 1,000 is log-normal around 100 with sigma ln(100)/3.28971, so its average is 100 exp(sigma²/2)
+ assert.ok(Math.abs(startValue(payoff)-100*Math.exp((Math.log(100)/3.28971)**2/2))<.05,String(startValue(payoff)));
+ assert.equal(best(parse(wide))[0],'Do nothing');
+ assert.equal(best(readDocument(withEstimate(wide,payoff,startValue(payoff))).model)[0],'Do nothing');
+ assert.equal(best(readDocument(withEstimate(wide,payoff,505)).model)[0],'Launch','the middle would change it');
+ const chance=fields('Go\n  Win (p=0-10%): 100\n  Lose (p=rest): 0\nWait: 1').find(f=>f.prob);
+ assert.ok(startValue(chance)>5&&startValue(chance)<5.2,'a chance held at 0% averages just above its middle');
+ assert.equal(startValue(all[0]),-150);
 });
 
 test('never convert invalid or unsupported branches silently',()=>{

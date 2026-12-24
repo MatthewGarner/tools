@@ -62,9 +62,10 @@ A milestone another one comes after, written `[after: Label]` on the later one
 and matched by label alone (lane not included). A link is a claim about order,
 not a promise: a dated milestone keeps its dates and is only checked against
 its predecessors; a derived milestone's finish is worked out from them. A
-predecessor that another listed predecessor already comes after, directly or
-through a chain, plays no part in the arithmetic, because the later one
-finishing implies it. Predecessors built on the same open work are read
+predecessor that another listed predecessor's finish is worked out from,
+directly or through a chain, plays no part in the arithmetic, because the later
+one finishing implies it. A link alone does not imply it: work with an actual
+start or its own dates can finish before what it comes after, so then both count. Predecessors built on the same open work are read
 together, as lanes are; others are treated as independent. A derived finish
 treats its start and its duration as independent of each other.
 

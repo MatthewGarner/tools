@@ -9,7 +9,7 @@
    - a start S is the actual start when one is written, otherwise the latest of the
      predecessors' finishes and today; the finish is T = S + D, with S and D independent;
    - predecessors are independent of each other unless they are built on the same open work, which makes
-     both early or both late; one a later predecessor already comes after is left out of the maximum;
+     both early or both late; one that another predecessor's finish is worked out from is left out of the maximum;
    - an open predecessor has not finished by today, so what follows it is worked out from its finish
      GIVEN that. Its own written range stays as written. */
 import {normCdf, lateProb, fitOf, Z_P90} from './mergebias.js';
@@ -53,8 +53,11 @@ export function parseBefore(raw){
   return {ok: true, ref: text, gapDays: 0, notDuration: {ref: m[1].trim(), rest: m[2].trim()}};
 }
 
-/* ---------- distributions on a day grid: {lo, cdf[]} — cdf[i] = P(finish <= lo + i) ---------- */
-const pointDist = day => ({lo: day, cdf: Float64Array.of(1)});
+/* ---------- distributions on a day grid: {lo, cdf[], lumps?} ----------
+   cdf[i] = P(finish < lo + i + 1/2). lumps lists the [day, chance] that lands on a day exactly (a single date, a wait on
+   one, or either plus a single duration) rather than being spread across it. */
+const pointDist = day => ({lo: day, cdf: Float64Array.of(1), lumps: [[day, 1]]});
+const lumpAt = (D, t) => D.lumps?.find(l => l[0] === t)?.[1] || 0;
 const cdfAt = (D, t) => t < D.lo ? 0 : t >= D.lo + D.cdf.length - 1 ? 1 : D.cdf[t - D.lo];
 export function quantile(D, q){
   for(let i = 0; i < D.cdf.length; i++) if(D.cdf[i] >= q - DAY_TOL) return D.lo + i;
@@ -134,28 +137,28 @@ function conv(a, b){
   return out;
 }
 
-/* the finish T = S + D as a distribution, from S's mass and a duration's */
-function convolve(sLo, sPmf, D){
+/* the finish T = S + D as a distribution, from S's mass and a duration's. Only a single duration keeps S's lumps. */
+function convolve(sLo, sPmf, D, lumps){
   const out = conv(sPmf, D.pmf);
   const cdf = new Float64Array(out.length); let run = 0;
   for(let i = 0; i < out.length; i++){ run += out[i]; cdf[i] = Math.min(1, run); }
   let a = 0, z = cdf.length - 1;
   while(a < z && cdf[a] < 1e-8) a++;
   while(z > a && cdf[z - 1] >= 1 - 1e-8) z--;
-  return {lo: sLo + D.off + a, cdf: cdf.slice(a, z + 1)};
+  return {lo: sLo + D.off + a, cdf: cdf.slice(a, z + 1), lumps: D.pmf.length === 1 ? lumps.map(([d, p]) => [d + D.off, p]) : []};
 }
 
 /* an open milestone's finish D, given it has not finished by today. One that lies wholly ahead is returned as it is;
    a single date carries no spread to condition. */
 function stillOpen(D, item, today){
   if(item.single || !(item.p90 > item.p50) || cdfAt(D, today) < 1e-12) return D;
-  const fit = fitOf(item), cdf = [];
+  const fit = fitOf(item), cdf = [], open = 1 - cdfAt(D, today);
   for(let t = today + 1; cdf.length <= 3 * MAX_TAKES_DAYS; t++){
     const c = lateProb(fit, t + 0.5, today + 0.5);           // the grid holds P(finish < t + 1/2) at day t
     cdf.push(c);
     if(c >= 1 - 1e-8) break;
   }
-  return {lo: today + 1, cdf: Float64Array.from(cdf)};
+  return {lo: today + 1, cdf: Float64Array.from(cdf), lumps: D.lumps?.filter(l => l[0] > today).map(([d, p]) => [d, p / open])};
 }
 
 /* the start: the latest of several finishes, and not before today. `links` are the groups that share open work */
@@ -171,7 +174,21 @@ function startMass(preds, today, links = []){
     for(const j of joint) g *= j[t - lo];
     pmf[t - lo] = g - prev; prev = g;
   }
-  return {lo, pmf};
+  /* what lands on a day exactly: the chance all are done by the day less the chance all are done before it, taking
+     half of a day's spread mass as before its middle. Linked predecessors carry their share of the group's mass. */
+  const apart = [pointDist(today), ...preds.filter((_, i) => !tied.has(i))], lumps = [];
+  for(const t of new Set([today, ...preds.flatMap(P => (P.lumps || []).map(l => l[0]))])) if(t >= lo && t <= hi){
+    let by = 1, before = 1;
+    const take = (mid, own) => { by *= mid + own / 2; before *= mid - own / 2; };
+    for(const P of apart) take((cdfAt(P, t - 1) + cdfAt(P, t)) / 2, lumpAt(P, t));
+    links.forEach((l, k) => {
+      const now = joint[k][t - lo], was = t > lo ? joint[k][t - lo - 1] : 0, of = l.at.map(i => preds[i]);
+      const mass = of.reduce((a, P) => a + cdfAt(P, t) - cdfAt(P, t - 1), 0), own = of.reduce((a, P) => a + lumpAt(P, t), 0);
+      take((was + now) / 2, mass > 0 ? (now - was) * Math.min(1, own / mass) : 0);
+    });
+    if(by - before > 1e-9) lumps.push([t, Math.min(pmf[t - lo], by - before)]);
+  }
+  return {lo, pmf, lumps};
 }
 
 /* ---------- references ---------- */
@@ -279,7 +296,6 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   const order = [], seen = new Set();
   const dfs = v => { if(seen.has(v)) return; seen.add(v); nodes[v].preds.forEach(dfs); order.push(v); };
   nodes.forEach((_, v) => dfs(v));
-  const ancestors = v => { const out = new Set(), st = [...nodes[v].preds]; while(st.length){ const u = st.pop(); if(!out.has(u)){ out.add(u); st.push(...nodes[u].preds); } } return out; };
   const placed = new Array(nodes.length).fill(false), dist = [], dropped = [];
 
   const isOpen = w => nodes[w].item.status !== 'done' && nodes[w].item.status !== 'fixed';
@@ -339,7 +355,9 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
         if(!n.looped) say(v, '"' + n.label + '" cannot be placed because it has nothing to start from. Add [after: Other milestone] or [started: YYYY-MM-DD]');
         dropped.push(n); continue;
       }
-      need = n.preds.filter(p => !n.preds.some(q => q !== p && ancestors(q).has(p)));   // an implied ancestor plays no part
+      /* one another predecessor's finish is worked out from is implied by it. A link alone is not enough: work with an
+         actual start or its own dates can finish before what it comes after. */
+      need = n.preds.filter(p => !n.preds.some(q => q !== p && sourcesOf(nodes[q].item, itemAt).has(nodes[p].srcLine)));
     }
     const hasStart = n.started !== null && n.started !== undefined;
     /* predecessors that share open work: the shape of what they share is part of what this finish depends on */
@@ -348,9 +366,9 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
     nodeId[v] = id;
     let hit = cache ? dists.get(id) : null;
     if(!hit){
-      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1)} : startMass(need.map(w => isOpen(w) ? stillOpen(dist[w], nodes[w].item, today) : dist[w]), today,
+      const S = hasStart ? {lo: n.started, pmf: Float64Array.of(1), lumps: []} : startMass(need.map(w => isOpen(w) ? stillOpen(dist[w], nodes[w].item, today) : dist[w]), today,
         links.map(l => ({at: l.at, read: together(l.at.map(i => [nodes[need[i]].item]), itemAt, today)})));
-      const T = convolve(S.lo, S.pmf, durationPmf(n.takes.p50, n.takes.p90, cache));
+      const T = convolve(S.lo, S.pmf, durationPmf(n.takes.p50, n.takes.p90, cache), S.lumps);
       let acc = 0, startMedian = S.lo;
       for(let i = 0; i < S.pmf.length; i++){ acc += S.pmf[i]; if(acc >= 0.5 - DAY_TOL){ startMedian = S.lo + i; break; } }
       hit = {T, startMedian, p50: quantile(T, 0.5), p90: quantile(T, 0.9)};
@@ -382,8 +400,13 @@ export function deriveNodes(nodes, today, {warn, fmtItemDay, cache = true}){
   nodes.forEach(n => { if(n.item && !droppedSet.has(n)){ n.preds = n.preds.filter(w => placed[w]); if(n.kind === 'derived' || n.afterRefs?.length) n.item.after = n.preds.map(w => ({...ref(nodes[w]), refs: n.predRefs.get(w) || []})); } });
   nodes.forEach(n => { if(n.item && !droppedSet.has(n)) for(const w of n.preds) (nodes[w].item.waiting ||= []).push(ref(n)); });
 
-  /* 4. a dated milestone before something it comes after */
+  /* 4. work under way before something it comes after has finished, and a dated milestone before one it comes after */
   nodes.forEach((n, v) => {
+    if(placed[v] && n.started != null){
+      const early = n.preds.filter(w => isOpen(w) || nodes[w].item.p50 > n.started).map(w => '"' + nodes[w].label + '"');
+      if(early.length) say(v, '"' + n.label + '" started before ' + early.join(' and ') + (early.length > 1 ? ' were' : ' was') +
+        ' finished, so its own finish does not wait for ' + (early.length > 1 ? 'them' : 'it'));
+    }
     if(n.kind !== 'dated' || !placed[v]) return;
     for(const w of n.preds){
       const p = nodes[w].item;

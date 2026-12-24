@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {parse as readBoard} from '../parse.js';
+import {stakeOf, stakeRaw} from '../format.js';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
 import {kinds, validators, rewriteStake, rewriteOdds, rewritePayoff, rewriteKill,
@@ -324,4 +326,19 @@ test('kinds: name/addbet/addgroup are plain input kinds wired to the validators'
   assert.equal(kinds.name.validate('a: b'), false);
   assert.equal(kinds.addbet.validate('Pen test'), true);
   assert.equal(kinds.addgroup.validate('Ops bets'), true);
+});
+
+test('an amount typed with k or M is written in the board\u2019s unit, and an edit box opens on the full number', () => {
+  const doc = 'unit: £k\nG\n  A: stake 120, odds 20 to 40%, payoff 2M to 3M';
+  const [bet] = readBoard(doc).groups[0].bets;
+  assert.deepEqual([bet.odds, bet.payoff, bet.authored.payoff], [[20, 40], [2000, 3000], '2000–3000']);
+  assert.equal(rewriteStake(doc, 3, '120', '2-5k')[0].text, '  A: stake 2-5, odds 20 to 40%, payoff 2M to 3M');
+  assert.equal(rewritePayoff(doc, 3, '2000–3000', '4M')[0].text, '  A: stake 120, odds 20 to 40%, payoff 4000');
+  for(const [unit, value] of [['£', 2000], ['', 2000], ['points', 2000], ['£k', 2], ['$k', 2], ['GBP k', 2], ['£000s', 2], ['£ thousand', 2], ['£m', 0.002], ['months', 2000], ['kg', 2000]])
+    assert.equal(readBoard('unit: ' + unit + '\nG\n  A: stake 2k, odds 5%, payoff 1').groups[0].bets[0].stake[0], value, unit);
+  /* the board prints a million of its own units as 1M; saving that box unchanged must not make it £1M */
+  const [big] = readBoard('unit: £k\nG\n  A: stake 1,000,000, odds 5%, payoff 1').groups[0].bets;
+  assert.equal(stakeOf(big), '1M');
+  assert.equal(readBoard(rewriteStake('unit: £k\nG\n  A: stake 1,000,000, odds 5%, payoff 1', 3, stakeRaw(big), stakeRaw(big)).reduce((_, o) => 'unit: £k\nG\n' + o.text, '')).groups[0].bets[0].stake[0], 1e6);
+  for(const bad of ['2k%', '20%-40', '2kk', '2 to', '2q-5k']) assert.equal(rewriteStake(doc, 3, '120', bad), null, bad);
 });

@@ -75,8 +75,9 @@ export function probStats(answers){
 /* Confidence auction: everyone splits 100 chips across the options. Read two ways —
    STATED = first-choice show of hands (each person's top pile is one vote; an exact
    top-pile tie abstains); CONVICTION = where the chips actually pile up. When they
-   disagree, "the room says A but bets on B". */
-function idxMax(xs){ let b = 0; xs.forEach((v, i) => { if(v > xs[b]) b = i; }); return b; }
+   disagree, "the room says A but bets on B". A tie has no leader: `stated` or `conviction`
+   is then -1, and the headline names the tie. */
+const leaders = xs => { const top = Math.max(...xs); return top > 0 ? xs.flatMap((v, i) => top - v <= 1e-9 * top ? [i] : []) : []; };
 export function chipsStats(answers, options){
   const n = answers.length;
   if(n === 0) return {kind: 'empty', n, headline: 'No responses yet.', discuss: false};
@@ -98,15 +99,21 @@ export function chipsStats(answers, options){
   perOption.forEach(o => { o.share = o.total / grand * 100; });
   if(n === 1) return {kind: 'single', n, rows, perOption, abstentions,
     headline: 'One response. Nothing to compare yet.', discuss: false};
-  const stated = idxMax(perOption.map(o => o.votes));
-  const conviction = idxMax(perOption.map(o => o.total));
+  const first = leaders(perOption.map(o => o.votes)), most = leaders(perOption.map(o => o.total));
+  const stated = first.length === 1 ? first[0] : -1, conviction = most.length === 1 ? most[0] : -1;
   const tops = rows.map(r => Math.max(...r.alloc)).sort((x, y) => x - y);
   const hedging = quantile(tops, 0.5) < 50;
   const pct = v => Math.round(v) + '%';
   let kind, headline;
   /* headlines stay a concise quotable line — the panel below carries the numbers
      (votes, share, per-person dots), so repeating them here just overflows. */
-  if(stated !== conviction){
+  if(stated < 0 || conviction < 0){
+    kind = 'tied';
+    const tie = at => (at.length > 3 ? at.length + ' options' : andList(at.map(j => options[j]))) + ' tie';
+    headline = first.length > 1 && first.join() === most.join() ? tie(first) + ' on first choices and on chips.'
+      : (stated >= 0 ? options[stated] + ' has most first choices' : first.length ? tie(first) + ' on first choices' : 'Nobody has a single first choice') + '. ' +
+        (conviction >= 0 ? options[conviction] + ' has most chips.' : tie(most) + ' on chips.');
+  } else if(stated !== conviction){
     kind = 'divergent';
     headline = options[stated] + ' has most first choices. ' + options[conviction] + ' has most chips.';
   } else if(perOption[conviction].share < 40){
@@ -499,15 +506,19 @@ const fmtN = v => Number.isFinite(Math.round(v * 10) / 10) ? Math.round(v * 10) 
 
 export function delphiVerdictOf(dstats){
   const active = dstats.filter(d => d.n > 0 && d.spread1 > 0 && !d.excluded);
-  if(!active.length) return {line: '', fig: ''};
+  /* agreed exactly in round 1, so its change has no percentage */
+  const parted = dstats.filter(d => d.n > 1 && d.spread1 <= 1e-9 && d.spread2 > 1e-9).length;
+  if(!active.length) return parted ? {line: 'Round 2 widened the spreads.', fig: 'widened'} : {line: '', fig: ''};
+  const but = !parted ? '' : (parted === 1 ? ' One question that agreed in round 1 no longer does.' : ' ' + parted + ' questions that agreed in round 1 no longer do.');
   const meanConv = active.reduce((a, d) => a + d.convergencePct, 0) / active.length;
   if(meanConv >= NARROWED){
     const fig = Math.round(meanConv) + '%';
-    return {line: 'Round 2 converged. The spreads narrowed by ' + fig + ' on average.', fig};
+    return {line: parted ? 'Where round 1 disagreed, the spreads narrowed by ' + fig + ' on average.' + but
+      : 'Round 2 converged. The spreads narrowed by ' + fig + ' on average.', fig};
   }
   if(meanConv <= WIDENED) return {
-    line: 'Round 2 widened the spreads.', fig: 'widened'};
-  return {line: 'Round 2 changed little. The disagreement remains.',
+    line: 'Round 2 widened the spreads.' + but, fig: 'widened'};
+  return {line: 'Round 2 changed little. The disagreement remains.' + but,
     fig: 'changed little'};
 }
 export function delphiVerdict(dstats){ return delphiVerdictOf(dstats).line; }

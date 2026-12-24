@@ -27,6 +27,8 @@ test('reject malformed bets and prevent text from changing surrounding grammar',
   {name:'first\nnext'},{kill:'fewer // hidden'},{kill:'New by 2030-02-01',by:''},{by:'2027-01'},{kill:''}])
   assert.throws(()=>changeBet(allocations,3,patch),undefined,JSON.stringify(patch));
  assert.throws(()=>changeBet(allocations,2,{name:'B'}));
+ const typed=changeBet('unit: £k\nG\n  A: stake 2k to 5k, odds 20 to 40%, payoff 9',3,{stake:'3k-6k',odds:'25 to 45'});
+ assert.equal(typed.source,'unit: £k\nG\n  A: stake 3k-6k, odds 25 to 45%, payoff 9');
  const repeated='One\n  A: odds 10%, stake 1, payoff 2, odds 10%';
  assert.throws(()=>changeBet(repeated,2,{odds:'20'}));
  assert.match(portfolio(repeated).warnings[0],/line 2: Odds/);

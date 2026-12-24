@@ -55,16 +55,15 @@ export function together(members, get, today){
     }
     done.set(s, out); return out;
   };
-  /* an item's own last step, tabled by the days since it started */
+  /* an item's own last step, tabled by standard deviations so that a very skewed range is read as finely as any */
   let ease = Infinity;
   const reader = it => {
-    const {mid, sigma} = law(it), p = past(it), exp = it.derived ? Math.exp : x => x, S = it.derived ? start(it) : new Float64Array(CASES);
+    const {mid, sigma} = law(it), p = past(it), S = it.derived ? start(it) : new Float64Array(CASES);
     if(it.derived){ const order = S.slice().sort(), width = order[Math.floor(CASES * .9)] - order[Math.floor(CASES * .1)]; if(width > 0) ease = Math.min(ease, width * .06); }
-    if(!(sigma > 0)) return (t, i) => +(t - S[i] >= exp(mid));
-    const from = it.derived ? 0 : mid - 6 * sigma, step = (exp(mid + (it.derived ? 4.5 : 6) * sigma) - from) / GRID;
-    const cdf = Float64Array.from({length: GRID + 1}, (_, i) => { const x = from + i * step; return Math.max(0, (normCdf(((it.derived ? Math.log(x) : x) - mid) / sigma) - p) / (1 - p)); });
+    if(!(sigma > 0)) return (t, i) => +(t - S[i] >= (it.derived ? it.takes.p50 : mid));
+    const cdf = Float64Array.from({length: GRID + 1}, (_, i) => Math.max(0, (normCdf(12 * i / GRID - 6) - p) / (1 - p)));
     return (t, i) => {
-      const x = (t - S[i] - from) / step, k = Math.floor(x);
+      const since = t - S[i], x = ((it.derived ? Math.log(Math.max(0, since)) : since) - mid) / sigma * GRID / 12 + GRID / 2, k = Math.floor(x);
       return !(k >= 0) ? 0 : k >= GRID ? 1 : cdf[k] + (cdf[k + 1] - cdf[k]) * (x - k);
     };
   };

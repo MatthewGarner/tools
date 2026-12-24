@@ -45,7 +45,8 @@ export function readValue(str){
   if(parts.length > 2) return null;
   const read = parts.map(parseMoney);
   if(read.some(r => !r)) return null;
-  if(read.length === 2 && !read[0].suf && read[1].suf) read[0].suf = read[1].suf;
+  /* a letter on the second number alone covers both, while that still reads low to high: "500-2k" is 500 to 2,000 */
+  if(read.length === 2 && !read[0].suf && read[1].suf && read[0].n <= read[1].n) read[0].suf = read[1].suf;
   const figs = read.map(r => r.n * (SUFFIX[r.suf] || 1));
   const [lo, hi] = figs.length === 1 ? [figs[0], figs[0]] : figs;
   if(!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
