@@ -842,7 +842,7 @@ const ws = initWorkspace({
   fitToFold: false, // Chapter reflows source previews; preserve type size and scroll vertically.
   collapsedLabel: 'Edit source',
   collapsedAriaLabel: 'Edit source',
-  expandedLabel: 'Read roadmap',
+  expandedLabel: 'Hide source',
   onCollapseChange(_collapsed, {auto = false} = {}){
     if(!_collapsed && !live) loadEditor().catch(showEditorError);
     if(!auto && matchMedia('(max-width: 900px)').matches){

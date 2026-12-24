@@ -32,11 +32,17 @@ export function mountWorkbench(app,makeViews){
   // original workspace handlers, including keyboard and restored URL state.
   const sourceToggle=document.getElementById('railtab');
   const undo=stage.querySelector('.touch-undo');
-  sourceToggle.classList.remove('railtab');
-  for(const control of sourceToggle.closest('.tool-titlerow') ? [undo] : [sourceToggle,undo]){
-    control.slot='editor-actions';
-    strip.append(control);
-  }
+  // On a wide page the toggle stands in the title row (assets/workspace.js); a narrow one brings it back here.
+  const placeToggle=()=>{
+    if(sourceToggle.closest('.tool-titlerow'))return;
+    sourceToggle.classList.remove('railtab');
+    sourceToggle.slot='editor-actions';
+    strip.prepend(sourceToggle);
+  };
+  undo.slot='editor-actions';
+  strip.append(undo);
+  placeToggle();
+  matchMedia('(min-width:901px)').addEventListener('change',placeToggle);
   nav.innerHTML=`<nav aria-label="Workspace">${views.tabs.map(([key,label])=>button(label,key,'',false)).join('')}
     <div class="end"><slot name="editor-actions"></slot></div></nav>`;
   function select(view){

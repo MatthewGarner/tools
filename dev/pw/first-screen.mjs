@@ -15,7 +15,10 @@
      stamped      exactly the manifest's controls are visible in the header, all of
                   them inside the stamped shell region, and the header holds
                   exactly the controls its served HTML stamped: nothing added
-                  or removed by script, before or after load           (shell)
+                  or removed by script, before or after load. The page's own
+                  document buttons may stand there too on a wide page
+                  (.tool-docked, assets/workspace.js): at most four, each one
+                  written in the served page, all on the title's line  (shell)
      title        the h1 text equals the manifest name                  (shell)
      ready        the shell wired itself: data-shell-ready is set       (shell)
      no shift     header bottom at DOMContentLoaded equals header bottom once the
@@ -88,7 +91,8 @@ function installProbe(){
     const [from, to] = [at('shell:start'), at('shell:end')];
     const regionFound = from >= 0 && to > from;
     const inRegion = el => regionFound && kids.slice(from + 1, to).some(n => n.contains(el));
-    const all = header ? [...header.querySelectorAll('button, summary, input, select, textarea, [role="button"]')] : [];
+    const all = header ? [...header.querySelectorAll('button, summary, input, select, textarea, [role="button"]')].filter(el => !el.closest('.tool-docked')) : [];
+    const docked = header ? [...header.querySelectorAll('.tool-docked')] : [], line = header?.querySelector('.tool-titlerow')?.getBoundingClientRect();
     const shown = all.filter(visible);
     const controls = shown.map(label).sort();
     return {
@@ -97,6 +101,7 @@ function installProbe(){
       anchorFound: !!target, anchorVisible: !!target && visible(target),
       anchorTop: target ? top(target) : null, anchorW: box ? Math.round(box.width) : 0, anchorH: box ? Math.round(box.height) : 0,
       controls, regionFound, controlTags: all.length,
+      docked: docked.map(el => el.id), dockedOff: docked.filter(visible).filter(el => { const b = el.getBoundingClientRect(); return !line || b.top < line.top - 1 || b.bottom > line.bottom + 1 || b.right > line.right + 1; }).map(label),
       strays: shown.filter(el => !inRegion(el)).map(label).sort(),
       title: header?.querySelector('h1')?.textContent.trim() ?? null,
       kickerOver: (() => { const k = header?.querySelector('.kicker'); return k ? k.scrollWidth - k.clientWidth : 0; })(),
@@ -185,6 +190,7 @@ async function measure(context, url, anchor, {idleWait = 0} = {}){
   const response = await page.goto(url, {waitUntil: 'networkidle'});
   /* what the server stamped: every control element in the served header */
   const served = (await response.text()).match(/<header data-tool-header[\s\S]*?<\/header>/)?.[0] ?? '';
+  const servedPage = await response.text(), servedIds = new Set([...servedPage.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
   const servedControls = (served.match(/<(?:button|summary|input|select|textarea)\b/g) || []).length;
   await page.evaluate(() => document.fonts.ready);
   /* spec 6.4 compares header bottom at network idle + 900ms. Only stamped pages are
@@ -218,7 +224,7 @@ async function measure(context, url, anchor, {idleWait = 0} = {}){
     }
   }
   await page.close();
-  return {...final, atDcl, servedControls, settled: !!settled, strip, row};
+  return {...final, atDcl, servedControls, dockedUnserved: (final.docked || []).filter(id => !servedIds.has(id)), settled: !!settled, strip, row};
 }
 
 /* The header-side expectations the manifest implies: every page gets File (it
@@ -237,6 +243,9 @@ function stampedProblems(entry, atDcl, settled){
   if(settled.strays.length) problems.push(`visible controls outside the stamped region: [${settled.strays}]`);
   if(settled.controlTags !== settled.servedControls)
     problems.push(`the header holds ${settled.controlTags} control elements but its served HTML stamped ${settled.servedControls}: script added or removed header controls`);
+  if(settled.docked?.length > 4) problems.push(`${settled.docked.length} document buttons in the title row, budget 4`);
+  if(settled.dockedOff?.length) problems.push(`document buttons off the title's line: [${settled.dockedOff}]`);
+  if(settled.dockedUnserved?.length) problems.push(`document buttons the served page does not hold: [${settled.dockedUnserved}]`);
   return problems;
 }
 const titleProblems = (entry, m) => m.title === entry.name ? [] : [`h1 reads ${JSON.stringify(m.title)} but the manifest name is ${JSON.stringify(entry.name)}`];
