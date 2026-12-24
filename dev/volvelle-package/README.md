@@ -16,8 +16,8 @@ In an empty folder with Node 24 and Python 3, replace the tarball path below wit
 
 ```sh
 npm init -y
-npm install --offline --ignore-scripts --no-audit --no-fund /path/to/tools-lab-volvelle-0.31.0.tgz
-cp node_modules/@tools-lab/volvelle/example/* .
+npm install --offline --ignore-scripts --no-audit --no-fund /path/to/volvelle-figures-0.32.0.tgz
+cp node_modules/volvelle-figures/example/* .
 node prepare.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
@@ -27,7 +27,7 @@ Open [Oak Lane](http://127.0.0.1:8080/). Compare Original and Revised, inspect t
 ## Load a single family
 
 ```js
-import {load, blocks} from '@tools-lab/volvelle/v1';
+import {load, blocks} from 'volvelle-figures/v1';
 
 const [figure] = blocks(markdownText);
 const api = await load(figure.tool);
@@ -42,7 +42,7 @@ The v1 contract permits additional families and optional fields. Breaking change
 ## Read figures in a Markdown host
 
 ```js
-import {enhance, mount} from '@tools-lab/volvelle/markdown';
+import {enhance, mount} from 'volvelle-figures/markdown';
 
 const restore = enhance(document.querySelector('article'));
 const dispose = mount(container, 'volvelle paths view=ripple', source);
@@ -57,7 +57,7 @@ Use [the agent API or CLI](AGENTS-API.md) to edit one named figure inside an exi
 The [language guide](https://tools.matthewgarner.me/volvelle/guide.html) pairs each example with an editable exercise. The [preview collection](https://tools.matthewgarner.me/volvelle/diagrams.html) adds causal loops, estimates, influence diagrams, trade-off frontiers, decision boundaries, scenarios, waterfalls, probability distributions, histograms, fan charts, regret matrices, calibration plots, sensitivity charts, forecast records, dependencies, evidence, strategic choices, capability heatmaps, resource allocations, weighted decision matrices, stock and flow, behaviour over time, intervention maps, competing hypotheses and critical paths. Each has a single-word fence. The Markdown adapter recognises these alongside the nine core families and two calculation grammars.
 
 ```js
-import {parse, render, caption} from '@tools-lab/volvelle/diagrams';
+import {parse, render, caption} from 'volvelle-figures/diagrams';
 
 const diagram = parse('volvelle-network', 'Approve route\nLaunch <- Approve route');
 const svg = render(diagram, 660, 'light');
@@ -79,7 +79,7 @@ A [stock](https://tools.matthewgarner.me/volvelle/diagrams.html#stock) returns `
 For a decision boundary, `setChance` changes only the probability token. Use `switches[].fraction` to reproduce a tie exactly, `intervals` for the winning ranges and `rows[].expectedFraction` for exact values. Floating-point coordinates are for plotting.
 
 ```js
-import {parse, setChance} from '@tools-lab/volvelle/diagrams';
+import {parse, setChance} from 'volvelle-figures/diagrams';
 
 const source = 'max: rides\nchance: Busy 65% | Quiet\nWest = 200 | 60\nEast = 140';
 const route = parse('volvelle-boundary', source);
@@ -90,7 +90,7 @@ const {winners} = parse('volvelle-boundary', tie); // ['West', 'East']
 For a forecast record, append entries to the body of a `volvelle-forecast` block. Both functions return a new validated source string, advancing `as-of:` if needed. The Brier score averages squared errors for yes and no results. It is `null` until one is recorded.
 
 ```js
-import {parse, appendForecast, appendResult} from '@tools-lab/volvelle/diagrams';
+import {parse, appendForecast, appendResult} from 'volvelle-figures/diagrams';
 
 const original = 'as-of: 2027-03-01\nyes: At least 500 rides in the depot log\nforecast 2027-03-01 80% for 2027-03-06';
 const next = appendForecast(original, {made: '2027-03-08', percent: 35, target: '2027-03-13'});

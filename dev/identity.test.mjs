@@ -54,10 +54,12 @@ test('Decisions and Volvelle keep a short route home on every page, including ne
 });
 
 test('the public name is Tools, never the retired two-word name',()=>{
-  // The hyphenated package scope and download filename are identifiers and stay.
+  // CONSOLIDATION.md records an old branch name. Nothing that ships or installs may use it.
   const tracked=execFileSync('git',['ls-files','-z'],{cwd:new URL('..',import.meta.url),encoding:'utf8'}).split('\0');
-  const found=tracked.filter(f=>/\.(html|js|mjs|json|webmanifest|md|svg|css)$/.test(f)&&/\btools(?:\s|&nbsp;)+lab\b/i.test(readFileSync(new URL('../'+f,import.meta.url),'utf8')));
-  assert.deepEqual(found,[]);
+  const text=tracked.filter(f=>/\.(html|js|mjs|ts|json|webmanifest|md|svg|css)$/.test(f));
+  const using=(files,name)=>files.filter(f=>name.test(readFileSync(new URL('../'+f,import.meta.url),'utf8')));
+  assert.deepEqual(using(text,/\btools(?:\s|&nbsp;)+lab\b/i),[]);
+  assert.deepEqual(using(text.filter(f=>f!=='CONSOLIDATION.md'),new RegExp('tools'+'-lab')),[]);
 });
 
 test('every page names Matthew at the top and closes with the same row of sites',()=>{
