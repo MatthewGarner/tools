@@ -1,11 +1,12 @@
 /* Rank, pounds and weeks: the mode's own table, rows and strip. Loaded with units-app.js the first time the mode opens. */
 /* pounds and weeks (the mode's own table, rows and strip; everything else is the page's) */
-td .uin{width:100%;min-width:84px;font-size:14px;padding:6px 8px;font-variant-numeric:tabular-nums;
+#utbl td:last-child .del{text-align:right;padding:0}
+td .uin{width:100%;min-width:64px;font-size:14px;padding:6px 8px;font-variant-numeric:tabular-nums;
   font-family:var(--ui)}
 td .uin.plain{font-family:inherit}
 td .uin[aria-invalid="true"]{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}
-#utbl td.ucv{width:170px}#utbl td.ucw{width:120px}#utbl td.ucn{min-width:200px}
-.uhint{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+#utbl td.ucv{width:130px}#utbl td.ucw{width:74px}#utbl td.ucn{width:176px}
+.uhint{font-size:13px;color:var(--muted);margin:10px 0 0}
 .uproblems{margin:8px 0 0;font-size:13px;color:var(--err)}.uproblems:empty{display:none}
 .uproblems span{display:block}
 .pastebox .pmsg{font-size:13px;margin-left:10px}.pm-info{color:var(--ink)}.pm-attention{color:var(--st-risk-ink)}.pm-error{color:var(--err)}
@@ -36,17 +37,16 @@ td .uin[aria-invalid="true"]{border-color:var(--err);box-shadow:inset 0 0 0 1px 
 @media (max-width:640px){
   #utbl, #utbl tbody{display:block;width:100%}
   #utbl thead{display:none}
-  #utbl tr{display:block;border:1px solid var(--border);border-radius:0;padding:4px 12px 8px;margin-bottom:12px;background:var(--bg)}
-  #utbl td{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border);min-height:44px}
-  #utbl td::before{content:attr(data-label);flex:0 0 auto;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  #utbl td:first-child{border-top:none;padding-bottom:8px}
-  #utbl td:first-child::before{content:none}
-  #utbl td .iname{min-width:0;width:100%;min-height:44px;font-size:16px;font-weight:600;padding:8px 0}
-  #utbl td .uin{min-width:0;width:62%;flex:0 1 62%;min-height:44px;font-size:16px;padding:8px}
-  #utbl td.ucv,#utbl td.ucw,#utbl td.ucn{width:auto;min-width:0}
-  #utbl td:last-child{justify-content:flex-end;border-top:none;padding-top:2px}
-  #utbl td:last-child::before{content:none}
-  #utbl td:last-child .del{min-width:44px;min-height:44px;font-size:20px}
+  #utbl tr{display:grid;grid-template-columns:3fr 2fr;gap:8px;padding:6px 0 14px;border-top:1px solid var(--border);position:relative}
+  #utbl td{display:flex;flex-direction:column;gap:5px;padding:0;border:0;min-width:0;width:auto!important}
+  #utbl td::before{content:attr(data-label);font:500 13px/1.3 var(--ui);color:var(--muted)}
+  #utbl td:is(:first-child,.ucn){grid-column:1/-1}
+  #utbl td:first-child{padding-right:44px}
+  #utbl td:first-child::before,#utbl td:last-child::before{content:none}
+  #utbl td .iname{min-width:0;width:100%;min-height:44px;font-size:17px;font-weight:600;padding:8px 0}
+  #utbl td .uin{min-width:0;min-height:44px;font-size:16px;padding:8px}
+  #utbl td:last-child{position:absolute;top:6px;right:0}
+  #utbl td:last-child .del{font-size:20px}
   #utbl tr.undorow{display:block;height:64px;padding:0 12px;background:color-mix(in srgb,var(--accent) 5%,var(--card))}
   #utbl tr.undorow td{border-top:none;background:none;min-height:64px;padding:0}
 }

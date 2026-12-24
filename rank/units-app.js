@@ -39,12 +39,12 @@ const PANE = `      <div class="tblwrap">
     `;
 const RESULTS = `    <p class="placeholder" id="uph">Add initiatives with a value and weeks. The result shows which initiatives fit the capacity.</p>
     <div id="uresults" data-capability="views.stability" hidden>
-      <div class="khead">
-        <h2>Result</h2>
-        <label class="kpick">Capacity: <input id="ucap" type="number" min="1" step="1" value="12" aria-label="Capacity in weeks of effort"> weeks</label>
-      </div>
       <div class="verdict-block" id="uverdict" aria-live="polite" aria-atomic="true" hidden></div>
       <p class="subverdict" id="usubverdict" aria-live="polite" aria-atomic="true"></p>
+      <div class="khead">
+        <h2>Plan</h2>
+        <label class="kpick">Capacity: <input id="ucap" type="number" min="1" step="1" value="12" aria-label="Capacity in weeks of effort"> weeks</label>
+      </div>
       <div id="urrows"></div>
       <div class="legend" id="ulegend"></div>
       <p class="subverdict urule" id="urule"></p>

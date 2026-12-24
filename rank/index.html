@@ -42,10 +42,8 @@
 <link rel="stylesheet" href="/assets/about.css">
 <link rel="stylesheet" href="/assets/controls.css">
 <link rel="stylesheet" href="/assets/motion.css">
-<style>  .wrap{max-width:860px;margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:0;
-    box-shadow:var(--shadow);padding:22px}
-  :is(.lbl,#tbl td::before,.wstrip::before){font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+<style>  .wrap{margin:0 auto;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
+  #tbl td::before,.wstrip::before{font:500 13px/1.3 var(--ui);color:var(--muted)}
   .mono{font-family:var(--ui)}
   input,select{font-family:inherit;color:var(--ink);background:var(--bg);
     border:1px solid var(--border);border-radius:0}
@@ -54,68 +52,59 @@
   input[type=number]::-webkit-inner-spin-button,
   input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
   table{border-collapse:collapse;width:100%}
-  /* scroll affordance: edge shadows appear only when more table sits off-screen */
-  .tblwrap{overflow-x:auto;
-    background:
-      linear-gradient(90deg,var(--card) 30%,transparent) left/40px 100% no-repeat local,
-      linear-gradient(270deg,var(--card) 30%,transparent) right/40px 100% no-repeat local,
-      linear-gradient(90deg,rgba(30,50,60,.18),transparent) left/14px 100% no-repeat scroll,
-      linear-gradient(270deg,rgba(30,50,60,.18),transparent) right/14px 100% no-repeat scroll;}
-  th{text-align:left;padding:4px 8px 8px 8px;vertical-align:bottom}
-  th .cname{width:100%;min-width:86px;font-size:12.5px;font-weight:600;padding:5px 7px;
+  .tblwrap{overflow-x:auto}
+  /* the answer on the left, the table that makes it in a column on its right */
+  @media(min-width:1240px){
+    #main{display:grid;grid-template-columns:minmax(0,1fr) 620px;column-gap:44px;align-items:start;border-top:1px solid var(--border)}
+    #main > *{grid-column:1/-1}
+    #main > #resultcard,#main > #uresultcard{grid-area:1/1;border-top:0}
+    #main > #tablecard{grid-area:1/2;align-self:stretch;border-top:0;border-left:1px solid var(--border);padding-left:24px}
+  }
+  th{text-align:left;padding:4px 8px 8px 0;vertical-align:bottom}
+  th .cname{width:100%;min-width:96px;font-size:13px;font-weight:600;padding:5px 0;
     border:none;background:none;color:var(--ink)}
   th .cname:hover,th .cname:focus{background:var(--bg)}
   th .wrow{display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap}
-  th .wrow span{font-size:10.5px;color:var(--muted);letter-spacing:.05em}
-  th .weight{width:52px;font-size:13px;padding:4px 6px;text-align:center;
+  th .wrow span{font-size:12px;font-weight:400;color:var(--muted)}
+  th .weight{width:48px;font-size:13px;padding:4px 6px;text-align:center;
     font-variant-numeric:tabular-nums}
   /* the drag-to-re-rank slider gets its own full-width track BELOW the number,
      not a stub crammed beside it (desktop) */
   th .wrow .wslider{flex:0 0 100%;margin:8px 0 2px;height:22px}
-  td{padding:3px 8px;border-top:1px solid var(--border)}
-  td .iname{width:100%;min-width:230px;font-size:14.5px;padding:7px 9px;border:none;text-overflow:ellipsis;
+  td{padding:3px 8px 3px 0;border-top:1px solid var(--border)}
+  td .iname{width:100%;min-width:150px;font-size:15px;padding:7px 0;border:none;text-overflow:ellipsis;
     background:none;font-weight:500}
   td .iname:hover,td .iname:focus{background:var(--bg)}
   td .score{width:62px;font-size:14px;padding:6px;text-align:center;
     font-variant-numeric:tabular-nums;
     font-family:var(--ui)}
-  td.effcol,th.effcol{border-left:2px solid var(--border)}
+  th.effcol .cname{min-width:62px}td:last-child .del{text-align:right;padding:0}
+  td.effcol,th.effcol{border-left:1px solid var(--border);padding-left:12px}
   .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px;
     min-width:44px;min-height:44px;padding:0 8px;border-radius:0;font-family:var(--ui)}
   .del:hover{color:var(--err)}
 
-  /* phones: the input table can't hold ~5 fixed-width columns without scrolling
-     sideways, so it reflows to one stacked card per initiative below 640px.
-     Each td keeps its column identity via data-label (set in app.js at build
-     time, so it tracks criterion renames automatically) rendered as a
-     label:field row through td::before. */
+  /* phones: each initiative is its name, then its numbers side by side with their column names above them.
+     data-label (set in app.js at build time) follows a renamed criterion. */
   @media (max-width:640px){
-    .tblwrap{overflow-x:visible;background:none}
+    .tblwrap{overflow-x:visible}
     #tbl thead{display:none}
     #tbl, #tbl tbody{display:block;width:100%}
-    #tbl tr{
-      display:block;border:1px solid var(--border);border-radius:0;
-      padding:4px 12px 8px;margin-bottom:12px;background:var(--bg);
-    }
-    #tbl td{
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-      padding:9px 0;border-top:1px solid var(--border);min-height:44px;
-    }
-    #tbl td::before{content:attr(data-label);flex:0 0 auto}
-    /* the name field IS the card title, not a labelled row */
-    #tbl td:first-child{border-top:none;padding-bottom:8px}
-    #tbl td:first-child::before{content:none}
-    #tbl td .iname{min-width:0;width:100%;min-height:44px;font-size:16px;font-weight:600;padding:8px 0}
-    #tbl td .score{min-width:0;width:88px;min-height:44px;font-size:16px;padding:8px}
-    #tbl td.effcol{border-left:none}
-    #tbl td:last-child{justify-content:flex-end;border-top:none;padding-top:2px}
-    #tbl td:last-child .del{min-width:44px;min-height:44px;font-size:20px}
+    #tbl tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:0 8px;padding:6px 0 14px;border-top:1px solid var(--border);position:relative}
+    #tbl td{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:0;border:0;min-width:0}
+    #tbl td::before{content:attr(data-label);overflow-wrap:anywhere}
+    #tbl td:first-child{grid-column:1/-1;padding-right:44px}
+    #tbl td:first-child::before,#tbl td:last-child::before{content:none}
+    #tbl td .iname{min-width:0;width:100%;min-height:44px;font-size:17px;font-weight:600;padding:8px 0}
+    #tbl td .score{width:100%;min-height:44px;font-size:16px;padding:8px}
+    #tbl td:last-child{position:absolute;top:6px;right:0}
+    #tbl td:last-child .del{font-size:20px}
   }
   .modebar{margin:0 0 16px}
   /* the page lands in its final layout: until the first ranking paints, the table and the result card hold the height the default example takes */
-  .tblwrap[data-boot]{min-height:293px}
-  #resultcard[data-boot]{min-height:732px}
-  @media (max-width:640px){.tblwrap[data-boot]{min-height:1768px}#resultcard[data-boot]{min-height:1443px}}
+  .tblwrap[data-boot]{min-height:360px}
+  #resultcard[data-boot]{min-height:640px}
+  @media (max-width:640px){.tblwrap[data-boot]{min-height:680px}#resultcard[data-boot]{min-height:1260px}}
   /* what sits below a table whose length is not yet known stays unseen until the first ranking paints (so a long saved link
      does not push visible cards down); a script that never runs reveals them after 3s */
   .tblwrap[data-boot] ~ .toolbar,.tblwrap[data-boot] ~ .pastebox,#resultcard[data-boot]{visibility:hidden;animation:boot-reveal 0s 3s forwards}
@@ -134,9 +123,9 @@
   /* the verdict block itself is shared (assets/page.css .verdict-block); .odline is
      the order-diff card's own readout line, a separate surface with no key figure */
   .odline{font-size:16.5px;line-height:1.5;margin:0 0 4px;max-width:62ch}
-  .subverdict{color:var(--muted);font-size:13.5px;margin:0 0 6px}
-  .flipline{font-size:13.5px;margin:0 0 18px;color:var(--muted)}
-  .flipline.fragile{color:var(--err);font-weight:600}
+  .subverdict{color:var(--muted);font-size:15px;margin:0 0 8px;max-width:72ch}
+  .flipline{font-size:15px;margin:0 0 8px;color:var(--muted)}
+  .flipline.fragile{color:var(--st-risk-ink);font-weight:600}
   .flipline b{color:var(--ink)}
   .rrow{display:grid;grid-template-columns:30px minmax(140px,1fr) minmax(180px,2fr) 92px;
     gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
@@ -145,19 +134,14 @@
     font-weight:600;font-size:15px;color:var(--muted);text-align:right}
   .rrow .nm{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px;min-width:0}
   .rrow .nmtext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  /* house square status tag: tinted fill + coloured label + border, uppercase micro */
-  .knifepill{flex:none;display:none;font:600 12px/1.3 var(--ui);letter-spacing:.06em;
-    text-transform:uppercase;padding:1px 7px;border-radius:0;white-space:nowrap;
-    border:1px solid color-mix(in srgb, var(--err) 45%, transparent);
-    background:color-mix(in srgb, var(--err) 13%, transparent);color:var(--err)}
+  .knifepill{flex:none;display:none;font:500 13px/1.3 var(--ui);white-space:nowrap;color:var(--st-risk-ink)}
   .rrow.knife .knifepill{display:inline-block}
   .wslider{display:block;width:100%;margin:5px 0 0;height:18px;accent-color:var(--accent);cursor:pointer}
   /* phone weight strip: the header (with the desktop sliders) is display:none on phones,
      so the drag-weights mechanism needs its own visible, ≥44px surface below the cards */
   .wstrip{display:none}
   @media (max-width:640px){
-    .wstrip{display:block;margin:2px 0 12px;padding:10px 12px;border:1px solid var(--border);
-      border-radius:0;background:color-mix(in srgb, var(--accent) 5%, var(--card))}
+    .wstrip{display:block;margin:14px 0;padding:14px 0 0;border-top:1px solid var(--border)}
     .wstrip::before{content:"Weights: drag to re-rank the list below";display:block;margin-bottom:4px}
     .wsrow{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 10px;align-items:center;
       padding:6px 0;border-top:1px solid var(--border)}
@@ -179,33 +163,26 @@
   .rankbar .cell{background:var(--track);border-radius:0;position:relative}
   .rankbar .cell.in{background:var(--accent);opacity:.35}
   .rankbar .cell.med{opacity:1;background:var(--accent)}
-  .rankbar .cell.med::after{content:"";position:absolute;inset:0;border-radius:0;
-    box-shadow:inset 0 0 0 1.5px var(--card)}
   .ptop{font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
   .ptop b{color:var(--ink);font-weight:600}
-  /* Section wayfinding is an uppercase micro-label over a 2px ink rule (mockup
-     32), not display type — the display scale on this page belongs to the
-     verdict alone. */
-  .khead{display:flex;gap:10px;align-items:baseline;justify-content:space-between;
-    flex-wrap:wrap;margin-bottom:14px;border-top:2px solid var(--ink);padding-top:10px}
-  .khead h2{font-family:var(--mg-display);font-size:18px;font-weight:600;color:var(--ink);margin:0}
-  .kpick{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  .khead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:24px 0 8px}
+  .khead h2{margin:0}
+  .kpick{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
   .kpick input{width:52px;padding:4px 6px;font-size:13.5px;text-align:center}
   .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;
     color:var(--muted)}
   .legend .key{display:inline-flex;align-items:center;gap:6px}
   .legend .swatch{width:12px;height:12px;border-radius:0;background:var(--accent)}
   .legend .swatch.dim{opacity:.35}
-  .method{color:var(--muted);font-size:12.5px;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-  .method input{width:52px;font-size:12.5px;padding:3px 5px;text-align:center;
+  .method{color:var(--muted);font-size:13px;flex-basis:100%;line-height:2.2}
+  .method input{margin:0 3px;width:52px;font-size:12.5px;padding:3px 5px;text-align:center;
     font-variant-numeric:tabular-nums}
   .pastebox{display:none;margin-top:12px}
   .pastebox.open{display:block}
   .odgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
   @media (max-width:640px){.odgrid{grid-template-columns:1fr}}
-  .odgrid textarea{width:100%;min-height:130px;font-size:13px;padding:10px;
-    border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);
-    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;resize:vertical}
+  .odgrid textarea{width:100%;min-height:130px;font:400 15px/1.5 var(--ui);padding:10px;
+    border:1px solid var(--border);border-radius:0;background:var(--bg);color:var(--ink);resize:vertical}
   .odrow{display:flex;gap:12px;font-size:13.5px;padding:3px 0;align-items:baseline}
   .odrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .odrow .mv{font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -253,14 +230,8 @@
     #resultcard,#uresultcard{padding-inline:4px}
   }
 
-  /* fingers get full-size controls */
 
-  /* Phone edge system — "16px prose / 10px surface" (Camp A, assets/workspace.css):
-     the reading gutter lives on the base .wrap (unconditional — prose sat flush
-     through the 640→max-width tablet band too); ≤640 cards full-bleed as native
-     sheets (side borders + radius dropped, top/bottom hairlines kept). */
   @media (max-width:640px){
-    .card{margin-inline:-16px;border-inline:none;border-radius:0;padding-inline:12px}
     /* These controls change the stated cut and uncertainty model; on phones
        they need the same 16px/44px treatment as the initiative-score fields.
        Keeping them small made iOS zoom and made a material assumption look
@@ -268,6 +239,7 @@
     .kpick input,.method input{font-size:16px;min-height:44px;min-width:60px;padding:8px}
   }
 </style>
+<link rel="stylesheet" href="../assets/surface.css">
 <link rel="stylesheet" href="../assets/mobile.css">
 
 <div class="wrap">
@@ -297,6 +269,35 @@
   </header>
 
   <main id="main" tabindex="-1">
+  <section class="card" id="uresultcard" hidden></section>
+
+  <section class="card" id="resultcard" data-boot>
+    <p class="placeholder" id="ph">Add initiatives and scores. The result shows which ranks are stable.</p>
+    <div id="results" data-capability="views.stability">
+      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
+      <p class="subverdict" id="subverdict" aria-live="polite" aria-atomic="true"></p>
+      <p class="flipline" id="flipline"></p>
+      <div class="khead">
+        <h2>Ranking</h2>
+        <label class="kpick">Capacity: top <input id="kin" type="number" min="1" step="1" value="3" aria-label="Top-k capacity"> make the cut</label>
+      </div>
+      <div class="wstrip" id="wstrip" role="group" aria-label="Criterion weights: drag to re-rank the list below"></div>
+      <div id="rrows"></div>
+      <div class="legend">
+        <span class="key"><span class="swatch med" style="border-radius:0"></span> median rank</span>
+        <span class="key"><span class="swatch dim"></span> 90% rank range</span>
+        <span class="key">top-k = share of runs that make the cut</span>
+        <span class="key"><span class="knifepill" style="display:inline-block">sensitive</span> = the rank changes when one weight changes by 10%</span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
+        <button class="btn" id="rankbrief" data-handoff-contract="rank-to-case">Review for a brief</button>
+        <span class="method">Weight variation: <input id="ww" type="number" min="0" max="200" step="10" value="50" aria-label="Weight variation percent">% (<span id="wwx">up to 1.5× larger or smaller</span>) · Score variation: ±<input id="sw" type="number" min="0" max="5" step="0.5" value="1" aria-label="Score variation points"> points · <span data-runs>16,000</span> runs · fixed seed</span>
+      </div>
+      <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
+    </div>
+  </section>
+
   <section class="card" id="tablecard">
     <div class="modebar"><div class="segmented" id="modebar" role="group" aria-label="Scoring mode"><button type="button" id="mode-scores" aria-pressed="true">Scores 1–10</button><button type="button" id="mode-units" aria-pressed="false">Pounds and weeks</button></div></div>
     <div id="pane-scores">
@@ -321,35 +322,6 @@
     </div>
     </div>
     <div id="pane-units" hidden></div>
-  </section>
-
-  <section class="card" id="uresultcard" hidden></section>
-
-  <section class="card" id="resultcard" data-boot>
-    <p class="placeholder" id="ph">Add initiatives and scores. The result shows which ranks are stable.</p>
-    <div id="results" data-capability="views.stability">
-      <div class="khead">
-        <h2>Result</h2>
-        <label class="kpick">Capacity: top <input id="kin" type="number" min="1" step="1" value="3" aria-label="Top-k capacity"> make the cut</label>
-      </div>
-      <div class="verdict-block" id="verdict" aria-live="polite" aria-atomic="true" hidden></div>
-      <p class="subverdict" id="subverdict" aria-live="polite" aria-atomic="true"></p>
-      <p class="flipline" id="flipline"></p>
-      <div class="wstrip" id="wstrip" role="group" aria-label="Criterion weights: drag to re-rank the list below"></div>
-      <div id="rrows"></div>
-      <div class="legend">
-        <span class="key"><span class="swatch med" style="border-radius:0"></span> median rank</span>
-        <span class="key"><span class="swatch dim"></span> 90% rank range</span>
-        <span class="key">top-k = share of runs that make the cut</span>
-        <span class="key"><span class="knifepill" style="display:inline-block">sensitive</span> = the rank changes when one weight changes by 10%</span>
-      </div>
-      <div class="actions">
-        <button class="btn primary" id="copydoc" data-capability="presentationExports.markdown">Copy as Markdown</button>
-        <button class="btn" id="rankbrief" data-handoff-contract="rank-to-case">Review for a brief</button>
-        <span class="method">Weight variation: <input id="ww" type="number" min="0" max="200" step="10" value="50" aria-label="Weight variation percent">% (<span id="wwx">up to 1.5× larger or smaller</span>) · Score variation: ±<input id="sw" type="number" min="0" max="5" step="0.5" value="1" aria-label="Score variation points"> points · <span data-runs>16,000</span> runs · fixed seed</span>
-      </div>
-      <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>
-    </div>
   </section>
 
   <section class="card">

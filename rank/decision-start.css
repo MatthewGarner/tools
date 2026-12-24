@@ -38,9 +38,9 @@ body.mg-site.from-decision [data-tool-header][data-shell] h1{font-family:var(--m
 .decision-scores span{overflow-wrap:anywhere}
 .decision-scores .highest{color:var(--accent-ink);font-weight:700}
 .decision-scores .highest i{background:linear-gradient(to right,var(--accent) var(--portion),var(--track) var(--portion))}
-.from-decision #main .verdict-block{margin:15px 0 6px}
+.from-decision #main .verdict-block{margin:0 0 6px}
 .from-decision #main .verdict-block .vline{font:500 clamp(27px,3.8vw,42px)/1.15 var(--mg-serif);letter-spacing:-.025em}
-.from-decision #main .vcopy{position:static;min-height:44px;opacity:1}
+.from-decision #main .vcopy{margin:0 0 0 -16px;min-height:44px;opacity:1}
 .from-decision #main .flipline{overflow-wrap:anywhere}
 .from-decision #main details summary{cursor:pointer;min-height:44px;padding-top:10px}
 .from-decision #main details p{font-size:15px}
