@@ -58,7 +58,7 @@ try{
   assert.match(svg,/<svg [^>]*font-family="[^"]*Verdana/);
   assert.match(svg,/<text [^>]*font-family="[^"]*Georgia/);
   assert.match(svg,/<text [^>]*font-family="monospace"/);
-  assert.match(svg,/data-receipt="true"/); assert.match(svg,/ILLUSTRATIVE MODEL/);
+  assert.match(svg,/data-receipt="true"/); assert.match(svg,/Assumptions · illustrative model/);
   assert.match(svg,/href="https:\/\/energy.matthewgarner.me\//);
   assert.deepEqual(errors,[]); console.log(`PASS Energy ${tool}: edit controls, phone feedback, recipient and complete SVG receipt`);
   await context.close();

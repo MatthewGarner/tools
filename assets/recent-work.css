@@ -1,10 +1,10 @@
 /* Site chrome stays independent of document/export palettes, including Case. */
 .recent-dialog { box-sizing:border-box; width:min(30rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); padding:1.5rem; border:1px solid var(--mg-line); border-radius:0; background:var(--mg-paper); color:var(--mg-ink); font:400 1rem/1.5 var(--ui); }
-.recent-dialog::backdrop { background:rgb(0 0 0 / .4); }
+.recent-dialog::backdrop {background:rgb(24 21 32 / .42)}
 .recent-dialog h2, [data-recent-work] h2 { margin:0; font:600 1.75rem/1.2 var(--mg-display); letter-spacing:-.015em; }
 .recent-note { margin:.5rem 0 1rem; color:var(--mg-muted); font:400 .9375rem/1.45 var(--ui); }
 .recent-dialog label { display:block; font:500 1rem/1.5 var(--ui); }
-.recent-dialog input { box-sizing:border-box; display:block; width:100%; min-height:44px; margin-top:.375rem; padding:.5rem; border:1px solid var(--mg-line); border-radius:0; color:var(--mg-ink); background:var(--mg-surface); font:400 1rem/1.4 var(--ui); }
+.recent-dialog input { box-sizing:border-box; display:block; width:100%; min-height:44px; margin-top:.375rem; padding:.5rem; border:1px solid var(--mg-line); border-radius:0; color:var(--mg-ink); background:var(--mg-paper); font:400 1rem/1.4 var(--ui); }
 .recent-error { color:var(--mg-ink); font:400 1rem/1.4 var(--ui); }
 .recent-error:empty { display:none; }
 .recent-dialog-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.5rem; margin-top:1.25rem; }

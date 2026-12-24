@@ -9,7 +9,7 @@ dialog.visual-type-dialog{
   margin:auto;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:0;
   font:400 15px/1.45 var(--ui);text-align:left
 }
-.visual-type-dialog::backdrop{background:color-mix(in srgb,var(--mg-ink) 20%,transparent)}
+.visual-type-dialog::backdrop{background:rgb(24 21 32 / .42)}
 .visual-type-dialog>p{margin:12px 0 18px;font:400 14px/1.45 var(--ui)}
 .visual-type-dialog>button,.decision-header>.visual-type-button,.lab-tool-switch>.visual-type-button{font:500 15px/1.2 var(--ui);background:var(--mg-paper);border:1px solid var(--mg-ink);color:var(--mg-ink);border-radius:0;min-height:44px;padding:0 12px;cursor:pointer}
 .visual-type-dialog>button{width:100%;background:var(--mg-ink);color:var(--mg-paper)}

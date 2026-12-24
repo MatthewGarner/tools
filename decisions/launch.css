@@ -67,7 +67,7 @@ input[type=number],input[type=date]{font-variant-numeric:tabular-nums}
 #take p a{display:inline;font-size:inherit}
 pre{font:400 15px/1.5 ui-monospace,monospace;white-space:pre-wrap}
 dialog{background:var(--bg);color:var(--ink);max-width:min(95%,740px);border:1px solid var(--border);padding:24px;max-height:94dvh}
-dialog::backdrop{background:color-mix(in srgb,var(--ink) 40%,transparent)}
+dialog::backdrop{background:rgb(24 21 32 / .42)}
 dialog h2{font-size:32px}
 dialog a{display:inline}
 #source{height:42dvh;min-height:160px;font:400 16px/1.55 ui-monospace,monospace;white-space:pre;overflow:auto}

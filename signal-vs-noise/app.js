@@ -223,6 +223,7 @@ function renderTransition(){
 /* ---------- exports + replay + theme ---------- */
 wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
+  print: true,
   getSvg: () => phase === 'done' && houseFontReady() ? embedHouseFont(renderCollapse(scenario(), themeColors(), calls, {width: 1088, intent: 'native'})) : null,
   getMarkdown: markdown,
   slug: () => slugify('signal-vs-noise-' + seed, 'signal-vs-noise')

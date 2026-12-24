@@ -6,7 +6,7 @@ import {amountIn} from './format.js';
 
 const css=`
 #trial{width:min(990px,96vw);max-height:94dvh;box-sizing:border-box;border:1px solid var(--border);padding:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--ui);overflow:auto;overscroll-behavior:contain}
-#trial::backdrop{background:rgb(22 18 30/.48)}
+#trial::backdrop{background:rgb(24 21 32 / .42)}
 #trial [hidden],#trial p:empty{display:none}
 #trial header,#trial .split,#trial .pins div{display:flex;align-items:center;gap:14px;justify-content:space-between}
 #trial header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--border);padding:6px var(--pad);margin:0}
@@ -29,7 +29,7 @@ const css=`
 #trial label:has(select){position:relative}
 #trial label:has(select)::after{content:"";position:absolute;pointer-events:none;right:16px;bottom:20px;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
 #trial .note{margin-top:0}
-#trial .eyebrow{font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
+#trial .eyebrow{font-weight:500;font-size:14px;color:var(--muted);margin:0}
 #trial .chart{margin-top:16px;max-height:40dvh;overflow:auto}
 #trial .row{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid var(--border);padding:12px 6px}
 #trial .row>b,#trial .scale-line{grid-column:1/-1}

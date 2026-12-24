@@ -245,6 +245,7 @@ distwrap.addEventListener('keydown', e => {
 const modelHref = () => location.origin + location.pathname + '#' + btoa(JSON.stringify({b: +$('baseRate').value, d: lastParams.dprime, t: lastParams.t, ...(claimed ? {c: [claimed.sens, claimed.spec]} : {})}));
 const slug = () => 'alarm-b' + (lastParams ? Math.round(lastParams.baseRate * 1000) : 'x');
 wireExports({buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng')},
+  print: true,
   getSvg: () => lastParams && houseFontReady() ? embedHouseFont(renderArtefact(lastParams, lastCounts, verdicts(lastParams), themeColors(), modelHref(), 'native')) : null, slug});
 visualType({setFaces, redraw: () => { lastDistSvg = lastBoxHtml = lastBinsHtml = ''; if(booted) doRefresh(); }});
 loadHouseFont().then(() => { useHouseLive(); lastDistSvg = ''; lastBoxHtml = ''; if(booted) doRefresh(); }, () => {

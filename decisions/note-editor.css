@@ -6,7 +6,7 @@
 .note-editor [role=alert]:empty{display:none}
 .note-editor [role=alert]{font-weight:600}
 .note-editor{background:var(--bg);color:var(--ink);width:min(560px,95vw);max-height:92dvh;padding:clamp(14px,4vw,27px);border:1px solid var(--border);overscroll-behavior:contain}
-.note-editor::backdrop{background:rgb(24 20 34 / .45)}
+.note-editor::backdrop{background:rgb(24 21 32 / .42)}
 .note-editor h2{margin:0 auto 0 0;flex:1;min-width:0}
 .note-editor .bar{gap:2px 18px}
 .note-editor .methods,.note-editor .queued{margin-top:16px}

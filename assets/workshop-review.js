@@ -10,7 +10,7 @@ export function reviewBrief({method,picker,choices,manual=false,guidance}, desti
   dialog.innerHTML=`
 <style>
 #brief-review{width:min(640px,calc(100% - 24px));max-height:92dvh;padding:clamp(14px,3vw,26px);box-sizing:border-box;border:1px solid var(--border);font:16px/1.4 var(--ui);color:var(--ink);background:var(--bg);overflow:auto}
-#brief-review::backdrop{background:rgb(24 21 32 / .49)}
+#brief-review::backdrop{background:rgb(24 21 32 / .42)}
 #brief-review [hidden],#brief-review p:empty{display:none}
 #brief-review header,#brief-review footer{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0}
 #brief-review h2{font:500 clamp(25px,5vw,34px)/1.15 var(--mg-serif);margin:0;letter-spacing:-.03em}

@@ -236,8 +236,8 @@ details p{font-size:13px;margin:10px 0}
 .draft>.row{flex-shrink:0}
 .thumb{position:relative;width:125px;padding:10px;flex-shrink:0}
 .draft strong{display:block;margin-top:5px;font:500 27px/1.1 var(--book);letter-spacing:-.03em}
-dialog{background:var(--bg);color:var(--ink);width:min(520px,93vw);max-width:96vw;max-height:90dvh;padding:26px;border:1px solid var(--rule);border-radius:11px;overscroll-behavior:contain}
-dialog::backdrop{background:rgba(26,20,40,.42)}
+dialog{background:var(--bg);color:var(--ink);width:min(520px,93vw);max-width:96vw;max-height:90dvh;padding:26px;border:1px solid var(--rule);border-radius:0;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(24 21 32 / .42)}
 dialog h2{font-size:32px}
 dialog p:not(:empty){margin:15px 0}
 dialog pre,dialog textarea{font:13px/1.6 var(--mg-mono);background:var(--sheet);overflow:auto;border:1px solid var(--rule);padding:14px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}

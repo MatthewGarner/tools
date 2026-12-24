@@ -265,11 +265,12 @@ async function boot(){
     if(!houseFontReady()) return null;
     const c = themeColors(), y = Math.round(S.tT), label = sceneOf(S.scene).label;
     const svg = toSVG(scene(R, restingView(R, y), {width: 1200, height: 540, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Cycle budget: ' + summary(R, y), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E1 · CYCLES', title: 'Cycle budget', sub: summary(R, y), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'Energy', title: 'Cycle budget', sub: summary(R, y), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(R, label), limitation: 'A teaching model: one value per input, spreads on a lognormal curve, linear wear, perfect foresight of each day, no market depth.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
+    print: true,
     getSvg: exportSvg,
     getMarkdown: () => markdown(R, Math.round(S.tT), sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'cycle-budget',

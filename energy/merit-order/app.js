@@ -274,11 +274,12 @@ async function boot(){
     if(!houseFontReady()) return null;
     const c = themeColors(), h = Math.round(S.tT), label = sceneOf(S.scene).label;
     const svg = toSVG(scene(day, restingView(day, h), {width: 1200, height: 520, C, P, measure, font: String(SANS), numberFont: String(MONO_FONT)}), {title: 'Merit order: ' + summary(day, h), bg: c.bg});
-    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'E4 · MERIT ORDER', title: 'Merit order', sub: summary(day, h), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
+    return embedHouseFont(withReceipt(withHeader(svg, {kicker: 'Energy', title: 'Merit order', sub: summary(day, h), displayFont: String(SERIF), bodyFont: String(SANS), measure, date: exportDate(), colors: c}),
       {font: '13px ' + GENERIC, lines: receipt(day, label), limitation: 'A teaching model: one illustrative day, a uniform price, perfect foresight, no network constraints, start-up costs or strategic bidding.', link: shareLink(), colors: c, measure}));
   };
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copydoc')},
+    print: true,
     getSvg: exportSvg,
     getMarkdown: () => markdown(day, Math.round(S.tT), sceneOf(S.scene).label) + '\n\n[Open this model](' + shareLink() + ')',
     slug: () => 'merit-order',
