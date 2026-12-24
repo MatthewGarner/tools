@@ -72,18 +72,22 @@ function marker(node, x, y, C, active){
 }
 
 function head(model, results, ctx, C, W, verdictParts, presentation = false){
-  const pad = presentation ? 72 : W < NARROW && intent(ctx) === 'live-narrow' ? TREE_GEOM.narrowPad : T.pad, titleSize = presentation ? 34 : 20;
+  const pad = presentation ? 72 : W < NARROW && intent(ctx) === 'live-narrow' ? TREE_GEOM.narrowPad : T.pad, vp = verdictParts(model, results);
+  /* with no verdict to introduce, the title is the lead line and keeps the ink */
+  const titleSize = presentation ? 34 : vp.line ? 20 : 22;
   const date = ctx.today || new Date().toISOString().slice(0, 10), dateSize = presentation ? 18 : 12;
   /* the title keeps clear of the date: the date's own width and a gap, never more than the old fixed 150 */
   const titleFont = '400 ' + titleSize + 'px ' + SERIF, titleW = W - pad * 2 - Math.min(150, Math.ceil(ctx.measure(date, dateSize + 'px ' + MONO_FONT)) + 24);
   /* a long title wraps and pushes down what is below it; only past four lines is it cut, at a word, with its full text in the SVG title */
   const lines = model.title ? clipLines(wrapText(model.title, titleFont, titleW, ctx.measure), 4, titleFont, titleW, ctx.measure).lines : [];
   const out = [];
-  let y = pad;
-  lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' + titleSize + '" font-weight="400" fill="' + C.muted + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
+  /* the phone gutter is narrower than a line of title is tall */
+  const top = lines.length ? Math.max(pad, titleSize + 8) : pad;
+  let y = top;
+  lines.forEach(line => { out.push('<text x="' + pad + '" y="' + y + '" font-family="' + SERIF + '" font-size="' + titleSize + '" font-weight="400" fill="' + (vp.line ? C.muted : C.ink) + '">' + e(line) + '</text>'); y += titleSize * 1.18; });
   if(!lines.length) y = presentation ? 54 : 20;
-  out.push('<text font-family="' + MONO_FONT + '" x="' + (W - pad) + '" y="' + pad + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
-  const vy = y + (presentation ? 6 : 4), vp = verdictParts(model, results);
+  out.push('<text font-family="' + MONO_FONT + '" x="' + (W - pad) + '" y="' + top + '" text-anchor="end" font-size="' + dateSize + '" fill="' + C.muted + '">' + date + '</text>');
+  const vy = y + (presentation ? 6 : 4);
   if(!vp.line) return {svg:out.join(''), h:vy + 10};
   const block = svgVerdict({x:pad, y:vy, width:W-pad*2, line:vp.line, fig:vp.fig, ink:C.ink, muted:C.muted,
     brandText:C.brandText || C.ink, font:String(SERIF), measure:ctx.measure, size:36,

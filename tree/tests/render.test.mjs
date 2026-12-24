@@ -425,3 +425,15 @@ test('card text: a long figure keeps its label inside the card and still says wh
   assert.equal(bus?.[1], ' · alternative');
   assert.match(svg, />27 minutes<tspan[^>]*> expected</);
 });
+
+test('the title leads in ink when the verdict is off, and never touches the top of a narrow drawing', () => {
+  const title = (source, extra) => { const m = parse(source); return render(m, evaluate(m), ctx(extra)).match(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*fill="([^"]+)">Bid decision</).slice(1); };
+  const off = BID.replace('\n', '\nverdict: off\n');
+  const ink = render(parse(BID), evaluate(parse(BID)), ctx()).match(/font-weight="650" fill="([^"]+)"/)[1];
+  assert.equal(title(off)[2], ink);
+  assert.notEqual(title(BID)[2], ink);
+  for(const source of [BID, off]){
+    const [y, size] = title(source, {intent: 'live-narrow', width: 360}).map(Number);
+    assert.ok(y - size >= 8);
+  }
+});
