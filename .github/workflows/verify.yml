@@ -125,8 +125,8 @@ jobs:
           PORTABLE: ${{ matrix.shard.webkit && '--portable' || '' }}
         run: node dev/pw/run.mjs --browser-only --jobs 3 --units "$UNITS" $PORTABLE
 
-      - name: Preserve failed-run evidence
-        if: failure() && steps.journeys.outputs.evidence != ''
+      - name: Preserve evidence of any failure
+        if: (failure() || steps.journeys.outputs.recovered == 'true') && steps.journeys.outputs.evidence != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-${{ strategy.job-index }}

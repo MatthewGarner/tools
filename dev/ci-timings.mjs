@@ -24,7 +24,9 @@ if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href){
   if(!/^\d+$/.test(run || '')){ console.error('Usage: node dev/ci-timings.mjs <run id>'); process.exit(2); }
   const repo = process.argv[3] ?? JSON.parse(gh('repo', 'view', '--json', 'nameWithOwner')).nameWithOwner;
   const jobs = JSON.parse(gh('api', `repos/${repo}/actions/runs/${run}/jobs?per_page=100`)).jobs;
-  const {seconds, toolSeconds, counts} = parseRun(jobs.map(job => gh('api', `repos/${repo}/actions/jobs/${job.id}/logs`)).join('\n'));
+  const text = jobs.map(job => gh('api', `repos/${repo}/actions/jobs/${job.id}/logs`)).join('\n');
+  if(/ FAIL \S+\.mjs/.test(text)){ console.error('Run ' + run + ' had a failure or a re-run, so its times are incomplete. Use another.'); process.exit(1); }
+  const {seconds, toolSeconds, counts} = parseRun(text);
   const missing = ALL_SUITES.filter(s => !(s in seconds));
   if(missing.length){ console.error('Run ' + run + ' has no timing for: ' + missing.join(', ')); process.exit(1); }
   const split = Object.keys(TOOL_SECONDS);

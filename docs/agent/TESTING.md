@@ -45,7 +45,9 @@ they run once. After a large change to suite length, refresh the timings and flo
 with `node dev/ci-timings.mjs <run id>` from a green full run. Node tests run side by
 side through `dev/node-gate.mjs`, so they must not share files or ports; a test that
 reads `performance.now()` runs alone afterwards. A browser suite that measures animation as it
-happens belongs in `SOLO_SUITES`.
+happens belongs in `SOLO_SUITES`. When a piece fails beside others, CI
+runs it once more alone: a second failure fails the job, a pass leaves an
+"Intermittent failure" warning and both logs. Treat that warning as a bug to fix.
 
 Use `npm run gate` for a full local diagnosis or testing-infrastructure changes.
 A routine PR does not need a second full local run before its authoritative CI.

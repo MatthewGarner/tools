@@ -66,7 +66,8 @@ delete env.CHAPTER_CASE;
 delete env.CHAPTER_UNDO_ONLY;
 for(const name of ['CHAPTER_OUTPUT','TIMELINE_EVIDENCE','WORKSHOP_CAPTURE','SUITE_SCREENSHOTS','RECENT_SCREENSHOTS']) delete env[name];
 let failed = false;
-async function run(name, commandArgs, {cwd = ROOT, childEnv = env, timeout = 10*60*1000} = {}){
+async function run(name, commandArgs, settings = {}){
+  const {cwd = ROOT, childEnv = env, timeout = 10*60*1000} = settings;
   const start = Date.now();
   const log = join(evidence, name.replaceAll(/[^a-zA-Z0-9.-]/g,'-') + '.log');
   writeFileSync(log, '');
@@ -90,7 +91,7 @@ async function run(name, commandArgs, {cwd = ROOT, childEnv = env, timeout = 10*
   });
   const seconds = Math.round((Date.now() - start)/1000);
 
-  results.push({name,code:result.code,seconds,log});
+  results.push({name,code:result.code,seconds,log,again:() => run(name + ' (alone)', commandArgs, settings)});
   console.log((result.code ? 'FAIL ' : 'PASS ') + name + ' (' + seconds + 's)');
   // dev/ci-timings.mjs reads these from the CI log to refresh the split and its floors.
   for(const m of result.output.matchAll(/^Tool (assertion counts|seconds): (.*)$/gm)) console.log('Tool ' + m[1] + ' ' + name + ' ' + m[2]);
@@ -129,6 +130,16 @@ try{
     if(options.portable) queue.unshift(...PORTABLE_CHECKS.map(check => () => run(check.name, check.args)));
     const worker = async () => { while(queue.length) await queue.shift()(); };
     await Promise.all(Array.from({length:Math.min(options.jobs,queue.length)}, worker));
+    // docs/agent/TESTING.md: a failure among neighbours is classified by running that piece alone, once.
+    // CI does it here. A piece that fails again fails the job; one that passes is reported, never hidden.
+    if(options.units && options.jobs > 1){
+      const red = results.filter(r => r.code);
+      for(const first of red) await first.again();
+      const recovered = red.filter(r => results.some(x => x.name === r.name + ' (alone)' && !x.code));
+      failed = recovered.length < red.length;
+      for(const r of recovered) console.log('::warning title=Intermittent failure::' + r.name + ' failed beside other checks and passed alone. The first log is in this run\'s artifacts.');
+      if(recovered.length && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'recovered=true\n');
+    }
   }
 }catch(error){ failed = true; console.error(error.stack); }
 finally{ for(const server of servers) server.stop(); }
