@@ -19,7 +19,7 @@ const sheet = (W, H, label, s, C) => '<svg xmlns="http://www.w3.org/2000/svg" wi
    Returns the y beneath them. */
 function heading(s, y, {line, fig, sub, alert, narrow, width, pad, copyTap}, ctx){
   const C = ctx.colors, measure = ctx.measure || ((t, f) => t.length * parseFloat(f.match(/([\d.]+)px/)[1]) * 0.47);
-  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: 25.6, scale: 1.25}),
+  const V = svgVerdict({x: pad, y, width: width - pad * 2, line, fig, copyTap, ...(narrow ? {size: 26} : {size: width < 960 ? 22.4 : 25.6, scale: 1.25}),
     ink: C.ink, muted: C.muted, brandText: C.brandText || C.accent, font: String(SERIF), numberFont: MONO_FONT, measure});
   s.push(V.svg); y += V.height + (narrow ? 0 : 2);
   if(sub) for(const ln of wrapText(sub, (alert ? '600 ' : '400 ') + '14px ' + SANS, width - pad * 2, measure)){ s.push(txt(pad, y + 6, ln, 14, alert ? C.err : C.muted, {weight: alert ? 600 : 400})); y += 20; }
@@ -107,7 +107,7 @@ export function renderReadout(result, sweep, knee, params, ctx){
   s.push('<line x1="' + PAD + '" y1="' + base + '" x2="' + (W - PAD) + '" y2="' + base + '" stroke="' + C.border + '"/>');
   const measured = (t, w) => ctx.measure ? ctx.measure(t, w + ' 12px ' + SANS) : t.length * 6.3;
   const marks = [[lead.p50, 'P50 ' + day(lead.p50)], [lead.p85, 'P85 ' + day(lead.p85)]].map(([q, label]) => ({x: PAD + Math.min(1, q / maxDay) * histW, label, w: measured(label, 600)}));
-  marks[0].at = Math.max(PAD, Math.min(marks[0].x + 5, marks[1].x + 5 - marks[0].w - 12));   // the two labels never meet
+  marks[0].at = marks[0].x + marks[0].w + 12 < marks[1].x ? marks[0].x + 5 : Math.max(PAD, marks[0].x - 5 - marks[0].w);   // the two labels never meet
   marks[1].at = Math.min(marks[1].x + 5, W - PAD - marks[1].w);
   for(const m of marks) s.push('<line x1="' + f1(m.x) + '" y1="' + (y - 14) + '" x2="' + f1(m.x) + '" y2="' + base + '" stroke="' + C.ink + '" stroke-width="1" stroke-dasharray="3 3"/>',
     txt(m.at, y - 5, m.label, 12, C.ink, {weight: 600}));

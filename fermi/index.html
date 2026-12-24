@@ -128,7 +128,8 @@
   .result-context h2{margin:0;font-size:20px;font-weight:400;color:var(--muted)}#resultunit{margin:4px 0 0;font-size:13px;color:var(--muted)}
   /* the sentence is the answer: said once, first and large. The chart under it carries the three figures. */
   .analysis-main .verdict-block{margin:10px 0 0}.verdict-block .vline{font-size:36px;line-height:1.14;max-width:26em}
-  @media (pointer:fine){.analysis-main .vcopy{display:block;margin-bottom:-46px;margin-left:-16px}}   /* it shows on hover: no empty band under the sentence */
+  .analysis-main .vcopy{margin-left:-16px}
+  @media (pointer:fine){.analysis-main .vcopy{display:block;margin-bottom:-46px}}   /* it shows on hover: no empty band under the sentence */
   .chartblock{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:center;margin-top:26px}
   .chartblock > :is(.histwrap,#driverwrap){grid-column:1/-1}
   .chartbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -179,6 +180,7 @@
     font-size:12.5px;padding:4px 9px;border-radius:0;white-space:nowrap;
     font-variant-numeric:tabular-nums;transform:translate(-50%,-130%);z-index:8;
   }
+  @media (max-width:560px){.replaybtn{justify-content:flex-start!important;margin-left:-11px}}
   .replaybtn{display:inline-flex;justify-content:center;min-width:11.5em;border-color:transparent;padding-inline:10px;user-select:none;-webkit-user-select:none}   /* the same width as Skip: the label never moves it */
   /* beside the button that starts it: two lines fit the button's height, so the words arriving never move the chart */
   .pourverdict{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted);min-height:2.9em;display:flex;align-items:center}
