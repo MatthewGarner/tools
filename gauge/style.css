@@ -24,7 +24,6 @@
   background:transparent;color:var(--accent-ink);opacity:1;font:500 14px/1 var(--ui)}
 #workspace.collapsed .railtab::before{display:none}
 #workspace.collapsed .railtab::after{content:'\00a0›';font:inherit}
-@media (min-width:901px){#workspace.collapsed .stage{padding-top:58px}}
 
 /* ---- the form (participant + compose preview) ---- */
 .formpreview{max-width:calc(var(--w-form) + 64px);padding-inline:32px;box-sizing:border-box}
@@ -169,7 +168,7 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .author-question .chiprow{border-bottom:1px solid var(--border)}
 @media(max-width:700px){
   .compose-toolbar .viewtoggle{display:grid;grid-template-columns:auto auto auto;width:100%}
-  .compose-toolbar .viewtoggle button{padding-inline:4px;font-size:13px}
+  .compose-toolbar .viewtoggle button{font-size:14px}
   .compose-toolbar .start-actions{width:100%;flex-wrap:nowrap}
   .compose-toolbar .start-actions .btn{flex:1 1 auto;padding-inline:8px;justify-content:center;white-space:nowrap}
 }

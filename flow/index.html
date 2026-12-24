@@ -110,10 +110,12 @@
      through the 640→max-width tablet band too); ≤640 cards full-bleed as native
      sheets (side borders + radius dropped, top/bottom hairlines kept). */
   @media (max-width:640px){
-    #quick-result{display:block;margin:0 0 18px;font:400 28px/1.18 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.36em}
+    #quick-result{display:block;margin:14px 0 18px;font:400 28px/1.18 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.36em}
     .quick-result strong{color:var(--accent-ink);white-space:nowrap;font-weight:400}
     #quick-result strong{font-family:var(--mg-body,var(--ui))}.actions .method{margin-left:0}
     .rail h2{display:none}.lesson-card .rail h2{display:block}
+    /* the picture first, then what moves it */
+    .core-lesson > .readcard{order:-1}
     #verdictwrap,#triagewrap{margin-inline:-16px}
     .controls{gap:10px}
     .ctl label{margin-bottom:2px}
@@ -146,7 +148,6 @@
   <main id="main" tabindex="-1">
   <section class="core-lesson" data-flow-lesson="core" aria-labelledby="core-lesson-heading">
   <div class="rail">
-    <p class="quick-result" id="quick-result" aria-live="polite"></p>
     <h2 id="core-lesson-heading">Queue conditions</h2>
     <div class="chips" id="presets">
       <button class="chip" data-preset="overloaded">Overloaded team</button>
@@ -183,6 +184,7 @@
 
   <div class="readcard">
     <span class="queue-status" id="verdict-status" role="status"></span>
+    <p class="quick-result" id="quick-result" aria-live="polite"></p>
     <div id="verdictwrap"></div>
     <p id="core-transfer" class="core-transfer" aria-live="polite"></p>
     <div class="actions">

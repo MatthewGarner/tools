@@ -176,7 +176,7 @@ const ready = async p => {
   // This suite reads and dispatches real CodeMirror transactions. Ask the
   // folded forecast for its editor before accessing the document.
   if(['/paths/','/proxy/'].includes(new URL(p.url()).pathname)&&!await p.locator('.cm-content').count()){
-    const tab=p.locator('#workbench-bar #railtab');
+    const tab=p.locator('#railtab');
     await tab.waitFor();
     const folded=await tab.getAttribute('aria-expanded')==='false';
     if(folded)await tab.click();

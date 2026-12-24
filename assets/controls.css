@@ -40,6 +40,11 @@
 .segmented button.on,
 .segmented button[aria-pressed="true"],
 .segmented button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+/* a group that changes the view is a row of underlined tabs; the filled segment above is for choosing a setting */
+.viewtabs{display:flex;flex-wrap:wrap;gap:0 24px}
+.viewtabs button{min-height:44px;min-width:44px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font:500 15px/1.2 var(--ui);cursor:pointer}
+.viewtabs button:hover{color:var(--ink)}
+.viewtabs button:is(.on,[aria-pressed="true"],[aria-selected="true"]){border-bottom-color:var(--accent);color:var(--ink)}
 /* overflow:hidden on the group clips an outset ring — inset it instead */
 .segmented button:focus-visible{outline-offset:-3px}
 :is(a,button,summary,select,input,textarea,[tabindex],[data-edit]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -26,6 +26,9 @@ A tool may break one only with a stated reason.
 3. **Controls sit beside what they move.** Use a ruled rail on desktop. On a phone the
    picture comes first and the controls follow directly. Labels are 16px and in
    sentence case. Section heads use the display face, not tracked capitals.
+   Every tool works alike: underlined tabs change the view, a filled segment picks a
+   setting, document buttons stand in the title row on a wide page (`dockControls` in
+   `assets/workspace.js`), and a page has at most one purple button, its main action.
 4. **Colour carries meaning.** The subject's main actor gets the strongest colour and
    context stays quiet. The accent marks the answer. Run every chart palette through
    the dataviz validator against the real paper, in both themes.

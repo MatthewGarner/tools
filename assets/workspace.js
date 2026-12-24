@@ -63,6 +63,37 @@ export function initialReadingState(options){
   return readingEligibility(options) ? 'reading' : 'expanded';
 }
 
+/* On a wide page the way to the source, and a tool's own document buttons (data-dock), stand in the title row beside File and
+   Share: one place in every tool, and no strip of their own above the answer. Narrow pages keep them beside the workspace. */
+const DOCK = '(min-width:901px)';
+function dockControls(tab, onChange){
+  const row = document.querySelector('.tool-titlerow'), before = row?.querySelector('[data-volvelle-return],.tool-file');
+  if(!before) return () => false;
+  const own = document.getElementById('editsource');
+  const homes = [...document.querySelectorAll('[data-dock] > *'), ...(own ? [] : [tab])].map(node => {
+    const mark = document.createComment('');
+    node.before(mark);
+    return {node, mark, rail: node.classList.contains('railtab')};
+  });
+  const wide = matchMedia(DOCK);
+  let docked = false;
+  const place = () => {
+    if(docked === wide.matches) return;
+    docked = wide.matches;
+    const focused = document.activeElement;
+    for(const {node, mark, rail} of homes){
+      if(docked) before.before(node); else mark.after(node);
+      node.classList.toggle('tool-docked', docked);
+      if(rail) node.classList.toggle('railtab', !docked);
+    }
+    if(homes.some(h => h.node === focused)) focused.focus({preventScroll: true});
+    onChange();
+  };
+  place();
+  wide.addEventListener('change', place);
+  return () => docked;
+}
+
 export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChange, autoFold = false,
   collapsedLabel = 'Edit source', collapsedAriaLabel = 'Edit source', expandedLabel = '‹', initialCollapsed = false,
   initialReading = false, focusEditor = null, fitToFold = true}){
@@ -310,16 +341,22 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     reading=!!open;
     workspace.classList.toggle('focus-artefact', reading);
     workspace.dataset.workspaceView = reading ? 'reading' : 'expanded';
-    tab.textContent = reading ? collapsedAriaLabel : expandedLabel;
-    tab.title = reading ? collapsedAriaLabel : hideName;
-    tab.setAttribute('aria-label', reading ? collapsedAriaLabel : hideName);
-    tab.setAttribute('aria-expanded', String(!reading));
+    nameTab();
     applyZoom();
     if(!reading) railIn();
     if(!reading && !automatic && typeof focusEditor === 'function') requestAnimationFrame(() => focusEditor());
   }
 
   /* collapse */
+  let isDocked = () => false;
+  isDocked = dockControls(tab, () => nameTab());
+  function nameTab(){
+    const shut = reading || workspace.classList.contains('collapsed');
+    tab.textContent = shut ? collapsedLabel : isDocked() ? 'Hide source' : expandedLabel;
+    tab.title = shut ? collapsedAriaLabel : isDocked() ? 'Hide source' : hideName;
+    tab.setAttribute('aria-label', tab.title);
+    tab.setAttribute('aria-expanded', String(!shut));
+  }
   function setCollapsed(c, {auto = false} = {}){
     if(!auto){ manualRail = c; readingOverride=true; readingResolved=true; dropFold(); }
     reading=false;
@@ -327,10 +364,7 @@ export function initWorkspace({workspace, tab, preview, zoomHost, onCollapseChan
     workspace.classList.remove('focus-artefact');
     workspace.classList.toggle('collapsed', c);
     workspace.dataset.workspaceView = c ? 'collapsed' : 'expanded';
-    tab.textContent = c ? collapsedLabel : expandedLabel;
-    tab.title = c ? collapsedAriaLabel : hideName;
-    tab.setAttribute('aria-label', c ? collapsedAriaLabel : hideName);
-    tab.setAttribute('aria-expanded', String(!c));
+    nameTab();
     applyZoom();                                    // collapsing releases the fold cap (see applyZoom)
     if(!c) railIn();
     if(onCollapseChange) onCollapseChange(c, {auto});

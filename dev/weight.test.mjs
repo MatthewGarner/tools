@@ -108,34 +108,35 @@ function pageLoad(page, skip = LAZY){
 // Per-page code and content. Shared allowances are applied once in effectiveLimit.
 // roadmap +1_500, gauge +2_000, tree +400, proxy +1_800 and timeline +1_500 with the editor: the shared one-surface workspace (assets/workspace.css), 2026-12-24
 // Printing (assets/print-artefact.js and its sheet) loads on every page with exports, after first paint: up to +10_500, 2026-12-24
+// Up to +3_200: view tabs, the phone masthead and document buttons in the title row (assets/workspace.js, tool-shell.css), 2026-12-24
 const PAGES = {
   'embed/v1/flow/index.html': 92_100, // +52_100: the two house faces, as every later embed has
   'explore/index.html': 91_000,
   'backup/index.html': 75_000,
   'privacy/index.html': 75_000,
-  'home/index.html': 55_000,
+  'home/index.html': 55_300,
   'decisions/index.html': 48_000,
   'models/index.html': 88_000,
   'fermi/index.html': 345_300,
   'rank/index.html': 152_700,
-  'flow/index.html': 177_500, // Includes the simulation worker and sequencing code
-  'alarm/index.html': 129_400,
-  'case/index.html': 615_000, // Includes multi-page slide delivery
+  'flow/index.html': 179_400, // Includes the simulation worker and sequencing code
+  'alarm/index.html': 131_200,
+  'case/index.html': 616_500, // Includes multi-page slide delivery
   'duel/index.html': 93_000,
   'premortem/index.html': 141_000,
-  'signal-vs-noise/index.html': 118_900,
-  'roadmap/index.html': 931_100, // +4_000: column:, the colour of Spotlight's side column (setting, picker, contrast)
+  'signal-vs-noise/index.html': 120_700,
+  'roadmap/index.html': 934_300, // +4_000: column:, the colour of Spotlight's side column (setting, picker, contrast)
   'why/index.html': 750_000,
-  'tree/index.html': 721_200, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
-  'map/index.html': 595_100,
-  'gauge/index.html': 670_200, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
+  'tree/index.html': 724_300, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
+  'map/index.html': 598_100,
+  'gauge/index.html': 673_300, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
   'timeline/index.html': 781_200,
-  'wardley/index.html': 575_100,
+  'wardley/index.html': 578_100,
   'bets/index.html': 716_100,
   'energy/index.html': 40_000,
   'energy/risk/index.html': 548_300,
-  'energy/cycles/index.html': 190_300, // 2026-12: the life instrument; no editor or worker (was 598_800)
-  'energy/frequency/index.html': 164_200, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
+  'energy/cycles/index.html': 192_100, // 2026-12: the life instrument; no editor or worker (was 598_800)
+  'energy/frequency/index.html': 165_900, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
   'energy/merit-order/index.html': 202_000, // 2026-12: the day instrument, plus Intraday's daylight and evening peak
   'paths/index.html': 1_061_000,
   'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
@@ -237,7 +238,7 @@ test('Paths and Proxy Hunt defer the editor and bound the complete authoring loa
   // +200: work passed on by another page saves at once (assets/mobile.js).
   // Proxy +200: the shared footer row of sites.
   // Proxy's wrapped receipt header and measured number labels add <1 kB to the full path.
-  for(const [tool,extra] of [['paths',18000],['proxy',48800]]){
+  for(const [tool,extra] of [['paths',18000],['proxy',52300]]){
     const page=tool+'/index.html';
     const cold=pageLoad(page);
     assert.ok(!cold.has('assets/vendor/codemirror.js'));
@@ -258,7 +259,7 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   // +12_000: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses).
   // +2_000: an exact day's chance counts in full, and work that started early is named.
   // +1_100: print sheets for the summary and the detail (assets/print-artefact.js).
-  assert.ok(bytes<=limit+94900,'Timeline with editor: '+bytes);
+  assert.ok(bytes<=limit+98100,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {

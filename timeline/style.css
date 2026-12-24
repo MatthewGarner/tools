@@ -90,7 +90,7 @@ select.ctl:hover:not(:disabled){border-color:var(--ink)}
   .btn,.segmented button,select.ctl{transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
 }
 
-#present{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:var(--bg)}
+#present{display:inline-flex;gap:6px;align-items:center;background:var(--brand);color:var(--brand-on)}
 #slidepreviewdialog.presenting{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0}
 .presenting .slide-heading{position:absolute;right:10px;bottom:8px}
 .presenting #slidepreviewtitle,.presenting #slidedownload,.presenting #slidecopyimage{display:none}

@@ -192,7 +192,7 @@ footer a{color:var(--muted)} footer a:hover{color:var(--accent-ink)}
   .register{min-width:520px}
   /* toolbar stays one row: segments fill the width, Undo shrinks to its glyph */
   .toolbar .viewtoggle{flex:1 0 100%;display:flex;margin-right:0;order:-1}
-  .viewtoggle .vtseg{flex:1;padding:6px 8px;justify-content:center}
+  .viewtoggle .vtseg{justify-content:center}
   .ulabel{display:none}
   #undo{min-width:44px;display:inline-flex;align-items:center;justify-content:center}
   /* action row stacks: the mitigation gets its own full-width row, owner + × below */

@@ -943,7 +943,7 @@ Growth: Shared foundations`;
   await action.click();
   await p.waitForURL(/\/paths\/#z:/);
   await p.locator('#preview svg').waitFor({state:'attached'});
-  const rail = p.locator('#workbench-bar #railtab');
+  const rail = p.locator('#railtab');
   if(await rail.getAttribute('aria-expanded')==='false') await rail.click();
   await p.locator('.cm-editor').waitFor();
   /* the starter arrives as a link: Paths shows it and does not save it over a draft of the reader's until it changes */

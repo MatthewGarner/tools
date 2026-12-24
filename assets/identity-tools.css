@@ -31,4 +31,10 @@ body.mg-site .mg-footer{margin-top:36px}
   body.mg-site [data-tool-header] .tagline{font-size:20px}
   body.mg-site .series{gap:0 20px}
 }
+/* On a phone the site's name and links share one row, so a tool starts sooner. */
+@media(min-width:360px) and (max-width:760px){
+  body.mg-site > .mg-masthead{flex-wrap:nowrap;gap:0 14px;min-height:60px;padding-top:0}
+  body.mg-site > .mg-masthead .mg-identity{font-size:20px}
+  body.mg-site > .mg-masthead .mg-nav{order:0;flex:0 0 auto;flex-wrap:nowrap;gap:0 10px;padding:0;font-size:16px}
+}
 @media print{body.mg-site{background:white;color:black;padding:0}}

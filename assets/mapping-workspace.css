@@ -40,7 +40,6 @@
   }
   .mapping-workspace.collapsed .railtab::before{display:none}
   .mapping-workspace.collapsed .railtab::after{content:'\00a0›';font:inherit}
-  .mapping-workspace.collapsed .stage{padding-top:62px}
 }
 
 .export-status{margin:8px 0 0;font-size:13px;color:var(--ink)}.export-status[hidden]{display:none}

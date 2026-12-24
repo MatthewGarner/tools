@@ -33,7 +33,7 @@ export function mountWorkbench(app,makeViews){
   const sourceToggle=document.getElementById('railtab');
   const undo=stage.querySelector('.touch-undo');
   sourceToggle.classList.remove('railtab');
-  for(const control of [sourceToggle,undo]){
+  for(const control of sourceToggle.closest('.tool-titlerow') ? [undo] : [sourceToggle,undo]){
     control.slot='editor-actions';
     strip.append(control);
   }

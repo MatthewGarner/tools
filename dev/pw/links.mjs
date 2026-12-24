@@ -46,7 +46,7 @@ const docOf = async page => {
     // Back can restore an open rail while its editor module is still loading.
     // Wait for the document before deciding whether to open the rail.
     await page.locator('#preview svg, .cm-editor').first().waitFor({state:'attached',timeout:3000});
-    const toggle=page.locator('#workbench-bar #railtab');
+    const toggle=page.locator('#railtab');
     if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
     await page.locator('.cm-editor').waitFor({state:'attached',timeout:3000});
   }
