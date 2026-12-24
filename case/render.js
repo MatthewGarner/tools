@@ -26,13 +26,13 @@ export function renderReview(input,ctx={},opts={}){
     rows.forEach((s,i)=>parts.push(`<text x="${x}" y="${y+size+i*step}" font-family="${fontStack(family)}" font-weight="${fw}" font-size="${size}" fill="${color}"${tracking?` letter-spacing="${tracking}"`:''}>${e(s)}</text>`));
     return y+rows.length*step;
   };
-  const micro=(v,x,y,w=I)=>block(v,x,y,w,12,{color:c.accent,weight:600,tracking:1.4});
+  const micro=(v,x,y,w=I)=>block(v,x,y,w,13,{color:c.muted,weight:500});
   const hit=(kind,id,label,y,h)=>{
     if(!opts.live)return;
     parts.push(`<g role="button" tabindex="0" data-kind="${e(kind)}" data-id="${e(id)}" aria-label="Inspect ${e(label)}" aria-pressed="${opts.selected===kind+':'+id}"><rect x="${P}" y="${y}" width="${I}" height="${Math.max(44,h)}" fill="transparent" class="case-hit"/></g>`);
   };
   let y=24;
-  if(!ctx.untitled)y=micro((m.title||'Decision brief')+' / '+({brief:'DECISION REVIEW',compare:'OPTIONS',review:'REVIEW RECORD'}[m.view]||'DECISION REVIEW'),P,y)+22;
+  if(!ctx.untitled)y=micro((m.title||'Decision brief')+' / '+({compare:'Options',review:'Review record'}[m.view]||'Decision review'),P,y)+22;
   const headline=m.view==='compare'?(m.question||'Compare the options'):m.view==='review'?'How the decision changed':m.headline||m.title||'Decision';
   if(!ctx.untitled)y=block(headline,P,y,I,phone?40:W<800?48:64,{display:true})+22;
   if(m.question&&(ctx.untitled||m.view!=='compare'&&m.question!==headline))y=block(m.question,P,y,I,17,{color:c.muted})+24;
@@ -52,7 +52,7 @@ export function renderReview(input,ctx={},opts={}){
     if(!m.options.length)y=block('Add the options that you are considering. Describe the trade-offs in your own words.',P,y,I,18,{color:c.muted})+24;
     else if(phone){
       for(const o of m.options){const start=y;line(y);y=block(o.label,P,y+18,I,30,{display:true})+12;
-        for(const [label,key] of [['Expected value / outcome','value'],['What must be true','requires'],['Main downside','downside'],['What changes the choice','reconsider']])if(o[key]){y=micro(label.toUpperCase(),P,y)+6;y=block(o[key],P,y,I,16)+18;}
+        for(const [label,key] of [['Expected value / outcome','value'],['What must be true','requires'],['Main downside','downside'],['What changes the choice','reconsider']])if(o[key]){y=micro(label,P,y)+6;y=block(o[key],P,y,I,16)+18;}
         hit('option',o.id,o.label,start,y-start);y+=12;
       }
     }else{
@@ -74,18 +74,18 @@ export function renderReview(input,ctx={},opts={}){
   }else if(m.view==='review'){
     if(!m.reviews.length)y=block('Record a review when evidence, assumptions or the choice changes. Earlier decisions and captured references stay on record.',P,y,I,18,{color:c.muted})+24;
     for(const r of m.reviews){const start=y;line(y);y+=22;const margin=phone?0:126;
-      if(phone)y=micro(r.date||'UNDATED',P,y)+12;else micro(r.date||'UNDATED',P,y,110);
+      if(phone)y=micro(r.date||'Undated',P,y)+12;else micro(r.date||'Undated',P,y,110);
       y=block(r.label,P+margin,y,I-margin,34,{display:true})+16;
-      for(const [label,key] of [['Changed','change'],['Implication','implication'],['Decision','decision']])if(r[key]){y=micro(label.toUpperCase(),P+margin,y,I-margin)+7;y=block(r[key],P+margin,y,I-margin,17)+18;}
+      for(const [label,key] of [['Changed','change'],['Implication','implication'],['Decision','decision']])if(r[key]){y=micro(label,P+margin,y,I-margin)+7;y=block(r[key],P+margin,y,I-margin,17)+18;}
       if(r.previous||r.url)y=block('Captured references available',P+margin,y,I-margin,14,{color:c.accent})+16;
       hit('review',r.id,r.label,start,y-start);y+=16;
     }
   }else{
-    if(m.claims.length){y=micro('REASONS & BASIS',P,y)+14;line(y);}
+    if(m.claims.length){y=micro('Reasons and basis',P,y)+14;line(y);}
     for(const claim of m.claims){
       const start=y,selected=opts.selected==='claim:'+claim.id,insert=parts.length;y+=17;
       const qWidth=phone?0:Math.min(245,I*.29),mainW=I-(qWidth?qWidth+30:0);
-      y=micro([claim.basis||'basis not stated',toolName(claim.reference?.tool||claim.tool)||claim.lane].filter(Boolean).join(' / ').toUpperCase(),P+12,y,mainW-24)+8;
+      y=micro([claim.basis||'basis not stated',toolName(claim.reference?.tool||claim.tool)||claim.lane].filter(Boolean).join(' / ').replace(/^./,ch=>ch.toUpperCase()),P+12,y,mainW-24)+8;
       y=block(claim.label,P+12,y,mainW-24,phone?29:32,{display:true})+10;
       if(claim.detail)y=block(claim.detail,P+12,y,mainW-24,16)+8;
       const qualification=[claim.qualification,claim.captureQualification].filter(Boolean).join(' ');
@@ -100,7 +100,7 @@ export function renderReview(input,ctx={},opts={}){
       hit('claim',claim.id,claim.label,start,y-start);line(y);
     }
     if(!m.claims.length)y=block('Start with a reason, an assumption or a captured tool model. Keep the choice and its basis together.',P,y,I,18,{color:c.muted})+24;
-    if(m.options.length){y+=28;y=micro('OPTIONS',P,y)+15;
+    if(m.options.length){y+=28;y=micro('Options',P,y)+15;
       const cols=phone?1:Math.min(m.options.length,3),cw=I/cols;
       for(let offset=0;offset<m.options.length;offset+=cols){let bottom=y;
         m.options.slice(offset,offset+cols).forEach((o,i)=>{const x=P+i*cw;let yy=block(o.label,x,y,cw-20,17);yy=block(o.value,x,yy+7,cw-20,16,{color:c.accent,weight:500});bottom=Math.max(bottom,yy);
@@ -109,7 +109,7 @@ export function renderReview(input,ctx={},opts={}){
       }
     }
   }
-  if(m.constraints){y+=12;line(y);y=micro('NON-NEGOTIABLE',P,y+20)+10;y=block(m.constraints,P,y,I,17)+24;}
+  if(m.constraints){y+=12;line(y);y=micro('Not negotiable',P,y+20)+10;y=block(m.constraints,P,y,I,17)+24;}
   const H=Math.ceil(y+24);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(m.title||'Decision brief review')}" font-family="${fontStack(t.body)}"><rect width="${W}" height="${H}" fill="${c.bg}"/>${parts.join('')}</svg>`;
 }

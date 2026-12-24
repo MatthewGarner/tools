@@ -61,12 +61,12 @@ test('wide hunt makes measurement, intended route and failure route structurally
   const measurement = group(svg, 'target-and-measurement');
 
   for(const route of [intended, failure]){
-    assert.match(route, />ACTION<\/text>/);
-    assert.match(route, /MECHANISM<\/text>/);
-    assert.match(route, /OUTCOME<\/text>/);
-    assert.doesNotMatch(route, /Invitation rate|\+18%|-11%|PROXY READING/);
+    assert.match(route, />Action<\/text>/);
+    assert.match(route, /[Mm]echanism<\/text>/);
+    assert.match(route, /[Oo]utcome<\/text>/);
+    assert.doesNotMatch(route, /Invitation rate|\+18%|-11%|Proxy reading/);
   }
-  assert.match(measurement, /MEASURE UNDER PRESSURE/);
+  assert.match(measurement, /Measure under pressure/);
   assert.match(measurement, /Invitation rate/);
   assert.match(svg, /data-kind="reported-pattern"/);
 });
@@ -102,8 +102,8 @@ test('pattern strip names a desired outcome reading truthfully on desktop and ph
   for(const svg of [renderHunt(hunt, context({width:1180})),
     renderHuntNarrow(hunt, context({width:390}))]){
     const strip = group(svg, 'reported-pattern');
-    assert.match(visibleText(strip), /DESIRED OUTCOME READING/);
-    assert.doesNotMatch(visibleText(strip), /PROTECTED OUTCOME READING/);
+    assert.match(visibleText(strip), /Desired outcome reading/);
+    assert.doesNotMatch(visibleText(strip), /Protected outcome reading/);
     assert.match(visibleText(strip), /Groups retain after the first week/);
   }
 });
@@ -128,7 +128,7 @@ test('interactive wide and narrow hunts expose selected receipt and named 44px t
     renderHuntNarrow(hunt, context({width:390, interactive:true}))]){
     assert.match(svg, /role="group" aria-labelledby="proxy-hunt-name proxy-hunt-description"/);
     assert.match(svg, /data-theory-id="reports" data-select-theory="" data-selected="true" aria-pressed="true" tabindex="0" role="button"/);
-    assert.match(visibleText(svg), /SELECTED · REASONED/);
+    assert.match(visibleText(svg), /Selected · reasoned/);
     assert.match(svg, /data-kind="selected-theory-receipt" data-theory-id="reports"/);
     assert.match(svg, /data-kind="selected-theory-receipt"[^>]+tabindex="0" role="region"/);
     assert.match(visibleText(svg), /Member reports per active group/);
@@ -142,11 +142,11 @@ test('incomplete and speculative theories cannot look like approval', () => {
   const incompleteSource = source({pattern:'', extra:''}).replace(
     '  guardrail: Qualified group retention after seven days\n', '');
   const incomplete = renderHuntNarrow(project(parse(incompleteSource)), context({width:390}));
-  assert.match(visibleText(incomplete), /MISSING GUARDRAIL/);
+  assert.match(visibleText(incomplete), /Missing guardrail/);
   assert.match(visibleText(incomplete), /Complete the failure theories before you treat the review as a guardrail/);
 
   const speculative = renderHunt(project(parse(source({basis:'speculative-concern'}))), context({width:1180}));
-  assert.match(visibleText(speculative), /SPECULATIVE/);
+  assert.match(visibleText(speculative), /Speculative/);
   assert.match(visibleText(speculative), /Stress-test .low-intent. before you make .Invitation rate. a target/);
   assert.match(visibleText(speculative), /Reported pattern does not establish causality/i);
 });
@@ -164,8 +164,8 @@ intended-theory:
   const monitor = project(parse(source({pattern:'', extra:
     'optimisation-pressure: Aggressive acquisition targets'}).replace('mode: optimise', 'mode: monitor')));
   const monitorSvg = renderHunt(monitor, context({width:1180}));
-  assert.match(visibleText(monitorSvg), /MEASURE TO MONITOR/);
-  assert.match(visibleText(monitorSvg), /OPTIMISATION PRESSURE/);
+  assert.match(visibleText(monitorSvg), /Measure to monitor/);
+  assert.match(visibleText(monitorSvg), /Optimisation pressure/);
   assert.match(visibleText(monitorSvg), /Aggressive acquisition targets/);
 
   const tradeOff = project(parse(source({pattern:'', extra:
@@ -181,7 +181,7 @@ test('narrow static hunt is width-aware, semantically named and keeps every theo
   assert.match(svg, /^<svg[^>]+width="320"[^>]+viewBox="0 0 320 \d+"/);
   assert.match(svg, /role="img" aria-labelledby="proxy-hunt-name proxy-hunt-description" data-layout="proxy-hunt-narrow"/);
   assert.equal((svg.match(/data-kind="failure-theory"/g) || []).length, 2);
-  assert.match(visibleText(svg), /WHAT WEAKENS THIS CONCERN/);
+  assert.match(visibleText(svg), /What weakens this concern/);
   assert.doesNotMatch(svg, /data-select-theory|data-selected=|aria-pressed=|tabindex=/);
   const rootHeight = Number(/<svg[^>]+height="(\d+)"/.exec(svg)?.[1]);
   const ys = [...svg.matchAll(/<text[^>]+ y="([\d.]+)"/g)].map(match => Number(match[1]));
@@ -202,7 +202,7 @@ test('scoped receipt contains guardrail, basis, weakening condition and causal c
     'Previous 14 days', 'Author-entered product reading',
     'A reported pattern does not establish causality.'])
     assert.match(copy, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
-  assert.match(copy, /RECEIPT FOR FAILURE THEORY .low-intent./);
+  assert.match(copy, /Receipt for failure theory .low-intent./);
   assert.doesNotMatch(copy, /Mechanism remains a hypothesis/);
   assert.match(svg, /role="img" aria-labelledby="proxy-hunt-receipt-name proxy-hunt-receipt-description"/);
   assert.doesNotMatch(svg, /data-select-theory|tabindex=|role="button"/);
@@ -215,7 +215,7 @@ test('every receipt carries its causal limitation even with no reported pattern'
     renderHuntNarrow(hunt, context({width:390, interactive:true})),
     renderHuntReceipt(hunt, context({width:520}))]){
     const copy = visibleText(svg);
-    assert.match(copy, /CAUSAL LIMIT/);
+    assert.match(copy, /Causal limit/);
     assert.match(copy, /mechanism is a hypothesis. It does not prove a causal effect/i);
     assert.doesNotMatch(svg, /data-kind="receipt-reported-pattern"/);
   }
@@ -237,14 +237,14 @@ test('an author-stated verdict is labelled, hunt-level, and never replaces revie
     renderHunt(full, context({width:1180})),
   ]){
     const copy = visibleText(svg);
-    assert.match(copy, /REVIEW STATE.*COMPUTED/i);
+    assert.match(copy, /Review state.*Computed/i);
     assert.match(copy, /Stress-test .low-intent. before you make .Invitation rate. a target/i);
-    assert.match(copy, /AUTHOR-STATED VERDICT.*WHOLE TEST/i);
+    assert.match(copy, /Author-stated verdict.*Whole test/i);
     assert.match(copy, /Proceed with caution for 2 cohorts/i);
     assert.match(copy, /mechanism is a hypothesis. It does not prove a causal effect/i);
   }
   const receipt = visibleText(renderHuntReceipt(incomplete, context({width:520})));
-  assert.match(receipt, /NOT A THEORY CONCLUSION/i);
+  assert.match(receipt, /not a theory conclusion/i);
   assert.equal(full.verdict.authoritative, false);
   assert.deepEqual(full.verdict, project(parse(`${source({basis:'speculative-concern'})}\nverdict: ${claimed}`)).verdict, 'the full export and the page read one verdict');
 });
@@ -271,7 +271,7 @@ function labelGaps(svg){
     .map(m => ({y:+m[1], size:+m[2], text:m[3]}));
   const gaps = [];
   texts.forEach((label, i) => {
-    if(!/^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(label.text)) return;
+    if(!/^(Review state|Author-stated verdict)/.test(label.text)) return;
     const heading = texts[i + 1];
     gaps.push({label:label.text, gap:(heading.y - heading.size * 0.72) - label.y});
   });

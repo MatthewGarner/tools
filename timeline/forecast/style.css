@@ -74,7 +74,7 @@ input[type=range]:disabled{cursor:default}
 #fcTools>section+section{margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
 #fcTools h2{font-size:36px}
 .overview{display:grid;grid-template-columns:var(--first) minmax(0,1fr);padding-right:var(--end);align-items:center}
-.kicker{font-size:11.5px;text-transform:uppercase;font-weight:670;letter-spacing:.115em;color:var(--muted);gap:0}
+.kicker{font-size:14px;font-weight:500;color:var(--muted);gap:0}
 .kicker .icon{width:16px}
 .kicker .square{margin-block:-12px;margin-left:-3px}
 #prob{font:400 clamp(64px,6.2cqi,96px)/1.08 var(--numbers);letter-spacing:-.046em;color:var(--accent);white-space:nowrap}
@@ -112,7 +112,7 @@ input[type=range]:disabled{cursor:default}
 .item-label .icon{margin-left:6px;color:var(--muted)}
 .item-label small{margin-top:2px}
 .item.selected,.item:hover{background:var(--soft)}
-.item.selected:before{content:'';position:absolute;left:-8px;inset-block:0;width:8px;background:var(--soft);border-left:3px solid var(--accent)}
+.item.selected:before{content:'';box-sizing:border-box;position:absolute;left:-8px;inset-block:0;width:8px;background:var(--soft);border-left:3px solid var(--accent)}
 .item.selected .item-label strong{color:var(--accent)}
 .item-body:enabled:hover{background:none}
 .edit{color:var(--muted)}
@@ -199,7 +199,6 @@ input[type=date]{appearance:none}
  .overview{display:block;padding:0}
  .answer{display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center;margin-bottom:18px}
  #prob{font-size:70px;grid-row:1/4;grid-column:1;margin:0!important;line-height:1}
- .kicker{font-size:10.5px}
  .by{height:44px;justify-self:start;margin-block:-4px;font-size:18px}
  .caption{padding-bottom:5px}
  #plot{height:195px}
@@ -254,7 +253,6 @@ form[data-form=library] .compare:not(button){padding-right:44px}
     .by{font-size:16px}
     #prob{font-size:54px}
     .answer{column-gap:10px}
-    .kicker{letter-spacing:.035em}
     #prob.long,&[data-font="DM Sans"] #prob{font-size:38px}
   }
 }

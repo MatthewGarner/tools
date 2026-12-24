@@ -220,12 +220,12 @@ for(const [tool, floor] of Object.entries(FLOORS)){
     const kinds = editKinds(svg);
     if(floor.field){
       assert.match(svg, /data-map-layout="zone-map-phone"/);
-      assert.match(svg, /SOURCE ORDER · POSITIONS/);
+      assert.match(svg, />Across: [^<]+</);
       assert.match(svg, /data-position-hit/);
       assert.match(svg, /data-field-raw="watch 5 onboarding sessions"[^>]*data-key="test"/);
       assert.doesNotMatch(svg, /data-map-field="coordinates"/,
         'the phone audit must not be a shrunken desktop coordinate field');
-      assert.deepEqual([...kinds].sort(), ['additem', 'cardmenu', 'label'],
+      assert.deepEqual([...kinds].sort(), ['additem', 'cardmenu', 'label', 'verdict', 'verdictedit'],
         'only direct-reading controls belong in the phone Field; the menu carries the rest');
       return;
     }

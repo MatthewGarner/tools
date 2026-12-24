@@ -2,7 +2,7 @@
    margin says what deserves attention. It deliberately does not invent a
    status palette, owners, deadlines, or an operational workflow. */
 import {chartColors} from '../assets/accent.js';
-import {SANS, SERIF, FIG, useFace} from './face.js';
+import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {esc, editTarget, btnAttrs} from '../assets/svg.js';
 import {clipLines} from '../assets/clip-lines.js';
 import {effectiveBoundaries, labelAnchors, zoneFor} from './zones.js';
@@ -118,7 +118,7 @@ function drawPlaced(out, plan, flags, C, edit, diff){
   if(plan.mode === 'keyed') for(const record of plan.records){
     out.push(marker(record.cx,record.cy,flags.has(record.item.srcLine),C));
     if(newly(record.item.label)) out.push('<circle cx="'+n(record.cx)+'" cy="'+n(record.cy)+'" r="10" fill="none" stroke="'+C.ink+'" stroke-width="1"/><text x="'+n(record.cx+11)+'" y="'+n(record.cy-7)+'" font-size="13" fill="'+C.muted+'">New</text>');
-    out.push('<text pointer-events="none" x="'+n(record.cx+10)+'" y="'+n(record.cy+4)+'" font-size="14" font-weight="600" fill="'+C.ink+'">'+record.sourceOrder+'</text>');
+    out.push('<text pointer-events="none" x="'+n(record.cx+10)+'" y="'+n(record.cy+4)+'" font-family="'+MONO_FONT+'" font-size="14" font-weight="600" fill="'+C.ink+'">'+record.sourceOrder+'</text>');
     continue;
   }
   if(plan.mode === 'keyed') return;
@@ -173,7 +173,7 @@ function drawMargin(out, model, ro, C, x, y, w, measure, edit, plan, diff){
       const item=record.item,label=lines(item.label,LABEL+SANS,w-30,measure),bad=ro.flagged.some(f=>f.item.srcLine===item.srcLine),rowH=Math.max(edit?44:0,label.length*LINE+9);
       out.push(cardOpen(item,edit).replace('>', ' data-display-id="'+record.id+'">'));
       if(edit) out.push('<rect data-hit="" x="'+n(x-4)+'" y="'+n(cy-16)+'" width="'+n(w+4)+'" height="'+rowH+'" fill="'+C.bg+'" fill-opacity="0"/>');
-      out.push('<text pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-size="14" font-weight="600" fill="'+(bad?C.err:C.ink)+'">'+record.sourceOrder+'</text>');
+      out.push('<text pointer-events="none" x="'+n(x)+'" y="'+n(cy)+'" font-family="'+MONO_FONT+'" font-size="14" font-weight="600" fill="'+(bad?C.err:C.ink)+'">'+record.sourceOrder+'</text>');
       label.forEach((line,index)=>out.push('<text'+(edit?' data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"':'')+' x="'+n(x+30)+'" y="'+n(cy+index*LINE)+'" font-size="14" font-weight="500" fill="'+C.ink+'"'+(edit?(index?' pointer-events="none"':btnAttrs('Rename: '+item.label)):'')+'>'+esc(line)+'</text>'));
       out.push('</g>'); cy+=rowH;
     }
@@ -215,7 +215,7 @@ function header(model,ro,C,{W,p,top,size,small,fallback='',edit,measure}){
   for(const [index,line] of (title?titleLines(title,'400 '+titleSize+'px '+SERIF,W-p*2,measure):[]).entries()){
     out.push('<text data-title-line="'+(index+1)+'" x="'+p+'" y="'+n(y)+'" font-family="'+SERIF+'" font-size="'+titleSize+'" font-weight="400" fill="'+(shown?C.muted:C.ink)+'">'+esc(line)+'</text>');y+=step;
   }
-  const block=svgVerdict({numberFont:SERIF,x:p,y:y+4,width:W-p*2,line:shown,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:SERIF,measure,size,scale:1,edit:edit?{raw:model.verdict??''}:undefined});
+  const block=svgVerdict({numberFont:String(MONO_FONT)===String(SANS)?SERIF:MONO_FONT,x:p,y:y+4,width:W-p*2,line:shown,fig:ro.verdictFig,ink:C.ink,muted:C.muted,brandText:C.brandText||C.ink,font:SERIF,measure,size,scale:1,edit:edit?{raw:model.verdict??''}:undefined});
   if(shown) out.push(block.svg);
   return {svg:out.join(''),y:y+(shown?4+block.height:0)};
 }
@@ -246,7 +246,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
   for(const record of records) if(record.item.x!=null) out.push(marker(X(record.item.x),Y(record.item.y),flags.has(record.item.srcLine),C,4));
   for(const record of records) if(record.item.x!=null){
     const right=record.item.x<=90;
-    out.push('<text pointer-events="none" x="'+n(X(record.item.x)+(right?9:-9))+'" y="'+n(Y(record.item.y)+5)+'"'+(right?'':' text-anchor="end"')+' font-size="14" font-weight="600" fill="'+C.ink+'"'+halo+'>'+record.sourceOrder+'</text>');
+    out.push('<text pointer-events="none" x="'+n(X(record.item.x)+(right?9:-9))+'" y="'+n(Y(record.item.y)+5)+'"'+(right?'':' text-anchor="end"')+' font-family="'+MONO_FONT+'" font-size="14" font-weight="600" fill="'+C.ink+'"'+halo+'>'+record.sourceOrder+'</text>');
   }
   y=+py+ph+20;
   for(const line of lines('Across: '+resolved.x.label+ends(resolved.x),'400 14px '+SANS,W-p*2,measure)){ out.push('<text x="'+p+'" y="'+n(y)+'" font-size="14" fill="'+C.muted+'">'+esc(line)+'</text>'); y+=19; }
@@ -260,7 +260,7 @@ function narrow(model,resolved,ro,ctx,C,diff){
     const rowH=label.length*21+facts.length*19+22;
     out.push('<g data-line="'+item.srcLine+'"'+(item.x==null?' data-tray="1"':'')+(edit?' data-edit="cardmenu"'+btnAttrs('More options: '+item.label)+(firstField?' data-field-raw="'+esc(firstField.val)+'" data-key="'+esc(firstField.key)+'"':'')+' data-menu=""':'')+'>');
     if(edit)out.push('<rect data-hit="" x="'+(W-p-44)+'" y="'+n(y-26)+'" width="44" height="44" fill="'+C.bg+'" fill-opacity="0"/>');
-    out.push('<line x1="'+p+'" y1="'+n(y+rowH-26)+'" x2="'+(W-p)+'" y2="'+n(y+rowH-26)+'" stroke="'+C.border+'"/>','<text x="'+p+'" y="'+n(y)+'" font-size="14" font-weight="600" fill="'+(item.x==null?C.muted:C.ink)+'">'+record.sourceOrder+'</text>');
+    out.push('<line x1="'+p+'" y1="'+n(y+rowH-26)+'" x2="'+(W-p)+'" y2="'+n(y+rowH-26)+'" stroke="'+C.border+'"/>','<text x="'+p+'" y="'+n(y)+'" font-family="'+MONO_FONT+'" font-size="14" font-weight="600" fill="'+(item.x==null?C.muted:C.ink)+'">'+record.sourceOrder+'</text>');
     if(edit) out.push('<g data-edit="label" data-line="'+item.srcLine+'" data-raw="'+esc(item.label)+'"'+btnAttrs('Rename: '+item.label)+' data-title-hit="">');
     label.forEach((line,index)=>out.push('<text pointer-events="none" x="'+(p+offset)+'" y="'+n(y+index*21)+'" font-size="16" font-weight="500" fill="'+C.ink+'">'+esc(line)+'</text>'));
     if(edit) out.push('<rect data-title-hit="" x="'+(p+offset-6)+'" y="'+n(y-24)+'" width="'+(labelW+4)+'" height="'+Math.max(44,label.length*21+12)+'" fill="'+C.bg+'" fill-opacity="0"/></g>');
