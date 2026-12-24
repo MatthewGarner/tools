@@ -6,12 +6,12 @@ export const display=result=>moneyPerPerson(result.value,result.unit,number.form
 export const glyph={'+':'+','-':'−','*':'×','/':'÷'};
 const style=`
 :host{display:block;color:inherit;container-type:inline-size}
-article{height:100%;box-sizing:border-box;line-height:1.45;font-family:var(--calculation-body,'DM Sans',system-ui,sans-serif);font-size:15px;overflow-wrap:anywhere;--rule:color-mix(in srgb,currentColor 24%,transparent);--accent:var(--interactive-accent,var(--brand,#7653ad));--tint:color-mix(in srgb,var(--accent) 10%,transparent);padding:18px clamp(14px,4cqw,28px);border:1px solid var(--rule);border-top:3px solid var(--accent);background:var(--background-primary,var(--paper,transparent))}
+article{height:100%;box-sizing:border-box;line-height:1.45;font-family:var(--calculation-body,'DM Sans',system-ui,sans-serif);font-size:15px;overflow-wrap:anywhere;--rule:color-mix(in srgb,currentColor 24%,transparent);--accent:var(--interactive-accent,var(--brand,#7653ad));padding:18px clamp(14px,4cqw,28px);background:var(--background-primary,var(--paper,transparent))}
 [hidden]{display:none}
 h3,p{margin:0}
 strong,h3,output{overflow-wrap:anywhere;min-width:0}
 h3{font:500 clamp(24px,6cqw,32px)/1.15 var(--calculation-display,'Instrument Serif',Georgia,serif);letter-spacing:-.025em;margin:6px 0 18px}
-small,.tag{font:600 12px/1.5 var(--calculation-body);letter-spacing:.06em;text-transform:uppercase}
+small,.tag{font:600 13px/1.5 var(--calculation-body);color:var(--accent)}
 .root{display:flex;gap:2px 14px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding-bottom:9px}
 .root strong{font-size:18px}
 .root output{font:400 clamp(30px,9cqw,44px)/1.14 var(--calculation-number);letter-spacing:-.02em}
@@ -21,8 +21,8 @@ output,.numeric{font-family:var(--calculation-number);font-variant-numeric:tabul
 .tree:last-child:before{height:20px}
 .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 12px;position:relative;border-top:1px solid var(--rule);padding:10px 0}
 .row:before{content:"";position:absolute;top:19px;left:-14px;width:10px;border-top:1px solid var(--rule)}
-.op{display:block;padding:7px 10px;background:var(--tint);font-weight:550;font-size:14px}
-.ref{margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--tint);font-size:14px}
+.op{display:block;padding:9px 0;border-top:1px solid var(--rule);font-weight:550;font-size:14px}
+.ref{margin:0 0 10px;padding:2px 0 2px 12px;border-left:3px solid var(--accent);font-size:14px}
 .tag{margin-right:8px}
 .warn{border-color:currentColor;font-weight:600}
 footer{border-top:1px solid var(--rule);padding-top:6px;font-size:14px}
@@ -59,7 +59,7 @@ export function drawMetric(host,entry,repair,context){
   add(box,'pre',entry.source).style.whiteSpace='pre-wrap';return;
  }
  dressCalculation(box,entry);
- add(box,'small','Metric tree'+(model.id?'  /  '+model.id:''));
+ add(box,'small','Metric tree'+(model.id?' · '+model.id:''));
  if(model.title)add(box,'h3',model.title);
  if(result.issue)add(box,'p','Unverified · using an earlier input. '+result.issue,'ref warn');
  const shown=new Set();

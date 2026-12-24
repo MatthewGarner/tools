@@ -213,10 +213,9 @@ function frontier(c,m,y){
   const {x,y:cy,key}=labels[i],color=r.dominated?muted:accent;
   if(r.dominated)stroke(`M${x-4} ${cy-4}l8 8m-8 0l8 -8`,color,2);
   else c.dot(x,cy,5,color);
-  const side=x>right-35?-1:1;
-  const offset=x+side*17;
-  if(labels.every((l,j)=>j===i||Math.abs(cy-l.y)>19||Math.abs(offset-l.x)>32))
-   text(offset,cy+4,key,{...tag,...center,fill:color,halo:true});
+  // Above its point, clear of the frontier line that joins the points.
+  if(labels.every((l,j)=>j===i||Math.abs(cy-15-l.y)>14||Math.abs(x-l.x)>16))
+   text(x,cy-10,key,{...tag,...center,fill:color,halo:true});
  }
  y+=h+18;
  const ticks=new Set([minX,maxX]);

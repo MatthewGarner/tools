@@ -14,7 +14,7 @@ header{min-height:76px;border-bottom:1px solid var(--border)}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);column-gap:6%;margin:clamp(32px,5vw,76px) auto}
 .intro{align-self:end}
 h1,p,figure{margin:0}
-.folio,output span{text-transform:uppercase;letter-spacing:.07em;font:500 13px/1.4 var(--mg-mono);color:var(--accent)}
+.folio,output span{font:500 15px/1.4 var(--ui);color:var(--muted)}
 h1{font:480 clamp(54px,6.6vw,94px)/.99 var(--mg-serif);letter-spacing:-.065em;margin:22px 0 16px}
 h1 em{color:var(--accent)}
 .story{align-self:start}

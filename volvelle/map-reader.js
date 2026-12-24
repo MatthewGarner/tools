@@ -48,8 +48,8 @@ function plane(r,selected,width,measure,edit,baseline,sans,number){
  const names=zones.zones.map(z=>{
   const xy=anchors.get(z.id);
   if(!xy||z.anonymous)return '';
-  const label=z.name.toUpperCase(),center=Y(xy[1]);
-  const span=measure(label,'600 12px '+sans)+label.length+6;
+  const label=z.name[0].toUpperCase()+z.name.slice(1),center=Y(xy[1]);
+  const span=measure(label,'600 12px '+sans)+6;
   if(span>w)return '';
   const x=Math.max(span/2,Math.min(w-span/2,X(xy[0])));
   // A point can sit on the native zone anchor. Shift the zone name

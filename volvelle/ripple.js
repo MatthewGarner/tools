@@ -149,7 +149,7 @@ export function rippleSvg(r,{width=940,dark=false,measure,controls=false,edit=fa
     const color=on||!chosen&&!j?accent:muted;
     const bend=(forkX+endX)/2;
     const wire=`<path d="M${forkX} ${origin}C${bend} ${origin} ${bend} ${yMid} ${endX} ${yMid}" stroke="${color}" stroke-width="${on?3:2}" fill="none" ${j&&!on||dim?'stroke-dasharray="5 5"':''}/><circle cx="${endX}" cy="${yMid}" r="5" stroke="${color}" stroke-width="2" fill="${on?color:paper}"/>`;
-    let words=draw(armX,y+20,(on?'TRYING ':'IF ')+arm.value.toUpperCase(),12,color,700,sans,'letter-spacing="1"');
+    let words=draw(armX,y+20,(on?'Trying ':'If ')+arm.value,13,color,600,sans);
     let cursor=y+25+size;
     // A wrapped consequence and two distinct pieces of work must look different.
     for(const [i,group] of content[j].entries()){
