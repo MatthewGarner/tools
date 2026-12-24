@@ -147,7 +147,7 @@ test('check-eip visits every attachEditInPlace tool or records its dedicated-sui
   const eligible = toolFiles('app.js')
     .filter(({rel}) => /import\s*\{[^}]*\battachEditInPlace\b[^}]*\}\s*from/.test(read(rel)))
     .map(({tool}) => tool);
-  const src = read('dev/pw/check-eip.mjs');
+  const src = readdirSync(join(ROOT, 'dev/pw/eip')).sort().map(f => read('dev/pw/eip/' + f)).join('\n');
   const baseRoute = routesIn(src.match(/const BASE\s*=.*?;\s*$/m)?.[0] || '');
   const covered = new Set([...baseRoute, ...gotoArguments(src).flatMap(routesIn)]);
   const allowed = {

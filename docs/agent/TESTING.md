@@ -45,7 +45,9 @@ they run once. After a large change to suite length, refresh the timings and flo
 with `node dev/ci-timings.mjs <run id>` from a green full run. Node tests run side by
 side through `dev/node-gate.mjs`, so they must not share files or ports; a test that
 reads `performance.now()` runs alone afterwards. Browser checks that measure
-animation or response time belong in `SOLO`. When a piece fails beside others, CI
+animation or response time belong in `SOLO`. A limit in real milliseconds uses
+`speedLimit` (`dev/pw/_harness.mjs`): going over it warns on the run and never fails
+it, so read "Slower than its limit" warnings before dismissing them. When a piece fails beside others, CI
 runs it once more alone: a second failure fails the job, a pass leaves an
 "Intermittent failure" warning and both logs. Treat that warning as a bug to fix.
 
@@ -249,6 +251,11 @@ visible menu or named return route, not a hidden empty field. Identify wrapped S
 content by authored semantic data rather than its visual line breaks, and assert each
 phone view's own reading purpose instead of expecting a desktop fallback. Motion
 checks must likewise exclude controls intentionally dormant until hover or focus.
+
+## Edit-in-place checks
+
+`check-eip.mjs` runs one file per tool from `dev/pw/eip/`. Add a tool's checks to its own file, and helpers that several
+tools need to `eip/_shared.mjs`.
 
 ## Waiting in browser suites
 
