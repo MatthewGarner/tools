@@ -97,9 +97,9 @@ export function mapReadout(model, layout, opts = {}){
   const placed = components.filter(node => node.x !== null);
   const indexed = placed.map(node => ({node, direct:layout.needs.get(norm(node.name)) || 0}))
     .sort((a,b) => b.direct - a.direct || a.node.srcLine - b.node.srcLine);
-  let derived = '', fig = '';
+  let derived = '', fig = '', named = null;
   if(indexed[0]?.direct){
-    const lead = indexed[0];
+    const lead = named = indexed[0];
     fig = count(lead.direct, 'direct dependant');
     derived = lead.node.name + ' has ' + fig + ' and sits at ' + stageText(lead.node).replace(' · ', ', ').toLowerCase() + '.';
   }else if(placed.length){
@@ -116,7 +116,8 @@ export function mapReadout(model, layout, opts = {}){
   for(const edge of layout.droppedEdges)
     flags.push('DEPENDENCY LOOP · ' + edge.from + ' → ' + edge.to + ' stays in the source. The vertical layout does not use it.');
   const authored = resolveVerdict(model.verdict, {line:derived, fig});
-  return {verdict:authored.line, fig:authored.fig, flags};
+  /* the drawing may only pick out a part while the published line is the one that names it */
+  return {verdict:authored.line, fig:authored.fig, flags, lead:named && authored.line === derived ? named.node : null};
 }
 
 function edgeFacts(model, previous){
@@ -180,9 +181,13 @@ function comparisonReceipt(diff, x, y, width, c, measure, size = 12){
   return {svg:rendered.join(''), height:cursor-y};
 }
 
-function labelPlane(node, relations, c, edit = false, drag = false){
+/* A point's area grows with the number of parts that need it directly. */
+const radius = direct => Math.min(12, Math.sqrt(25 + direct * 20));
+function labelPlane(node, relations, c, edit = false, drag = false, lead = null){
   const x = node.cardX, y = node.y - node.cardH / 2, w = node.cardW, h = node.cardH;
-  const detail = node.anchor ? 'User need' : stageText(node), mid = r(x + w / 2);
+  const detail = node.anchor ? 'User need' : stageText(node), side = node.side || '';
+  const plane = node.label || {x, y, w, h}, anchor = side.endsWith('right') ? 'start' : side.endsWith('left') ? 'end' : 'middle';
+  const tx = r(anchor === 'start' ? plane.x + 4 : anchor === 'end' ? plane.x + plane.w - 4 : plane.x + plane.w / 2);
   const needs = relations.needs.get(norm(node.name)) || [];
   const by = relations.neededBy.get(norm(node.name)) || [];
   const accessible = node.name + '. ' + (node.anchor ? 'User need.' : 'Evolution ' + detail + '.') +
@@ -190,10 +195,10 @@ function labelPlane(node, relations, c, edit = false, drag = false){
     (by.length ? ' Needed by ' + by.map(relations.label).join(', ') + '.' : '');
   const inner = [];
   /* the plane is paper, so a dependency passing behind a label never runs through its words; only a user need is boxed */
-  inner.push('<rect class="strategic-label-plane" x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(h) +
+  inner.push('<rect class="strategic-label-plane" x="' + r(plane.x) + '" y="' + r(plane.y) + '" width="' + r(plane.w) + '" height="' + r(plane.h) +
     '" fill="' + c.bg + '"' + (node.anchor ? ' stroke="' + c.ink + '" stroke-width="1.25"' : '') + '/>');
-  if(!node.anchor) inner.push('<circle' + (node.x === null ? '' : ' data-evolution-pin="" data-authored-x="' + node.x + '"') + ' cx="' + r(node.px) + '" cy="' + r(y) + '" r="5.5" ' +
-    (node.x === null ? 'fill="' + c.bg + '" stroke="' + c.muted + '" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>' : 'fill="' + c.accent + '" stroke="' + c.bg + '" stroke-width="2"/>'));
+  if(!node.anchor) inner.push('<circle' + (node.x === null ? '' : ' data-evolution-pin="" data-authored-x="' + node.x + '"') + ' cx="' + r(node.px) + '" cy="' + r(node.pointY) + '" r="' + r(radius(by.length)) + '" ' +
+    (node.x === null ? 'fill="' + c.bg + '" stroke="' + c.muted + '" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>' : 'fill="' + (!lead || lead === node ? c.accent : c.ink) + '" stroke="' + c.bg + '" stroke-width="2"/>'));
   const editKind = node.anchor ? 'anchor' : 'name';
   /* The wide Field keeps one 44px rename plane and one 44px evolution plane
      physically separate. A title never doubles as an ambiguous stage tap. */
@@ -201,11 +206,11 @@ function labelPlane(node, relations, c, edit = false, drag = false){
   if(edit) inner.push('<rect data-title-hit="" data-edit="' + editKind + '" data-line="' + node.srcLine + '" data-raw="' + esc(node.name) +
     '" x="' + r(x+4) + '" y="' + r(y) + '" width="' + r(hitW) + '" height="' + r(hitH) +
     '" fill="' + c.bg + '" fill-opacity="0" tabindex="0" role="button" aria-label="Rename ' + (node.anchor ? 'user need' : 'component') + ': ' + esc(node.name) + '"/>');
-  const lineY = node.anchor ? y + 21 : y + 23, leading = node.anchor ? 18 : 17;
+  const lineY = node.anchor ? y + 21 : plane.y + 17, leading = node.anchor ? 18 : 17;
   node.lines.forEach((line, index) => {
-    inner.push('<text x="' + mid + '" y="' + r(lineY+index*leading) + '" text-anchor="middle" font-size="14" font-weight="650" fill="' + (node.ghost ? c.muted : c.ink) + '" pointer-events="none">' + esc(line) + '</text>');
+    inner.push('<text x="' + tx + '" y="' + r(lineY+index*leading) + '" text-anchor="' + anchor + '" font-size="14" font-weight="650" fill="' + (node.ghost ? c.muted : c.ink) + '" pointer-events="none">' + esc(line) + '</text>');
   });
-  inner.push('<text x="' + mid + '" y="' + r(node.anchor ? y-8 : y+h-7) + '" text-anchor="middle" font-size="12" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
+  inner.push('<text x="' + tx + '" y="' + r(node.anchor ? y-8 : plane.y+plane.h-7) + '" text-anchor="' + anchor + '" font-size="12" fill="' + c.muted + '" pointer-events="none">' + esc(detail) + '</text>');
   if(node.anchor) return '<g class="strategic-anchor" data-source-line="' + node.srcLine + '" aria-label="' + esc(accessible) + '">' + inner.join('') + '</g>';
   const raw = node.stage || (node.x === null ? '' : String(node.x));
   const stageHit = !edit || node.ghost ? '' : '<rect data-stage-hit="" data-edit="stage" data-line="' + node.srcLine + '" data-raw="' + esc(raw) +
@@ -242,15 +247,16 @@ function addZone(stage, y, width, pad, c){
     '<rect x="' + r(x-54) + '" y="' + r(y-22) + '" width="108" height="44" fill="' + c.bg + '" fill-opacity="0" data-hit=""/></g>';
 }
 
-function edgePath(link, c){
-  const y1 = link.y1 + link.fromNode.cardH / 2, y2 = link.y2 - link.toNode.cardH / 2;
+function edgePath(link, c, lead = null){
+  const {fromNode, toNode} = link, y1 = fromNode.anchor ? fromNode.y + fromNode.cardH / 2 : fromNode.pointY, y2 = toNode.anchor ? toNode.y - toNode.cardH / 2 : toNode.pointY;
+  const marked = lead === toNode && !link.dropped;
   /* A relationship on a Wardley map is a direct claim in the value chain.
      Keep that claim as one straight segment: curves suggest a flowchart route
      and make the evolution coordinate look incidental. Label planes sit above
      the ink, so a direct line stays readable in dense maps too. */
   const path = 'M ' + r(link.x1) + ' ' + r(y1) + ' L ' + r(link.x2) + ' ' + r(y2);
-  return '<path class="edge' + (link.dropped ? ' dropped' : '') + '" d="' + path + '" fill="none" stroke="' + (link.dropped ? c.err : c.muted) +
-    '" stroke-opacity="' + (link.dropped ? '.9' : '.48') + '" stroke-width="' + (link.dropped ? '1.4' : '1.15') + '"' + (link.dropped ? ' stroke-dasharray="3 4"' : '') + '/>';
+  return '<path class="edge' + (link.dropped ? ' dropped' : '') + '" d="' + path + '" fill="none" stroke="' + (link.dropped ? c.err : marked ? c.accent : c.muted) +
+    '" stroke-opacity="' + (link.dropped ? '.9' : marked ? '1' : '.55') + '" stroke-width="' + (link.dropped ? '1.4' : marked ? '3' : '1.25') + '"' + (link.dropped ? ' stroke-dasharray="3 4"' : '') + '/>';
 }
 
 function ruler(layout, c){
@@ -285,7 +291,7 @@ function mapHeader(model, readout, ctx, opts, {W, pad, top, size}){
     edit:opts.edit ? {raw:model.verdict ?? ''} : undefined});
   out.push(verdict.svg);
   y += shown ? 4 + verdict.height : 0;
-  for(const line of lines('Left to right is how evolved each part is today. It is not a delivery forecast.', '13px ' + SANS, W-pad*2, measure)){
+  for(const line of lines('Left to right is how evolved each part is today. It is not a delivery forecast.' + (opts.points ? ' A larger point has more parts that depend on it.' : ''), '13px ' + SANS, W-pad*2, measure)){
     out.push('<text x="' + pad + '" y="' + r(y) + '" font-size="13" fill="' + c.muted + '">' + esc(line) + '</text>');
     y += 18;
   }
@@ -300,14 +306,16 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
   const diff = strategicDiff(model, opts.compare);
   const components = layout.nodes.filter(node => !node.anchor);
   const readout = mapReadout(model, layout, {exported: !opts.edit});
-  const lead = mapHeader(model, readout, ctx, opts, {W:w, pad, top:32, size:36}), header = [lead.svg];
+  const lead = mapHeader(model, readout, ctx, {...opts, points:model.edges.length > 0}, {W:w, pad, top:32, size:36}), header = [lead.svg];
   let y = lead.y;
   const receipt = comparisonReceipt(diff, pad, y+2, w-pad*2, c, measure);
   header.push(receipt.svg); y += receipt.height + 14;
   const fieldTop = y;
   const plane = ['<g data-wardley-strategic-field="" data-dependency-projection="" transform="translate(0 ' + fieldTop + ')">'];
   const columnsAt = plane.push('') - 1;
-  for(const edge of layout.links) plane.push(edgePath(edge, c));
+  /* the part the answer names, with everything that depends on it, drawn last so nothing crosses it */
+  const named = readout.lead;
+  for(const edge of [...layout.links].sort((a, b) => (a.toNode === named) - (b.toNode === named))) plane.push(edgePath(edge, c, named));
   for(const loop of layout.loopCallouts) plane.push('<g data-loop-callout="' + loop.id + '"><circle cx="' + r(loop.x) + '" cy="' + r(loop.y) + '" r="10" fill="' + c.bg + '" stroke="' + c.err + '" stroke-width="1.4"/><text x="' + r(loop.x+16) + '" y="' + r(loop.y+4) + '" font-size="12" font-weight="700" letter-spacing="1" fill="' + c.err + '">LOOP</text></g>');
   plane.push('<g data-strategic-inventory="" data-components="' + components.length + '" data-dependencies="' + model.edges.length + '">');
   for(const node of layout.nodes){
@@ -318,12 +326,12 @@ function fieldWide(model, suppliedLayout, ctx, opts = {}){
       /* The bridge is inert hover geometry, not an invisible action: it keeps
          one component's contextual control available while its real 44px
          target remains non-interactive until that component is engaged. */
-      plane.push('<g data-strategic-edit-pair=""><rect data-menu-bridge="" aria-hidden="true" x="'+r(bx)+'" y="'+r(by)+'" width="'+r(br-bx)+'" height="'+r(bb-by)+'" fill="'+c.bg+'" fill-opacity="0"/>'+labelPlane(node, relations, c, true)+menu.svg+'</g>');
+      plane.push('<g data-strategic-edit-pair=""><rect data-menu-bridge="" aria-hidden="true" x="'+r(bx)+'" y="'+r(by)+'" width="'+r(br-bx)+'" height="'+r(bb-by)+'" fill="'+c.bg+'" fill-opacity="0"/>'+labelPlane(node, relations, c, true, false, named)+menu.svg+'</g>');
     }else {
       const sourceBacked = !model.edges.some(edge => edge.srcLine === node.srcLine);
       plane.push(labelPlane(
         node, relations, c, Boolean(opts.edit),
-        Boolean(opts.drag && !node.anchor && sourceBacked)
+        Boolean(opts.drag && !node.anchor && sourceBacked), named
       ));
     }
   }

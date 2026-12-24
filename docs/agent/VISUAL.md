@@ -32,6 +32,10 @@ A tool may break one only with a stated reason.
 4. **Colour carries meaning.** The subject's main actor gets the strongest colour and
    context stays quiet. The accent marks the answer. Run every chart palette through
    the dataviz validator against the real paper, in both themes.
+   The drawing shows the finding its headline states: what the answer counts or names is
+   what the accent and the thickest line pick out, and one line under the drawing says how
+   to read it. Decision tree (branches as thick as their odds), Opportunity tree (work
+   under way, back to the outcome) and Wardley map (the part most depended on) do this.
 5. **Legible at rest.** Live chart text is at least 12px. Labels sit in place, not in
    legends, and the axes say what they measure.
 6. **Motion shows change.** When an input changes the answer, the change moves once,

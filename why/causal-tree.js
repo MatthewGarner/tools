@@ -11,7 +11,7 @@ const STATE = {
   untested:'Untested', holds:'Holds', broken:'Broken',
 };
 const KIND = {outcome:'Outcome', opportunity:'Opportunity', solution:'Solution', assumption:'Assumption'};
-const PAD = 32, STEP = 258, GAP = 16, INSET = 14, NOTE_LEADING = 15;
+const PAD = 32, STEP = 278, GAP = 16, INSET = 14, NOTE_LEADING = 15;
 const measureFallback = text => String(text || '').length * 7;
 const state = node => (node.kind === 'solution' || node.kind === 'assumption') ? (STATE[node.status] || STATE.untested) : '';
 const broken = node => node.kind === 'assumption' && node.status === 'broken';
@@ -19,6 +19,10 @@ const kind = node => ['outcome', 'opportunity', 'solution', 'assumption'].includ
 const type = entry => entry.kind === 'outcome' ? {size:18, leading:23, weight:700, width:224} : entry.kind === 'opportunity' ? {size:15, leading:20, weight:650, width:224} : entry.kind === 'solution' ? {size:15, leading:20, weight:650, width:224} : {size:13, leading:17, weight:650, width:200};
 /* committed work: the solutions a team is building, trying or has shipped */
 const committed = node => node.kind === 'solution' && ['delivering', 'testing', 'shipped'].includes(node.status);
+/* How much committed work a branch carries: its own solution and every one below it. A branch with none stays a hairline. */
+const underWay = node => (committed(node) ? 1 : 0) + (node.children || []).reduce((sum, child) => sum + underWay(child), 0);
+const WORK_KEY = 'A solid branch leads to work in testing, delivery or use, and is thicker where there is more of it. A dashed branch has none yet.';
+const thick = work => work ? Math.min(14, 1 + work * 2.5) : 1.25;
 const hasSolution = node => (node.children || []).some(child => child.kind === 'solution' || hasSolution(child));
 /* The note inside a node only points at the source line: the full sentence lives in the warnings
    list under the editor, where it has room. A long sentence here broke mid-word and left the node. */
@@ -219,12 +223,25 @@ function wide(model, projection, ctx, diff, c){
   const narrative = !ctx.bare && diff ? wrapCausal(diff.narrative, '600 13px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];
   const header = ctx.bare ? 16 : lead.y + narrative.length * 17 + 14;
   const dropped = diff?.dropped?.length ? wrapCausal('Dropped: ' + diff.dropped.join(' · '), '600 12px ' + SANS, Math.max(360, W - PAD * 2), measure) : [];
-  const H = Math.ceil(header + layout.height + (dropped.length ? 14 + dropped.length * 14 : 0) + 18);
+  const key = layout.links.some(link => underWay(link.child.node)) ? wrapCausal(WORK_KEY, '12px ' + SANS, W - PAD * 2, measure) : [];
+  const H = Math.ceil(header + layout.height + (key.length ? 12 + key.length * 17 : 0) + (dropped.length ? 14 + dropped.length * 14 : 0) + 18);
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" data-causal-tree="why" data-causal-field="why" data-causal-layout="tree" role="' + (ctx.edit ? 'group' : 'img') + '" aria-label="Opportunity tree" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + SANS + '"' + FIG + '><rect width="' + W + '" height="' + H + '" fill="' + c.bg + '"/>'];
   out.push(lead.svg);
   narrative.forEach((line, index) => out.push('<text data-causal-narrative-line="' + index + '" x="' + PAD + '" y="' + (lead.y + index * 17) + '" font-size="13" font-weight="600" fill="' + c.muted + '">' + esc(line) + '</text>'));
-  layout.links.forEach(({parent, child}) => { const x1 = parent.x + parent.w, y1 = header + parent.y + parent.h / 2, x2 = child.x, y2 = header + child.y + child.h / 2, mid = (x1 + x2) / 2; out.push('<path data-causal-link="' + parent.node.srcLine + ':' + child.node.srcLine + '" d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + (committed(child.node) ? c.accent : c.muted) + '" stroke-opacity="' + (committed(child.node) ? 1 : .5) + '" stroke-width="1.25" aria-hidden="true"/>'); });
+  /* branches leave a card side by side, so what goes in on the left is what comes out on the right */
+  const from = new Map();
+  for(const parent of new Set(layout.links.map(link => link.parent))){
+    const list = layout.links.filter(link => link.parent === parent && underWay(link.child.node)).sort((a, b) => a.child.y - b.child.y);
+    let at = -list.reduce((sum, link) => sum + thick(underWay(link.child.node)), 0) / 2;
+    for(const link of list){ const t = thick(underWay(link.child.node)); from.set(link, at + t / 2); at += t; }
+  }
+  /* quiet branches first, so work under way is never crossed by one with none */
+  for(const link of [...layout.links].sort((a, b) => underWay(a.child.node) - underWay(b.child.node))){
+    const {parent, child} = link, work = underWay(child.node), x1 = parent.x + parent.w, y1 = header + parent.y + parent.h / 2 + (from.get(link) || 0), x2 = child.x, y2 = header + child.y + child.h / 2, mid = (x1 + x2) / 2;
+    out.push('<path data-causal-link="' + parent.node.srcLine + ':' + child.node.srcLine + '" data-causal-work="' + work + '" d="M' + x1 + ' ' + y1 + ' C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + (work ? c.accent : c.muted) + '" stroke-opacity="' + (work ? 1 : .6) + '" stroke-width="' + thick(work) + '"' + (work ? '' : ' stroke-dasharray="4 4"') + ' aria-hidden="true"/>');
+  }
   layout.cards.sort((a, b) => a.depth - b.depth || a.y - b.y || a.node.srcLine - b.node.srcLine).forEach(entry => drawCard(out, {...entry, y:entry.y + header}, c, ctx.edit));
+  key.forEach((line, index) => out.push('<text data-causal-key="" x="' + PAD + '" y="' + Math.round(header + layout.height + 16 + index * 17) + '" font-size="12" fill="' + c.muted + '">' + esc(line) + '</text>'));
   if(dropped.length){ let y = H - 18 - (dropped.length - 1) * 14; dropped.forEach(line => { out.push('<text data-causal-dropped="" x="' + PAD + '" y="' + y + '" font-size="12" font-weight="600" fill="' + c.muted + '" text-decoration="line-through">' + esc(line) + '</text>'); y += 14; }); }
   return out.join('') + '</svg>';
 }

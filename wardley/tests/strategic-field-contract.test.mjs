@@ -39,7 +39,7 @@ test('dependency relationships are direct straight lines between value-chain nod
   assert.doesNotMatch(edge[1], /\b[CSQTA]\b/, 'the line contains no curve or arc command');
 });
 
-test('every rendered component carries its exact authored evolution position and the accent marks positions only', () => {
+test('every rendered component carries its exact authored evolution position and the accent marks only the part the answer names', () => {
   const model = parse(source);
   const layout = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM});
   const svg = renderMap(model, layout, {
@@ -48,8 +48,35 @@ test('every rendered component carries its exact authored evolution position and
   }, {intent:'native'});
   assert.match(svg, /data-evolution-pin="" data-authored-x="0\.375"/, 'the named custom stage resolves to its exact authored coordinate');
   const placed = layout.nodes.filter(node => !node.anchor && node.x !== null).length;
-  assert.equal((svg.match(/data-evolution-pin[^>]*fill="#7b4a18"/g) || []).length, placed);
-  assert.equal((svg.match(/#7b4a18/g) || []).length, placed, 'accent has one role: where a component sits');
+  assert.equal((svg.match(/data-evolution-pin/g) || []).length, placed);
+  assert.equal((svg.match(/data-evolution-pin[^>]*fill="#7b4a18"/g) || []).length, 1, 'one part is named, so one point is picked out');
+  const named = layout.nodes.filter(node => !node.anchor).reduce((a, b) => (layout.needs.get(b.name.toLowerCase()) || 0) > (layout.needs.get(a.name.toLowerCase()) || 0) ? b : a);
+  assert.equal((svg.match(/class="edge"[^>]*stroke="#7b4a18"/g) || []).length, layout.needs.get(named.name.toLowerCase()), 'with each dependency the answer counts');
+  assert.equal((svg.match(/#7b4a18/g) || []).length, 1 + layout.needs.get(named.name.toLowerCase()), 'and the accent has no other role');
+  const own = parse('verdict: My own words\n' + source), plain = renderMap(own, layoutMap(own, {measure:ctx.measure, intent:'native', geom:GEOM}), {...ctx, colors:{...ctx.colors, accent:'#7b4a18'}}, {intent:'native'});
+  assert.doesNotMatch(plain, /class="edge"[^>]*stroke="#7b4a18"/, 'no part is picked out when the line on the map does not name one');
+});
+
+test('user needs that serve the same place stand side by side, inside the field', () => {
+  const model = parse('anchor: Shopper\nanchor: Shop owner\nanchor: Auditor\nStore @ commodity\nShopper -> Store\nShop owner -> Store\nAuditor -> Store');
+  const needs = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM}).nodes.filter(node => node.anchor).sort((a, b) => a.cardX - b.cardX);
+  assert.equal(new Set(needs.map(node => node.y)).size, 1, 'on one row');
+  needs.forEach((node, i) => assert.ok(node.cardX + node.cardW < (needs[i + 1]?.cardX ?? GEOM.w), node.name));
+});
+
+test('labels stand clear of the dependencies and of each other, and never move a point', () => {
+  const model = parse('anchor: Need\nLeft @ genesis\nHub @ custom\nRight @ product\nBase @ commodity\nNeed -> Left -> Hub -> Base\nNeed -> Right -> Hub');
+  const layout = layoutMap(model, {measure:ctx.measure, intent:'native', geom:GEOM}), parts = layout.nodes.filter(node => !node.anchor);
+  for(const node of parts){
+    assert.equal(node.px, GEOM.pad + node.x * (GEOM.w - 2 * GEOM.pad), node.name);
+    for(const link of layout.links) for(let t = 0; t <= 1; t += .01){
+      const from = link.fromNode, to = link.toNode, y1 = from.anchor ? from.y + from.cardH / 2 : from.pointY;
+      const x = from.px + (to.px - from.px) * t, y = y1 + (to.pointY - y1) * t, box = node.label;
+      assert.ok(!(x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h), node.name + ' is crossed by ' + from.name + ' to ' + to.name);
+    }
+    for(const other of layout.nodes) if(other !== node)
+      assert.ok(node.cardX >= other.cardX + other.cardW || other.cardX >= node.cardX + node.cardW || Math.abs(node.y - other.y) >= (node.cardH + other.cardH) / 2, node.name + ' overlaps ' + other.name);
+  }
 });
 
 test('phone Strategic Ledger keeps source-order rows and exposes factual dependency context', () => {

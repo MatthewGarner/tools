@@ -7,7 +7,7 @@ import {svgVerdict} from '../assets/verdict-svg.js';
 import {layoutTree, TREE_GEOM, clipLines} from './layout.js';
 import {SANS, SERIF, MONO_FONT, FIG, useFace} from './face.js';
 import {decisionComparisonProjection, pairCertain, unvalued} from './comparison.js';
-import {evalDet, HEAD_TO_HEAD_ALL} from './engine.js';
+import {evalDet, probabilityMean, HEAD_TO_HEAD_ALL} from './engine.js';
 import {amountIn, spanIn, flipCopy, flipProbability, seamCopy, sharePct, sharedStep} from './format.js';
 
 export const NARROW = 520;
@@ -131,11 +131,58 @@ function evSide(st){
 const evOf=(results,node)=>node.noValue&&!node.children.length?undefined:results.stats.get(node);
 const evRowsFor=results=>node=>{ const st=evOf(results,node); return st?2+(evSide(st)?1:0):1; };
 
-function card(item, model, results, ctx, C, layout, v, tops){
+/* How often each branch is walked: chances multiply along the path, a choice passes the whole flow to every option. The branch is
+   drawn that thick, so the likely story is the widest line on the page. */
+const FLOW = {most: 14, least: 1.5};
+function reach(root){
+  const out=new Map([[root,1]]);
+  (function walk(node){
+    const flow=out.get(node), chance=node.kind==='chance', known=chance?node.children.filter(c=>c.p&&c.p!=='rest'):[];
+    const sum=known.reduce((n,c)=>n+probabilityMean(c.p),0), rest=node.children.some(c=>c.p==='rest');
+    for(const c of node.children){
+      const share=!chance?1:c.p==='rest'?Math.max(0,1-sum):c.p&&sum>0?probabilityMean(c.p)/(rest?Math.max(1,sum):sum):0;
+      out.set(c,flow*share); walk(c);
+    }
+  })(root);
+  return out;
+}
+/* Where each branch leaves its card. A chance splits its flow, so its branches lie side by side and add up to the line that came in;
+   the options of a choice all leave from the middle. */
+const thick=flow=>Math.max(FLOW.least,FLOW.most*flow);
+function departures(edges,flow){
+  const out=new Map(), by=new Map();
+  for(const k of edges) by.set(k.from,[...(by.get(k.from)||[]),k]);
+  for(const [from,list] of by){
+    if(from.node.kind!=='chance'){ for(const k of list) out.set(k,0); continue; }
+    let y=-list.reduce((n,k)=>n+thick(flow.get(k.to.node)),0)/2;
+    for(const k of [...list].sort((a,b)=>a.to.y-b.to.y)){ const t=thick(flow.get(k.to.node)); out.set(k,y+t/2); y+=t; }
+  }
+  return out;
+}
+const keyLines=(layout,at,measure,w)=>{
+  const says=[layout.branch?.edges.some(k=>k.from.node.kind==='chance')?'A thicker branch is more likely.':'',
+    at?'On each card, the dot is the expected value and the bar runs from P10 to P90, all on one scale.':''].filter(Boolean).join(' ');
+  return says?wrapText(says,'12px '+SANS,w,measure):[];
+};
+/* One scale for every value on the tree, so two cards can be compared by eye. It always holds zero. */
+function valueScale(items,results){
+  const all=items.map(i=>evOf(results,i.node)).filter(Boolean);
+  const lo=Math.min(0,...all.map(s=>Math.min(s.p10,s.mean))), hi=Math.max(0,...all.map(s=>Math.max(s.p90,s.mean)));
+  return hi>lo?x=>(x-lo)/(hi-lo):null;
+}
+function strip(st,at,x,y,w,C,active){
+  const X=value=>n2(x+at(value)*w), c=active?C.accent:C.muted;
+  return '<g data-value-strip="" aria-hidden="true"><line x1="'+x+'" y1="'+y+'" x2="'+n2(x+w)+'" y2="'+y+'" stroke="'+C.border+'"/>'+
+    '<line x1="'+X(0)+'" y1="'+(y-5)+'" x2="'+X(0)+'" y2="'+(y+5)+'" stroke="'+C.muted+'"/>'+
+    (st.p90>st.p10?'<line x1="'+X(st.p10)+'" y1="'+y+'" x2="'+X(st.p90)+'" y2="'+y+'" stroke="'+c+'" stroke-opacity=".45" stroke-width="6"/>':'')+
+    '<circle cx="'+X(st.mean)+'" cy="'+y+'" r="4" fill="'+c+'"/></g>';
+}
+
+function card(item, model, results, ctx, C, layout, v, tops, at){
   const node=item.node, x=item.x, y=item.y, active=layout.policy.has(node), hot=ctx.hot || new Set();
   const out=['<g data-tree-node="'+node.srcLine+'" data-policy-state="'+(active?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'>'];
   if(item.clipped) out.push('<title>'+e(node.label)+'</title>');
-  out.push('<rect x="'+x+'" y="'+y+'" width="'+item.w+'" height="'+item.h+'" fill="'+C.bg+'" stroke="'+(active?C.accent:C.border)+'"/>');
+  out.push('<rect x="'+x+'" y="'+y+'" width="'+item.w+'" height="'+item.h+'" fill="'+C.bg+'" stroke="'+C.border+'"/>');
   out.push('<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+item.h)+'" stroke="'+(active?C.accent:C.border)+'" stroke-width="3"/>');
   out.push(marker(node,x,y+21,C,active));
   /* one baseline per row, on the steps layout.js cardFor adds up: the name, what was typed in, then what it comes to */
@@ -159,6 +206,7 @@ function card(item, model, results, ctx, C, layout, v, tops){
     out.push('<text font-family="' + MONO_FONT + '" x="'+tx+'" y="'+ty+'" font-size="'+size+'" font-weight="650" fill="'+(active?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+e(mean)+(says?'<tspan font-family="'+SANS+'" font-size="12" font-weight="400" fill="'+C.muted+'">'+says+'</tspan>':'')+'</text>');
     ty+=G.detailLeading;
     out.push('<text font-family="' + MONO_FONT + '" x="'+tx+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+e(v.pair(st.p10,st.p90))+'</text>');
+    if(at) out.push(strip(st,at,tx,y+item.h-G.cardPad-4,item.w-16-G.cardPad-(ctx.edit?28:0),C,active));
     const side=evSide(st);
     if(side){
       ty+=G.detailLeading;
@@ -200,18 +248,25 @@ function register(layout,model,results,ctx,C,v,x,y){
 function leftInkMargin(model){ return T.pad-(model.root&&model.root.kind!=='leaf'?7.75:0.75); }
 
 function wide(model,results,ctx,C,layout,verdictParts){
-  const v=values(model), W=Math.ceil(Math.max(480,layout.width+T.pad+leftInkMargin(model)+0.5)), h=head(model,results,ctx,C,W,verdictParts), ox=T.pad,oy=h.h+(layout.mode==='continuation'?48:0), bottom=oy+layout.height, seam=seamLine(model,results),f=flips(results,v,C,T.pad,bottom+34,W-T.pad*2,ctx.measure,seam,!ctx.edit), inkBottom=f.h?bottom+34+f.h-15:bottom,H=Math.ceil(inkBottom+T.bottom);   // the last ink, then the house margin: no band of empty paper
-  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'>'+(model.title?'<title>'+e(model.title)+'</title>':'')+'<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg],tops=topLines(model.root);
-  layout.branch.edges.forEach(k=>{const x1=ox+k.from.x+k.from.w,y1=oy+k.from.y+k.from.h/2,x2=ox+k.to.x,y2=oy+k.to.y+k.to.h/2,b=Math.min(42,(x2-x1)*.42),active=layout.policy.has(k.from.node)&&layout.policy.has(k.to.node);out.push('<path data-tree-edge="" d="M '+n2(x1)+' '+n2(y1)+' C '+n2(x1+b)+' '+n2(y1)+', '+n2(x2-b)+' '+n2(y2)+', '+n2(x2)+' '+n2(y2)+'" fill="none" stroke="'+(active?C.accent:C.border)+'" stroke-width="'+(active?2.5:1.25)+'"/>');});
-  layout.branch.items.forEach(i=>out.push(card({...i,x:ox+i.x,y:oy+i.y},model,results,ctx,C,layout,v,tops)));
+  const v=values(model), W=Math.ceil(Math.max(480,layout.width+T.pad+leftInkMargin(model)+0.5)), h=head(model,results,ctx,C,W,verdictParts), ox=T.pad,oy=h.h+(layout.mode==='continuation'?48:0), at=ctx.neutral?null:valueScale(layout.branch.items,results),keyed=keyLines(layout,at,ctx.measure,W-T.pad*2),treeBottom=oy+layout.height,bottom=treeBottom+(keyed.length?14+keyed.length*17:0), seam=seamLine(model,results),f=flips(results,v,C,T.pad,bottom+34,W-T.pad*2,ctx.measure,seam,!ctx.edit), inkBottom=f.h?bottom+34+f.h-15:bottom,H=Math.ceil(inkBottom+T.bottom);   // the last ink, then the house margin: no band of empty paper
+  const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'>'+(model.title?'<title>'+e(model.title)+'</title>':'')+'<rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg],tops=topLines(model.root),flow=reach(model.root),leaves=departures(layout.branch.edges,flow);
+  /* the path to take lies over the ones not taken */
+  const onPath=k=>layout.policy.has(k.from.node)&&layout.policy.has(k.to.node);
+  [...layout.branch.edges].sort((a,b)=>onPath(a)-onPath(b)).forEach(k=>{const x1=ox+k.from.x+k.from.w,y1=oy+k.from.y+k.from.h/2+leaves.get(k),x2=ox+k.to.x,y2=oy+k.to.y+k.to.h/2,b=Math.min(42,(x2-x1)*.42),active=onPath(k);out.push('<path data-tree-edge="" d="M '+n2(x1)+' '+n2(y1)+' C '+n2(x1+b)+' '+n2(y1)+', '+n2(x2-b)+' '+n2(y2)+', '+n2(x2)+' '+n2(y2)+'" fill="none" stroke="'+(active?C.accent:C.border)+'" stroke-width="'+n2(thick(flow.get(k.to.node)))+'"/>');});
+  layout.branch.items.forEach(i=>out.push(card({...i,x:ox+i.x,y:oy+i.y},model,results,ctx,C,layout,v,tops,at)));
   if(layout.mode==='continuation') out.push(register(layout,model,results,ctx,C,v,T.pad,oy+layout.branch.height+TREE_GEOM.registerGap));
+  keyed.forEach((line,i)=>out.push('<text x="'+T.pad+'" y="'+(treeBottom+28+i*17)+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>'));
   out.push(f.svg,'</svg>'); return out.join('');
 }
 
 function narrow(model,results,ctx,C,layout,verdictParts){
-  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,start=h.h+4,seam=seamLine(model,results),f=flips(results,v,C,x0,start+layout.height+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(start+layout.height+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
+  const v=values(model),W=Math.ceil(layout.width),h=head(model,results,ctx,C,W,verdictParts),x0=TREE_GEOM.narrowPad,start=h.h+4,seam=seamLine(model,results),at=ctx.neutral?null:valueScale(layout.rows,results),keyed=keyLines(layout,at,ctx.measure,W-x0*2),
+    /* one scale down the whole list: every strip starts and ends at the same place, clear of the deepest indent and the longest value */
+    figure=node=>{const st=evOf(results,node);return st?ctx.measure(v.money(st.mean),'650 16px '+MONO_FONT)+ctx.measure(' expected','12px '+SANS):0;},
+    stripX=x0+Math.max(0,...layout.rows.map(r=>r.x))+14,stripW=x0+layout.width-x0*2-14-Math.max(0,...layout.rows.map(r=>figure(r.node)))-18-stripX,
+    listEnd=start+layout.height+(keyed.length?12+keyed.length*17:0),f=flips(results,v,C,x0,listEnd+32,W-x0*2,ctx.measure,seam,!ctx.edit),H=Math.ceil(listEnd+(f.h?54+f.h:26)+T.bottom),tops=topLines(model.root);
   const out=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+SANS+'"'+FIG+'><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>',h.svg];
-  layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.bg+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.border)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=evOf(results,node);if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="16" font-weight="650" fill="'+(row.onPolicy?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+e(v.money(st.mean))+'<tspan font-family="'+SANS+'" font-size="12" font-weight="400" fill="'+C.muted+'"> expected</tspan></text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});out.push(f.svg,'</svg>');return out.join('');
+  layout.rows.forEach(row=>{const x=x0+row.x,y=start+row.y,node=row.node,inlineEdit=ctx.edit&&!ctx.coarse,pathState=row.onPolicy||ctx.neutral?status(node,model.root,layout.policy,results,ctx.neutral):'ALTERNATIVE PATH · '+status(node,model.root,layout.policy,results);out.push('<g data-memo-row="'+node.srcLine+'" data-policy-state="'+(row.onPolicy?'recommended':ctx.neutral?'neutral':'alternative')+'"'+(row.indentCapped?' data-indent-capped=""':'')+(ctx.coarse&&ctx.edit?' data-menu-only=""':'')+(ctx.edit&&tops.has(node)?' data-opt="'+tops.get(node)+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+row.w+'" height="'+row.h+'" fill="'+C.bg+'" stroke="'+(row.onPolicy?C.accent:C.border)+'"'+(!row.onPolicy&&!ctx.neutral?' stroke-dasharray="4,3"':'')+'/><line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+row.h)+'" stroke="'+(row.onPolicy?C.accent:C.border)+'" stroke-width="3"/><text x="'+(x+14)+'" y="'+(y+18)+'" font-size="12" font-weight="650" fill="'+C.muted+'">'+e(row.id+' · '+pathState)+'</text>');let ty=y+42;if(row.ancestryLines.length){out.push('<g data-ancestry="'+e(row.ancestry)+'" aria-label="Continues from '+e(row.ancestry)+'">');row.ancestryLines.forEach(line=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="12" font-weight="550" fill="'+C.muted+'">'+e(line)+'</text>');ty+=14;});out.push('</g>');ty+=4;}row.labelLines.forEach((line,i)=>{out.push('<text x="'+(x+14)+'" y="'+ty+'" font-size="14" font-weight="650" fill="'+C.ink+'">'+field('label',node,node.label,line,'Edit label: '+node.label,inlineEdit&&!node.implicit&&i===0)+'</text>');ty+=19;});if(node.p!=null){const hot=inlineEdit&&ctx.hot?.has('prob:'+node.srcLine);out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('prob',node,node.pRaw||(node.p==='rest'?'rest':''),v.prob(node.p),'Edit probability: '+node.label,inlineEdit,hot)+'</text>');ty+=16;}if(node.value)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+14)+'" y="'+ty+'" font-size="12" fill="'+C.muted+'">'+field('value',node,node.valueRaw||'',v.value(node),'Edit payoff: '+node.label,inlineEdit,inlineEdit&&!node.noValue&&ctx.hot?.has('value:'+node.srcLine))+'</text>');const st=evOf(results,node);if(st&&at&&stripW>=60)out.push(strip(st,at,stripX,y+row.h-19,stripW,C,row.onPolicy));if(st)out.push('<text font-family="' + MONO_FONT + '" x="'+(x+row.w-14)+'" y="'+(y+row.h-14)+'" text-anchor="end" font-size="16" font-weight="650" fill="'+(row.onPolicy?C.ink:C.muted)+'"'+(ctx.edit?' data-mc=""':'')+'>'+e(v.money(st.mean))+'<tspan font-family="'+SANS+'" font-size="12" font-weight="400" fill="'+C.muted+'"> expected</tspan></text>');if(ctx.edit)out.push(menu(node,x+row.w-22,y+22,C,model.root));out.push('</g>');});keyed.forEach((line,i)=>out.push('<text x="'+x0+'" y="'+(start+layout.height+26+i*17)+'" font-size="12" fill="'+C.muted+'">'+e(line)+'</text>'));out.push(f.svg,'</svg>');return out.join('');
 }
 
 function presentation(model,results,ctx,C,layout,verdictParts){

@@ -15,6 +15,7 @@ export const TREE_GEOM = {
   detailSize: 12,
   detailLeading: 17,
   labelTop: 26,       // card top to the first label baseline
+  stripH: 20,        // the value scale under an expected value
   evGap: 26,          // last input (or label) baseline to the expected value's
   registerW: 1180,
   registerGap: 34,
@@ -98,7 +99,7 @@ function cardFor(node, measure, {maxLines = 2, evRows, g = TREE_GEOM} = {}){
     clipped,
     fullLines: full,
     w: g.cardW,
-    h: g.labelTop + (lines.length - 1) * g.labelLeading + (inputs + ev - 1) * g.detailLeading + g.evGap + g.cardPad,
+    h: g.labelTop + (lines.length - 1) * g.labelLeading + (inputs + ev - 1) * g.detailLeading + (ev > 1 ? g.stripH : 0) + g.evGap + g.cardPad,
   };
 }
 
@@ -172,7 +173,7 @@ function narrowRows(entries, measure, width, policy){
       ? wrapText('Continues from · ' + ancestry, font(12), rowW - 32, measure)
       : [];
     const ancestryH = ancestryLines.length ? ancestryLines.length * 14 + 4 : 0;
-    const h = 54 + ancestryH + lines.length * 19 +
+    const h = 62 + ancestryH + lines.length * 19 +
       ((entry.node.p !== null && entry.node.p !== undefined) ? 16 : 0) + (entry.node.value ? 16 : 0);
     const row = {...entry, id: 'T' + String(index + 1).padStart(2, '0'), x: indent, y, w: rowW, h,
       labelLines: lines, ancestry, ancestryLines, indentCapped: entry.depth > 3,
