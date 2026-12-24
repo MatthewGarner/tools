@@ -178,6 +178,8 @@ function drawCard(out, entry, c, edit){
   /* the state plane is the bottom left of the head; the menu plane is everything beside it, so neither covers the other */
   const planeW = entry.note ? 104 : 0;
   if(edit) out.push('<rect' + menu(entry) + ' data-hit="" x="' + (entry.x + planeW) + '" y="' + entry.y + '" width="' + (entry.w - planeW) + '" height="' + entry.menuH + '" fill="transparent" pointer-events="all"/>');
+  /* the label's wrapped lines run above the state plane: a click there passes to the menu (app.js) */
+  if(edit && planeW && entry.menuH > 44) out.push('<rect data-menu-area="" x="' + entry.x + '" y="' + entry.y + '" width="' + planeW + '" height="' + (entry.menuH - 44) + '" fill="transparent" pointer-events="all" style="cursor:pointer"/>');
   if(edit && entry.note) out.push('<rect' + stateEdit(entry) + ' data-hit="" x="' + entry.x + '" y="' + (entry.y + entry.menuH - 44) + '" width="' + planeW + '" height="44" fill="transparent" pointer-events="all"/>');
   if(entry.kicker.length){
     out.push('<g data-causal-breadcrumb="' + esc(entry.path || entry.kind.toUpperCase()) + '" pointer-events="none">');

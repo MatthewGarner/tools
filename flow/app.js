@@ -180,7 +180,10 @@ function doRefresh(){
     const figure = document.createElement('strong');
     figure.textContent = fig;
     const at = line.indexOf(fig);
-    $('quick-result').replaceChildren(line.slice(0, at), figure, line.slice(at + fig.length));
+    // "4 days" stays on one line
+    const whole = text => text.split(/(\d[\d.,]* [a-z]+)/).map((part, n) =>
+      n % 2 ? Object.assign(document.createElement('span'), {textContent: part}) : part);
+    $('quick-result').replaceChildren(...whole(line.slice(0, at)), figure, ...whole(line.slice(at + fig.length)));
     restartAnim(result);
   }
   const ctx = {colors: themeColors(), measure};

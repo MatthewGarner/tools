@@ -254,11 +254,11 @@ if(scope.wants("why")){
   await p.mouse.click(secondBox.x + secondBox.width / 2, secondBox.y + secondBox.height / 2);
   const opened = await until(async () =>
     (await p.locator('.eip-pop').count() === 1 && (await sourceBaseline(p, 'why-src')) === baseline));
-  const saw = opened ? '' : ' — ' + JSON.stringify(await p.evaluate(({x, y, width, height}) => {
-    const hit = document.elementFromPoint(x + width / 2, y + height / 2), now = document.querySelectorAll('#preview svg g[data-causal-node="3"] text')[1]?.getBoundingClientRect();
-    return {hit: hit?.outerHTML.slice(0, 160), menus: document.querySelectorAll('.eip-pop').length, clicked: [x, y, width, height].map(Math.round), now: now && [now.x, now.y, now.width, now.height].map(Math.round)};
-  }, secondBox)) + ((await sourceBaseline(p, 'why-src')) === baseline ? '' : ' and the source changed');
-  check('why: visible second Field label line opens its row menu without a source write' + saw, opened);
+  check('why: visible second Field label line opens its row menu without a source write', opened);
+  await p.keyboard.press('Escape');
+  await until(async () => await p.locator('.eip-pop').count() === 0);
+  await p.mouse.click(secondBox.x + 6, secondBox.y + secondBox.height / 2);
+  check('why: the left end of a wrapped label line opens the same menu', await until(async () => await p.locator('.eip-pop').count() === 1));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(150);
   const state = p.locator('#preview svg [data-causal-state="testing"]');

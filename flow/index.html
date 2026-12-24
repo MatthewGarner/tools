@@ -111,8 +111,9 @@
      through the 640→max-width tablet band too); ≤640 cards full-bleed as native
      sheets (side borders + radius dropped, top/bottom hairlines kept). */
   @media (max-width:640px){
-    #quick-result{display:block;margin:14px 0 18px;font:400 32px/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.28em}
-    .quick-result strong{color:var(--accent-ink);white-space:nowrap;font-weight:400}
+    #quick-result{display:block;margin:14px 0 18px;font:400 32px/1.14 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;min-height:2.28em;text-wrap:balance}
+    #quick-result span{white-space:nowrap}
+    #quick-result:not(#_) strong{font-family:inherit;color:var(--accent-ink);white-space:nowrap;font-weight:400}
     .actions .method{margin-left:0}
     .rail h2{display:none}.lesson-card .rail h2{display:block}
     /* the picture first, then what moves it */
