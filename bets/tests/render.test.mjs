@@ -305,3 +305,33 @@ test('compare absent: no NEW/KILLED/Since leakage, board unchanged', () => {
     assert.ok(!/SNAPSHOT P10/.test(svg), 'no ghost band without ctx.compare');
   }
 });
+
+test('a pane a little short of the full board gets a board that fits it, with every word its size and in its column', () => {
+  const words = svg => [...svg.matchAll(/<text x="([\d.-]+)"([^>]*)>([^<]*)</g)].map(m => {
+    const size = +/font-size="([\d.]+)"/.exec(m[2])[1], w = m[3].length * size * 0.55, x = +m[1];
+    return {text: m[3], size, left: /anchor="end"/.test(m[2]) ? x - w : /anchor="middle"/.test(m[2]) ? x - w / 2 : x, right: /anchor="end"/.test(m[2]) ? x : /anchor="middle"/.test(m[2]) ? x + w / 2 : x + w};
+  });
+  const width = room => +/ width="(\d+)"/.exec(renderBoard(model, sim, {...CTX, room}))[1];
+  assert.deepEqual([1152, 1196, 1239.6, 1240, 1356, 1151, 776, undefined].map(width), [1152, 1196, 1239, 1240, 1240, 1240, 1240, 1240]);
+  const full = renderBoard(model, sim, CTX);
+  assert.equal(renderBoard(model, sim, {...CTX, room: 1500}), full, 'exports and roomy panes keep the full board');
+  for(const room of [1152, 1175, 1196, 1239]){
+    const snug = words(renderBoard(model, sim, {...CTX, room}));
+    assert.deepEqual(snug.map(w => [w.text, w.size]), words(full).map(w => [w.text, w.size]), 'same words at the same size');
+    for(const w of snug) assert.ok(w.left >= 15 && w.right <= room - 15, room + ': ' + w.text + ' ' + w.left + ' to ' + w.right);
+  }
+});
+
+test('two medians wrap inside their own reading', () => {
+  const split = {...sim, portfolio: {...sim.portfolio, split: {lo: -360, hi: 300}, p10: -380, p90: 790}};
+  const svg = renderBoard(model, split, {...CTX, measure: s => String(s).length * 7});
+  const lines = [...svg.matchAll(/>(MEDIAN OUTCOME[^<]*)</g)].map(m => m[1]);
+  assert.ok(lines.length && lines.every(l => l.length * 7 <= 301), lines.join(' | '));
+  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /MEDIAN OUTCOME −360 or \+300 · P10 −380 · P90 \+790/);
+});
+
+test('an audit note stops short of the row\u2019s menu', () => {
+  const svg = renderBoard(model, sim, {...CTX, edit: true});
+  const note = +/<text data-mc="" x="([\d.]+)"[^>]*>LOSES AT P50</.exec(svg)[1], dots = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>⋯</g)].map(m => +m[1]);
+  assert.ok(dots.length === 3 && dots.every(x => note <= x - 12), note + ' against ' + dots);
+});

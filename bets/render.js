@@ -11,7 +11,9 @@ import {boardPlan, conditionReadings, measuredLines} from './layout.js';
 import {NSIM_TEXT, outcomeText, averageText, pv, evv, amount, lossText, lossIsHigh, p50Text, p50Alt, rangeText, oddsText, stakeOf, payoffOf, stakeRaw, payoffRaw, oddsOf,
   concentrationLine, togetherNote, signNote} from './format.js';
 
-const WIDE = 1240;
+const WIDE = 1240, SNUG = 1152;
+/* the ledger's width in a pane: a pane a little short of 1240 gets a board that fits it, any other the whole one (a small pane pans) */
+export const boardWidth = room => room >= SNUG && room < WIDE ? Math.floor(room) : WIDE;
 /* an element whose value comes from the simulation carries data-mc: the page dims exactly these while a run is pending (attribute only) */
 const mc = s => s.replace(/^<([a-z]+)/, '<$1 data-mc=""');
 const r2 = n => Math.round(n * 100) / 100;
@@ -34,7 +36,7 @@ const menuFacts = b => ' data-name-raw="' + esc(b.name) + '" data-stake-raw="' +
 /* The paired condition receipt is the board's thesis. It deliberately owns no
    surface of its own: the comparison is typography and a rule, not two tiles. */
 const sentence = s => s[0] + s.slice(1).toLowerCase().replace('worst', 'Worst');
-function conditionCards(readings, x0, y0, width, c, narrow){
+function conditionCards(readings, x0, y0, width, c, narrow, measure){
   if(narrow){
     const parts = []; let y = y0;
     for(const item of [readings.baseline, readings.stress]){
@@ -59,8 +61,11 @@ function conditionCards(readings, x0, y0, width, c, narrow){
   const out = [];
   /* the whole condition is printed: a sentence cut short can be finished the wrong way */
   const copyOf = item => measuredLines(item.condition, (narrow ? '12px ' : '12px ') + SANS, receiptW - (narrow ? 0 : 10) - 4,
-    s => String(s).length * (narrow ? 4.3 : 5.6));
-  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4 + more;
+    narrow ? s => String(s).length * 4.3 : measure);
+  /* two medians make a long line, which wraps rather than run into the next reading */
+  const outcomeOf = item => narrow ? [outcomeText(item.result)] : measuredLines(outcomeText(item.result), '600 12px ' + MONO_FONT, receiptW - 10, measure);
+  const extra = 14 * (Math.max(...[readings.baseline, readings.stress].map(item => outcomeOf(item).length)) - 1);
+  const h = narrow ? 92 : 58 + 14 * Math.max(...[readings.baseline, readings.stress].map(item => copyOf(item).length)) + 4 + more + extra;
   [readings.baseline, readings.stress].forEach((item, i) => {
     const x = x0 + i * (receiptW + gap), pf = item.result;
     const tone = lossIsHigh(pf) ? c.err : c.accentInk;
@@ -72,10 +77,10 @@ function conditionCards(readings, x0, y0, width, c, narrow){
       {weight: 700, tracking: narrow ? '0.035em' : '0.07em'}));
     out.push(mc(txt(x + px, y0 + (narrow ? 35 : 37), !pf ? 'P(LOSES MONEY) —' : 'P(LOSES MONEY) ' + lossText(pf),
       narrow ? 13 : 15, tone, {weight: 700, mono: true})));
-    out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55), outcomeText(pf), 12, c.ink, {weight: 600, mono: true})));
-    if(averageText(pf)) out.push(mc(txt(x + px, y0 + 71, averageText(pf), 12, c.ink, {mono: true})));
+    outcomeOf(item).forEach((line, li) => out.push(mc(txt(x + px, y0 + (narrow ? 53 : 55) + li * 14, line, 12, c.ink, {weight: 600, mono: true}))));
+    if(averageText(pf)) out.push(mc(txt(x + px, y0 + 71 + extra, averageText(pf), 12, c.ink, {mono: true})));
     copyOf(item).forEach((line, li) => out.push(txt(x + px,
-      y0 + (narrow ? 71 : 70) + more + li * (narrow ? 11 : 14), line, 12, c.muted)));
+      y0 + (narrow ? 71 : 70) + more + extra + li * (narrow ? 11 : 14), line, 12, c.muted)));
     out.push('</g>');
   });
   return {parts: out, height: h};
@@ -152,22 +157,25 @@ function renderWide(model, sim, ctx){
     strip0: 334, stake: 410, odds: 500, payoff: 596, strip1: 620,
     p10: 704, p50: 774, p90: 844, bar0: 866, bar1: 1000,
     audit0: 1022, audit1: 1200, right: 1200};
+  /* a snugger board gives up its side margins first (40 down to 16), then some of the range column; words keep their size */
+  const W = boardWidth(ctx.room), side = Math.min(24, Math.floor((WIDE - W) / 2)), squeeze = WIDE - W - 2 * side;
+  for(const k in C) C[k] -= side + (C[k] >= 1000 ? squeeze : 0);
   const ex = v => C.bar0 + (v - elo) / (ehi - elo || 1) * (C.bar1 - C.bar0);
   const parts = [], body = [];
 
   /* Header title owns a measured left rail. The condition receipt remains a
      separate right reading, so neither truncates authored source. */
-  const titleLines = measuredLines(model.title || 'Bets board', '400 24px ' + SERIF, 500, measure);
-  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="40" y="' + (48 + i * 26) +
+  const titleLines = measuredLines(model.title || 'Bets board', '400 24px ' + SERIF, 500 - squeeze, measure);
+  titleLines.forEach((line, i) => parts.push('<text data-bets-title-line="" x="' + C.left + '" y="' + (48 + i * 26) +
     '" font-family="' + SERIF + '" font-size="24" font-weight="400" fill="' + c.ink + '">' + esc(line) + '</text>'));
   const strapY = Math.max(70, 48 + (titleLines.length - 1) * 26 + 22);
-  parts.push(txt(40, strapY, 'TOTAL STAKE ' + amount(totalStake) + ' · ' + flagged + ' FLAGGED', 12, c.muted, {mono: true, tracking: '0.05em'}));
-  const receipt = conditionCards(conditions, 560, 16, C.right - 560, c, false);
+  parts.push(txt(C.left, strapY, 'TOTAL STAKE ' + amount(totalStake) + ' · ' + flagged + ' FLAGGED', 12, c.muted, {mono: true, tracking: '0.05em'}));
+  const receipt = conditionCards(conditions, C.right - 640, 16, 640, c, false, measure);
   parts.push(...receipt.parts);
   let panelTop = Math.max(strapY + 42, 16 + receipt.height + 6);
   if(compare){
     const compareLines = measuredLines(comparisonHeadline(compare, model), '700 12px ' + SANS, 540, measure);
-    compareLines.forEach((line, i) => parts.push(txt(40, strapY + 36 + i * 15, line, 12, c.accentInk, {weight: 700, tracking: '0.01em'})));
+    compareLines.forEach((line, i) => parts.push(txt(C.left, strapY + 36 + i * 15, line, 12, c.accentInk, {weight: 700, tracking: '0.01em'})));
     panelTop = strapY + 36 + compareLines.length * 15 + 1;
   }
 
@@ -285,7 +293,7 @@ function renderWide(model, sim, ctx){
         if(mv.odds) body.push(txt(C.odds, wy, 'was ' + oddsText(mv.odds), 12, c.muted, {mono: true, anchor: 'end'}));
         if(mv.payoff) body.push(txt(C.payoff, wy, 'was ' + rangeText(mv.payoff), 12, c.muted, {mono: true, anchor: 'end'}));
       }
-      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - 12, y + 17, c);
+      if(rec.scoreable !== false) stampRow(body, rec.audits, C.audit1 - (edit ? 30 : 12), y + 17, c);   // clear of the row's ⋯
       if(edit) body.push('<g data-edit="cardmenu" data-line="' + b.srcLine + '" data-menu=""' + menuFacts(b) + btnAttrs('More options: ' + b.name) + '>' +
         '<rect data-hit="" x="' + (C.right - 44) + '" y="' + y + '" width="44" height="44" fill="transparent"/>' +
         txt(C.right - 14, y + 27, '⋯', 14, c.muted, {weight: 700, anchor: 'middle'}) + '</g>');
@@ -346,7 +354,7 @@ function renderWide(model, sim, ctx){
 
   const H = panelBot + 40;
   const stress = conditions.stress.result;
-  return svgShell(WIDE, H, c, parts.join(''), false,
+  return svgShell(W, H, c, parts.join(''), false,
     model.title || 'Bets board',
     conditions.baseline.label + ': ' + (pf ? lossAlt(pf) : 'not available') + '. ' +
     conditions.stress.label + ': ' + (stress ? lossAlt(stress) : 'not available') + '.');
