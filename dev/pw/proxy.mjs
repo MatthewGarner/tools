@@ -87,7 +87,7 @@ check('a full export after selecting a card is unchanged',visible(afterSelect)==
 await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
 const rdl=page.waitForEvent('download');await page.locator('#receiptsvg').click();
 const receipt=await readFile(await (await rdl).path(),'utf8');
-check('a receipt export says it is a receipt for that theory',/RECEIPT FOR FAILURE THEORY/.test(receipt));
+check('a receipt export says it is a receipt for that theory',/Receipt for failure theory/.test(receipt));
 await page.locator('.action-disclosure summary', {hasText: /^Export$/}).click();
 // X8: replacing a document replaces its author verdict.
 const type=async text=>{

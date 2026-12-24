@@ -300,14 +300,14 @@ for(const theme of FLOW_THEMES){
     await page.locator('#preview [data-kind="failure-theory"]').count() >= 1);
   check('proxy(' + theme + '): keyboard selection has visible state and causal limitation',
     await page.locator('[data-select-theory][data-selected="true"]').count() === 1 &&
-    /SELECTED/.test(await page.locator('#preview').innerText()) &&
+    /Selected/.test(await page.locator('#preview').innerText()) &&
     /Causal limit/i.test(await page.locator('.causal-note').innerText()));
   check('proxy(' + theme + '): selection moves focus to its reachable scoped receipt',
     await page.evaluate(() => document.activeElement?.dataset?.kind) === 'selected-theory-receipt' &&
     await page.locator('#viewreceipt').isEnabled());
   check('proxy(' + theme + '): scoped receipt carries applicable reported context separately',
     await page.locator('[data-kind="selected-theory-receipt"] [data-kind="receipt-reported-pattern"]').count() === 1 &&
-    /NON-CAUSAL CONTEXT/.test(await page.locator('[data-kind="receipt-reported-pattern"]').textContent() || ''));
+    /non-causal\s*context/.test(await page.locator('[data-kind="receipt-reported-pattern"]').textContent() || ''));
   check('proxy(' + theme + '): scoped receipt export becomes available',
     await page.locator('#receiptsvg').isEnabled() && await page.locator('#receiptpng').isEnabled());
   await page.getByRole('button',{name:'Pressure test',exact:true}).click();
@@ -336,7 +336,7 @@ if(scope.wants("proxy")){
     await page.waitForSelector('#preview svg text');
     const gaps = await page.evaluate(() => {
       const texts = [...document.querySelectorAll('#preview svg text')];
-      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(REVIEW STATE|AUTHOR-STATED VERDICT)/.test(t.textContent))
+      return texts.map((t, i) => [t, texts[i + 1]]).filter(([t]) => /^(Review state|Author-stated verdict)/.test(t.textContent))
         .map(([label, head]) => (+head.getAttribute('y') - 0.72 * +head.getAttribute('font-size')) - +label.getAttribute('y'));
     });
     check('proxy(' + width + '): the review-state label clears the verdict by 2px or more (gap ' + gaps.map(g => g.toFixed(1)).join(', ') + ')',
