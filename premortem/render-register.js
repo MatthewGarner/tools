@@ -55,9 +55,9 @@ export function renderRegister(doc, exp, now = new Date(), {interactive = true} 
     '<th></th><th>Risk</th><th>Exposure' + u + '</th><th>Likely</th><th>Status</th><th>Age</th></tr></thead>' +
     '<tbody>' + body + '</tbody></table></div>' +
     '<div class="portfolio"><h3>Portfolio exposure</h3><ul>' +
-    '<li><b>' + money(port.mean) + '</b>Average exposure across the risks, each averaged over how likely it is. 8 runs out of 10 fall in <span class="range">' + money(port.p10, port.p90) + '</span>.</li>' +
-    (port.loss ? '<li><b>' + money(port.loss.p10, port.loss.p90) + '</b>What it could cost, in 8 runs out of 10. This is wider because each risk either happens or does not.</li>' +
-      '<li><b>' + money(port.loss.tail) + '</b>Average cost in the worst 5% of runs.</li>' : '') +
+    '<li><b>' + money(port.mean) + '</b> Average exposure across the risks, each averaged over how likely it is. 8 runs out of 10 fall in <span class="range">' + money(port.p10, port.p90) + '</span>.</li>' +
+    (port.loss ? '<li><b>' + money(port.loss.p10, port.loss.p90) + '</b> What it could cost, in 8 runs out of 10. This is wider because each risk either happens or does not.</li>' +
+      '<li><b>' + money(port.loss.tail) + '</b> Average cost in the worst 5% of runs.</li>' : '') +
     '</ul><p>These figures treat the risks as independent. Risks that happen together widen the range.</p></div>' +
     (stale ? '<p class="stalenag">' + stale + ' risk' + (stale === 1 ? '' : 's') +
       ' not reviewed in 90 days. Review them or close them.</p>' : '') +
