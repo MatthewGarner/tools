@@ -27,8 +27,8 @@ export function renderGrid(s, c, {turn = s.quarters - 1, calls = [], cols = 3, w
   // it is shown and its 44px buttons and 14px labels are not scaled.
   const one = cols === 1;
   const cardW = width == null ? 230 : Math.round(Math.max(230, Math.min(one ? 560 : 440, (width - gap * (cols - 1)) / cols)));
-  // The decision buttons follow the control kit: 44px high, 14px sentence case.
-  const btnH = 44, top = 32, chH = 56, cardH = top + 14 + chH + 14 + btnH;
+  // The decision buttons follow the control kit: 45px, so the half-pixel inset leaves a full 44px target, 14px sentence case.
+  const btnH = 45, top = 32, chH = 56, cardH = top + 14 + chH + 14 + btnH;
   const W = cols * cardW + gap * (cols - 1);
   const rows = Math.ceil(s.people / cols);
   const gridTop = 74;

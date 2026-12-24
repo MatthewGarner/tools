@@ -101,7 +101,7 @@ await untilValue(doc, d => d.includes('zone 2,2: inner circle'));
 const renamed = await doc();
 check('zone rename: inserted a zone 2,2: line', renamed.includes('zone 2,2: inner circle'));
 check('zone rename: label re-rendered',
-  (await page.locator('#preview svg').innerHTML()).includes('INNER CIRCLE'));
+  (await page.locator('#preview svg').innerHTML()).includes('Inner circle'));
 
 /* ---- axis rename preserves end labels ---- */
 await loadExample(FUTURES_MATRIX.name);
