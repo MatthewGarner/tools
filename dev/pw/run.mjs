@@ -5,8 +5,8 @@ import {mkdtempSync, writeFileSync, appendFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {nodeArgs, SUITES, FILTER_TOOLS, ROOT, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
-import {SUITE_SECONDS} from './shards.mjs';
+import {SUITES, FILTER_TOOLS, ROOT, PORTABLE_CHECKS, repositoryPlan, toolPlan, toolId} from '../test-plan.mjs';
+import {SUITE_SECONDS, unitName} from './shards.mjs';
 import {startServer, stopChild, own} from './session.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -16,10 +16,11 @@ const value = i => { if(!args[i] || args[i].startsWith('--')) throw new Error('M
 for(let i=0;i<args.length;i++){
   const a = args[i];
   if(a === '--') continue;
-  if(['--changed','--plan','--browser-only'].includes(a)) options[a.slice(2)] = true;
+  if(['--changed','--plan','--browser-only','--portable'].includes(a)) options[a.slice(2)] = true;
   else if(a === '--base') options.base = value(++i);
   else if(a === '--tool' || a === '--tools') options.tools = value(++i).split(',').map(toolId);
   else if(a === '--suites') options.suites = value(++i).split(',');
+  else if(a === '--units') options.units = JSON.parse(value(++i));
   else if(a === '--jobs') options.jobs = Number(value(++i));
   else if(a === '--ports') options.ports = [Number(value(++i)),Number(value(++i))];
   else if(a === '--help'){
@@ -39,6 +40,15 @@ if(options.suites){
   if(options.suites.some(s => !plan.suites.includes(s))) throw new Error('Suite does not cover the selected tools');
   plan = {...plan,mode:'focused',suites:options.suites};
 }
+// CI names each piece of work exactly (dev/ci-plan.mjs), including the parts of a split suite.
+if(options.units){
+  if(options.changed || options.tools || options.suites) throw new Error('--units already names the suites and tools');
+  for(const u of options.units){
+    if(!SUITES.includes(u.suite)) throw new Error('Unknown suite: ' + u.suite);
+    if(u.tools && (!u.tools.length || u.tools.some(t => !FILTER_TOOLS[u.suite]?.includes(t)))) throw new Error('Unsupported tools for ' + u.suite);
+  }
+  plan = {...plan,mode:'focused',suites:[...new Set(options.units.map(u => u.suite))],reasons:['Work named by the CI plan']};
+}
 console.log('Selection: ' + plan.mode + (plan.tools.length ? ' — ' + plan.tools.join(', ') : ''));
 for(const reason of plan.reasons) console.log('  ' + reason);
 console.log('Browser suites (' + plan.suites.length + '): ' + (plan.suites.join(', ') || 'none required'));
@@ -51,6 +61,7 @@ const started = Date.now(), results = [];
 const env = {...process.env, TEST_EVIDENCE:evidence};
 // Ambient filters must not turn a full gate into a partial one.
 delete env.TEST_TOOLS;
+delete env.TEST_SHARED;
 delete env.CHAPTER_CASE;
 delete env.CHAPTER_UNDO_ONLY;
 for(const name of ['CHAPTER_OUTPUT','TIMELINE_EVIDENCE','WORKSHOP_CAPTURE','SUITE_SCREENSHOTS','RECENT_SCREENSHOTS']) delete env[name];
@@ -81,6 +92,8 @@ async function run(name, commandArgs, {cwd = ROOT, childEnv = env, timeout = 10*
 
   results.push({name,code:result.code,seconds,log});
   console.log((result.code ? 'FAIL ' : 'PASS ') + name + ' (' + seconds + 's)');
+  // dev/ci-timings.mjs reads these from the CI log to refresh the split and its floors.
+  for(const m of result.output.matchAll(/^Tool (assertion counts|seconds): (.*)$/gm)) console.log('Tool ' + m[1] + ' ' + name + ' ' + m[2]);
   if(result.code){
     failed = true;
     const lines = result.output.trimEnd().split('\n');
@@ -92,7 +105,7 @@ async function run(name, commandArgs, {cwd = ROOT, childEnv = env, timeout = 10*
 const servers = [];
 try{
   if(!options['browser-only'] && plan.mode !== 'none'){
-    await run('node', plan.mode === 'docs' ? ['--test','dev/docs.test.mjs','dev/dsl-doc.test.mjs'] : nodeArgs);
+    await run('node', plan.mode === 'docs' ? ['--test','dev/docs.test.mjs','dev/dsl-doc.test.mjs'] : ['dev/node-gate.mjs']);
     if(!failed && plan.mode !== 'docs') await run('goldens', ['dev/golden.mjs','verify']);
   }
   if(!failed && plan.suites.length){
@@ -100,18 +113,19 @@ try{
     const energy = await startServer('dev/serve.mjs', {port:options.ports[1], args:['--origin=energy'], env}); servers.push(energy);
     Object.assign(env, {BASE:tools.base,EBASE:energy.base,EPORT:String(energy.port)});
     console.log('Owned origins: ' + tools.base + ' · ' + energy.base);
-    const queue = [...plan.suites].sort((a,b) => SUITE_SECONDS[b] - SUITE_SECONDS[a]);
-    const worker = async () => {
-      while(queue.length){
-        const suite = queue.shift();
-        const supported = FILTER_TOOLS[suite];
-        const selected = supported && plan.tools.filter(t => supported.includes(t));
-        const childEnv = {...env};
-        if(selected?.length) childEnv.TEST_TOOLS = JSON.stringify(selected);
-        await run(suite, [suite], {cwd:HERE,childEnv});
-      }
-    };
-    await Promise.all(Array.from({length:Math.min(options.jobs,plan.suites.length)}, worker));
+    const units = options.units ?? plan.suites.map(suite => {
+      const selected = FILTER_TOOLS[suite] && plan.tools.filter(t => FILTER_TOOLS[suite].includes(t));
+      return {suite, tools: selected?.length ? selected : null};
+    }).sort((a,b) => SUITE_SECONDS[b.suite] - SUITE_SECONDS[a.suite]);
+    const queue = units.map(unit => () => {
+      const childEnv = {...env};
+      if(unit.tools) childEnv.TEST_TOOLS = JSON.stringify(unit.tools);
+      if(unit.shared) childEnv.TEST_SHARED = '1';
+      return run(unitName(unit), [unit.suite], {cwd:HERE,childEnv});
+    });
+    if(options.portable) queue.unshift(...PORTABLE_CHECKS.map(check => () => run(check.name, check.args)));
+    const worker = async () => { while(queue.length) await queue.shift()(); };
+    await Promise.all(Array.from({length:Math.min(options.jobs,queue.length)}, worker));
   }
 }catch(error){ failed = true; console.error(error.stack); }
 finally{ for(const server of servers) server.stop(); }

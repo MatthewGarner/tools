@@ -35,6 +35,7 @@ jobs:
     name: node gate + goldens
     needs: shards
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -47,8 +48,8 @@ jobs:
         if: needs.shards.outputs.mode != 'docs'
         env:
           PERF_SCALE: 3
-        # perf.test measures wall time, so correctness tests remain serial for now.
-        run: npm run test:node
+        # Every file `npm run test:node` runs, side by side; tests that measure wall time then run alone.
+        run: node dev/node-gate.mjs
       - name: Golden SVG regression
         if: needs.shards.outputs.mode != 'docs'
         run: node dev/golden.mjs verify
@@ -57,68 +58,78 @@ jobs:
     name: ${{ matrix.shard.name }}
     needs: shards
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.shards.outputs.matrix) }}
     steps:
       - name: Explicit empty selection
-        if: matrix.shard.suites == ''
+        if: matrix.shard.units == ''
         run: echo 'The selector requires no browser checks for these changes.'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != ''
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != ''
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: dev/pw/package-lock.json
       - name: Install harness deps
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != ''
         working-directory: dev/pw
         run: npm ci
       - name: Cache Playwright browsers
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != ''
         id: pw-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ matrix.shard.cachekey }}-${{ hashFiles('dev/pw/package-lock.json') }}
       - name: Install Playwright browsers
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != '' && steps.pw-cache.outputs.cache-hit != 'true'
         working-directory: dev/pw
         env:
           BROWSERS: ${{ matrix.shard.browsers }}
-          CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
-        run: |
-          if [ "$CACHE_HIT" = 'true' ]; then
-            npx playwright install-deps $BROWSERS
-          else
-            npx playwright install --with-deps $BROWSERS
-          fi
-      # This shard already installs both engines. Keep the static site build-free.
-      - name: Check the portable Volvelle package and Markdown integrations
-        if: contains(matrix.shard.suites, 'webkit.mjs')
+        run: npx playwright install $BROWSERS
+      # Chromium runs on the libraries the runner image already has. Only WebKit needs more, and
+      # Ubuntu's package mirror has taken over an hour on bad days, so keep the packages between runs.
+      - name: Identify the runner image
+        if: matrix.shard.webkit
+        id: image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Cache WebKit system packages
+        if: matrix.shard.webkit
+        id: webkit-debs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/webkit-debs
+          key: webkit-debs-${{ steps.image.outputs.version }}-${{ hashFiles('dev/pw/package-lock.json') }}
+      - name: Install WebKit system packages
+        if: matrix.shard.webkit
+        working-directory: dev/pw
+        env:
+          CACHE_HIT: ${{ steps.webkit-debs.outputs.cache-hit }}
+        run: bash webkit-deps.sh
+      # The WebKit job already installs both engines. Keep the static site build-free.
+      - name: Build the portable Volvelle package and Markdown integrations
+        if: matrix.shard.webkit
         run: |
           npm ci --prefix dev/volvelle-markdown
-          npm --prefix dev/volvelle-markdown test
-          node --test dev/volvelle-package/package.test.mjs dev/volvelle-package/reader.test.mjs
+          npm --prefix dev/volvelle-markdown run build
       - name: Run selected browser journeys
         id: journeys
-        if: matrix.shard.suites != ''
+        if: matrix.shard.units != ''
         env:
-          SUITES: ${{ matrix.shard.suites }}
-          TOOLS: ${{ matrix.shard.tools }}
-        run: |
-          args=(--browser-only --jobs 1 --suites "$SUITES")
-          if [ -n "$TOOLS" ]; then args+=(--tools "$TOOLS"); fi
-          node dev/pw/run.mjs "${args[@]}"
+          UNITS: ${{ matrix.shard.units }}
+          PORTABLE: ${{ matrix.shard.webkit && '--portable' || '' }}
+        run: node dev/pw/run.mjs --browser-only --jobs 3 --units "$UNITS" $PORTABLE
 
       - name: Preserve failed-run evidence
         if: failure() && steps.journeys.outputs.evidence != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: browser-${{ matrix.shard.name }}
+          name: browser-${{ strategy.job-index }}
           path: ${{ steps.journeys.outputs.evidence }}
           retention-days: 7
 

@@ -1,5 +1,6 @@
-/* CI packs the suites into jobs from CI_SECONDS, measured on GitHub's runner.
-   Refresh the numbers with `node dev/ci-timings.mjs <run id>` after a full run.
+/* CI splits the longest suites by tool and packs the pieces into jobs from CI_SECONDS and
+   TOOL_SECONDS, measured on GitHub's runner. Refresh both, and dev/pw/tool-floors.json,
+   with `node dev/ci-timings.mjs <run id>` after a full run.
    Local runs use a work-stealing pool ordered by SUITE_SECONDS instead. */
 export const ALL_SUITES = [
   'standard-embeds.mjs',
@@ -50,73 +51,126 @@ export const ALL_SUITES = [
 
 export const WEBKIT_SUITES = ['webkit.mjs'];
 
-/* Measured seconds per suite on GitHub's runner, Actions run 48401069761 (2026-12-09). */
+/* Measured seconds per suite on GitHub's runner, Actions run 51544115872 (2026-12-24). */
 export const CI_SECONDS = {
-  'layout.mjs': 436,
-  'untouched.mjs': 397,
-  'smoke.mjs': 317,
-  'check-eip.mjs': 314,
-  'links.mjs': 303,
-  'mobile.mjs': 297,
-  'first-screen.mjs': 194,
-  'assistant-roundtrip.mjs': 136,
-  'tool-shell.mjs': 122,
-  'energy-design-bar.mjs': 86,
-  'webkit.mjs': 83,
-  'chapter.mjs': 83,
-  'motion.mjs': 76,
-  'gauge.mjs': 71,
-  'export-fidelity.mjs': 50,
-  'tool-shell-pages-4.mjs': 50,
-  'check.mjs': 49,
-  'tool-shell-pages-1.mjs': 48,
-  'tool-shell-pages-3.mjs': 35,
-  'standard-embeds.mjs': 34,
-  'tool-shell-pages-2.mjs': 34,
-  'chapter-interactions.mjs': 34,
-  'roadmap-planning.mjs': 50, // Initial estimate until the first full CI run.
+  'layout.mjs': 437,
+  'untouched.mjs': 362,
+  'check-eip.mjs': 294,
+  'mobile.mjs': 272,
+  'smoke.mjs': 255,
+  'first-screen.mjs': 190,
+  'links.mjs': 142,
+  'tool-shell.mjs': 135,
+  'assistant-roundtrip.mjs': 120,
+  'volvelle.mjs': 114,
+  'chapter.mjs': 98,
+  'webkit.mjs': 85,
+  'motion.mjs': 78,
+  'gauge.mjs': 77,
+  'energy-design-bar.mjs': 61,
+  'export-fidelity.mjs': 55,
+  'check.mjs': 53,
+  'tool-shell-pages-1.mjs': 47,
+  'tool-shell-pages-2.mjs': 41,
+  'tool-shell-pages-3.mjs': 40,
+  'chapter-interactions.mjs': 39,
+  'timeline.mjs': 35,
+  'roadmap-planning.mjs': 33,
   'suite.mjs': 31,
+  'tool-shell-pages-4.mjs': 31,
+  'workshop-design.mjs': 31,
   'front-door.mjs': 29,
-  'timeline.mjs': 24,
-  'paths-budget.mjs': 24,
-  'recent-work.mjs': 22,
-  'pwa.mjs': 22,
-  'map.mjs': 21,
-  'volvelle.mjs': 18,
-  'templates.mjs': 20,
-  'lab-phone.mjs': 17,
+  'lab-phone.mjs': 29,
+  'paths-budget.mjs': 26,
+  'recent-work.mjs': 26,
+  'standard-embeds.mjs': 24,
+  'pwa.mjs': 23,
+  'map.mjs': 22,
+  'templates.mjs': 19,
+  'frequency.mjs': 17,
   'design-bar.mjs': 16,
-  'workshop-design.mjs': 15,
-  'frequency.mjs': 11,
   'case.mjs': 10,
-  'identity.mjs': 9,
-  'signal.mjs': 4,
-  'proxy.mjs': 4,
-  'lab-article-origin.mjs': 3,
-  'backup.mjs': 3,
+  'identity.mjs': 8,
+  'proxy.mjs': 5,
+  'signal.mjs': 5,
   'pwa-upgrade.mjs': 3,
+  'backup.mjs': 3,
   'lab-migration.mjs': 2,
+  'lab-article-origin.mjs': 2,
 };
+
+/* Seconds per tool inside the suites long enough to split, from the same run. A split suite
+   runs as several parts, each driving its own tools through the TEST_TOOLS filter, so one
+   slow suite no longer sets the length of the whole run. `shared` is the checks that belong
+   to no tool: exactly one part of a full run carries them. */
+export const TOOL_SECONDS = {
+  'layout.mjs': {"roadmap": 76, "tree": 33, "why": 31, "map": 34, "wardley": 18, "bets": 40, "gauge": 31, "timeline": 36, "case": 28, "paths": 76, "proxy": 37, "shared": 0},
+  'untouched.mjs': {"roadmap": 33, "tree": 30, "why": 32, "map": 33, "wardley": 33, "bets": 31, "gauge": 29, "timeline": 28, "case": 26, "paths": 38, "proxy": 33, "premortem": 18, "shared": 0},
+  'check-eip.mjs': {"tree": 31, "why": 41, "roadmap": 122, "map": 17, "wardley": 18, "timeline": 13, "bets": 23, "gauge": 17, "paths": 11, "shared": 1},
+  'smoke.mjs': {"fermi": 25, "rank": 56, "roadmap": 17, "why": 10, "tree": 8, "map": 11, "gauge": 14, "flow": 8, "timeline": 38, "wardley": 20, "alarm": 11, "duel": 8, "premortem": 11, "bets": 12, "signal-vs-noise": 2, "case": 3, "paths": 6, "proxy": 10, "energy/cycles": 6, "energy/risk": 6, "energy/frequency": 4, "energy/merit-order": 3, "shared": 2},
+  'mobile.mjs': {"fermi": 6, "rank": 9, "roadmap": 30, "why": 30, "tree": 25, "map": 16, "gauge": 16, "flow": 4, "timeline": 18, "wardley": 20, "alarm": 6, "duel": 3, "premortem": 8, "bets": 20, "signal-vs-noise": 16, "case": 14, "paths": 18, "proxy": 16, "energy/cycles": 4, "energy/risk": 4, "energy/frequency": 2, "energy/merit-order": 4, "shared": 0},
+  'first-screen.mjs': {"fermi": 9, "rank": 9, "roadmap": 9, "why": 9, "tree": 9, "map": 9, "gauge": 9, "flow": 9, "timeline": 9, "wardley": 9, "alarm": 9, "duel": 9, "premortem": 9, "bets": 9, "signal-vs-noise": 9, "case": 9, "paths": 9, "proxy": 9, "energy/cycles": 9, "energy/risk": 9, "energy/frequency": 9, "energy/merit-order": 9, "shared": 9},
+  'links.mjs': {"roadmap": 12, "tree": 14, "why": 13, "map": 12, "wardley": 12, "bets": 13, "gauge": 13, "timeline": 16, "case": 11, "paths": 14, "proxy": 15, "duel": 1, "rank": 5, "shared": 0},
+};
+
+/* Parts aim for this many seconds. One tool is never divided, so a tool that takes longer sets the pace. */
+export const PART_SECONDS = 90;
 
 /* The free plan runs 20 jobs at once, and a pull-request run and a main run can overlap. */
 export const MAX_CI_JOBS = 12;
 
-/* Longest-first packing into the least-loaded job; deterministic for any input order. */
-export function packSuites(suites, seconds = CI_SECONDS, maxJobs = MAX_CI_JOBS){
-  if(!suites.length) return [];
-  for(const s of suites)
-    if(typeof seconds[s] !== 'number') throw new Error('No CI seconds for suite ' + s);
-  const total = suites.reduce((n, s) => n + seconds[s], 0);
-  const longest = Math.max(...suites.map(s => seconds[s]));
-  const count = Math.min(maxJobs, suites.length, Math.ceil(total / longest) + 1);
-  const jobs = Array.from({length: count}, () => ({load: 0, suites: []}));
-  const order = [...suites].sort((a, b) => seconds[b] - seconds[a] || (a < b ? -1 : a > b ? 1 : 0));
-  for(const s of order){
-    const job = jobs.reduce((best, j) => j.load < best.load ? j : best);
-    job.suites.push(s);
-    job.load += seconds[s];
+/* Suites running side by side in one job. GitHub's runner has four cores and these suites mostly wait on timers. */
+export const CI_LANES = 3;
+
+const heaviestFirst = seconds => (a, b) => seconds(b) - seconds(a) || (a < b ? -1 : a > b ? 1 : 0);
+
+/* Longest-first into `count` bins, always the least loaded; deterministic for any input order. */
+function pack(items, count, seconds){
+  const bins = Array.from({length: count}, () => ({load: 0, items: []}));
+  for(const item of items){
+    const bin = bins.reduce((best, b) => b.load < best.load ? b : best);
+    bin.items.push(item);
+    bin.load += seconds(item);
   }
-  return jobs.sort((a, b) => b.load - a.load).map(j => j.suites);
+  return bins.filter(b => b.items.length);
+}
+
+/* One schedulable piece of work: a whole suite, or some of a long suite's tools.
+   `tools` is the TEST_TOOLS filter (null runs everything) and `shared` asks a filtered run for the
+   checks that belong to no tool. `selected` is a pull request's affected tools; empty means a full run. */
+export function suiteUnits(suite, selected = [], {seconds = CI_SECONDS, toolSeconds = TOOL_SECONDS, supported} = {}){
+  if(typeof seconds[suite] !== 'number') throw new Error('No CI seconds for suite ' + suite);
+  const full = !selected.length;
+  const tools = supported && (full ? supported : supported.filter(t => selected.includes(t)));
+  const whole = {suite, tools: full || !tools?.length ? null : [...tools], shared: false, seconds: seconds[suite]};
+  const times = toolSeconds[suite];
+  if(!times || !tools?.length) return [whole];
+  for(const t of tools) if(typeof times[t] !== 'number') throw new Error('No CI seconds for ' + t + ' in ' + suite);
+  const cost = t => times[t], total = tools.reduce((n, t) => n + cost(t), 0);
+  const count = Math.min(tools.length, Math.ceil(total / PART_SECONDS));
+  if(count < 2) return [full ? whole : {...whole, seconds: total}];
+  return pack([...tools].sort(heaviestFirst(cost)), count, cost)
+    .map((bin, i) => ({suite, part: (i + 1) + '/' + count, tools: bin.items.sort(), shared: full && i === 0,
+      seconds: bin.load + (full && i === 0 ? times.shared ?? 0 : 0)}));
+}
+
+export const unitName = unit => unit.suite + (unit.part ? ' [' + unit.part + ']' : '');
+
+/* WebKit needs system libraries that Chromium does not, so its suites share one job with the portable
+   reader checks (PORTABLE_SECONDS of work, run in that job's other lanes). */
+export const PORTABLE_SECONDS = 145;
+
+/* Longest-first packing into the least-loaded job. Enough jobs that no job's lanes hold more work than its longest unit. */
+export function packUnits(units, maxJobs = MAX_CI_JOBS){
+  if(!units.length) return [];
+  const webkit = units.filter(u => WEBKIT_SUITES.includes(u.suite));
+  const rest = units.filter(u => !WEBKIT_SUITES.includes(u.suite));
+  const order = [...rest].sort((a, b) => b.seconds - a.seconds || (unitName(a) < unitName(b) ? -1 : 1));
+  const total = rest.reduce((n, u) => n + u.seconds, 0);
+  const pace = Math.max(PART_SECONDS, ...rest.map(u => u.seconds));
+  const count = Math.min(maxJobs - (webkit.length ? 1 : 0), rest.length, Math.ceil(total / (pace * CI_LANES)));
+  const jobs = rest.length ? pack(order, count, u => u.seconds).sort((a, b) => b.load - a.load).map(b => b.items) : [];
+  return webkit.length ? [webkit, ...jobs] : jobs;
 }
 
 /* Local ordering hints, not CI budgets. CI packing uses the measured run above. */

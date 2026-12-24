@@ -258,6 +258,7 @@ const table = [];
 const CONCURRENCY = 2;
 const measured = new Map();
 const wanted = PAGES.filter(([dir]) => scope.wants(dir));
+scope.wants(...wanted.map(([dir]) => dir));   // charge the shared measuring below to every page it measures
 for(let i = 0; i < wanted.length; i += CONCURRENCY)
   await Promise.all(wanted.slice(i, i + CONCURRENCY).map(async ([dir, url]) => {
     const entry = SHELL_MANIFEST[dir];
