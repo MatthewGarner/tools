@@ -93,7 +93,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 @media print{
   @page{margin:12mm}
   html,body{background:#fff!important;color:#000}
-  .mg-masthead,.mg-footer,.mg-skip,[data-tool-header],.about,#setupcard,#duelcard .actions,.duelcards,.progress,.ptrack,#readoutcard .actions button,.tagbtn,.reduel{display:none!important}
+  .mg-masthead,.mg-footer,.mg-skip,[data-tool-header],.about,body:has(:is(#duelcard,#readoutcard):not([hidden])) #setupcard,#duelcard .actions,.duelcards,.progress,.ptrack,#readoutcard .actions button,.tagbtn,.reduel{display:none!important}
   .wrap{max-width:none;padding:0;margin:0}
   .card{border:0;box-shadow:none;padding:0 4px;background:none}
   .orderlist li,.verdict-block{break-inside:avoid}

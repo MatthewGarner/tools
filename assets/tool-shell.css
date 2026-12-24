@@ -52,7 +52,7 @@ body.mg-site [data-tool-header][data-shell] h1{flex:1 1 auto;min-width:0;margin:
 .tool-templates li{display:flex;flex-direction:column;gap:.25rem;padding:.5rem 0;border-bottom:1px solid var(--mg-line)}
 .tool-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .tool-work-all{display:inline-flex;align-items:center;min-height:44px;padding:0 .75rem;color:var(--mg-ink)}
-@media print{.tool-titlerow .tool-file,[data-volvelle-return]:not([hidden]),.tool-share,.tool-status{display:none}}
+@media print{.tool-titlerow .tool-file,[data-volvelle-return]:not([hidden]),.tool-share,.tool-status,.tool-stage-row,.actions :is(button,a),.action-disclosure,.about{display:none!important}}
 [data-shell-row][data-shell-off] :is(.tool-file,.tool-share){display:none}
 /* the row of document controls at the top of main (Edit source, Export deck, views…), 44px targets */
 .tool-stage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:0}

@@ -1,5 +1,5 @@
 .switches{background:var(--bg);color:var(--ink);width:min(936px,96vw);padding:0 clamp(12px,3vw,32px) 20px;max-height:94dvh;border:1px solid var(--border);overscroll-behavior:contain;overflow-wrap:anywhere;line-height:1.42;font-variant-numeric:tabular-nums}
-.switches::backdrop{background:color-mix(in srgb,var(--ink) 35%,transparent)}
+.switches::backdrop{background:rgb(24 21 32 / .42)}
 .switches [hidden]{display:none}
 .sw-top{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--border)}
 .sw-top h2{font-size:clamp(24px,3.3vw,36px);margin:14px auto 14px 0}

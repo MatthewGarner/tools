@@ -328,7 +328,7 @@ const startFrom = ex => {
 provide({blank: () => startFrom({src: starterFor(todayDay())}), examples: EXAMPLES.map(ex => ({name: ex.name, pick: () => startFrom(ex)}))});
 
 /* ---------- exports ---------- */
-function svgString(intent, dark){
+function svgString(intent, dark, sheets){
   if(!model||!chapterFontsReady())return null;
   const svg=activeRender(intent,false,undefined,dark);
   const cover=forecast.cover(measure,observatoryColors(model,{dark:dark??isDark()}));
@@ -340,11 +340,12 @@ function svgString(intent, dark){
   const colors=observatoryColors(model,{dark:dark??isDark()}),more=forecast.scopePage(measure,colors);
   if(more===undefined)return null;
   const pages=[cover,more].filter(Boolean);
+  if(sheets)return [...pages,svg];   // on paper the summary has its own sheet and the detail is cut between its rows
   const page=width*9/16,top=page*pages.length;
   const summary=pages.map((p,k)=>`<g transform="translate(0 ${k*page})">${p.replace('width="1920" height="1080"',`width="${width}" height="${page}"`)}</g>`).join('');
   return embedChapterFonts(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height+top}" viewBox="0 0 ${width} ${height+top}">${summary}<g transform="translate(0 ${top})">${svg}</g></svg>`);
 }
-wirePrintArtefact({getSvg: () => model?.items.length ? svgString('native', false) : null});   // R1: print is the light artefact alone
+wirePrintArtefact({getSvg: () => model?.items.length ? svgString('native', false, true) : null});   // R1: print is the light artefact alone
 function slug(){ return slugify(model.title, 'timeline'); }
 function deckSet(){
   if(!model || !chapterFontsReady()) return null;

@@ -34,7 +34,7 @@ export function openDecision(read,parse){
  dialog.onclose=()=>dialog.remove();
  add(dialog,'style',`
  #decision-copy{box-sizing:border-box;width:min(540px,94vw);max-height:92dvh;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0;overflow-wrap:anywhere;font:400 16px/1.42 var(--ui);--space:clamp(14px,4vw,26px)}
- #decision-copy::backdrop{background:rgb(18 12 24/.46)}
+ #decision-copy::backdrop{background:rgb(24 21 32 / .42)}
  #decision-copy h2{font:500 29px/1.1 var(--mg-serif);margin:0;letter-spacing:-.03em}
  #decision-copy form{padding:var(--space)}
  #decision-copy p{font-size:15px;margin:10px 0;color:var(--muted)}

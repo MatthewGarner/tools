@@ -151,7 +151,8 @@ export function wirePrintArtefact({getSvg, fitOne = false, shrinkLimit}){
     holder = document.createElement('div');
     holder.id = 'print-artefact';
     // the page's own CSS already carries the faces; a data: font inside the page would be refused by its CSP
-    for(const page of printPages(stripEmbeddedFonts(svg), document, {fitOne: typeof fitOne === 'function' ? fitOne() : fitOne, shrinkLimit})){
+    // several pictures (a summary, then the detail) each start a sheet of their own
+    for(const page of [svg].flat().flatMap(one => printPages(stripEmbeddedFonts(one), document, {fitOne: typeof fitOne === 'function' ? fitOne() : fitOne, shrinkLimit}))){
       const sheet = document.createElement('div');
       sheet.className = 'print-page';
       sheet.appendChild(page);

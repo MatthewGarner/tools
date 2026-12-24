@@ -48,7 +48,19 @@ const describe = (btn, description) => {
 export function announceExport(text, line = typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null){
   if(line){ line.textContent = text || ''; line.hidden = !text; }
 }
-export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, editable, slug, labels = {}, descriptions = {}, status}){
+/* `print`: the page prints its exported figure alone, on one landscape sheet. Loaded once the page has settled; with
+   no figure yet, or before it loads, the page prints as it stands. */
+function printLater(getSvg){
+  const load = () => import('./print-artefact.js').then(({wirePrintArtefact, lightTheme}) => {
+    const link = Object.assign(document.createElement('link'), {rel: 'stylesheet', media: 'print', href: new URL('./print-artefact.css', import.meta.url).href});
+    document.head.append(link);
+    wirePrintArtefact({getSvg: () => lightTheme(getSvg), fitOne: true});
+  }).catch(() => {});
+  if(document.readyState === 'complete') setTimeout(load, 300);
+  else addEventListener('load', () => setTimeout(load, 300), {once: true});
+}
+export function wireExports({buttons, getSvg, getCopy, getSlide, getMarkdown, editable, slug, labels = {}, descriptions = {}, status, print = false}){
+  if(print) printLater(getSvg);
   // A status line, where the page has one, keeps what happened until the next export action; the button
   // label alone reverts after two seconds. Pages without one keep the label.
   const line = status || (typeof document !== 'undefined' && document.getElementById ? document.getElementById('exportstatus') : null);

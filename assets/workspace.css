@@ -201,7 +201,7 @@ footer{margin: 48px 0 8px}
 .eip-input{
   position: fixed; z-index: 60;
   font: 600 13px var(--ui);
-  color: var(--ink); background: var(--card);
+  color: var(--ink); background: var(--bg);
   border: 1.5px solid var(--accent); border-radius:0;
   padding: 4px 8px; box-shadow: var(--shadow);
 }
@@ -225,7 +225,7 @@ footer{margin: 48px 0 8px}
 .eip-pop{
   width:max-content;max-width:calc(100vw - 16px);
   position: fixed; z-index: 60; display: flex; flex-direction: column;
-  background: var(--card); border: 1px solid var(--border); border-radius:0;
+  background: var(--bg); border: 1px solid var(--border); border-radius:0;
   box-shadow: var(--shadow); padding: 4px; min-width: 130px;
   max-height: calc(100vh - 24px); overflow-y: auto;
 }
@@ -234,7 +234,7 @@ footer{margin: 48px 0 8px}
   font: 500 14px/1.2 var(--ui); color: var(--ink);
   min-height: 44px; padding: 0 12px; border-radius:0;
 }
-.eip-pop button:hover{background: var(--bg); color: var(--accent-ink)}
+.eip-pop button:hover{background: var(--card); color: var(--accent-ink)}
 .eip-pop button.on{color: var(--accent-ink); font-weight: 600}
 .eip-sep{height: 1px; background: var(--border); margin: 4px 2px}
 .eip-pop button.danger{color: var(--err)}

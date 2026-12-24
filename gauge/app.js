@@ -442,6 +442,7 @@ async function initCompose(hash){
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   wireExports({
     buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
+    print: true,
     getSvg: svgString,
     getMarkdown: () => (model && model.questions.length)
       ? sampleMarkdownSummary(model, sessionStats(model, sampleResponses(model))) : null,

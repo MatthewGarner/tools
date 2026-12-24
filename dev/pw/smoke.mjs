@@ -227,7 +227,7 @@ for(const theme of FLOW_THEMES){
     const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
     check('risk(' + theme + '): the SVG export parses as XML', !decoded.err);
     check('risk(' + theme + '): the export opens with the kicker, the title, the year\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
-      decoded.texts[0] === 'E2 · RISK' && decoded.texts[1] === 'Risk transfer' && /^In the best year in 100 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+      decoded.texts[0] === 'Energy' && decoded.texts[1] === 'Risk transfer' && /^In the best year in 100 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
     check('risk(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
     await page.locator('details.action-disclosure > summary').click();
   }
@@ -379,7 +379,7 @@ for(const theme of FLOW_THEMES){
     const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
     check('cycles(' + theme + '): the SVG export parses as XML', !decoded.err);
     check('cycles(' + theme + '): the export opens with the kicker, the title, the year\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
-      decoded.texts[0] === 'E1 · CYCLES' && decoded.texts[1] === 'Cycle budget' && /^In year 15 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+      decoded.texts[0] === 'Energy' && decoded.texts[1] === 'Cycle budget' && /^In year 15 /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
     check('cycles(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
     await page.locator('details.action-disclosure > summary').click();
   }
@@ -448,7 +448,7 @@ for(const theme of FLOW_THEMES){
     const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
     check('frequency(' + theme + '): the SVG export parses as XML', !decoded.err);
     check('frequency(' + theme + '): the export opens with the kicker, the title, the outcome and the export date (' + decoded.texts.join(' | ') + ')',
-      decoded.texts[0] === 'E3 · FREQUENCY' && decoded.texts[1] === 'Frequency & inertia' && /^Losing 1\.80 GW, the grid falls at /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+      decoded.texts[0] === 'Energy' && decoded.texts[1] === 'Frequency & inertia' && /^Losing 1\.80 GW, the grid falls at /.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
     check('frequency(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
     await page.locator('details.action-disclosure > summary').click();
   }
@@ -499,7 +499,7 @@ for(const theme of FLOW_THEMES){
     const decoded = await page.evaluate(svg => { const d = new DOMParser().parseFromString(svg, 'image/svg+xml'); return {err: !!d.querySelector('parsererror'), texts: [...d.querySelectorAll('text')].slice(0, 6).map(t => t.textContent)}; }, svg);
     check('merit-order(' + theme + '): the SVG export parses as XML', !decoded.err);
     check('merit-order(' + theme + '): the export opens with the kicker, the title, the hour\'s sentence and the export date (' + decoded.texts.join(' | ') + ')',
-      decoded.texts[0] === 'E4 · MERIT ORDER' && decoded.texts[1] === 'Merit order' && /^At 00:00/.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
+      decoded.texts[0] === 'Energy' && decoded.texts[1] === 'Merit order' && /^At 00:00/.test(decoded.texts[2]) && decoded.texts.slice(3).some(t => /^Exported \d/.test(t)));
     check('merit-order(' + theme + '): the export carries the receipt', /data-receipt="true"/.test(svg));
     await page.locator('details.action-disclosure > summary').click();
   }
@@ -1213,6 +1213,25 @@ const printAudit = async (page, hidden, shown) => page.evaluate(([hide, show]) =
   const glyphs = all.filter(e => !e.closest('svg') && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => { const r = document.createRange(); r.selectNodeContents(n); return {t: n.textContent.trim().slice(0, 24), r: r.getBoundingClientRect().right}; })).filter(o => o.r > right - 1.5).map(o => o.t + ' @' + Math.round(o.r) + ' of ' + Math.round(right));
   return {still: hide.filter(sel => [...document.querySelectorAll(sel)].some(shownNow)), missing: show.filter(sel => !shownNow(document.querySelector(sel))), reach, clipped, glyphs};
 }, [hidden, shown]);
+/* Print carries the figure alone, on one landscape sheet, light, and the page comes back afterwards. */
+for(const path of ['alarm', 'flow', 'gauge', 'map', 'wardley', 'why', ...ENERGY_TOOL_DIRS.filter(d => ['cycles', 'risk', 'frequency', 'merit-order'].includes(d)).map(d => 'energy/' + d)]){
+  if(!scope.wants(path)) continue;
+  const page = await browser.newPage({colorScheme: 'dark', reducedMotion: 'reduce'});
+  await page.goto(BASE + '/' + path + '/', {waitUntil: 'networkidle'});
+  // the print sheet's link arrives with the print handler, once the page has settled
+  await page.locator('link[href*="print-artefact.css"]').waitFor({state: 'attached', timeout: 5000}).catch(() => {});
+  await page.emulateMedia({media: 'print', colorScheme: 'dark'});
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('main') || document.body.firstElementChild).display === 'none', null, {timeout: 3000}).catch(() => {});
+  const seen = await page.evaluate(() => {
+    const svg = document.querySelector('#print-artefact svg'), box = svg?.getBoundingClientRect();
+    return {shown: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0).map(e => e.id || e.tagName).join(), sheets: document.querySelectorAll('#print-artefact .print-page').length, fits: !!box && box.width > 100 && box.height / document.querySelector('#print-artefact .print-page').getBoundingClientRect().width < .7};
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  const back = await page.locator('#print-artefact').count() === 0;
+  check(path + ' print: the figure alone, on one sheet, and the page returns (' + JSON.stringify({...seen, back}) + ')', seen.shown === 'print-artefact' && seen.sheets === 1 && seen.fits && back);
+  await page.close();
+}
 if(scope.wants("duel") || scope.wants("rank")) for(const [label, vw, vh] of [['A4 landscape', 1123, 794], ['A4 portrait', 794, 1123]]){
   for(const tool of ['duel', 'rank-scores', 'rank-units']){
     if(!scope.wants(tool.split('-')[0])) continue;

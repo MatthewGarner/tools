@@ -234,6 +234,7 @@ wireExports({
   buttons: {dlsvg: $('dlsvg'), dlpng: $('dlpng'), copypng: $('copypng'), copymd: $('copymd')},
   editable: {button:$('exportmd'), tool:'map', read:() => editor.getText(), parse},
   descriptions: {copymd:'Copy the written summary, including any selected comparison.'},
+  print: true,
   getSvg: nativeSvgString,
   getCopy: slideString,
   getMarkdown: () => ro ? toMarkdown(ro, model, {comparison: snaps?.current()}) : null,

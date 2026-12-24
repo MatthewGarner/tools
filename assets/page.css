@@ -54,7 +54,7 @@ h1{font-family:var(--mg-display);font-size:34px;
 :is(.action-disclosure,.method,.syntax) > summary::after{content:"+";font-size:13px;line-height:1;letter-spacing:0}
 :is(.action-disclosure,.method,.syntax)[open] > summary::after{content:"\2212"}
 .action-menu{position:absolute;z-index:40;left:0;top:calc(100% + 6px);min-width:220px;
-  padding:5px;background:var(--card);border:1px solid var(--ink);box-shadow:var(--shadow)}
+  padding:5px;background:var(--bg);border:1px solid var(--ink);box-shadow:var(--shadow)}
 .action-disclosure.history .action-menu{left:auto;right:0;min-width:250px}
 /* One entrance for every menu (card, disclosure, File): opacity and a 4px rise, fast; closing is immediate. */
 @keyframes menu-in{from{opacity:0;transform:translateY(4px)}}
