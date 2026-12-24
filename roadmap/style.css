@@ -421,3 +421,4 @@ select.ctl:hover:not(:disabled){border-color:var(--ink)}
  .chapter-app .workspace.collapsed .railtab{font-size:13px;padding-inline:5px}
  .chapter-app #stylepicker button{letter-spacing:-.02em}
 }
+@media(max-width:900px){.chapter-app #workspace .stage > :not(.preview){margin-inline:var(--page-gutter)}}
