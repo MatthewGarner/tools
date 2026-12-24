@@ -925,7 +925,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' · Obsidian and brows
   document.querySelector('#buffer').hidden=true;
  },figures[1].source);
  assert.equal(await page.locator('#buffer img').count(),0);
- await page.locator('#buffer').evaluate(el=>el.hidden=false);
+ // Headless WebKit can stop drawing between tests, and then no ResizeObserver
+ // runs at all. Ask for the frame that showing a pane on a real screen brings.
+ await page.locator('#buffer').evaluate(el=>{el.hidden=false;requestAnimationFrame(()=>{})});
  await page.locator('#buffer img').evaluate(img=>img.decode());
  assert.equal(await page.locator('#buffer img').getAttribute('src'),original);
  // A host plugin can decorate a note as it receives the image dimensions.
