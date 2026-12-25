@@ -13,6 +13,7 @@ import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {withHeader, exportDate} from '../../assets/energy-header.js';
 import {wireModelLink} from '../../assets/energy-interaction.js';
 import {readHashState, writeHashState} from '../../assets/series.js';
+import {keepView, lastView} from '../../assets/last-view.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
@@ -77,7 +78,7 @@ async function boot(){
   const sceneP = () => sceneOf(S.scene).p;
   const changed = k => S.p[k] !== sceneP()[k];
   function showTab(k){
-    S.tab = k;
+    S.tab = k; keepView(k);
     for(const t of TABS){ const b = $('tab-' + t.k); b.setAttribute('aria-selected', t.k === k); b.tabIndex = t.k === k ? 0 : -1; $('pane-' + t.k).hidden = t.k !== k; }
   }
   function syncKnobs(){
@@ -283,7 +284,8 @@ async function boot(){
   noteUnreadableLink(restored);
   if(restored) S = {...S, scene: restored.scene, p: restored.p, follow: restored.at == null, t: restored.at ?? 0, tT: restored.at ?? 0};
   await houseFontOrTimeout(300);
-  colours(); showTab(S.tab); syncKnobs(); setSheet(false); setPlayUI();
+  colours(); showTab(lastView(TABS.map(t => t.k)) || S.tab); syncKnobs(); setSheet(false); setPlayUI();
   booted = true;
   update(); glide(1); size(); readouts();
+  document.querySelector('main').removeAttribute('data-boot');
 }

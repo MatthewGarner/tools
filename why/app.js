@@ -12,6 +12,7 @@ import {renderDeliveryLens} from './render-delivery-lens.js';
 import {createEditor} from './editor.js';
 import {insertAndSelect} from '../assets/editor-common.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
@@ -176,6 +177,7 @@ const ws = initWorkspace({
 function setView(v){
   clearInspection();
   view = v;
+  keepView(v);
   syncViewToggle();
   lastSvg = ''; paint.reset();
   refresh();
@@ -328,6 +330,7 @@ previewEl.addEventListener('keydown', e => { const t = e.target.closest?.('[data
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
   if(hash && (hash.v === 'map' || hash.v === 'ost')) view = hash.v;
+  view = lastView(['map', 'ost']) || view;
   if(hash && hash.e === 1) ws.restoreRail(1);
   if(!text){
     try{ text = localStorage.getItem('why-src') || ''; }catch(e){}

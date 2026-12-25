@@ -227,6 +227,6 @@ wireCopyVerdict($('verdict'));
     $('items').value = EXAMPLE.items.join('\n');
     render();
   }
-})();
+})().finally(() => document.querySelector('main').removeAttribute('data-boot'));
 
 mountRecentSave({getState:()=>n()>=3?state:{q:$('question').value,draft:{q:$('question').value,items:$('items').value}}});

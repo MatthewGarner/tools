@@ -88,20 +88,20 @@ const fact=(label,value)=>value?`<dt>${e(label)}</dt><dd>${e(value)}</dd>`:'';
 const link=(url,label)=>classifyReference(url).safe?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)}</a>`:'';
 function paintInspector(){
   const {kind,item:selectedItem}=current(),item=innerWidth<=760&&!$('focusdialog').open?null:selectedItem;let html='';
-  if(model.verdict&&model.verdict!=='off'&&model.headline&&!$('focusdialog').open)html+=`<p class="fact-label">Authored verdict</p><p>${e(model.verdict)}</p>`;
+  if(model.verdict&&model.verdict!=='off'&&model.headline&&!$('focusdialog').open)html+=`<p class="fact-label">Verdict</p><p>${e(model.verdict)}</p>`;
   if(model.reconsider&&!$('focusdialog').open)html+=`<p class="fact-label">What changes the choice</p><p class="reconsider">${e(model.reconsider)}</p>`;
   if(item){
-    html+=`<div${model.reconsider?' class="rule"':''}><p class="fact-label">${kind==='option'?'Option':kind==='review'?'Dated review':'Selected reason'}</p><h2>${e(item.label)}</h2>`;
+    html+=`<div${model.reconsider?' class="rule"':''}><p class="fact-label">${kind==='option'?'Option':kind==='review'?'Dated review':'Reason'}</p><h2>${e(item.label)}</h2>`;
     if(kind==='claim'){
-      html+=`<dl>${fact('Basis stated by the author',item.basis||'Not stated')}${fact('Qualification',item.qualification)}${fact('Still assumed',item.assumptions)}</dl>`;
+      html+=`<dl>${fact('Basis',item.basis||'Not stated')}${fact('Limits',item.qualification)}${fact('Still assumed',item.assumptions)}</dl>`;
       const ref=item.reference||{},p=item.planningContext||ref.planningContext;
       if(p)html+=`<p>${e(p.role+' · '+p.scope)}</p>`;
-      if(ref.kind==='tool')html+=`<p>${ref.capture==='captured'?'URL-carried inputs are preserved. The owning tool interprets the model.':ref.capture==='unverified'?'Checking the URL-carried state…':'This link does not carry a readable model. Replace it with the full tool URL.'}</p>`;
-      if(ref.kind==='external')html+='<p>External reference. Its content is not captured in this decision brief.</p>';
+      if(ref.kind==='tool')html+=`<p>${ref.capture==='captured'?'This link keeps the model and its inputs.':ref.capture==='unverified'?'Checking the link…':'This link has no model in it. Replace it with a Share link from the tool.'}</p>`;
+      if(ref.kind==='external')html+='<p>This page is on another site. The brief keeps the link, not a copy.</p>';
       if(ref.safe)html+=link(item.url,ref.kind==='external'?'Open external reference':ref.capture==='captured'?'Open captured model':'Open tool');
-      if(item.url&&!ref.safe)html+='<p>Reference cannot be opened safely. Its authored text remains in source.</p>';
+      if(item.url&&!ref.safe)html+='<p>This link isn’t safe to open. Its text is still in the source.</p>';
       html+=`<div><button id="editselected">${actionIcon('edit')}Edit reason</button>${item.url?'<button id="replaceselected">Replace reference</button>':''}</div>`;
-    }else if(kind==='option')html+=`<dl>${fact('Expected value / outcome',item.value)}${fact('What must be true',item.requires)}${fact('Main downside',item.downside)}${fact('What changes the choice',item.reconsider)}</dl><button id="editselected">${actionIcon('edit')}Edit alternative</button>`;
+    }else if(kind==='option')html+=`<dl>${fact('Expected value or outcome',item.value)}${fact('What must be true',item.requires)}${fact('Main downside',item.downside)}${fact('What changes the choice',item.reconsider)}</dl><button id="editselected">${actionIcon('edit')}Edit alternative</button>`;
     else html+=`<dl>${fact('Reviewed on',item.date)}${fact('What changed',item.change)}${fact('Implication',item.implication)}${fact('Decision recorded',item.decision)}</dl>${link(item.previous,'Open previous reference')}${link(item.url,'Open reviewed reference')}<button id="editselected">${actionIcon('edit')}Edit review</button>`;
     html+='</div>';
   }
@@ -128,7 +128,7 @@ $('theme').addEventListener('change',()=>editor.setText(setConfig(editor.getText
    The editor's own change handler repaints, as for the font and theme. */
 syncAppearance=wireAppearance({editor,refresh:()=>{},getModel:()=>model,dark,setKey:setConfig,colors:(m,d)=>reviewColors(m,{dark:d})});
 const fieldNames={config:['title','headline','verdict','question','status','decision','unresolved','owner','date','review-by','reconsider','constraints'],claim:['label','basis','detail','qualification','assumptions','url'],option:['label','value','requires','downside','reconsider'],review:['label','date','change','implication','decision','previous','url']};
-const labels={'review-by':'Review by',decision:'Authorisation / decision scope',unresolved:'Still unresolved',url:'Reference URL',previous:'Previous captured reference URL',requires:'What must be true',reconsider:'What changes the choice',basis:'Basis stated by the author',value:'Expected value / outcome'};
+const labels={'review-by':'Review by',decision:'What was decided',unresolved:'Still unresolved',qualification:'Limits',url:'Link',previous:'Link to the earlier version',requires:'What must be true',reconsider:'What changes the choice',basis:'Basis',value:'Expected value or outcome'};
 function openEdit(kind,item){
   editing={kind,item,source:editor.getText()};$('editheading').textContent=kind==='config'?'The decision':(item?'Edit ':'Add ')+(kind==='claim'?'reason':kind==='option'?'option':'review');
   $('editfields').innerHTML=fieldNames[kind].map(key=>{

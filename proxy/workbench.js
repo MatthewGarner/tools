@@ -15,8 +15,9 @@ function review(model,selected){
     <div class="pair">${fact(h.measurement.proxy||'Measure',p.proxyReading,'Missing reading')}${fact(p.outcome||'Outcome',p.outcomeReading,'Missing reading')}</div>
     <p>${[p.population,p.horizon,p.comparator&&'versus '+p.comparator,p.source].filter(Boolean).map(esc).join(' · ')}</p>
     <small>${!p.complete?'Incomplete comparison. ':r?.reportedPattern?'Matches this outcome. ':'Separate from this theory. '}These readings cannot tell us what caused the change.</small></section>`:small('Add reported readings','pattern');
+  const answered=!!h.verdict?.line;
   return `<div class="row"><small>${title(h.title)}${h.date?' · '+esc(h.date):''}</small>${small(monitor?'Edit the measure':'Edit the target','target')}</div>
-    <h2>${story}</h2>
+    ${answered?`<p class="ask">${story}</p><h2><slot name="answer"></slot></h2>`:`<h2>${story}</h2>`}
     <div class="split hunt">
       <div>
         <section class="action"><small>Proposed action</small><h3>${esc(t.action||'Describe the action under review.')}</h3></section>
@@ -38,10 +39,10 @@ function review(model,selected){
         <small>${scope}</small><h3>${esc(h.measurement.proxy||'Choose a measure')}</h3>
         ${monitor?fact('Pressure to watch',t.optimisationPressure,'Missing pressure'):''}
         ${r?`<div class="rule"><small>Watch alongside it</small><h3 class="accent">${esc(r.guardrail||'Missing guardrail')}</h3>
-          ${fact('Basis',r.basis==='speculative-concern'?'Speculative concern':r.basis?'Reasoned mechanism':'Unspecified')}
-          ${fact('Supporting observation',r.support)}
           ${fact('What would weaken this concern?',r.weakenWith,'Missing test')}
-          ${small('Edit this theory','risk',index)}</div>`:''}
+          <details><summary>Why this is a concern</summary>
+            ${fact('Basis',r.basis==='speculative-concern'?'Speculative concern':r.basis?'Reasoned mechanism':'Unspecified')}
+            ${fact('Supporting observation',r.support)}</details></div>`:''}
         <div class="rule"><slot name="judgement"></slot></div>
         ${r?small('View selected receipt','receipt'):''}
       </aside>
@@ -108,7 +109,7 @@ export function huntViews(app,stage,panel){
   const picks=new Set();
   // Keep the original controls in the stage for copy, keyboard editing and undo.
   for(const node of stage.querySelectorAll('#verdict,.author-verdict-wrap')){
-    node.slot='judgement';
+    node.slot=node.id==='verdict'?'answer':'judgement';
     panel.append(node);
   }
   return {

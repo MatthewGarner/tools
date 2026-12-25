@@ -60,7 +60,7 @@ check('inspection preserves keyboard focus through repaint',await page.evaluate(
 // CodeMirror groups edits within 500ms; isolate the form transaction from fixture load.
 await page.waitForTimeout(550);
 await page.getByRole('button',{name:'Edit reason',exact:true}).click();
-await page.getByLabel('Qualification',{exact:true}).fill('Conditional on the authored inputs; no guarantee.');
+await page.getByLabel('Limits',{exact:true}).fill('Conditional on the authored inputs; no guarantee.');
 await page.getByRole('button',{name:'Save changes',exact:true}).click();
 await untilValue(doc,d=>d.includes('no guarantee.'));
 check('native form updates portable source',(await doc()).includes('qualification: Conditional on the authored inputs; no guarantee.'));
@@ -116,7 +116,7 @@ await untilValue(doc,d=>d.includes('view: brief'));
 check('phone page has no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 await page.locator('[data-kind="claim"]').first().click();
 await page.getByRole('button',{name:'Edit reason',exact:true}).click();
-check('phone selected reason has a usable native editor',await page.getByLabel('Qualification',{exact:true}).isVisible());
+check('phone selected reason has a usable native editor',await page.getByLabel('Limits',{exact:true}).isVisible());
 await page.getByRole('button',{name:'Cancel',exact:true}).click();
 await page.getByRole('button',{name:'Close detail',exact:true}).click();
 await page.setViewportSize({width:1500,height:1000});

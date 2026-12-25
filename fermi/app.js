@@ -6,6 +6,7 @@ import {setFaces} from './face.js';
 import {parseNum, tokenize, parse, collectVars, evalNode,
   distMedian, effDist, logLaw, Z90, summariseEstimate, divisorCrossings, compareEstimates, computeSensitivity, traceDraws, ratioStr, fmt} from './engine.js';
 import {readHashState, writeHashState, encodeHash} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {renderDriverTree} from './render-driver.js';
 import {SANS, MONO_FONT, useHouseLive} from './face.js';
 import './face-house.js';
@@ -883,6 +884,7 @@ function setView(next, btn){
   btn.focus({preventScroll: true});   // WebKit does not focus a button on click
   if(view === next) return;
   view = next;
+  keepView(view);
   applyViewTabs();
   const token = ++viewSwap;
   const run = () => {
@@ -1473,6 +1475,7 @@ if(boot && boot.a && boot.b){
     markArrival();
   }, () => { const now = snapshot(); return JSON.stringify([now.f, now.question, now.unit, [...now.vars], now.thresh]); });   // so a tap that changes nothing does not write the URL
 }
+if(lastView(['tree'])){ view = 'tree'; applyView(); }
 renderTabs();
 lint();
 document.querySelector('.analysis-stage').removeAttribute('data-boot');

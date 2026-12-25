@@ -82,8 +82,13 @@ function keepsAuthoredValues(before, after){
 }
 /* Share's own link: same encoding as the snapshot, but a refusal says what a reader of a link needs to know,
    not the Recent work wording Save a copy keeps. */
-export async function toShareLink(doc){
-  const hash=await toLink(doc);
+/* A shared link opens on the view it was shared from. The view travels beside the register and is not part of it. */
+export async function linkView(hash, views){
+  const linked=await decodeHash(String(hash).replace(/^#/, ''));
+  return views.find(view=>view===linked?.view);
+}
+export async function toShareLink(doc, view){
+  const hash=await toLink(view?{...doc,view}:doc);
   if(!hash) throw new Error('This register is too large for a link. Copy it as Markdown instead.');
   if(!keepsAuthoredValues(doc,await fromLink(hash))) throw new Error('This register has text that a link cuts short. Copy it as Markdown instead.');
   return hash;

@@ -106,7 +106,7 @@ body[data-lab-tool=mixer] main h1{font-family:var(--mg-display);font-weight:600}
 [data-lab-tool=flexibility] main .decision-body{padding:0}
 [data-lab-tool=flexibility] main .offer{background:none;border-radius:0}
 [data-lab-tool=flexibility] main .offer h3{font-size:20px}
-:root main :is(.small-label,.pill,.node-type,.dimension-number,.combo-eyebrow):not(#_){font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+:root main :is(.small-label,.pill,.node-type,.combo-eyebrow):not(#_){font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
 /* Dependency reliability: three figures on one rule. */
 [data-lab-tool=reliability] main .metrics{background:none;border:0;border-block:1px solid var(--line);border-radius:0}
 [data-lab-tool=reliability] main .metric-value :is(strong,.path-status){font-size:32px;font-weight:400;letter-spacing:0;margin:0}

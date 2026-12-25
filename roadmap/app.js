@@ -18,6 +18,7 @@ import {snapStore, wireSnapshots} from '../assets/snapshots.js';
 import {wireSyntaxTry} from '../assets/syntax-try.js';
 import {moveItem} from './edit.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {handoffHref, handoffMeta, handoffReturnHref, targetHashState, validHandoffMeta} from '../assets/handoff.js';
 import {autoloadExample, adoptExample, shouldPersist, rememberSource, unreadableLink} from '../assets/mobile.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
@@ -540,6 +541,7 @@ function modelLinkState(){
 }
 // A shared planning session is independent. Ordinary links continue to carry
 // just the authored document, even when private planning notes exist locally.
+const chosenTab = lastView(['Proposals', 'History', 'Review']);
 let planningLink = initialLink?.planning && typeof initialLink.t === 'string' ? initialLink.planning : null;
 function writeHash(){
   if(planningLink && editor.getText() === initialLink.t) return;
@@ -726,6 +728,7 @@ if(!linkedText || initialLink.e === 1) await loadEditor();
 let planning,opening;
 function displayPlan({tab,view,preview,shared,count,undo,redo}){
   const area=$('workspace'), old=area.dataset.planning;
+  keepView(tab);
   const mode=tab!=='Plan' ? 'review' : view==='plan' ? 'plan' : preview ? 'preview' : '';
   if(mode)area.dataset.planning=mode;
   else delete area.dataset.planning;
@@ -1741,4 +1744,5 @@ prepareTypography();
     refreshNow();
     if(planningLink) enterPlanner('shared');
   }else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();
+  if(chosenTab && !planningLink) enterPlanner('tab:' + chosenTab);
 })();

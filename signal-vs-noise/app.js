@@ -259,5 +259,6 @@ cols = colsFor(stage.clientWidth || 760);
 await houseFontOrTimeout(300);
 booted = true;
 render();
+document.querySelector('main').removeAttribute('data-boot');
 
 mountRecentSave({getState:()=>({seed,params,calls,resume:{turn,phase}})});

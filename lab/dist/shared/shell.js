@@ -31,5 +31,6 @@ export function mountShell({active}={}) {
     notice.innerHTML=`<strong>${item.status==='merged'?'Combined into another tool.':'Archived prototype.'}</strong> ${item.archiveReason} ${item.mergedInto?`<a href="${prefix}${item.mergedInto}/">Open ${experiments.find(x=>x.route===item.mergedInto)?.title||'the combined tool'} →</a>`:''} Any work you saved is still here. <a href="${document.querySelector('[data-suite-link="explore"]').href}">Browse all tools →</a>`;
     header.after(notice);
   }
+  document.body.removeAttribute('data-boot');
   if(!document.querySelector('link[rel="icon"]')) {const icon=document.createElement('link');icon.rel='icon';icon.href=prefix+'favicon.svg?v=0.21.0';document.head.append(icon);}
 }

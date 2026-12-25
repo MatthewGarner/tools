@@ -134,7 +134,7 @@ export async function writeHashState(obj, maxLen = 6000){
   const enc = await encodeHash(obj);
   if(leaving || token !== writeToken) return false;   // a later write is in flight — it wins
   const fits = enc.length < maxLen;
-  history.replaceState(null, '', fits ? '#' + enc : location.pathname);
+  history.replaceState(history.state?.view ? {view: history.state.view} : null, '', fits ? '#' + enc : location.pathname);
   return fits;
 }
 

@@ -110,6 +110,7 @@ function pageLoad(page, skip = LAZY){
 // Printing (assets/print-artefact.js and its sheet) loads on every page with exports, after first paint: up to +10_500, 2026-12-24
 // Up to +3_200: view tabs, the phone masthead and document buttons in the title row (assets/workspace.js, tool-shell.css), 2026-12-24
 // tree and its article +4_200, wardley +6_400, flow +500: drawings that show their finding (odds as thickness and one value scale; labels placed clear of lines, which follow a dragged part; Flow redraws while a slider moves), 2026-12-24
+// Up to +1_000 each on nine pages: a refresh keeps the chosen view (assets/last-view.js) and nothing jumps while a page loads (assets/page.css data-boot), 2026-12-25
 const PAGES = {
   'embed/v1/flow/index.html': 92_100, // +52_100: the two house faces, as every later embed has
   'explore/index.html': 91_000,
@@ -120,27 +121,27 @@ const PAGES = {
   'models/index.html': 88_000,
   'fermi/index.html': 345_300,
   'rank/index.html': 152_700,
-  'flow/index.html': 179_900, // Includes the simulation worker and sequencing code
-  'alarm/index.html': 131_200,
-  'case/index.html': 616_500, // Includes multi-page slide delivery
+  'flow/index.html': 180_900, // Includes the simulation worker and sequencing code
+  'alarm/index.html': 131_500,
+  'case/index.html': 616_700, // Includes multi-page slide delivery
   'duel/index.html': 93_000,
   'premortem/index.html': 141_000,
   'signal-vs-noise/index.html': 120_700,
-  'roadmap/index.html': 934_300, // +4_000: column:, the colour of Spotlight's side column (setting, picker, contrast)
+  'roadmap/index.html': 935_300, // +4_000: column:, the colour of Spotlight's side column (setting, picker, contrast)
   'why/index.html': 750_000,
   'tree/index.html': 728_500, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
   'map/index.html': 598_100,
-  'gauge/index.html': 673_300, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
-  'timeline/index.html': 781_200,
+  'gauge/index.html': 674_300, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
+  'timeline/index.html': 782_500,
   'wardley/index.html': 584_500,
   'bets/index.html': 716_100,
   'energy/index.html': 40_000,
   'energy/risk/index.html': 548_300,
-  'energy/cycles/index.html': 192_100, // 2026-12: the life instrument; no editor or worker (was 598_800)
-  'energy/frequency/index.html': 165_900, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
+  'energy/cycles/index.html': 193_000, // 2026-12: the life instrument; no editor or worker (was 598_800)
+  'energy/frequency/index.html': 166_800, // 2026-12: the trip instrument, with the shared instrument sheet (was 144_100)
   'energy/merit-order/index.html': 202_000, // 2026-12: the day instrument, plus Intraday's daylight and evening peak
-  'paths/index.html': 1_061_000,
-  'proxy/index.html': 535_200, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
+  'paths/index.html': 1_061_500,
+  'proxy/index.html': 536_700, // +200: saved Intraday copies open in Merit order (assets/recent-store.js)
 };
 // timeline +11_500: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses)
 // timeline +2_000: chances read off a derived finish's own curve, and late work held open (timeline/derive.js, mergebias.js)

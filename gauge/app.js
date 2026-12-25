@@ -17,6 +17,7 @@ import {sampleResponses} from './sample.js';
 import {createRelay, randomHex, sha256hex} from './relay-client.js';
 import {wireExports} from '../assets/exports.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {measure, themeColors, onThemeChange, isDark} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
@@ -351,6 +352,7 @@ async function initCompose(hash){
   /* view toggle */
   function setView(v){
     view = v;
+    keepView(v);
     for(const el of document.querySelectorAll('#zoomctl, #copypng, .stage .action-disclosure, .stage .actions .method')) el.hidden = v !== 'reveal';
     $('viewparticipant').classList.toggle('on', v === 'participant');
     $('viewparticipant').setAttribute('aria-pressed', String(v === 'participant'));
@@ -510,6 +512,8 @@ async function initCompose(hash){
   if(!text){ try{ text = localStorage.getItem('gauge-src') || ''; }catch(e){} }
   if(!linked) unreadableLink(!!text);
   await houseFontOrTimeout(300);
+  const chosen = lastView(['form', 'participant']);
+  if(chosen) setView(chosen);
   booted = true;
   if(text){ editor.setText(text); adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else if(!autoloadExample(() => editor.setText(EXAMPLES[0].src), () => editor.getText(), EXAMPLES.map(ex => ex.src))) refresh();

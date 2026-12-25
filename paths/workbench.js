@@ -29,9 +29,8 @@ function question(d,i,answers,baseline){
       ${fact('How to learn',d.learn)}${fact('Enough to decide',d.enough)}
       ${actual?fact('Recorded answer',d.answer.raw||actual):''}
       ${d.assumption?fact('Planning assumption',d.assumption.raw||d.assumption.direction):''}
-      ${small('Open in source','line',d.srcLine)}</details>
+      <div class="links">${small('Edit question','decision',i)}${small('Open in source','line',d.srcLine)}</div></details>
     <div class="links">
-      ${small('Edit question','decision',i)}
       ${baseline.availability==='active'&&!baseline.cycle?small(actual?'Edit answer':'Record answer','record',i):''}
       ${small(actual?'Learning & close-out':'Learning','learn',i)}
     </div></section>`;
@@ -52,9 +51,9 @@ function ripple(p,result,answers,focus){
   const picker=chosen?`<div class="picker"><label>Question
     <select aria-label="Question">${list(decisions,({d,i})=>`<option value="${i}" ${d===chosen.d?'selected':''}>${esc(d.name)}</option>`)}</select></label>
     ${question(chosen.d,chosen.i,answers,p.decisions[chosen.i])}</div>`:'';
-  return heading(p,answers.size?`${delta} ${delta===1?'item changes':'items change'} in this rehearsal.`:'What changes if the answer is yes?',
+  return heading(p,answers.size?`${delta} ${delta===1?'item changes':'items change'} in this rehearsal.`:esc(verdict(p)?.line||'What changes if the answer is yes?'),
       answers.size?'These answers are temporary. Shared links and exports keep the authored plan.':
-        esc(verdict(p)?.line||'Try an answer without recording it.'),answers.size)+
+        'Try yes or no beside a question to see what changes. Nothing is recorded.',answers.size)+
     `<div class="split ripple">${picker}<div>${ledger||'Add work in the source to explore a plan.'}</div>
     <aside><h3>Questions</h3>${list(decisions,({d,i})=>question(d,i,answers,p.decisions[i]))||'No questions yet.'}
 </aside></div>`;

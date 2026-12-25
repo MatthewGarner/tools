@@ -18,6 +18,7 @@ import {kinds, rewriteStake, rewriteOdds, rewritePayoff, rewriteKill,
   renameBet, removeBet, addBetLine, addGroupLine,
   addedBetTarget, addedGroupTarget, addedKillTarget} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
 import {renderWarningList} from '../assets/warning-list.js';
 import {wireExports} from '../assets/exports.js';
@@ -302,6 +303,7 @@ $('viewtoggle').addEventListener('click', e => {
   const b = e.target.closest('[data-view]');
   if(!b || b.dataset.view === view) return;
   view = b.dataset.view;
+  keepView(view);
   b.focus({preventScroll: true});   // Safari does not focus a button on click
   syncViewToggle();                  // pressed with the press, not a frame behind the view
   flipMode = 'fade'; lastSvg = ''; paint.reset();   // board<->quadrant: the shared cross-fade
@@ -501,6 +503,7 @@ wireCopyVerdict($('verdict'));
   let text = hash && typeof hash.t === 'string' ? hash.t : '';
   const linked = text !== '';
   if(hash && (hash.v === 'board' || hash.v === 'quadrant')) view = hash.v;
+  view = lastView(['board', 'quadrant']) || view;
   if(hash) ws.restoreRail(hash.e);
   if(!text){
     try{ text = localStorage.getItem('bets-src') || ''; }catch(e){}

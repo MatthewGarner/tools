@@ -23,7 +23,7 @@ export async function verifyWorkplaceModels(browser,base,out){
   const saved=JSON.parse(await page.evaluate(key=>localStorage.getItem(key),key));validateState(definition,saved.state);assert.deepEqual(saved.pinned,pinned.state);assert.notDeepEqual(saved.state,pinned.state);
   await page.locator('#experiment-undo').click();assert.deepEqual(JSON.parse(await page.evaluate(key=>localStorage.getItem(key),key)).state,pinned.state);
   await page.locator('#experiment-redo').click();assert.deepEqual(JSON.parse(await page.evaluate(key=>localStorage.getItem(key),key)),saved);
-  await page.reload();await page.locator('#app[data-experiment-ready=true]').waitFor();assert.equal(await page.locator('#experiment-clear').isVisible(),true);
+  await page.reload();await page.locator('#app[data-experiment-ready=true]').waitFor();await page.locator('#experiment-clear').waitFor();
   await page.locator('.experiment-files summary').click();
   const download=page.waitForEvent('download');await page.locator('#experiment-json').click();const data=JSON.parse(fs.readFileSync(await(await download).path(),'utf8'));assert.deepEqual(readExperiment(definition,route,data),saved);
   const original=await page.evaluate(key=>localStorage.getItem(key),key);
