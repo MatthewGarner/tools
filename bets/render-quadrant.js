@@ -34,7 +34,7 @@ export function renderQuadrant(model, sim, ctx = {}){
 
 /* shared prep: flat bet list w/ lane index, portfolio EV domain (always ⊇ 0,
    padded — mirrors render.js's prep so both views agree on scale logic). */
-export function prep(model, sim){
+export function prep(model, sim, conditionNames = null){
   const records = sourceBets(model, sim).map(record => ({...record, gi: record.groupIndex}));
   const flat = records.filter(record => record.rec.scoreable !== false && !record.rec.pending);   // a bet with no figures yet has no bubble
   const unscored = records.filter(record => record.rec.scoreable === false);
@@ -48,7 +48,7 @@ export function prep(model, sim){
   }
   const epad = (ehi - elo) * 0.08 || 1;
   return {flat, unscored, elo: elo - epad, ehi: ehi + epad, maxStake: maxStake || 1, totalStake,
-    pf: sim.portfolio, conditions: conditionReadings(sim)};
+    pf: sim.portfolio, conditions: conditionReadings(sim, conditionNames)};
 }
 
 const microFor = b => stakeOf(b) + ' @ ' + oddsOf(b) + ' · pays ' + payoffOf(b);
@@ -517,7 +517,7 @@ const unscoredLine = P => 'Not scored: ' + P.unscored.map(record => record.id + 
 function renderWide(model, sim, ctx){
   const c = ctx.colors, measure = ctx.measure || ((s) => String(s).length * 7);
   const dark = !!ctx.dark;
-  const P = prep(model, sim);
+  const P = prep(model, sim, ctx.conditionNames);
   const nameOnly = P.flat.length > NAME_ONLY_THRESHOLD;
   const parts = [];
   const right = 928;
@@ -558,7 +558,7 @@ function renderNarrow(model, sim, ctx){
   const c = ctx.colors, measure = ctx.measure || ((s) => String(s).length * 7);
   const dark = !!ctx.dark;
   const W = Math.max(260, Math.round(ctx.width)), pad = 16;
-  const P = prep(model, sim);
+  const P = prep(model, sim, ctx.conditionNames);
   const parts = [];
   const lead = heading({model, conditions: P.conditions, concentration: sim.concentration, facts: factsLine({totalStake: P.totalStake, bets: P.flat.length + P.unscored.length, unit: model.unit}), x: pad, width: W - pad * 2, top: 30, narrow: true, c, measure, titleSize: 18, size: 28});
   parts.push(lead.svg);

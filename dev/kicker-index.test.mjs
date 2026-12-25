@@ -1,7 +1,7 @@
 /* The landing indexes carry no numbers: a tool page has no kicker, so there is no
    instrument number for an index to agree with. This file keeps the two edges that
    remain: the front door lists the tools by job without numbering them, and the
-   Energy landing keeps its E-series order, which the Energy strip also prints. */
+   Energy landing keeps the order of the Energy strip. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,11 +22,12 @@ test('the front door numbers nothing: it groups by job, and the old numbered row
       assert.ok(paths.has('/' + dir + '/') || SUITE_CATALOG.find(t => t.id === 'product:' + dir)?.room !== 'instrument', dir + ' is an instrument and must be on the front door');
 });
 
-test('energy catalogue numbers every instrument once in the canonical order', () => {
+test('energy catalogue lists every instrument once in the canonical order, without numbers', () => {
   const idx = read('energy/index.html');
   // The catalogue rows own this inventory; the duplicate local nav is gone.
-  const rows = [...idx.matchAll(/<a class="tool catalogue-row" href="([a-z-]+)\/">\s*<span class="num">(E\d+)<\/span>/g)];
-  assert.deepEqual(rows.map(m=>[m[1],m[2]]),Object.entries(ENERGY_INSTRUMENTS));
+  const rows = [...idx.matchAll(/<a class="tool catalogue-row" href="([a-z-]+)\/">/g)];
+  assert.deepEqual(rows.map(m=>m[1]),Object.keys(ENERGY_INSTRUMENTS));
+  assert.doesNotMatch(idx, /class="num"|>E\d+</);
 });
 
 test('home carries each binder as a card of its own, never a numbered row', () => {

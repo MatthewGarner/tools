@@ -19,7 +19,6 @@ body.mg-site [data-tool-header] .tagline{font-family:var(--mg-serif);font-size:2
 body.mg-site .series{gap:0 24px;border-color:var(--mg-line)}
 body.mg-site .series a{font:400 15px/1.3 var(--ui);letter-spacing:0;text-transform:none;min-height:44px}
 body.mg-site .series a[aria-current='page']{font-weight:600}
-body.mg-site .series .enum{font-size:11px;letter-spacing:0}
 body.mg-site .mg-footer{margin-top:36px}
 .mg-sites{flex-basis:100%}
 .mg-footer nav a{min-width:44px}

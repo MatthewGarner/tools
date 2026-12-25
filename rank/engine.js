@@ -241,7 +241,9 @@ export function simulate(state, {nsim = NSIM, seed = SEED} = {}){
   return {stats, baseOrder, baseScore, n, k, setShare};
 }
 
-/* {headline, body, contested, fig} — `headline` is the display line, `fig` the
+/* {headline, body, note, contested, fig} — `note` is `body` for a surface that shows the ranking beside it: it leaves
+   out the shares the ranking already prints. A copy, which travels without the ranking, uses `body`.
+    `headline` is the display line, `fig` the
    ONE load-bearing count inside it (verbatim, so the surface can mark it without
    re-deriving it) and `body` the supporting sentence that sits below.
 
@@ -257,7 +259,7 @@ export function verdictCopy(stats, k, info = {}){
   const secure = stats.filter(s => pctShown(s.ptop) >= 85);
   const contested = stats.filter(s => pctShown(s.ptop) > 15 && pctShown(s.ptop) < 85);
   const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
-  let headline, body, fig;
+  let headline, body, fig, note;
   if(n > 0 && k >= n){
     fig = '';
     headline = 'No initiative is left out.';
@@ -281,19 +283,23 @@ export function verdictCopy(stats, k, info = {}){
     if(sure.length) parts.push(joinNames(sure.map(s => s.name)) + (sure.length === 1 ? ' makes' : ' make') + ' the cut in more than 99% of runs.');
     for(const s of firm) parts.push(s.name + ' makes the cut in ' + pctStr(s.ptop) + ' of runs.');
     const left = k - secure.length;
-    body = ' ' + parts.join(' ') + ' ' + (left === 1 ? '1 place is' : left + ' places are') + ' not settled. ' +
+    const open = (left === 1 ? '1 place is' : left + ' places are') + ' not settled. ' +
       (contested.length >= 2
         ? joinNames(contested.map(s => s.name)) + ' compete for ' + (left === 1 ? 'it' : 'them') + '. The weights cannot decide ' + (left === 1 ? 'it' : 'them') + '. Decide on strategy or sequencing.'
         : contested.length === 1
           ? contested[0].name + ' is the closest contender, but it misses the cut too often. Decide on strategy or sequencing.'
           : 'No single challenger stands out. Decide on strategy or sequencing.');
+    body = ' ' + parts.join(' ') + ' ' + open;
+    note = open;
   } else {
     fig = '';                        // nothing survived: the line turns on no count
     headline = 'Nothing is settled.';
     body = ' No initiative makes the top ' + k +
       ' in more than 85% of runs. The ranks are mostly random. Either the options are close or the scores need evidence. Decide on strategy.';
   }
-  return {headline, body, contested, fig};
+  // Where the sentence has not named the close ones, the note does.
+  if(note === undefined) note = body.trim() + (contested.length ? ' Not settled: ' + joinNames(contested.map(s => s.name)) + '.' : '');
+  return {headline, body, note, contested, fig};
 }
 
 export const pctStr = p => p > .995 ? '>99%' : p < .005 ? '<1%' : Math.round(p * 100) + '%';

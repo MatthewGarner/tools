@@ -49,8 +49,9 @@ const moduleSource = original.replace(/\/\/ figure-catalogue:start[\s\S]*?\/\/ f
 const executable=moduleSource.replace("'./tool-names.js'",JSON.stringify(new URL('../assets/tool-names.js',import.meta.url).href));
 const { SUITE_CATALOG, DOMAINS, TYPES, MATURITIES, ROOMS, toolHref, searchHref, filterCatalog } = await import(`data:text/javascript;base64,${Buffer.from(executable).toString('base64')}`);
 
+// Established is the ordinary case, so only the exceptions are labelled.
 function row(tool) {
-  const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], MATURITIES[tool.maturity]].join(' · ');
+  const meta = [...tool.domains.map(c => DOMAINS[c]), TYPES[tool.type], ...(tool.maturity === 'established' ? [] : [MATURITIES[tool.maturity]])].join(' · ');
   return `    <li class="explore-row" data-catalog-id="${escape(tool.id)}"><a href="${escape(toolHref(tool))}"><h2>${escape(tool.method)}</h2><div class="explore-copy"><p>${escape(tool.description)}</p><span class="explore-meta">${escape(meta)}</span>${tool.archiveReason ? `<span class="explore-meta">${escape(tool.archiveReason)}</span>` : ''}</div><span class="explore-arrow" aria-hidden="true">→</span></a></li>`;
 }
 // Stamp the same native mark and link on both pages without loading the studio.

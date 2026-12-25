@@ -356,14 +356,12 @@ function renderResults(){
   $('results').classList.remove('pending');   // fresh MC — the readouts are current again
   const {stats, baseOrder, n, k} = R;
 
-  const {headline, body, contested=[], fig=''} = state.ratings ? journey.offerSummary(state,R) : verdictCopy(stats, k, {setShare: R.setShare});
+  const {headline, body, note, fig=''} = state.ratings ? journey.offerSummary(state,R) : verdictCopy(stats, k, {setShare: R.setShare});
   verdictText = headline + body;
   paintVerdict($('verdict'), headline, fig);
-  /* the display line is the headline alone; the reasoning and the tie list are
-     supporting text, muted, below the block */
-  $('subverdict').textContent = body.trim() + (contested.length
-    ? ' Not settled: ' + contested.map(s => s.name + ' (' + pctStr(s.ptop) + ')').join(' · ')
-    : '');
+  /* the display line is the headline alone; the reasoning is supporting
+     text, muted, below the block, and leaves the shares to the ranking */
+  $('subverdict').textContent = note ?? body.trim();
 
   const fc = flipCopy(flipAnalysis(state), state.ww);
   const fl = $('flipline');

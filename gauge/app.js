@@ -356,7 +356,8 @@ async function initCompose(hash){
     $('viewparticipant').setAttribute('aria-pressed', String(v === 'participant'));
     $('viewhint').textContent = v === 'form' ? 'Select a question to edit its text. Use the type and unit controls to change the answer.' :
       v === 'participant' ? 'This is the participant form. Practice answers are not saved or sent.' :
-      'Sample responses show how the results look.';
+      '';   // the drawing says that its data is a sample
+    $('viewhint').hidden = v === 'reveal';
     $('viewform').classList.toggle('on', v === 'form');
     $('viewreveal').classList.toggle('on', v === 'reveal');
     $('viewform').setAttribute('aria-pressed', String(v === 'form'));

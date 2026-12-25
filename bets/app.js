@@ -8,6 +8,7 @@ import {mountModelLink} from '../assets/model-link.js';
 import {parse} from './parse.js';
 import {unreadLines} from './unread.js';
 import {markdown} from './engine.js';
+import {PAGE_CONDITIONS} from './layout.js';
 import {renderBoard, boardWidth} from './render.js';
 import {renderQuadrant} from './render-quadrant.js';
 import {renderBetsPresentation} from './render-presentation.js';
@@ -105,7 +106,7 @@ function findBet(m, srcLine){
 /* Comparison is a live Board lens only; exported SVGs stay current-only. */
 let drawnFor = 0;   // the pane width the live picture was laid out for
 function activeRender(intent = 'live'){
-  const c = {colors: themeColors(), measure, intent, dark: isDark()};
+  const c = {colors: themeColors(), measure, conditionNames: PAGE_CONDITIONS, intent, dark: isDark()};
   if(intent === 'live'){
     c.width = narrowWidth($('preview')); c.edit = true;
     c.room = drawnFor = $('preview').clientWidth;
@@ -439,14 +440,14 @@ function nativeSvgString(){
 function printSvgString(){
   if(!pending.isFinal() && hasBets(model) && !simError && houseFontReady()){
     const final = simMemo.get(model);
-    return embedHouseFont(view === 'quadrant' ? renderQuadrant(model, final, {colors: themeColors(), measure, intent: 'native', dark: isDark()})
-      : renderBoard(model, final, {colors: themeColors(), measure, intent: 'native', dark: isDark()}));
+    return embedHouseFont(view === 'quadrant' ? renderQuadrant(model, final, {colors: themeColors(), measure, conditionNames: PAGE_CONDITIONS, intent: 'native', dark: isDark()})
+      : renderBoard(model, final, {colors: themeColors(), measure, conditionNames: PAGE_CONDITIONS, intent: 'native', dark: isDark()}));
   }
   return nativeSvgString();
 }
 function slideSvgString(){
   if(!exportable()) return null;
-  const svg = renderBetsPresentation(model, sim, {colors: themeColors(), measure, intent: 'presentation'});
+  const svg = renderBetsPresentation(model, sim, {colors: themeColors(), measure, conditionNames: PAGE_CONDITIONS, intent: 'presentation'});
   /* A refusal is deliberate Copy-slide unavailability, never a rasterised apology. The exhaustive native SVG remains the
      truthful handoff. */
   return /data-bets-(?:title|density)-refusal=""/.test(svg) ? null : embedHouseFont(svg);
@@ -469,7 +470,7 @@ $('copymd').addEventListener('click', () => {
     return;
   }
   const doc = model, results = sim, comparison = currentCompare();
-  copyMarkdown({state, render: href => markdown(doc, results, href, {comparison}), say: announceExport});
+  copyMarkdown({state, render: href => markdown(doc, results, href, {comparison, conditionNames: PAGE_CONDITIONS}), say: announceExport});
 });
 wireExports({
   editable: {button:$('exportmd'), tool:'bets', read:()=>editor.getText(), parse, view:()=>view},

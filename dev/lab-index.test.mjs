@@ -43,8 +43,7 @@ test('counts on the index are computed from the catalogue, never typed', () => {
   const filters = index.match(/<div class="filters"[\s\S]*?<\/div>/)[0], count = index.match(/<p id="count"[^>]*>[^<]*<\/p>/)[0];
   for(const [name, text] of [['meta description', head.match(/name="description" content="([^"]*)"/)[1]], ['intro', intro.replace(/<[^>]+>/g, ' ')], ['filters', filters.replace(/<[^>]+>/g, ' ')], ['count', count.replace(/<[^>]+>/g, ' ')]])
     assert.doesNotMatch(text, /\d/, `${name} has a typed number: ${text.trim()}`);
-  const js = read('lab/dist/gallery.js');
-  assert.match(js, /note-small/, 'gallery.js writes the intro counts from the catalogue');
+  assert.match(read('lab/dist/gallery.js'), /names\[button\.dataset\.filter\]\} · \$\{counts\[/, 'gallery.js writes the filter counts from the catalogue');
 });
 
 test('the Lab identifies its subset and links to the full catalogue', () => {
@@ -94,7 +93,7 @@ test('the About page counts match the catalogue, and every current entry has a s
     `There are ${n(current, 'model')} active models and ${n(current, 'scaffold')} workbenches. ` +
     `The archive holds ${n(archived, 'model')} retired models and ${n(archived, 'scaffold')} earlier workbenches.`,
   );
-  for(const e of current) assert.ok(about.includes(`<h2>${e.id} · `), `${e.id} has no section on lab/dist/about.html`);
+  for(const e of current) assert.ok(about.includes(`<h2>${e.title}`), `${e.id} has no section on lab/dist/about.html`);
 });
 
 /* The cards and the About page repeat catalogue words in static markup. They drifted once (2026-12): the index kept
@@ -106,7 +105,7 @@ test('the index cards and the About page say what the catalogue says', () => {
     const start = index.indexOf(`data-id="${e.id}"`), text = index.slice(start, index.indexOf('</a>', start));
     assert.ok(text.includes(`<p>${esc(e.question)}</p>`), `${e.route}: the card's description differs from the catalogue`);
     assert.ok(text.includes(`</strong> ${esc(e.move)}</div>`), `${e.route}: the card's first move differs from the catalogue`);
-    const at = about.indexOf(`<h2>${e.id} · `);
+    const at = about.indexOf(`<h2>${e.title}`);
     assert.ok(at > 0 && about.slice(at, about.indexOf('</section>', at)).includes(`<p>${esc(e.limits)}</p>`), `${e.route}: the About page differs from the catalogue`);
   }
 });

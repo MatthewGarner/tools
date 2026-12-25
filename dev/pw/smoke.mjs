@@ -1837,7 +1837,7 @@ for(const theme of FLOW_THEMES){
   /* Allocation Field is a root-SVG contract; innerHTML cannot observe its
      data surface and would turn the regression into a false negative. */
   const svg = await page.locator('#preview svg').evaluate(el => el.outerHTML);
-  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('Independent baseline'));
+  check('bets(' + theme + '): board renders the ledger', svg.includes('Referral flow v2') && svg.includes('Independent bets'));
   check('bets(' + theme + '): board uses the Allocation Field surface, not legacy cards',
     svg.includes('data-bets-surface="allocation-field"') && !svg.includes('data-bet-card'));
   check('bets(' + theme + '): audits stamp the flagged bet', /No kill criterion/.test(svg) && /Odds imply certainty/.test(svg));
@@ -1882,7 +1882,7 @@ for(const theme of FLOW_THEMES){
   await page.waitForTimeout(300);
   const backSvg = await page.locator('#preview svg').innerHTML();
   check('bets(' + theme + '): toggling back to Board restores the ledger',
-    backSvg.includes('Referral flow v2') && backSvg.includes('Independent baseline'));
+    backSvg.includes('Referral flow v2') && backSvg.includes('Independent bets'));
   check('bets(' + theme + '): Copy PNG copies a PNG', await copyPngWorks(page));
   check('bets(' + theme + '): no console errors', errors.length === 0);
   /* a document with a stray indented line: the warning names the line, in words, never "[object Object]".
