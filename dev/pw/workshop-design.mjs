@@ -39,7 +39,7 @@ try{
       assert.ok((await p.locator('#verdictwrap svg').getAttribute('aria-label')).startsWith(await summary.textContent()));
     }
     assert.match((await p.locator('#verdictwrap').innerText()).replace(/\s+/g,' '),/Demand exceeds capacity/);
-    assert.match(await p.locator('#core-transfer').innerText(),/lower intake/);
+    await p.locator('#core-transfer').filter({hasText:/lower intake/}).waitFor();   // it follows the comparison of limits, which settles after the figures
     if(width===390) assert.ok(await p.locator('#verdictwrap').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await shot('flow');
     await p.goto(BASE+'/premortem/'); await p.getByRole('button',{name:'Risk register',exact:true}).click(); await p.locator('.register').waitFor();
