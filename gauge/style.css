@@ -154,6 +154,7 @@ input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .compose-toolbar .viewtoggle{margin:0;flex-wrap:wrap}
 .compose-toolbar .viewtoggle button{white-space:normal}
 .viewhint{font-size:14px;line-height:1.5;color:var(--muted);margin:12px 0 0;max-width:80ch}
+.more-note{color:var(--muted);font:400 14px/1.5 var(--ui)}.more-note>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent-ink);font-weight:500;cursor:pointer}.more-note>summary::after{content:"+"}.more-note[open]>summary::after{content:"\2212"}.more-note>p{margin:0 0 8px;max-width:72ch}
 .viewhint + .viewhint{margin-top:4px}
 .viewhint:has(+ .preview,+ .warnsmirror){margin-bottom:18px}
 .author-question .qhead{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center}

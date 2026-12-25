@@ -53,7 +53,7 @@ body.catalogue-page {
 .catalogue-list { border-bottom: 1px solid var(--mg-line, var(--border)); }
 .catalogue-row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(8rem, 14rem) minmax(0, 1fr) 2rem;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr) 2rem;
   align-items: center;
   column-gap: 1.75rem;
   min-height: 8.5rem;
@@ -63,10 +63,6 @@ body.catalogue-page {
   text-decoration: none;
 }
 
-.catalogue .num {
-  color: var(--mg-accent, var(--accent-ink));
-  font: 500 1rem/1.4 var(--mg-display, sans-serif);
-}
 .catalogue .thumb {
   --ink: var(--mg-ink);
   --muted: var(--mg-muted);
@@ -139,7 +135,7 @@ body.catalogue-page {
 @media (max-width: 900px) {
   .catalogue-intro { gap: 2rem; }
   .catalogue-row {
-    grid-template-columns: 2rem minmax(6rem, 10rem) minmax(0, 1fr) 1.5rem;
+    grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr) 1.5rem;
     column-gap: 1.25rem;
   }
 }
@@ -155,7 +151,7 @@ body.catalogue-page {
   .catalogue-intro h1, .catalogue-energy .catalogue-intro h1 { font-size: clamp(2.5rem, 9vw, 3.5rem); }
   .catalogue-lede > p { font-size: 1.25rem; }
     .catalogue-row {
-    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+    grid-template-columns: minmax(0, 1fr) 2rem;
     gap: .625rem 1rem;
     min-height: 0;
     padding-block: 1rem;
@@ -165,13 +161,13 @@ body.catalogue-page {
     max-height: 3.5rem;
   }
   .catalogue-row > .catalogue-copy { grid-column: 1 / -1; grid-row: 2; }
-  .catalogue-row > .go { grid-column: 3; grid-row: 1; }
+  .catalogue-row > .go { grid-column: 2; grid-row: 1; }
   .catalogue-copy h2 { font-size: 1.75rem; }
   .catalogue-copy p { font-size: 1.1875rem; }
   .catalogue-binder { padding: 1.25rem; gap: 1rem; }
 }
 
 @media (forced-colors: active) {
-  .catalogue .go, .catalogue .num { color: LinkText; }
+  .catalogue .go { color: LinkText; }
   .catalogue-row, .catalogue-binder { color: LinkText; }
 }

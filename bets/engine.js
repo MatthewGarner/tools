@@ -348,7 +348,7 @@ export function verdictCopy(portfolio, counts){
   return verdictParts(portfolio, counts).line;
 }
 
-export function markdown(model, sim, href, {comparison = null, sourceLabel = ''} = {}){
+export function markdown(model, sim, href, {comparison = null, sourceLabel = '', conditionNames = null} = {}){
   const u = model.unit ? ' ' + mdInline(model.unit) : '', tu = model.unit ? ' ' + mdCell(model.unit) : '';
   const out = ['# ' + mdInline(model.title || 'Bets board'), ''];
   out.push('| Group | Bet | Stake' + tu + ' | Odds | Payoff' + tu + ' | EV P10–P90 (P50) | Kill criterion | Flags |');
@@ -365,6 +365,7 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = ''}
   }
   const baseline = scenarioReading(sim, 'independent');
   const shared = scenarioReading(sim, 'shared');
+  for(const reading of [baseline, shared]) reading.label = conditionNames?.[reading.key]?.label ?? reading.label;
   const line = reading => {
     if(!reading.available) return reading.label + ': **Not available. No scoreable bets.**';
     const pf = reading.portfolio, range = ' [' + pv(pf, pf.p10) + ' to ' + pv(pf, pf.p90) + ']';
@@ -385,7 +386,7 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = ''}
       ? mdCell(all[0].name) + ' carries ' + pc(all[0]) + ' of total scored stake.'
       : all.map(s => mdCell(s.name) + ' (' + pc(s) + ')').join(', ') + ' each carry 40% or more of total scored stake.'));
   }
-  out.push(...comparisonMarkdown(model, comparison));
+  out.push(...comparisonMarkdown(model, comparison, baseline.label));
   if(href) out.push('', '[Open in bets](' + mdHref(href) + ')');
   else if(sourceLabel) out.push('', '_' + mdInline(sourceLabel) + '_');
   return out.join('\n') + '\n';
@@ -394,10 +395,10 @@ const mdInline = mdEscape, mdCell = mdEscape;
 const mdHref = value => String(value).replace(/\\/g, '%5C').replace(/</g, '%3C').replace(/>/g, '%3E')
   .replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/[\r\n ]/g, '%20');
 
-function comparisonMarkdown(model, comparison){
+function comparisonMarkdown(model, comparison, baselineName){
   if(!comparison) return [];
   const out = ['', '## Selected comparison', '', mdInline(comparisonHeadline(comparison, model)), '',
-    '**Scope:** Current allocations versus the selected baseline; prior portfolio values use its Independent baseline.'];
+    '**Scope:** Current allocations versus the selected baseline; prior portfolio values use its ' + baselineName + '.'];
   const bets = model.groups.flatMap(g => g.bets.map(b => ({...b, group:g.name})));
   const additions = bets.filter(bet => comparison.newKeys.has(betKey(bet)));
   const name = b => mdInline(b.group) + ': ' + mdInline(b.name);
@@ -414,7 +415,7 @@ function comparisonMarkdown(model, comparison){
   if(prior?.available){
     const n = value => pv(prior.portfolio, value) + (pu ? ' ' + mdInline(pu) : '');
     const unit = pu ? ' ' + mdInline(pu) : '';
-    out.push('', '**Prior Independent baseline:** P10 **' + n(prior.portfolio.p10) + '** · P50 **' +
+    out.push('', '**Prior ' + baselineName + ':** P10 **' + n(prior.portfolio.p10) + '** · P50 **' +
       (prior.portfolio.split ? pv(prior.portfolio, prior.portfolio.split.lo) + ' or ' + pv(prior.portfolio, prior.portfolio.split.hi) + unit : n(prior.portfolio.p50)) +
       '** · P90 **' + n(prior.portfolio.p90) + '**.');
   }

@@ -16,7 +16,14 @@ const portfolioResult = value => {
   return result && Number.isFinite(result.p50) && Number.isFinite(result.pLoss) ? result : null;
 };
 
-export function conditionReadings(sim){
+/* The words the Bets page and its exports use. Volvelle and article figures keep the names they were published with
+   until they are changed on purpose, so a caller that wants these passes them as `conditionNames`. */
+export const PAGE_CONDITIONS = Object.freeze({
+  independent: {label: 'Independent bets', condition: 'Each bet wins or loses on its own'},
+  shared: {label: 'Bets move together', condition: 'Bets win or lose together, while stakes, odds and payoffs still vary separately'},
+});
+
+export function conditionReadings(sim, names = null){
   const baseline = portfolioResult(sim && sim.portfolio);
   const stressRecord = sim && (sim.sharedConditions || sim.sharedCondition ||
     (sim.scenarios && (sim.scenarios.sharedConditions || sim.scenarios.shared)));
@@ -25,13 +32,13 @@ export function conditionReadings(sim){
   return {
     baseline: {
       key: 'independent', label: 'Independent baseline', result: baseline,
-      condition: 'If each bet resolves on its own', available: !!baseline,
+      condition: 'If each bet resolves on its own', available: !!baseline, ...names?.independent,
     },
     stress: {
       key: 'shared', label: 'Shared-outcome stress', result: stress,
       condition: metadata.condition || metadata.description ||
         'If realised wins and losses move together, parameter ranges stay independent',
-      available: !!stress,
+      available: !!stress, ...names?.shared,
     },
   };
 }

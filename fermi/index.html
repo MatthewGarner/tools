@@ -118,7 +118,7 @@
   .vsource{font-size:13px!important}
   .vreceipt{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.35;margin-top:-4px}
   .vadopt{grid-column:1/-1;justify-self:start;margin-top:-2px}
-  .provenance{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+  .more-note{color:var(--muted);font:400 14px/1.5 var(--ui)}.more-note>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent-ink);font-weight:500;cursor:pointer}.more-note>summary::after{content:"+"}.more-note[open]>summary::after{content:"\2212"}.more-note>p{margin:0 0 8px;max-width:72ch}
   .spark{display:block;width:56px;height:26px}
   .dash{color:var(--muted);text-align:center}
   #results{display:none}
@@ -319,7 +319,7 @@
     <div class="handoff-actions"><a class="btn" id="returnsource" href="/gauge/">Return to Group estimates</a></div>
   </div>
   <section class="model-trace" aria-label="Current model">
-    <div class="trace-copy"><code id="modeltrace">households * share_with_piano * tunings_per_year / (tunings_per_day * working_days)</code><p id="modelmeta">5 ranged inputs · Stated here (5)</p></div>
+    <div class="trace-copy"><code id="modeltrace">households * share_with_piano * tunings_per_year / (tunings_per_day * working_days)</code><p id="modelmeta">5 ranged inputs</p></div>
     <div class="trace-actions"><div class="scentabs" id="scentabs" data-capability="history.scenario-compare"></div><div class="pagemode viewtabs" role="tablist" aria-label="Tool mode">
       <button id="modeest" class="on" role="tab" data-capability="views.estimate" aria-selected="true">Estimate</button>
       <button id="modecf" role="tab" data-capability="views.cashflow" aria-selected="false">Cashflow</button>
@@ -447,10 +447,13 @@
       </div>
       </div>
       <aside class="result-review" id="resultreview" aria-live="polite" aria-atomic="true">
-        <h2 id="resultreviewtitle">Model basis</h2>
-        <p id="resultreviewbody">Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.</p>
+        <h2 id="resultreviewtitle">About this estimate</h2>
+        <p id="resultreviewbody" hidden></p>
         <dl id="resultreviewfacts"></dl>
-        <p class="provenance" id="provenance"></p>
+        <details class="more-note"><summary>How to read this</summary>
+          <p>Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.</p>
+          <p>A range source says where a range came from. It doesn’t say how certain the range is.</p>
+        </details>
       </aside>
     </div>
     <p class="export-status" id="exportstatus" role="status" aria-live="polite" hidden></p>

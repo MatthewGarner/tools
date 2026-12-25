@@ -193,3 +193,14 @@ test('the knife-edge legend does not describe the wobble as ±N%', () => {
   assert.match(html, /the rank changes when one weight changes by 10%/);
   assert.doesNotMatch(html, /±N% wobble/);
 });
+
+/* ---------- the page shows the ranking, so its sentence leaves the shares there ---------- */
+test('the note beside the ranking names the close ones once and repeats no share; the copied body keeps them', () => {
+  const v = verdictCopy([{name: 'A', ptop: .999}, {name: 'B', ptop: .96}, {name: 'C', ptop: .56}, {name: 'D', ptop: .48}], 3);
+  assert.match(v.body, /B makes the cut in 96% of runs/);
+  assert.doesNotMatch(v.note, /%/);
+  assert.equal(v.note.match(/\bC\b/g).length, 1);
+  assert.match(v.note, /^1 place is not settled\. C and D compete for it\./);
+  const open = verdictCopy([{name: 'A', ptop: .6}, {name: 'B', ptop: .5}, {name: 'C', ptop: .4}], 1);
+  assert.match(open.note, /Not settled: A, B and C\.$/, 'a sentence that names nobody still lists the close ones');
+});

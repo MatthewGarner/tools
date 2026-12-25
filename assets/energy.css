@@ -30,7 +30,6 @@
   color:var(--ink);text-decoration:none}
 .series a:hover{color:var(--brand-text)}
 .series a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.series .enum{color:var(--brand-text)}
 .series a[aria-current="page"]{font-weight:700;box-shadow:inset 0 -2px 0 var(--brand-text)}
 
 /* --- the family strip: the five instruments and their roles, above the footer --- */

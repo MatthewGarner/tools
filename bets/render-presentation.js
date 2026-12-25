@@ -157,7 +157,7 @@ export function renderBetsPresentation(model, sim, ctx = {}){
   const authoredTitle = model.title || 'Bets board';
   const title = presentationTitle(authoredTitle, measure);
   if(title.refused) return titleRefusal(authoredTitle, c);
-  const conditions = conditionReadings(sim);
+  const conditions = conditionReadings(sim, ctx.conditionNames);
   const C = {left: 96, id: 96, name: 160, nameEnd: 650, stake: 790, odds: 920, payoff: 1060,
     p10: 1210, p50: 1320, p90: 1430, range0: 1478, range1: 1640, audit0: 1660, right: 1824};
   /* the answer leads the plate; a title with no answer under it keeps its own large size */

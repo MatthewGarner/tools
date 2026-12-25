@@ -167,6 +167,11 @@ try {
     await filter.click();
     assert.equal(await filter.textContent(),(kind==='model'?'Models':'Workbenches')+' · '+count);
     assert.equal(await rp.locator('.experiment:visible').count(),count);
+    // The view is in the link, so a copied address opens the same list.
+    assert.equal(new URL(rp.url()).hash,kind==='model'?'#models':'#workbenches');
+    await rp.reload();
+    assert.equal(await filter.getAttribute('aria-pressed'),'true');
+    assert.equal(await rp.locator('.experiment:visible').count(),count);
   }
   await rp.getByRole('link',{name:/Browse all tools/}).click();
   await rp.locator('[data-explore-form]').waitFor();

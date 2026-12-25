@@ -91,14 +91,13 @@ test('every energy page has shared navigation; instruments retain their ordered 
     const who = 'energy/' + (dir || 'index.html');
     assert.match(html, /<div class="mg-masthead" role="banner">/, who + ': no shared masthead');
     assert.match(html, /<a data-suite-link="explore" href="https:\/\/tools\.matthewgarner\.me\/">Tools<\/a>/, who + ': the shared masthead must link back to Tools');
-    /* every page lists every instrument, numbered, in the canonical order */
+    /* every page lists every instrument, unnumbered, in the canonical order */
     const nav = (html.match(/<nav class="series"[\s\S]*?<\/nav>/) || [''])[0];
     if(!dir){ assert.equal(nav, '', 'catalogue rows replace the duplicate series nav'); continue; }
     assert.ok(nav, who + ': no series nav');
-    const rows = [...nav.matchAll(/href="[^"]*?([a-z-]+)\/"([^>]*)><span class="enum">(E\d+)<\/span>/g)];
+    const rows = [...nav.matchAll(/href="[^"]*?([a-z-]+)\/"([^>]*)>/g)].filter(r => r[1] !== '..');
     assert.deepEqual(rows.map(r => r[1]), ENERGY_TOOL_DIRS, who + ': nav order/contents drifted');
-    assert.deepEqual(rows.map(r => r[3]), ENERGY_TOOL_DIRS.map(d => ENERGY_INSTRUMENTS[d]),
-      who + ': nav numbers drifted from ENERGY_INSTRUMENTS');
+    assert.doesNotMatch(nav, /class="enum"|>E\d+</, who + ': the strip carries no numbers');
     const current = rows.filter(r => r[2].includes('aria-current="page"')).map(r => r[1]);
     assert.deepEqual(current, dir ? [dir] : [],
       who + ': exactly its own row is aria-current (the landing marks none)');

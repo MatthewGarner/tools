@@ -81,7 +81,7 @@ function updateModelTrace(){
     : cfTitle();
   $('modelmeta').textContent = estimate
     ? (last ? last.varNames.length + ' ranged input' + (last.varNames.length === 1 ? '' : 's') +
-        ' · ' + compactReceiptSummary(last.varNames) : 'Each range is a 90% interval.')
+        (compactReceiptSummary(last.varNames) && ' · ' + compactReceiptSummary(last.varNames)) : 'Each range is a 90% interval.')
     : 'Each period has a 90% range for its net cashflow.';
   $('editmodel').textContent = estimate ? 'Edit formula & ranges' : 'Edit cashflows & assumptions';
   $('returntoreview').textContent = estimate ? 'Back to estimate' : 'Back to cashflow';
@@ -111,8 +111,8 @@ function reviewDetail(){
   }
   facts.replaceChildren();
   if(!last){
-    title.textContent = 'Model basis';
-    body.textContent = 'Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.';
+    title.textContent = 'About this estimate';
+    body.hidden = true;
     return;
   }
   const selected = reviewSelection;
@@ -123,13 +123,13 @@ function reviewDetail(){
     p50:'Half of the runs give a value above this point and half give a value below it.',
     p90:'9 in 10 runs give a value below this point.',
   };
-  title.textContent = selected ? names[selected] : 'Model basis';
-  body.textContent = selected ? explanations[selected] :
-    'Choose P10, P50 or P90 to see one point of the distribution. The answer is the whole shape, not one value.';
+  title.textContent = selected ? names[selected] : 'About this estimate';
+  body.hidden = !selected;
+  body.textContent = selected ? explanations[selected] : '';
   const resultUnit = $('estimateunit').value.trim();
   const rows = selected ? [['Selected result', fmt(values[selected]) + (resultUnit ? ' ' + resultUnit : '')],
-    ['P10 to P90', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Input receipts', receiptSummary(last.varNames)]] :
-    [['Spread', shown ? shown.spread.replace(/^Spread: /, '') : '—'], ['Input receipts', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, fixed seed']];
+    ['P10 to P90', fmt(last.p10) + ' to ' + fmt(last.p90)], ['Range sources', receiptSummary(last.varNames)]] :
+    [['Spread', shown ? shown.spread.replace(/^Spread: /, '') : '—'], ['Range sources', receiptSummary(last.varNames)], ['Runs', N.toLocaleString('en-GB') + ' runs, the same each time']];
   for(const [label, value] of rows){
     const row = document.createElement('div'), term = document.createElement('dt'), description = document.createElement('dd');
     term.textContent = label; description.textContent = value; row.append(term, description); facts.appendChild(row);
@@ -411,7 +411,7 @@ function renderVarRows(varNames){
     if(base?.kind !== 'gauge'){
       source = document.createElement('select');
       source.className = 'vsource';
-      source.setAttribute('aria-label', name + ' provenance receipt');
+      source.setAttribute('aria-label', name + ' source');
       const sourceOptions = [['', 'Stated here'], ['snapshot', 'Data snapshot'], ['person', "One person's estimate"]];
       for(const [value, label] of sourceOptions){
         const o = document.createElement('option'); o.value = value; o.textContent = label; source.appendChild(o);
@@ -767,7 +767,6 @@ function renderResults(){
   $('p90').textContent = p90Text;
   paintVerdict($('verdict'), sayText, r.caution.sentence ? '' : p50Text);
   $('reviewp50').title = p50Name(!!r.caution.sentence);
-  $('provenance').textContent = 'A receipt shows how a range entered the model. It does not show how certain the range is.';
   $('estmethod').textContent = estimateMethod(r.varNames, r.ranges, r.dists, N, !!r.exact);
   const w = $('warn');
   w.textContent = warnText;
@@ -832,6 +831,7 @@ function compactReceiptSummary(names = currentVarNames){
       : base.kind === 'snapshot' ? 'Data snapshot' : "One person's estimate";
     groups.set(label, (groups.get(label) || 0) + 1);
   }
+  if(groups.size === 1 && groups.has('Stated here')) return '';   // the ordinary case: the panel beside the result says it
   return [...groups].map(([label, count]) => label + (count > 1 ? ' (' + count + ')' : '')).join(' · ');
 }
 /* The tab state is pressed first; the content swaps two frames later, with the shared ghost dissolving the old view
@@ -1355,7 +1355,7 @@ $('copy').addEventListener('click', async () => {
   await flushEstimateHash();
   const txt = ($('estimatequestion').value.trim() ? $('estimatequestion').value.trim() + '. ' : '') + ($('estimateunit').value.trim() ? 'Results in ' + $('estimateunit').value.trim() + '. ' : '') + 'P10 ' + fmt(last.p10) + ' · P50 ' + fmt(last.p50) + ' · P90 ' + fmt(last.p90) +
     (last.p10 > 0 ? ' (spread ×' + ratioStr(last.p90 / last.p10) + ')' : '') +
-    '. ' + $('formula').value + '. Input receipts: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => '. ' + t).join('') + '. ' + location.href;
+    '. ' + $('formula').value + '. Range sources: ' + receiptSummary(last.varNames) + cautionsForCopy().map(t => '. ' + t).join('') + '. ' + location.href;
   try{
     await navigator.clipboard.writeText(txt);
     $('copy').textContent = 'Copied';
