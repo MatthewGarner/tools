@@ -451,6 +451,108 @@ if(scope.wants("roadmap")){
   await page.close();
 }
 
+/* What a page paints, frame by frame, while `act` runs. `read` runs in the page and returns one frame's reading. */
+async function frames(page, read, act, ms = 900){
+  await page.evaluate(source => {
+    const read = (0, eval)('(' + source + ')'), out = [];
+    let on = true;
+    const tick = () => { if(!on) return; out.push(read()); requestAnimationFrame(tick); };
+    tick();
+    window.__framesDone = () => { on = false; out.push(read()); return out; };
+  }, read.toString());
+  await act();
+  await page.waitForTimeout(ms);   // the motion's own length, with room: elapsed time is the contract here
+  return page.evaluate(() => window.__framesDone());
+}
+
+/* ---- pairwise ranking: a choice glides the rows, tints the chosen one and grows the bar ---- */
+if(scope.wants('duel')) for(const reducedMotion of ['no-preference', 'reduce']){
+  const {page, errors} = await open('/duel/', {viewport: {width: 390, height: 844}, reducedMotion});
+  await page.click('#start');
+  for(let i = 0; i < 4; i++) await page.locator('.pickcard').first().click();
+  await page.waitForFunction(() => !document.querySelector('#main').getAnimations({subtree: true}).length);
+  const read = () => ({
+    top: Math.round(new DOMMatrix(getComputedStyle([...document.querySelectorAll('.orow')].at(-1)).transform).f),
+    bar: document.querySelector('.pfill').getBoundingClientRect().width, tinted: document.querySelector('.orow.chosen .olabel')?.textContent || ''});
+  const chosen = await page.locator('.pickcard .cname').nth(1).textContent();
+  const seen = await frames(page, read, () => page.locator('.pickcard').nth(1).click(), 1800), last = seen.at(-1);
+  if(reducedMotion === 'reduce') check('duel (reduced motion): rows and bar land at once, with no tint', seen.every(f => f.top === 0 && !f.tinted) && new Set(seen.map(f => f.bar)).size === 2);
+  else{
+    check('duel: the option it beat drops to its new row', seen.some(f => f.top < -20));
+    check('duel: only the chosen option is tinted', seen.some(f => f.tinted === chosen) && seen.every(f => !f.tinted || f.tinted === chosen));
+    check('duel: the progress bar grows through the change', seen.some(f => f.bar > seen[0].bar + 1 && f.bar < last.bar - 1));
+    check('duel: it settles with nothing left over', last.top === 0 && !last.tinted);
+  }
+  const placed = await page.evaluate(() => { const last = [...document.querySelectorAll('.orow')].at(-1).getBoundingClientRect(); return scrollY === 0 && last.bottom <= innerHeight; });
+  check('duel (' + reducedMotion + '): on a phone the pair and the whole order share the screen', placed);
+  check('duel (' + reducedMotion + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* ---- wardley: a changed stage goes sideways, then the map settles; a drop never springs back ---- */
+if(scope.wants('wardley')) for(const reducedMotion of ['no-preference', 'reduce']){
+  const {page, errors} = await open('/wardley/', {viewport: {width: 1280, height: 900}, reducedMotion});
+  await page.waitForSelector('#preview [data-name="Recommendations"] circle');
+  const read = () => {
+    const at = name => document.querySelector('#preview [data-name="' + name + '"] circle').getBoundingClientRect();
+    const part = at('Recommendations'), below = at('Catalogue DB');
+    const pin = document.querySelector('#preview [data-name="Recommendations"] circle'), id = pin.parentNode.dataset.strategicNode;
+    /* where each line that leads to the part ends, against the middle of the part, in screen pixels */
+    const joined = [...document.querySelectorAll('#preview path.edge')].filter(p => p.dataset.to === id).every(p => {
+      const end = p.getPointAtLength(p.getTotalLength()).matrixTransform(p.getScreenCTM());
+      return Math.hypot(end.x - (part.x + part.width / 2), end.y - (part.y + part.height / 2)) < 1.5;
+    });
+    return {x: part.x, y: below.y - document.querySelector('#preview g[data-wardley-strategic-field]').getCTM().f, joined, held: document.querySelectorAll('[data-strategic-edit-pair][transform]').length};
+  };
+  const seen = await frames(page, read, () => page.locator('[aria-label="Cycle evolution stage: Recommendations"]').dispatchEvent('click'), 1400);
+  const first = seen[0], last = seen.at(-1);
+  check('wardley (' + reducedMotion + '): the stage change moves the part and the map below it', last.x > first.x + 100 && last.y > first.y + 10);
+  if(reducedMotion === 'reduce') check('wardley (reduced motion): it lands at once', new Set(seen.map(f => f.x)).size === 2 && seen.every(f => !f.held));
+  else{
+    const between = seen.filter(f => f.x > first.x + 5 && f.x < last.x - 5);
+    check('wardley: the part slides (' + between.length + ' frames between)', between.length >= 2);
+    check('wardley: the rest waits until the part has nearly arrived', seen.filter(f => f.x < first.x + (last.x - first.x) * .8).every(f => Math.abs(f.y - first.y) < 1) && seen.some(f => f.y > first.y + 2 && f.y < last.y - 2));
+    check('wardley: the lines stay joined to the part they lead to', between.every(f => f.joined));
+  }
+  check('wardley (' + reducedMotion + '): the drawing is left as authored', last.held === 0);
+  if(reducedMotion !== 'reduce'){
+    const pin = page.locator('#preview [data-name="Library"] circle'), box = await pin.boundingBox(), y = box.y + box.height / 2, x = box.x + box.width / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y, {steps: 3}); await page.mouse.move(x - 150, y, {steps: 3});
+    const dropped = await frames(page, () => document.querySelector('#preview [data-name="Library"] circle').getBoundingClientRect().x, () => page.mouse.up(), 700);
+    check('wardley: a dropped part stays where it was dropped', dropped.every(at => at < box.x - 120));
+  }
+  check('wardley (' + reducedMotion + '): no console errors', errors.length === 0);
+  await page.close();
+}
+if(scope.wants('wardley')){
+  const {page, errors} = await open('/wardley/', {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
+  const track = page.locator('#preview [data-name="Library"] [data-track]');
+  await track.scrollIntoViewIfNeeded();
+  const box = await track.boundingBox();
+  const seen = await frames(page, () => +document.querySelector('#preview [data-name="Library"] [data-dot]').getAttribute('cx'), () => page.touchscreen.tap(box.x + box.width * .2, box.y + 22));
+  check('wardley (phone): a tapped dot slides along its line', seen.some(cx => cx < seen[0] - 5 && cx > seen.at(-1) + 5) && seen.at(-1) < seen[0] - 100);
+  check('wardley (phone): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* ---- signal vs noise: the verdict comes into view and the decline is drawn once ---- */
+if(scope.wants('signal-vs-noise')) for(const reducedMotion of ['no-preference', 'reduce']){
+  const {page, errors} = await open('/signal-vs-noise/', {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, reducedMotion});
+  while(!/verdict/i.test(await page.locator('#next').textContent())) await page.locator('#next').tap();
+  const read = () => ({undrawn: Math.max(0, ...[...document.querySelectorAll('#stage polyline')].map(l => parseFloat(l.style.strokeDashoffset) || 0)),
+    lines: document.querySelectorAll('#stage polyline').length, said: !!document.querySelector('#stage .vfig'), red: [...document.querySelectorAll('#stage text')].some(t => t.textContent === 'The decline is a signal')});
+  const seen = (await frames(page, read, () => page.locator('#next').tap(), 1700)).filter(f => f.said), last = seen.at(-1);
+  if(reducedMotion === 'reduce') check('signal (reduced motion): the finished chart lands at once', seen.length > 0 && seen.every(f => !f.undrawn && f.lines === 6));
+  else{
+    check('signal: the decline is drawn', new Set(seen.map(f => Math.round(f.undrawn))).size >= 4);
+    check('signal: every line and note is on the chart from the first frame', seen.every(f => f.red && f.lines >= 6) && seen.filter(f => f.undrawn).every(f => f.lines === 7));
+  }
+  check('signal (' + reducedMotion + '): the drawing is left as authored', last.lines === 6 && await page.evaluate(() => !document.querySelector('#stage svg :is(polyline, circle)[style]:not([style=""])')));
+  check('signal (' + reducedMotion + '): a phone lands on the verdict', await page.evaluate(() => { const r = document.querySelector('#stage .vfig').getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight / 2; }));
+  check('signal (' + reducedMotion + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
 for(const r of results) console.log(r);
 await browser.close();
 scope.report('motion', {...tally(results), min: 150});   // ~90% of the 166 measured 2026-08-16 (was 60, stale since before the what-if motion cases)
