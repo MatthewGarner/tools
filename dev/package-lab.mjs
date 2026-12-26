@@ -14,6 +14,7 @@ cpSync(join(root,'lab/dist'),destination,{recursive:true,filter:path=>!path.ends
 const shared=[
   'identity','identity-lab.css','identity-tools.css','suite-navigation.js','tokens.css','page.css',
   'backup-store.js','saved-work-keys.js','backup-ui.js','backup-ui.css','template-store.js','template-ui.js','template-ui.css',
+  'change.js','motion.js',   // a change shown as a move
   'work-metadata.js','work-reference.js','recent-store.js','tool-names.js',
   // First paint, followed by the optional picker and download resources.
   'visual-type.js','visual-type.css','visual-readouts.js','readout-faces.js','typography.js',

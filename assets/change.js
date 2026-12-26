@@ -33,6 +33,11 @@ export function moves(){
       add(t => { const k = 1 - along(t, from, ms); el.setAttribute('transform', `translate(${dx * k} ${dy * k})` + (raw ? ' ' + raw : '')); },
         () => raw === null ? el.removeAttribute('transform') : el.setAttribute('transform', raw));
     },
+    /* words that follow the move: `say(t)` gives them while it runs. Takes an element or a text node. */
+    text(el, say){
+      const now = el.textContent;
+      add(t => { const words = say(t); if(el.textContent !== words) el.textContent = words; }, () => { el.textContent = now; });
+    },
     /* `at`: the element that has to be on screen before it starts */
     part: (at, ms) => steps.length ? [{at, ms, frame: t => steps.forEach(step => step(t)), end: () => undo.forEach(back => back())}] : [],
   };
@@ -87,7 +92,7 @@ export function mountChange(host){
     /* parts of an earlier change are dropped, not ended: what they drew has been replaced, and the new parts carry on from it */
     play(list){
       cancelAnimationFrame(raf); raf = 0; parts = [];
-      if(motionStill() || !list.length){ stopWatching?.(); return; }
+      if(motionStill() || !list.length){ for(const part of list) part.end(); stopWatching?.(); return; }
       parts = list;
       for(const part of parts) part.frame(0);
       watch(); next();
