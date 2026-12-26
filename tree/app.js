@@ -25,6 +25,8 @@ import {narrowWidth, watchNarrowBucket} from '../assets/narrow-width.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion, scrollPageTo} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
+import {mountChange} from '../assets/change.js';
+import {rerouteParts, treeKeys} from './reroute.js';
 import {attachEditInPlace, cardMenu} from '../assets/edit-in-place.js';
 import {setConfigLine} from '../assets/config-line.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -44,6 +46,9 @@ const evalMemo = createEvalMemo();   // the evaluation is kept, keyed on the tre
 const $ = id => document.getElementById(id);
 const preview = $('preview');
 const paint = mountMotion(preview);
+const change = mountChange(preview);
+let drawn = null;   // what the drawing on screen was made from, once its first figures are in
+preview.addEventListener('pointerdown', () => change.settle());   // a press reads places as authored
 /* the page's own signal for "the figures are final" (#preview[data-sim]), and the polite announcement that goes with it */
 const simLive = document.createElement('p');
 simLive.className = 'sr-only'; simLive.setAttribute('role', 'status'); simLive.setAttribute('aria-live', 'polite');
@@ -234,7 +239,7 @@ function doRefresh(){
 function drawPicture(){
   const pv = $('preview');
   if(!model.root){
-    lastSvg = ''; paint.reset();
+    lastSvg = ''; paint.reset(); drawn = null;
     pv.innerHTML = '<p class="placeholder">' + (lastText.trim()
       ? 'No tree yet. Add one or two indented options.'
       : 'Enter text or load an example.') + '</p>';
@@ -247,7 +252,12 @@ function drawPicture(){
     const svg = render(model, results, {colors: themeColors(), measure, dark: isDark(), edit: true, hot,
       intent: width ? 'live-narrow' : 'live-wide', width:width || pv.clientWidth,
       coarse: matchMedia('(pointer: coarse)').matches});
+    /* only an edit, or the figures it was waiting for, moves things: the first drawing, a theme or a new width does not */
+    const before = drawn && (drawn.text !== lastText || !drawn.final) ? pv.querySelector('svg') : null;
     keepFocus(pv, () => paint(svg, fromResult ? {} : REVEAL, {onSwap: reapplyActiveMark})); lastSvg = svg;
+    const after = pv.querySelector('svg'), keys = treeKeys(model.root), final = !!evalMemo.peek(model);
+    if(before && before !== after) change.play(rerouteParts(before, drawn.keys, after, keys));
+    if(drawn || final) drawn = {text: lastText, keys, final};
     if(focus) resyncFocusUI();   // repaint the slider's own extent/value + clear any mid-drag classes
   }
   if(editor.view.state.doc === drawnDoc) sourceLink.painted();
@@ -605,6 +615,7 @@ function undoRefresh(){
 const sliderCommit = createSliderCommit(() => { if(focus) commitFocus(parseFloat(exploreRange.value)); });
 
 exploreRange.addEventListener('input', () => {
+  change.settle();
   if(!focus) return;
   const x = parseFloat(exploreRange.value);
   if(!isFinite(x)) return;

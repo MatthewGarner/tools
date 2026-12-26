@@ -553,6 +553,103 @@ if(scope.wants('signal-vs-noise')) for(const reducedMotion of ['no-preference', 
   await page.close();
 }
 
+/* an edit made in the source, as one change */
+const edit = (page, from, to) => page.evaluate(([from, to]) => {
+  const node = document.querySelector('.cm-content'), view = (node.cmTile || node.cmView).view, at = view.state.doc.toString().indexOf(from);
+  if(at < 0) throw new Error('not in the source: ' + from);
+  view.dispatch({changes: {from: at, to: at + from.length, insert: to}});
+}, [from, to]);
+/* nothing a change draws may outlast it */
+const traces = page => page.evaluate(() => document.querySelectorAll('#preview svg :is([style*="color-mix"], [style*="dash"], [style*="visibility"], [transform^="translate"])').length);
+
+/* ---- decision tree: values slide, then the colour moves to the new best route; a card off screen waits for its reader ---- */
+if(scope.wants('tree')) for(const [name, opts] of [['computer', {viewport: {width: 1280, height: 900}}], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}], ['reduced motion', {viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'}]]){
+  const {page, errors} = await open('/tree/', opts);
+  await page.waitForFunction(() => /Submit bid/.test(document.querySelector('#preview [data-verdict]')?.textContent));
+  await page.waitForTimeout(700);
+  check('tree (' + name + '): the first drawing does not move', await traces(page) === 0);
+  if(name === 'phone') await page.locator('#preview [data-memo-row]').first().evaluate(el => scrollTo(0, scrollY + el.getBoundingClientRect().top - 780));   // only the first card is on screen
+  const read = () => { const all = [...document.querySelectorAll('#preview [data-tree-node], #preview [data-memo-row]')], mark = el => el?.querySelector('[data-value-strip] circle');
+    return {first: +mark(all[0])?.getAttribute('cx'), rail: getComputedStyle(all.at(-1).querySelector('line[stroke-width="3"]')).stroke, chosen: /Choose No bid/.test(document.querySelector('#preview [data-verdict]').textContent),
+      route: Math.max(0, ...[...document.querySelectorAll('#preview [data-tree-edge]')].map(e => parseFloat(e.style.strokeDashoffset) || 0)), waiting: all.at(-1).querySelector(':scope > rect').style.stroke || all.at(-1).querySelector('line[stroke-width="3"]').style.stroke}; };
+  const seen = await frames(page, read, () => edit(page, '-150k', '-3M'), 2600), after = seen.filter(f => f.chosen), last = seen.at(-1);
+  check('tree (' + name + '): the choice changes', after.length > 0);
+  if(name === 'reduced motion') check('tree (reduced motion): it lands at once', new Set(after.map(f => f.first)).size === 1 && after.every(f => !f.route && !f.waiting));
+  else check('tree (' + name + '): the expected value slides', new Set(seen.map(f => f.first)).size >= 5);
+  if(name === 'computer'){
+    check('tree: the new route is drawn from the decision outwards', new Set(after.map(f => Math.round(f.route))).size >= 4 && last.route === 0);
+    check('tree: the values move before the colour does', after.filter(f => f.first !== last.first).every(f => !f.route || f.route === Math.max(...after.map(g => g.route))));
+  }
+  if(name === 'phone'){
+    check('tree (phone): a card below the screen waits', !!last.waiting);
+    const reached = await frames(page, read, () => page.evaluate(() => [...document.querySelectorAll('#preview [data-memo-row]')].at(-1).scrollIntoView({block: 'center'})), 1500);
+    check('tree (phone): it changes when the reader gets to it', new Set(reached.map(f => f.rail)).size >= 4 && !reached.at(-1).waiting);
+    await page.evaluate(() => document.querySelector('#preview').scrollIntoView()); await page.waitForTimeout(300);
+    for(let i = 0; i < 6; i++){ await page.evaluate(i => document.querySelectorAll('#preview [data-memo-row]')[i]?.scrollIntoView({block: 'center'}), i); await page.waitForTimeout(150); }
+    await page.waitForTimeout(900);
+  }
+  check('tree (' + name + '): the drawing is left as authored', await traces(page) === 0);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.waitForTimeout(300);
+  check('tree (' + name + '): a theme change moves nothing', await traces(page) === 0);
+  check('tree (' + name + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* ---- assumption map: a changed place glides, a drop stays where the hand left it ---- */
+if(scope.wants('map')) for(const [name, opts] of [['computer', {viewport: {width: 1280, height: 900}}], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}], ['reduced motion', {viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'}]]){
+  const {page, errors} = await open('/map/', opts);
+  await page.waitForSelector('#preview [data-plane]');
+  await page.locator('#preview [data-plane]').evaluate(el => el.scrollIntoView({block: 'center'}));
+  /* the fifth item, "Readers pay for clubs": its mark, and how far its words are from it */
+  const read = () => { const marks = [...document.querySelectorAll('#preview rect[transform*="rotate(45"]')], words = document.querySelector('#preview g[data-geometry][data-line="7"] text') || [...document.querySelectorAll('#preview svg > text')].find(t => t.textContent === '5');
+    const a = marks[4].getBoundingClientRect(), b = words.getBoundingClientRect();
+    return {x: Math.round(a.x), fill: getComputedStyle(marks[4]).fill, near: Math.hypot(Math.max(0, b.left - a.right, a.left - b.right), Math.max(0, b.top - a.bottom, a.top - b.bottom)), other: Math.round(marks[0].getBoundingClientRect().x)}; };
+  const seen = await frames(page, read, () => edit(page, '15,85', '66,85'), 1100), first = seen[0], last = seen.at(-1), between = seen.filter(f => f.x > first.x + 3 && f.x < last.x - 3);
+  check('map (' + name + '): the item moves and nothing else does', last.x > first.x + 100 && seen.every(f => f.other === first.other));
+  if(name === 'reduced motion') check('map (reduced motion): it lands at once', between.length === 0);
+  else{
+    check('map (' + name + '): it glides (' + between.length + ' frames between)', between.length >= 4);
+    check('map (' + name + '): its words go with it', between.every(f => f.near < 30));
+    check('map (' + name + '): it changes colour on the way', new Set(between.map(f => f.fill)).size >= 3);
+  }
+  check('map (' + name + '): the drawing is left as authored', await traces(page) === 0);
+  if(name === 'computer'){
+    const box = await page.locator('#preview g[data-line="3"] rect[transform^="rotate"]').first().boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y + 40, {steps: 3}); await page.mouse.move(x + 130, y + 90, {steps: 3});
+    const places = (await frames(page, () => Math.round(document.querySelector('#preview g[data-line="3"] rect[transform*="rotate"]').getBoundingClientRect().x), () => page.mouse.up(), 1000));
+    check('map: a dropped item goes straight to where it was dropped', new Set(places).size === 2 && places.at(-1) > places[0] + 100);
+  }
+  check('map (' + name + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
+/* ---- premortem: a new risk is brought into view and the rows below make room; Undo closes the gap ---- */
+if(scope.wants('premortem')) for(const [name, opts] of [['computer', {viewport: {width: 1280, height: 900}}], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}], ['reduced motion', {viewport: {width: 390, height: 844}, reducedMotion: 'reduce'}]]){
+  const {page, errors} = await open('/premortem/', opts);
+  await page.locator('[data-view=board]').click();
+  await page.locator('[data-add-kind=assumption]').fill('The licence is signed'); await page.locator('[data-add-kind=assumption]').press('Enter');
+  await page.locator('[data-promote]').click();
+  for(const [field, value] of [['promotep=lo', 30], ['promotep=hi', 50], ['promoteimpact=lo', 30], ['promoteimpact=hi', 110]]) await page.locator('[data-' + field + ']').fill(String(value));
+  const read = () => { const rows = [...document.querySelectorAll('.register tr[data-id]')], i = rows.findIndex(r => /licence/.test(r.textContent)), next = rows[i + 1];
+    return i < 0 ? {gap: next, moved: rows.filter(r => /translate/.test(r.style.transform + r.children[0].style.transform)).length} :
+      {i, shown: +getComputedStyle(rows[i]).opacity, dy: Math.round(new DOMMatrix(getComputedStyle(getComputedStyle(next).display === 'table-row' ? next.children[0] : next).transform).f)}; };
+  const seen = (await frames(page, read, () => page.locator('[data-promoteok]').click(), 2600)).filter(f => f.i !== undefined), last = seen.at(-1);
+  if(name !== 'reduced motion' && seen[0].shown === 1) seen.shift();   // read earlier in the same frame than the change starts, so never painted
+  if(name === 'reduced motion') check('premortem (reduced motion): it lands at once', seen.every(f => f.shown === 1 && f.dy === 0));
+  else{
+    check('premortem (' + name + '): the row below moves down to make room', seen[0].dy < -40 && new Set(seen.map(f => f.dy)).size >= 4);
+    check('premortem (' + name + '): the new risk appears in the space', seen[0].shown === 0 && last.shown === 1);
+  }
+  check('premortem (' + name + '): it is on screen, third in the list', last.i === 2 && await page.evaluate(() => { const r = [...document.querySelectorAll('.register tr[data-id]')][2].getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  check('premortem (' + name + '): nothing is left over', last.dy === 0 && await page.evaluate(() => !document.querySelector('.register tr:is([style*="opacity"], [style*="background"], [style*="translate"])')));
+  if(name === 'computer'){
+    const undone = await frames(page, read, () => page.locator('#undo').click(), 700);
+    check('premortem: Undo closes the gap', undone.some(f => f.moved === 3) && undone.at(-1).moved === 0);
+  }
+  check('premortem (' + name + '): no console errors', errors.length === 0);
+  await page.close();
+}
+
 for(const r of results) console.log(r);
 await browser.close();
 scope.report('motion', {...tally(results), min: 150});   // ~90% of the 166 measured 2026-08-16 (was 60, stale since before the what-if motion cases)

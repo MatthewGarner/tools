@@ -20,6 +20,8 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
+import {mountChange} from '../assets/change.js';
+import {glideParts} from './glide.js';
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {validators, setPosition, editLabel, editField, renameZone, setAxisLabel, addItemLine, removeItemLine} from './edit-targets.js';
@@ -32,6 +34,8 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
+const change = mountChange($("preview"));
+let drawn = null, dropped = null;   // what the drawing on screen was made from, and the source line of an item just dropped by hand
 
 import {EXAMPLES} from './examples.js';
 
@@ -95,7 +99,7 @@ function doRefresh(){
   resolved = resolve(model);
   const pv = $('preview');
   if(!hasContent()){
-    ro = null;
+    ro = null; drawn = null;
     lastSvg = ''; paint.reset();
     pv.innerHTML = '<p class="placeholder">' + (text.trim()
       ? 'No map yet. Add an item or a preset: line.'
@@ -103,7 +107,12 @@ function doRefresh(){
   } else {
     ro = readout(model, resolved);
     const svg = activeRender('live');
+    /* only an edit moves things: a theme change or a new width draws them where they are */
+    const before = drawn && drawn.text !== text ? pv.querySelector('svg') : null;
     paint(svg, REVEAL); lastSvg = svg;
+    const after = pv.querySelector('svg');
+    if(before && before !== after) change.play(glideParts(before, drawn.items, after, model.items, dropped));
+    drawn = {text, items: model.items}; dropped = null;
   }
   renderWarnings();
   updateUnread(text, model);
@@ -261,6 +270,7 @@ function endDrag(){
   drag.armed = null; drag.active = false; drag.ghost = null; drag.srcEl = null; drag.pointerId = null;
 }
 $('preview').addEventListener('pointerdown', e => {
+  change.settle();   // a press reads places as authored
   postDragClick.clear();
   if(!finePointer()) return;   // fine-only: on coarse, reposition by editing the source @ x,y (Move… cardmenu row is a follow-up)
   const g = e.target.closest && e.target.closest('#preview svg g[data-line]');
@@ -302,7 +312,7 @@ window.addEventListener('pointerup', e => {
   if(!at) return;
   const line = editor.getLine(src);
   const newLine = setPosition(line, at.x, at.y);
-  if(newLine !== line) editor.replaceLine(src, newLine);   // one transaction → one undo step
+  if(newLine !== line){ dropped = src; editor.replaceLine(src, newLine); }   // one transaction → one undo step
 });
 window.addEventListener('keydown', e => {
   if(e.key === 'Escape'){

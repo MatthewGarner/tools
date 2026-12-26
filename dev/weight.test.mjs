@@ -110,6 +110,7 @@ function pageLoad(page, skip = LAZY){
 // Printing (assets/print-artefact.js and its sheet) loads on every page with exports, after first paint: up to +10_500, 2026-12-24
 // Up to +3_200: view tabs, the phone masthead and document buttons in the title row (assets/workspace.js, tool-shell.css), 2026-12-24
 // signal-vs-noise +2_100, wardley +3_900: the verdict's decline is drawn once, and a changed stage slides to its place (decline.js, settle.js), 2026-12-26
+// tree +10_700, map +9_300, gauge +9_900, premortem +22_000 (the shared motion file is new there): a change is shown as the move it is, when it is on screen (assets/change.js, reroute.js, glide.js, converge.js, arrive.js), 2026-12-26
 // tree and its article +4_200, wardley +6_400, flow +500: drawings that show their finding (odds as thickness and one value scale; labels placed clear of lines, which follow a dragged part; Flow redraws while a slider moves), 2026-12-24
 // Up to +1_000 each on nine pages: a refresh keeps the chosen view (assets/last-view.js) and nothing jumps while a page loads (assets/page.css data-boot), 2026-12-25
 const PAGES = {
@@ -126,13 +127,13 @@ const PAGES = {
   'alarm/index.html': 131_500,
   'case/index.html': 616_700, // Includes multi-page slide delivery
   'duel/index.html': 93_000,
-  'premortem/index.html': 141_000,
+  'premortem/index.html': 163_000,
   'signal-vs-noise/index.html': 122_800,
   'roadmap/index.html': 935_300, // +4_000: column:, the colour of Spotlight's side column (setting, picker, contrast)
   'why/index.html': 750_000,
-  'tree/index.html': 728_500, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
-  'map/index.html': 598_100,
-  'gauge/index.html': 674_300, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
+  'tree/index.html': 739_200, // +2_500: one-surface layout and clear card rows (tree/style.css, tree/render-density.js), 2026-12-24; +3_600: the shared number reader and exact averages (assets/amounts.js, averages.js, normal.js); +2_500: flips, slider and targets work from the average of a range (tree/engine.js, tree/format.js); +7_000: a goal with its own unit (tree/parse.js) and the hooks that open a linked decision's estimates (tree/app.js); +200: a link that arrives while a draft saves is kept (assets/series.js); +300: “verdict: auto” is told apart from no verdict (assets/verdict-core.js); +1_000: another tool's setting is not read as an option (assets/other-settings.js); +11_500: what each range is worth finding out (tree/worth.js, tree/worth-view.js), 2026-12-23
+  'map/index.html': 607_400,
+  'gauge/index.html': 684_200, // +200: a tie in chips or first choices is named, and round 2 counts a question that came apart (gauge/engine.js)
   'timeline/index.html': 782_500,
   'wardley/index.html': 588_400,
   'bets/index.html': 716_100,

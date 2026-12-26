@@ -43,7 +43,8 @@ A tool may break one only with a stated reason.
    last, figures included. A wrapped headline breaks into even lines and keeps its figure whole.
 6. **Motion shows change.** When an input changes the answer, the change moves once,
    along the path it really takes. There is no ambient motion. Under reduced motion
-   the final state appears at once and a frame is never left empty.
+   the final state appears at once and a frame is never left empty. A change below the
+   screen waits until the reader reaches it (`assets/change.js`).
 
 ## Instrumental editorial systems
 
