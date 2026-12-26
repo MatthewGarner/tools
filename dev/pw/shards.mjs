@@ -11,6 +11,7 @@ export const ALL_SUITES = [
   'templates.mjs',
   'identity.mjs',
   'front-door.mjs',
+  'steady.mjs',
   'lab-phone.mjs',
   'smoke.mjs',
   'gauge.mjs',
@@ -77,6 +78,7 @@ export const CI_SECONDS = {
   'tool-shell-pages-2.mjs': 46,
   'chapter-interactions.mjs': 45,
   'front-door.mjs': 45,
+  'steady.mjs': 90,   // a first estimate; replace it with the next measured run
   'standard-embeds.mjs': 41,
   'timeline.mjs': 39,
   'tool-shell-pages-3.mjs': 39,
@@ -209,7 +211,7 @@ export const SUITE_SECONDS = {
   'backup.mjs': 10,
   'suite.mjs': 30, // Initial consolidation journey hint; revise from measured gate.
   'recent-work.mjs': 60,
-  'front-door.mjs': 30,
+  'front-door.mjs': 30, 'steady.mjs': 90,
   'lab-phone.mjs': 15,
   'templates.mjs': 20,
   // Initial ordering hints for the design-bar regressions; refine from the complete gate.

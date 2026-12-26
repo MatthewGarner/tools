@@ -279,6 +279,7 @@ wireCopyVerdict($('verdictAlarm'));
   reducedMotion.addEventListener('change', animateGate);
   addEventListener('resize', rafBatched(() => refresh()));
   doRefresh();
+  document.querySelector('main').removeAttribute('data-boot');
   animateGate();
 })();
 

@@ -45,7 +45,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     for(const c of m.claims){
       out.push('### ' + text(c.label), '', '**Basis, as the author classifies it:** ' + BASIS_WORDS[c.basis || ''], '');
       if(c.detail) out.push(text(c.detail), '');
-      if(c.qualification) out.push('**Qualification:** ' + text(c.qualification), '');
+      if(c.qualification) out.push('**Limits:** ' + text(c.qualification), '');
       if(c.assumptions) out.push('**Still assumed:** ' + text(c.assumptions), '');
     }
   }

@@ -7,6 +7,10 @@
 :root{--ui:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;--paper:var(--mg-paper);--ink:var(--mg-ink);--muted:var(--mg-muted);--line:var(--mg-line);--accent:var(--mg-accent);--surface:var(--mg-surface);--display:var(--mg-display);--serif:var(--mg-serif)}
 body.mg-site>.mg-masthead,body.mg-site>.mg-footer{width:min(1376px,calc(100% - 48px));margin-inline:auto}
 body.mg-site>.mg-footer{margin-top:48px}
+/* Landing without a shift: the page waits, unpainted, for the switcher above it and for its app to fill in (shell.js takes data-boot
+   off). A hidden element can't move. The animation shows the page after 2s if no script ever does. */
+@keyframes boot-release{to{visibility:visible}}
+body:is([data-boot],:has(#app:empty))>:not(.mg-masthead){visibility:hidden;animation:boot-release 1ms 2s forwards}
 .mg-sites{flex-basis:100%}
 .mg-footer nav a{min-width:44px}
 .mg-footer .mg-sites a{color:var(--mg-ink)}

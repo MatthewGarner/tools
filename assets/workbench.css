@@ -18,6 +18,8 @@
 #workspace.workbench .export-scope{margin:22px 0 0;border-top:1px solid var(--border);padding-top:14px;font:14px/1.5 var(--ui);color:var(--muted)}
 #workspace.workbench .verdict-block{border:none;padding:0;margin:0 0 15px;background:none}
 #workspace.workbench .verdict-block .vline{font:450 20px/1.3 var(--mg-serif)}
+#workspace.workbench #verdict{margin:0}
+#workspace.workbench #verdict .vline{font:inherit;letter-spacing:inherit;max-width:none}
 #workspace.workbench .author-verdict-wrap{margin:0}
 #workspace.workbench .author-verdict{border-left:2px solid var(--accent);padding-left:12px}
 #workspace.workbench .roadmap-projection{margin:0 auto;border:0;max-width:1190px;background:transparent}
@@ -48,7 +50,7 @@
 :host *{box-sizing:border-box}
 :host :is(h2,h3,h4,p){margin:0}
 :host h2,:host h3{font-family:var(--mg-serif);text-wrap:balance;letter-spacing:-.032em;line-height:1.09;font-weight:465}
-:host h2{font-size:clamp(35px,4.3cqw,55px);margin-bottom:22px}
+:host h2{font-size:clamp(28px,3.4cqw,42px);line-height:1.14;max-width:26em;margin-bottom:22px}
 :host h3{font-size:clamp(24px,2.6cqw,35px);margin:6px 0}
 :host h4{font:500 22px var(--mg-display);margin:18px 0 6px;text-transform:capitalize}
 :host section:first-child h4{margin-top:0}
@@ -69,6 +71,7 @@
 :host .row{justify-content:space-between;min-height:48px}
 :host .row small{max-width:75%}
 :host .text,:host summary{padding-inline:0;border:0;text-decoration:underline;text-underline-offset:4px;color:var(--accent)}
+:host .ask{color:var(--muted);margin:0 0 6px}
 :host .intro{margin:-10px 0 25px;color:var(--muted);max-width:78ch}
 :host .split{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr);gap:3.5cqw;align-items:start;margin-bottom:35px}
 :host aside{border-left:1px solid var(--border);padding-left:3cqw}
@@ -183,3 +186,7 @@
   :host .row:has(.links)>small{max-width:none}
   :host .row .links{justify-content:flex-start}
 }
+/* The answer leads. A pressed choice is outlined and an edit is quiet, so neither competes with it. */
+:host .switches button[aria-pressed=true]{background:var(--card);color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+:host :is(.row,.work,.links,.context) .text{color:var(--muted);text-decoration-color:var(--border)}
+:host :is(.row,.work,.links,.context) .text:hover{color:var(--accent);text-decoration-color:currentColor}

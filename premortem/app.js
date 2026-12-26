@@ -1,6 +1,7 @@
 import {visualType} from '../assets/tool-visual-type.js';
 visualType();
-import {toSnapshotLink, toShareLink} from './links.js';
+import {toSnapshotLink, toShareLink, linkView} from './links.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {mountRecentSave} from '../assets/recent-work.js';
 import {offer as provide} from '../assets/recent-ui.js';
 /* DOM shell for the premortem wizard. Engine/store/renderers are pure; this owns
@@ -22,6 +23,7 @@ const WRITE_SECS = 120;
 const DELETE_UNDO_MS = 10000;
 
 let doc = null, undoStack = [], reached = new Set(), timer = 0, transientImport = false;
+const VIEWS = ['wizard', 'board', 'register'];
 let view = 'wizard', promotingId = null, promotionNote = '';   // transient UI state (not persisted)
 let pendingDeletion = null;
 const deletionTimers = new Map();   // doc id -> timer handle; one purge timer per tomb, so a second delete's arm can never cancel a first tomb's own expiry
@@ -50,6 +52,7 @@ function render(paint = {}){
     if(meta?.returnTo) $('returntosource').href = meta.returnTo;
   }
   if(timer){ clearInterval(timer); timer = 0; }
+  if(!transientImport) keepView(home ? '' : view, {register: doc?.id});
   if(home){ renderHome(); finishPaint(paint); return; }
   $('workspace').dataset.view = view;   // per-view widths key off #workspace[data-view]
   renderToggle();
@@ -436,6 +439,7 @@ function toast(msg){
 
 /* ---------- boot ---------- */
 (async function boot(){
+const chosen = lastView(VIEWS), open = history.state?.register;   // a refresh comes back to the same register and view
 /* board re-renders wholesale, so the chip is delegated, not wired per paint */
 $('boardpanel').addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('.vcopy');
@@ -455,6 +459,7 @@ $('boardpanel').addEventListener('click', e => {
   armAllPendingTombstones();
   if(location.hash.length > 1){
     const imported = await fromLink(location.hash);
+    if(imported) view = await linkView(location.hash, VIEWS) || view;
     history.replaceState(null, '', location.pathname);
     if(imported){
       transientImport = true; doc = imported; reached = new Set([doc.phase || 'REGISTER']);
@@ -469,10 +474,12 @@ $('boardpanel').addEventListener('click', e => {
     const loaded=list.some(item=>item.id===workId)&&store.load(workId);
     if(loaded){doc=loaded;reached=new Set([doc.phase||'REGISTER']);render();return;}
   }
-  if(list.length || pendingDeletion){ doc = null; render(); }
-  else { doc = exampleDoc(); seed = unchangedSeed(doc); view = 'register'; render(); }   // greet with a finished register, not a form
-})();
+  if(chosen && list.some(item => item.id === open)) doc = store.load(open);
+  if(doc){ view = chosen; reached = new Set([doc.phase]); render(); }
+  else if(list.length || pendingDeletion) render();
+  else { doc = exampleDoc(); seed = unchangedSeed(doc); view = chosen || 'register'; render(); }   // greet with a finished register, not a form
+})().finally(() => document.querySelector('main').removeAttribute('data-boot'));
 
 mountRecentSave({getState:()=>doc&&withoutHandoffMeta(doc),getHash:toSnapshotLink,note:'Opens as a separate register. Use Save as new there to keep editing it in Premortem.'});
 /* File > New starts a premortem, as "New premortem" on the registers list does */
-provide({blank: () => $('newbtn').click(), getHash: toShareLink});   // Share's own refusals; Save a copy keeps toSnapshotLink's
+provide({blank: () => $('newbtn').click(), getHash: doc => toShareLink(doc, view)});   // Share's own refusals; Save a copy keeps toSnapshotLink's

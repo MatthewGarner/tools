@@ -10,6 +10,7 @@ import {expediteSensitivity} from './expedite.js';
 import {diceGame} from './dice.js';
 import {renderReadout, renderBatch, renderTriage, renderExpedite, renderDice, markdownSummary, readoutVerdictParts} from './render.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {measure, onThemeChange} from '../assets/app-common.js';
 import {wireExports, announceExport, flashButton} from '../assets/exports.js';
 import {copyMarkdown} from '../assets/markdown-copy.js';
@@ -33,6 +34,7 @@ let activeLens = 'triage';
 
 function selectLens(next, focus = false){
   activeLens = next;
+  keepView(next);
   refresh();
   for(const tab of lensTabs){
     const selected = tab.dataset.flowLens === next;
@@ -197,6 +199,7 @@ function doRefresh(){
     const svg = renderReadout(result, lastSweep.sweep, lastSweep.knee, p, {...ctx, settling: !ready, copyTap: true, saidAbove: getComputedStyle($('quick-result')).display !== 'none', width});
     if(readoutPaint(svg, REVEAL) && ready) $('core-transfer').textContent = coreTransfer(result, p, lastKnee);
   }
+  if(ready || failed) document.querySelector('main').removeAttribute('data-boot');
   if(activeLens === 'triage' && available('triage', triage, failed))
     paintLens(renderTriage(triage, p, initialBacklog, lensCtx));
   if(econ) paintLens(renderBatch(econ, costs, lensCtx));
@@ -466,6 +469,8 @@ $('copydoc').addEventListener('click', () => {
   reducedMotion.addEventListener('change', refresh);
   syncOutputs();
   await houseFontOrTimeout(300);
+  const lens = lastView([...lensPanels.keys()]);
+  if(lens) selectLens(lens);
   booted = true;
   // a resize fires many events per drag of the browser edge; coalesce to one redraw/frame
   addEventListener('resize', rafBatched(() => { if(lastResult){ refresh(); drawFrame(animState, animState ? animState.t1 : 0); } }));

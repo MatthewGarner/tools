@@ -89,7 +89,6 @@ function renderChrome(){
     return;
   }
   paintVerdict($('verdict'), hunt.verdict?.line || '', '');
-  labelVerdict($('verdict'), 'Review state · computed');
   paintAuthorVerdict();
   $('causalnote').textContent = `Causal limit: ${hunt.selectedReceipt?.causalLimitation || hunt.verdict?.limit || CAUSAL_LIMIT}`;
   $('selectionnote').textContent = hunt.selectedReceipt
@@ -98,7 +97,7 @@ function renderChrome(){
   $('viewreceipt').disabled = !hunt.selectedReceipt;
 }
 
-/* Two verdict blocks, each labelled with where its line comes from; re-added after paintVerdict clears it. */
+/* The computed line is the page's headline. The author's own is labelled as theirs; re-added after paintVerdict clears it. */
 function labelVerdict(el, text){
   if(el.hidden || el.querySelector('.vsource')) return;
   const label = document.createElement('div');

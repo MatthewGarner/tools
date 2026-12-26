@@ -53,7 +53,7 @@ function planningFields(planning,key) {
 export function caseDeckRecords(model) {
   const authoredClaims=(model.claims||[]).map((claim,i)=>({claim,i})).filter(({claim})=>!(model.exhibits||[]).some(exhibit=>matchesExhibit(claim,exhibit)));
   const claims=authoredClaims.map(({claim,i})=>({key:`claim.${i}`,label:claim.label||claim.id||`Claim ${i+1}`,fields:[
-    field(`claim.${i}.basis`,'Basis',claim.basis),field(`claim.${i}.detail`,'Argument',claim.detail),field(`claim.${i}.qualification`,'Qualification',claim.qualification),field(`claim.${i}.assumptions`,'Assumptions',claim.assumptions),field(`claim.${i}.url`,'Exhibit',claim.url?caseLinkLabel(claim.url):'',{href:claim.url}),field(`claim.${i}.captureQualification`,'Reference qualification',claim.captureQualification),...planningFields(planningContext(claim),`claim.${i}.planning`),
+    field(`claim.${i}.basis`,'Basis',claim.basis),field(`claim.${i}.detail`,'Argument',claim.detail),field(`claim.${i}.qualification`,'Limits',claim.qualification),field(`claim.${i}.assumptions`,'Assumptions',claim.assumptions),field(`claim.${i}.url`,'Exhibit',claim.url?caseLinkLabel(claim.url):'',{href:claim.url}),field(`claim.${i}.captureQualification`,'Reference qualification',claim.captureQualification),...planningFields(planningContext(claim),`claim.${i}.planning`),
   ].filter(Boolean)}));
   const options=(model.options||[]).map((option,i)=>({key:`option.${i}`,label:option.label||option.id||`Option ${i+1}`,fields:[
     field(`option.${i}.value`,'Value',option.value),field(`option.${i}.requires`,'Requires',option.requires),field(`option.${i}.downside`,'Downside',option.downside),field(`option.${i}.reconsider`,'Reconsider when',option.reconsider),

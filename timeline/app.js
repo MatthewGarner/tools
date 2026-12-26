@@ -19,6 +19,7 @@ import {toLink as premortemLink} from '../premortem/links.js';
 import {validators, editLabel, editDates, setStatus, setLane, editNote,
   addItemLine, addedItemTarget, removeItemLine, editStarted, setConfig, editTakes, setAfter, setBefore, beforeGapOk, renameMilestone} from './edit-targets.js';
 import {readHashState, writeHashState} from '../assets/series.js';
+import {keepView, lastView} from '../assets/last-view.js';
 import {handoffReturnHref} from '../assets/handoff.js';
 import {setVerdictText, verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
 import {measure, isDark, themeColors, onThemeChange, slugify} from '../assets/app-common.js';
@@ -114,6 +115,7 @@ function doRefresh(){
   paint(svg, REVEAL, {scale: ws.scale, onSwap: ws.applyZoom, mode: motionOverride});
   lastSvg = svg;
   }
+  document.querySelector('main').removeAttribute('data-boot');
   motionOverride = undefined;
   renderWarnings();
   deckCache = null;
@@ -451,6 +453,7 @@ new ResizeObserver(()=>{
   }
   if(!(hash && typeof hash.t === 'string')) unreadableLink(!!text);
   forecast.start(hash,!text);
+  if(lastView(['authored']))forecast.select(null);
   initialText=text||gallery;
   if(text){ adoptExample(() => editor.getText(), EXAMPLES.map(ex => ex.src), linked); }
   else autoloadExample(()=>{},()=>editor.getText(),EXAMPLES.map(ex=>ex.src));
@@ -493,6 +496,7 @@ $('stylepicker').addEventListener('click',event=>{
   if(!($('inspector').hidden))closeInspector();
   const exploring=button===$('forecastTab');
   forecast.select(exploring?'forecast':button.dataset.style);
+  keepView(exploring?'forecast':'authored');
   if(exploring||forecast.dirty()||model.style===button.dataset.style){refreshNow();return;}
   button.focus({preventScroll:true});   // Safari does not focus a button on click
   for(const b of $('stylepicker').querySelectorAll('[data-style]')) b.setAttribute('aria-pressed',String(b===button));   // pressed with the press, not a frame behind the view

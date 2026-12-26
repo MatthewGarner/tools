@@ -64,6 +64,9 @@ h1{font-family:var(--mg-display);font-size:34px;
 .action-menu .btn:hover{border-color:var(--ink)}
 .action-menu :is(select,button).ctl{width:100%;margin:2px 0}
 .placeholder{color:var(--muted);font-size:14px;margin:0;padding:30px 10px;text-align:center}
+/* The page below the title stays unpainted until the first drawing is in place, so nothing jumps. Shown after 2s regardless. */
+@keyframes boot-release{to{visibility:visible}}
+body:has([data-boot=hold]) :is(main,main ~ *,.wrap ~ *){visibility:hidden;animation:boot-release 1ms 2s forwards}
 footer{color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
 footer a{color:var(--muted)}
 footer a:hover{color:var(--brand-text)}

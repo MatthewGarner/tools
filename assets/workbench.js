@@ -1,6 +1,7 @@
 import {applyFigureType} from './palette-wiring.js';
 import {typeDirective} from './typography.js';
 import {button,esc} from './workbench-ui.js';
+import {keepView, lastView} from './last-view.js';
 
 const sheet=new URL('workbench.css',import.meta.url).href;
 function island(host){
@@ -23,7 +24,7 @@ export function mountWorkbench(app,makeViews){
   const views=makeViews(app,stage,panel);
   const narrow=matchMedia('(max-width:900px)');
   const status=()=>!ws.collapsed()&&!ws.reading()&&!ws.readingPending();
-  let source,form,mode,style,lastContent;
+  let source,form,mode,style,lastContent,kept=lastView(views.tabs.map(([key])=>key));
   const summary=document.createElement('p');
   summary.className='export-scope';
   stage.querySelector('.actions').before(summary);
@@ -73,7 +74,8 @@ export function mountWorkbench(app,makeViews){
     }
     // A note can explicitly open a trial while retaining an authored style.
     // Apply it once, after the new model has selected its default surface.
-    if(opening)select(opening);
+    if(opening||kept)select(opening||kept);
+    kept=null;
     const figure=app.figure?.();
     summary.hidden=views.graphic(mode)||mode==='delivery';
     summary.textContent=figure?`Exports use the authored ${figure}. Rehearsal choices stay here.`:
@@ -88,6 +90,7 @@ export function mountWorkbench(app,makeViews){
   function go(view,arg){
     if(mode!==view)body.querySelectorAll('details').forEach(d=>d.open=false);
     select(view);
+    keepView(view);
     strip.scrollIntoView({block:'nearest'});
     views.enter?.(view,arg);
     app.refresh();

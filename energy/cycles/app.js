@@ -10,6 +10,7 @@ import {modelLink, withReceipt} from '../../assets/energy-receipt.js';
 import {withHeader, exportDate} from '../../assets/energy-header.js';
 import {wireModelLink} from '../../assets/energy-interaction.js';
 import {readHashState, writeHashState, encodeHash} from '../../assets/series.js';
+import {keepView, lastView} from '../../assets/last-view.js';
 import {stateChangedFromBoot, noteUnreadableLink} from '../../assets/hash-boot.js';
 import {measure, themeColors, onThemeChange, isDark} from '../../assets/app-common.js';
 import {wireExports} from '../../assets/exports.js';
@@ -73,7 +74,7 @@ async function boot(){
   $('tries').innerHTML = TRIES.map((t, i) => `<li id="try${i}">${t.n}<small>${t.w}</small></li>`).join('');
   const sceneP = () => sceneOf(S.scene).p;
   function showTab(k){
-    S.tab = k;
+    S.tab = k; keepView(k);
     for(const t of TABS){ const b = $('tab-' + t.k); b.setAttribute('aria-selected', t.k === k); b.tabIndex = t.k === k ? 0 : -1; $('pane-' + t.k).hidden = t.k !== k; }
   }
   function syncKnobs(){
@@ -299,9 +300,10 @@ async function boot(){
   }
   base = runLife(sceneP());
   await houseFontOrTimeout(300);
-  colours(); showTab(S.tab); syncKnobs(); setSheet(false);
+  colours(); showTab(lastView(TABS.map(t => t.k)) || S.tab); syncKnobs(); setSheet(false);
   booted = true;
   update(); size();
+  document.querySelector('main').removeAttribute('data-boot');
 
   /* The earlier tool kept a draft of its source text in this browser. It opens here once, at the
      middle of each range, and moves into Your work as a saved copy (its text unchanged, so it can
