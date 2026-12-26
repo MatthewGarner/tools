@@ -14,11 +14,13 @@ import {PHASES, canAdvance, advance, back, castVote, phaseLabel} from './wizard.
 import {renderPhase} from './render-wizard.js';
 import {renderBoard} from './render-board.js';
 import {debounced} from '../assets/schedule.js';
+import {mountArrive} from './arrive.js';
 import {handoffHref, handoffMeta, validHandoffMeta, withoutHandoffMeta} from '../assets/handoff.js';
 import {esc} from '../assets/svg.js';
 
 const $ = id => document.getElementById(id);
 const store = makeStore();
+const arrival = mountArrive($('phasepanel'));
 const WRITE_SECS = 120;
 const DELETE_UNDO_MS = 10000;
 
@@ -177,8 +179,10 @@ $('back').addEventListener('click', () => mutate(() => { doc = back(doc); }, {ph
 $('undo').addEventListener('click', undo);
 function undo(){
   if(!undoStack.length) return;
+  const was = arrival.capture();
   doc = undoStack.pop(); saveNow();
   render({focus: '#undo', announce: 'Undo.'});
+  arrival.follow(was);
 }
 document.addEventListener('keydown', e => {
   const editing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]');
@@ -245,6 +249,7 @@ function confirmPromote(id){
     promotionNote = 'Board → success register · ' + esc(entry(id).text) + ' was added.';
     mutate(() => { doc.entries = doc.entries.map(x => x.id === id ? promoteOpportunity(x) : x); },
       {phaseFocus: true, announce: 'Condition added to success register'});
+    requestAnimationFrame(() => arrival.arrive(id));
     return;
   }
   const wrap = boardPanel.querySelector('.bcard.promoting[data-id="' + id + '"]');
@@ -261,6 +266,7 @@ function confirmPromote(id){
   promotionNote = 'Board → risk register · ' + esc(entry(id).text) + ' was added.';
   mutate(() => { doc.entries = doc.entries.map(x => x.id === id ? promote(x, p, impact) : x); },
     {phaseFocus: true, announce: 'Risk added to register'});
+  requestAnimationFrame(() => arrival.arrive(id));   // after the heading has taken focus, so the page moves once
 }
 
 /* ---------- home ---------- */

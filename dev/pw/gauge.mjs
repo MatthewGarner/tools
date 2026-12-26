@@ -354,6 +354,48 @@ try{
   check('no console errors (participant B)', B.errors.length === 0);
   check('no console errors (participant C)', C.errors.length === 0);
 
+  /* ---- round 2 shown as a move: answers start where round 1 left them, and a question further down waits ---- */
+  for(const reducedMotion of ['no-preference', 'reduce']){
+    const page = await (await browser.newContext({viewport: {width: 390, height: 844}, reducedMotion})).newPage(), errors = watchErrors(page);
+    await page.goto(BASE + '/gauge/', {waitUntil: 'networkidle'});
+    await page.locator('#startbtn').click();
+    await page.waitForFunction(() => document.getElementById('joinlink').value.includes('#'));
+    const hash = (await page.locator('#joinlink').inputValue()).split('#')[1];
+    const {id} = JSON.parse(inflateRawSync(Buffer.from(hash.slice(2), 'base64url')).toString('utf8'));
+    const answer = answers => Promise.all(answers.map((values, i) => fetch(BASE + '/api/gauge/' + id + '/response', {method: 'PUT', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({participantId: String(i + 1).repeat(32), values})}).then(r => { if(!r.ok) throw new Error('response refused: ' + r.status); })));
+    const reveal = async () => { await page.locator('#creveal').click(); await page.locator('#creveal').click(); };
+    await answer([[18, [4, 9], [100, 200]], [25, [5, 11], [120, 220]], [60, [8, 16], [150, 300]], [80, [18, 34], [90, 260]]]);
+    await reveal();
+    await page.waitForSelector('#coverlay svg');
+    const read = () => page.evaluate(() => [...document.querySelectorAll('#coverlay [data-gauge-question-index]')].map(mark => {
+      let el = mark; while(el.tagName !== 'g') el = el.nextElementSibling;
+      return [...el.querySelectorAll('circle')].slice(0, 4).map(c => Math.round(c.getAttribute('cx')));
+    }));
+    const round1 = await read();
+    await page.locator('#cround2').click(); await page.locator('#cround2').click();
+    await page.waitForFunction(() => document.getElementById('creveal').textContent === 'Reveal round 2');
+    /* the first and last people swap ends: paired by person their dots would cross */
+    await answer([[55, [10, 18], [130, 230]], [38, [7, 12], [130, 220]], [45, [8, 13], [140, 240]], [35, [6, 11], [120, 210]]]);
+    await page.evaluate(() => { window.__dots = []; const tick = () => { if(/Delphi round 2/.test(document.getElementById('coverlay').textContent)) window.__dots.push([...document.querySelectorAll('#coverlay svg g circle')].slice(0, 4).map(c => Math.round(c.getAttribute('cx')))); requestAnimationFrame(tick); }; tick(); });
+    await reveal();
+    await page.waitForFunction(() => /Delphi round 2/.test(document.getElementById('coverlay').textContent));
+    await page.waitForTimeout(1700);   // the hold and the slide, with room
+    const dots = await page.evaluate(() => window.__dots), shown = await read();
+    if(reducedMotion === 'reduce') check('round 2 (reduced motion): the answers land at once', new Set(dots.map(String)).size === 1);
+    else{
+      check('round 2: every answer starts where round 1 left it', String(dots[0]) === String(round1[0]) && new Set(dots.map(String)).size >= 5);
+      check('round 2: answers keep their order throughout, so nobody can be picked out', dots.every(row => row.every((x, i) => !i || x >= row[i - 1])));
+      await page.evaluate(() => document.querySelectorAll('#coverlay [data-gauge-question-index]')[2].scrollIntoView({block: 'center'}));
+      await page.waitForTimeout(1700);
+      const later = await read();
+      check('round 2: a question below the screen waits until it is reached', String(shown[2]) !== String(later[2]) && String(shown[0]) === String(later[0]));
+    }
+    check('round 2 (' + reducedMotion + '): the drawing is left as authored', await page.evaluate(() => !document.querySelector('#coverlay svg g [style*="opacity"]')));
+    check('round 2 (' + reducedMotion + '): no console errors', errors.length === 0);
+    await page.close();
+  }
+
   /* ---- confidence auction (chips): a divergent room + phone-width form ---- */
   {
     const cf = await (await browser.newContext()).newPage();

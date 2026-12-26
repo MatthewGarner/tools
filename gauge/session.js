@@ -11,6 +11,8 @@ import {onThemeChange} from '../assets/app-common.js';
 import {paintMetrics} from '../assets/verdict.js';
 import {encodeHash} from '../assets/series.js';
 import {watchNarrowBucket} from '../assets/narrow-width.js';
+import {mountChange} from '../assets/change.js';
+import {convergeParts} from './converge.js';
 import {schemaFingerprint, draftKey, encodeDraft, decodeDraft} from './draft.js';
 import {tryClipboardWrite, requestLock} from './safety.js';
 import {esc} from '../assets/svg.js';
@@ -120,6 +122,9 @@ const showOverlay = (el, headEl, model, responses, ctx, metEl) => {
 const delphiSvg = (model, r1, r2, ctx, width) =>
   renderOverlay(model, sessionStats(model, mergeFinal(r1, r2)), ctx(),
     {delphi: delphiStats(model, r1, r2), round1: sessionStats(model, r1), width});
+/* the answers slide from round 1 to round 2, once, when round 2 is revealed in front of the reader */
+const converge = (el, model, r1, ctx) => mountChange(el).play(convergeParts(model,
+  renderOverlay(model, sessionStats(model, r1), ctx(), {width: overlayWidth(el)}), el.querySelector('svg')));
 const setDelphiHead = (headEl, model, r1, r2, metEl) => {
   setHead(headEl);
   if(metEl) paintMetrics(metEl, displayTitle(model),
@@ -194,7 +199,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     refreshHandoff();
     requestAnimationFrame(() => { $('coverlay').tabIndex = -1; $('coverlay').focus(); });
   }
-  function showResults2(r1resp, r2resp){
+  function showResults2(r1resp, r2resp, live = false){
     responses = r1resp;
     responses2 = r2resp;
     if(poll2) poll2.stop();
@@ -207,6 +212,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
     const ds = delphiStats(model, responses, responses2);
     paintResult($('coverlay'), delphiSvg(model, responses, responses2, ctx, overlayWidth($('coverlay'))),
       sessionStats(model, mergeFinal(responses, responses2)), ds);
+    if(live) converge($('coverlay'), model, responses, ctx);
     setDelphiHead($('chead'), model, responses, responses2, $('cmetrics'));
     refreshHandoff();
     $('cendarea').hidden = false;
@@ -223,6 +229,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
         return false;
       }
         sessionStatus($, '');
+      const waiting = round === 2;   // round 2 was already open here, so its reveal is news
       if(round === 1 && r.data.round === 2){
         /* console reloaded mid-round-2: restore state from the relay */
         round = 2;
@@ -239,7 +246,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
       }
       renderCounts(r.data);
       if(round === 2){
-        if(r.data.revealed2){ showResults2(r.data.responses, r.data.responses2); return false; }
+        if(r.data.revealed2){ showResults2(r.data.responses, r.data.responses2, waiting); return false; }
         return true;
       }
       if(r.data.revealed){ showResults(r.data.responses); return false; }   // stop at reveal
@@ -277,7 +284,7 @@ export function initConsole({model, text, relay, ctx, nat, sealed, onFont, $, id
       return;
     }
     renderCounts(r.data);
-    if(round === 2) showResults2(r.data.responses, r.data.responses2);
+    if(round === 2) showResults2(r.data.responses, r.data.responses2, true);
     else showResults(r.data.responses);
   });
 
@@ -591,12 +598,14 @@ export function initParticipant({model, relay, ctx, onFont, $, id, wireFormEvent
     if(!r.data.revealed)
       return say('Not revealed yet. ' + r.data.count + ' response' + (r.data.count === 1 ? '' : 's') + ' so far.');
     if(r.data.round === 2 && r.data.revealed2){
+      const news = !lastDelphi;
       lastDelphi = {r1: r.data.responses, r2: r.data.responses2};
       lastResponses = null;
       say('');
       const ds = delphiStats(model, lastDelphi.r1, lastDelphi.r2);
       paintResult($('presult'), delphiSvg(model, lastDelphi.r1, lastDelphi.r2, ctx, overlayWidth($('presult'))),
         sessionStats(model, mergeFinal(lastDelphi.r1, lastDelphi.r2)), ds);
+      if(news) converge($('presult'), model, lastDelphi.r1, ctx);
       setDelphiHead($('phead'), model, lastDelphi.r1, lastDelphi.r2);
       return;
     }
