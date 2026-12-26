@@ -184,7 +184,7 @@ for(const ex of EXAMPLES){
     check('N4 Lantern: the sign of the printed independent "MEDIAN OUTCOME" does not depend on the seed (a reader takes +/- as the message)', neg === 0 || pos === 0, `${pos} seeds print +, ${neg} print -, range ${Math.min(...printed)}..${Math.max(...printed)}`, {known: neg > 0 && pos > 0});
     const shm = runs.map(r => int(r.scenarios.shared.p50));
     const splits = runs.map(r => r.scenarios.shared.split), found = splits.filter(Boolean), missed = splits.length - found.length;
-    check('N5 Lantern: the Shared-outcome stress median does not pin down to its print step, so every one of 200 seeds prints it as a split ("P50 A or B"), never as a single point (BT-1: hi - lo > 3 steps at levels 0.5 +- 1.5/sqrt(n))', missed === 0, `${found.length} of 200 seeds carry a split; the single-point median would have run ${Math.min(...shm)}..${Math.max(...shm)} (sd ${sd(shm).toFixed(0)}); 1,000,000-draw reference ${ref.sh.p50.toFixed(0)}`);
+    check('N5 Lantern: the Bets move together median does not pin down to its print step, so every one of 200 seeds prints it as a split ("P50 A or B"), never as a single point (BT-1: hi - lo > 3 steps at levels 0.5 +- 1.5/sqrt(n))', missed === 0, `${found.length} of 200 seeds carry a split; the single-point median would have run ${Math.min(...shm)}..${Math.max(...shm)} (sd ${sd(shm).toFixed(0)}); 1,000,000-draw reference ${ref.sh.p50.toFixed(0)}`);
     const first40 = found.slice(0, 40), sdA = sd(first40.map(x => x.lo)), sdB = sd(first40.map(x => x.hi));
     check('N5b Lantern: A and B (the medians of the runs below and above the gap) each have a seed-to-seed sd of at most half the shared printed step, over the first 40 split seeds', sdA <= .5 * e.scenarios.shared.step && sdB <= .5 * e.scenarios.shared.step, `sd A ${sdA.toFixed(2)}, sd B ${sdB.toFixed(2)} units against a step of ${e.scenarios.shared.step} (A ${Math.min(...first40.map(x => x.lo)).toFixed(0)}..${Math.max(...first40.map(x => x.lo)).toFixed(0)}, B ${Math.min(...first40.map(x => x.hi)).toFixed(0)}..${Math.max(...first40.map(x => x.hi)).toFixed(0)}); B is the median of about 2000 runs of a wide upper cluster`, {known: (sdA > .5 * e.scenarios.shared.step || sdB > .5 * e.scenarios.shared.step) && sdB < 25 && RUNS});
     const sy = parse(STARTER), syRuns = SEEDS.slice(0, 40).map(seed => simulate(sy, {seed}).portfolio.split);
@@ -296,7 +296,7 @@ for(const ex of EXAMPLES){
   check('W7 with no unit the footer does not print a bare "ALL FIGURES"', !/ALL FIGURES\s*$/.test(nut), `footer ends "${nut.slice(-20)}"`);
   // markdown and board agree on every printed portfolio figure (to the board's step)
   const md2 = markdown(lan, ls, '');
-  const mdMed = /Independent baseline: Median outcome \*\*([^ *]+)/.exec(md2)[1];
+  const mdMed = /Independent bets: Median outcome \*\*([^ *]+)/.exec(md2)[1];
   console.log(`   info: Lantern independent median: board "${(/MEDIAN OUTCOME ([^ ]+)/.exec(wide) || [])[1]}", markdown "${mdMed}"; Publisher EV P50 board "+7" vs markdown "6.73"`);
   check('W8 markdown and board print the same P(loses money) for both scenarios', md2.includes('P(loses money) **' + pct(ls.portfolio.pLoss) + '%**') && wide.includes('P(LOSES MONEY) ' + pct(ls.portfolio.pLoss) + '%') && md2.includes('**' + pct(ls.scenarios.shared.pLoss) + '%**'));
   const nb = flat(lan).length, nsc = flat(lan).length;
@@ -327,7 +327,7 @@ for(const ex of EXAMPLES){
 // =============================================================================================
 {
   const c = [{stake: 100, p: .9, pay: 110}, {stake: 100, p: .9, pay: 110}], x = exactPoint(c), e = simulate(parse(toSrc(c)));
-  check('Q1 recorded (BT-Q1): "Shared-outcome stress" can read SAFER than the baseline: two bets each stake 100, 90% odds, payoff 110 lose money 19% of the time independently but 10% under the stress', x.pLossSh < x.pLossInd && e.scenarios.shared.pLoss < e.portfolio.pLoss, `exact independent ${(100 * x.pLossInd).toFixed(0)}%, shared ${(100 * x.pLossSh).toFixed(0)}%; engine ${pct(e.portfolio.pLoss)}% vs ${pct(e.scenarios.shared.pLoss)}%`);
+  check('Q1 recorded (BT-Q1): "Bets move together" can read SAFER than the baseline: two bets each stake 100, 90% odds, payoff 110 lose money 19% of the time independently but 10% under the stress', x.pLossSh < x.pLossInd && e.scenarios.shared.pLoss < e.portfolio.pLoss, `exact independent ${(100 * x.pLossInd).toFixed(0)}%, shared ${(100 * x.pLossSh).toFixed(0)}%; engine ${pct(e.portfolio.pLoss)}% vs ${pct(e.scenarios.shared.pLoss)}%`);
   const z = simulate(parse('G\n  A: stake 10, odds 50%, payoff 0-100')), r = refSim(parse('G\n  A: stake 10, odds 50%, payoff 0-100'), SEED, 200000);
   const meanPay = (mean(r.bs[0].ev) + 10) / 0.5;
   check('Q2 recorded (BT-Q2): a range with a zero lower bound falls back from log-normal to a normal clipped at 0, so "payoff 0-100" has about a 5% point mass at 0 and a mean above the midpoint', meanPay > 50, `simulated mean payoff ${meanPay.toFixed(1)} vs midpoint 50`);

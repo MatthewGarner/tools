@@ -3,6 +3,7 @@
    as the author's: a basis is how the author classified a reason, never an endorsement. */
 import {classifyReference} from './parse.js';
 import {project,toolName} from './review-model.js';
+import {LABELS,OPTION_ROWS,REVIEW_ROWS} from './labels.js';
 
 export const SUITE_ORIGIN = 'https://tools.matthewgarner.me';
 export const BASIS_WORDS = {observation: 'observation', assumption: 'assumption', model: 'model output', judgement: 'judgement', '': 'not stated'};
@@ -24,7 +25,7 @@ function referenceLine(label, value, ref, role){
 
 export function caseMarkdown(input, {href: liveHref = ''} = {}){
   const m = project(input), out = [], {verdict} = shown(m);
-  const facts = [['Status', STATUS_WORDS[m.status] || m.status], ['Decision owner', m.owner], ['Decision date', m.date]].filter(([, v]) => v);
+  const facts = [[LABELS.status, STATUS_WORDS[m.status] || m.status], [LABELS.owner, m.owner], [LABELS.date, m.date]].filter(([, v]) => v);
   out.push('# ' + text(m.title || 'Decision brief'), '');
   out.push(facts.map(([k, v]) => '**' + k + ':** ' + text(v)).join(' · '), '');
   if(m.headline) out.push('_' + text(m.headline) + '_', '');
@@ -35,7 +36,7 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     out.push('## Options', '');
     for(const o of m.options){
       out.push('### ' + text(o.label), '');
-      for(const [label, key] of [['Expected value or outcome', 'value'], ['What it requires', 'requires'], ['Main downside', 'downside'], ['Conditions that change the choice', 'reconsider']])
+      for(const [label, key] of OPTION_ROWS)
         if(o[key]) out.push('- **' + label + ':** ' + text(o[key]));
       out.push('');
     }
@@ -45,23 +46,23 @@ export function caseMarkdown(input, {href: liveHref = ''} = {}){
     for(const c of m.claims){
       out.push('### ' + text(c.label), '', '**Basis, as the author classifies it:** ' + BASIS_WORDS[c.basis || ''], '');
       if(c.detail) out.push(text(c.detail), '');
-      if(c.qualification) out.push('**Limits:** ' + text(c.qualification), '');
-      if(c.assumptions) out.push('**Still assumed:** ' + text(c.assumptions), '');
+      if(c.qualification) out.push('**' + LABELS.qualification + ':** ' + text(c.qualification), '');
+      if(c.assumptions) out.push('**' + LABELS.assumptions + ':** ' + text(c.assumptions), '');
     }
   }
-  if(m.unresolved) out.push('## Still unresolved', '', text(m.unresolved), '');
-  if(m.reconsider) out.push('## Conditions that change the choice', '', text(m.reconsider), '');
-  if(m.constraints) out.push('## Non-negotiable', '', text(m.constraints), '');
+  if(m.unresolved) out.push('## ' + LABELS.unresolved, '', text(m.unresolved), '');
+  if(m.reconsider) out.push('## ' + LABELS.reconsider, '', text(m.reconsider), '');
+  if(m.constraints) out.push('## ' + LABELS.constraints, '', text(m.constraints), '');
   if(m.reviews.length){
     out.push('## Dated reviews', '');
     for(const r of m.reviews){
       out.push('### ' + text(r.label) + (r.date ? ' (' + text(r.date) + ')' : ''), '');
-      for(const [label, key] of [['What changed', 'change'], ['Implication', 'implication'], ['Decision recorded', 'decision']])
+      for(const [label, key] of REVIEW_ROWS)
         if(r[key]) out.push('- **' + label + ':** ' + text(r[key]));
       out.push('');
     }
   }
-  if(m.reviewBy) out.push('**Review by:** ' + text(m.reviewBy), '');
+  if(m.reviewBy) out.push('**' + LABELS['review-by'] + ':** ' + text(m.reviewBy), '');
   const links = [];
   for(const c of m.claims) if(c.url) links.push(referenceLine(c.label, c.url, c.reference || classifyReference(c.url), 'reason'));
   for(const r of m.reviews){

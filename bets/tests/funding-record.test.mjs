@@ -33,7 +33,7 @@ test('the note preserves the original board and one independently editable Volve
   assert.ok(note.includes('| Translation | Optional | Licence | 4 | +16 |'));
   assert.match(note,/Only after approval/);
   assert.match(note,/Marketing.*\+£26k.*£1k less/);
-  assert.match(note,/5% independent, 10% shared/);
+  assert.match(note,/Independent bets 5% · Bets move together 10%/);
   assert.match(note,/40,000 runs/);
   const figures=blocks(note);
   assert.equal(figures.length,1);
@@ -57,7 +57,7 @@ test('an empty decision keeps the candidates editable without implying that any 
   const note=fundingRecord({source,model,result,risk:risk(result)});
   assert.doesNotMatch(note,/## Chosen set/);
   assert.match(note,/Keep the budget/);
-  assert.match(note,/0% independent, 0% shared/);
+  assert.match(note,/Independent bets 0% · Bets move together 0%/);
   assert.equal(blocks(note)[0].source,source);
   assert.match(explain(result,'£k').why,/No non-empty set/);
 });

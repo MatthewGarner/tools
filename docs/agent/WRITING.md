@@ -27,6 +27,11 @@ bit dry, and happy to say "you".
 - Use a list for things that are parallel, such as views or settings, with the name
   in bold first. Use prose for an argument.
 - Keep the order: what it's for, how to read it, how it works, limits, references.
+- Tools, article embeds, Volvelle and Obsidian show the same figures, so a figure's names
+  are written once: `CONDITIONS` in `bets/format.js`, `LABELS` in `case/labels.js`.
+  `dev/shared-names.test.mjs` fails if one is typed out again. When you rename something a
+  figure shows, do the same for that tool. No test reads sentences, so when you reword an
+  explanation, look for the same idea in `volvelle/` and `dev/volvelle-markdown/`.
 - Call a control by the label on the screen. If the button says **Price a batch**,
   the Method doesn't call it "the batch view".
 - One thing has one name across the page, its export and the catalogue.

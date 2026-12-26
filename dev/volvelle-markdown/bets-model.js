@@ -1,6 +1,6 @@
 import {parse,readRange} from '../../bets/parse.js';
 import {validators} from '../../bets/edit-targets.js';
-import {lossText,warningText} from '../../bets/format.js';
+import {CONDITIONS,lossText,warningText} from '../../bets/format.js';
 import bets from '../../volvelle/figures/bets.js';
 
 export function portfolio(source){
@@ -71,6 +71,6 @@ export function reviewPortfolio(before,after){
  const risk=(sim,key)=>lossText(sim.scenarios[key])??'unavailable';
  const change=key=>risk(a,key)+' → '+risk(b,key);
  const excluded=b.bets.size-b.scoreableCount;
- return 'Portfolio loss chance with independent draws · '+change('independent')+
-  '. With one shared draw · '+change('shared')+'.'+(excluded?' Excluded from runs · '+excluded+'.':'');
+ return 'Portfolio loss chance. '+CONDITIONS.independent.label+' · '+change('independent')+
+  '. '+CONDITIONS.shared.label+' · '+change('shared')+'.'+(excluded?' Excluded from runs · '+excluded+'.':'');
 }

@@ -125,7 +125,7 @@ const PAGES = {
   'rank/index.html': 152_700,
   'flow/index.html': 180_900, // Includes the simulation worker and sequencing code
   'alarm/index.html': 131_500,
-  'case/index.html': 616_700, // Includes multi-page slide delivery
+  'case/index.html': 617_300, // Includes multi-page slide delivery and the field names shared with Volvelle and Obsidian
   'duel/index.html': 93_000,
   'premortem/index.html': 163_000,
   'signal-vs-noise/index.html': 122_800,

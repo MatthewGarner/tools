@@ -38,10 +38,10 @@ test('reject malformed bets and prevent text from changing surrounding grammar',
 test('compare the portfolio in both outcome scenarios without treating a stop condition as a win',()=>{
  const base='Group\n  A: stake 1, odds 0%, payoff 4\n  B: stake 1, odds 0%, payoff 4';
  const stop=changeBet(base,2,{kill:'No volunteers'}).source;
- assert.match(reviewPortfolio(base,stop),/independent draws · 100% → 100%.*shared draw · 100% → 100%/);
+ assert.match(reviewPortfolio(base,stop),/Independent bets · 100% → 100%.*Bets move together · 100% → 100%/);
  // The 40,000 seeded runs give 49% with one shared draw. Preserve the
  // engine's reported result even when the theoretical value is 50%.
- assert.match(reviewPortfolio(base,base.replaceAll('0%','50%')),/independent draws · 100% → 25%.*shared draw · 100% → 49%/);
+ assert.match(reviewPortfolio(base,base.replaceAll('0%','50%')),/Independent bets · 100% → 25%.*Bets move together · 100% → 49%/);
  assert.match(reviewPortfolio(base,base+'\n  C'),/Excluded from runs · 1/);
 });
 

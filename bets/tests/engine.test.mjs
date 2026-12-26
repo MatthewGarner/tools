@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from '../parse.js';
-import {simulate, verdictCopy, verdictParts, markdown, scenarioReading, OUTCOME_SCENARIOS} from '../engine.js';
+import {CONDITIONS} from '../format.js';
+import {simulate, verdictCopy, verdictParts, markdown, scenarioReading} from '../engine.js';
 
 /* Fixture engineered so each audit arm is isolated (Fable review):
    - Near cert  odds 90-100 → certainty via lo≥90 (near-certain WIN)
@@ -138,10 +139,10 @@ test('valid all-zero portfolio remains a finite scored result', () => {
 
 test('scenarioReading supplies declared labels and Median outcome terminology', () => {
   const s = simulate(parse(`G\n  A: stake 25, odds 50%, payoff 100`), {nsim: 32});
-  assert.equal(OUTCOME_SCENARIOS.independent, 'Independent baseline');
-  assert.equal(OUTCOME_SCENARIOS.shared, 'Shared-outcome stress');
+  assert.equal(CONDITIONS.independent.label, 'Independent bets');
+  assert.equal(CONDITIONS.shared.label, 'Bets move together');
   const reading = scenarioReading(s, 'shared');
-  assert.equal(reading.label, 'Shared-outcome stress');
+  assert.equal(reading.label, 'Bets move together');
   assert.equal(reading.medianOutcome, reading.portfolio.p50);
 });
 
@@ -196,8 +197,8 @@ test('markdown carries the honest table, paired assumptions and Median outcome t
   assert.match(md, /Sure loser/);
   assert.match(md, /NO KILL CRITERION/);
   assert.match(md, /£k/);
-  assert.match(md, /Independent baseline/);
-  assert.match(md, /Shared-outcome stress/);
+  assert.match(md, /Independent bets/);
+  assert.match(md, /Bets move together/);
   assert.match(md, /EV P10–P90 \(P50\)/);
   assert.match(md, /flips stop landing/);
   assert.match(md, /Concentration:/);

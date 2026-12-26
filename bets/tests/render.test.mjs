@@ -5,7 +5,6 @@ import {simulate, markdown} from '../engine.js';
 import {renderBoard} from '../render.js';
 import {renderQuadrant} from '../render-quadrant.js';
 import {renderBetsPresentation} from '../render-presentation.js';
-import {PAGE_CONDITIONS} from '../layout.js';
 import {betsDiff, betsDiffView} from '../diff.js';
 
 const COLORS = {ink: '#141b21', muted: '#5b6670', accent: '#c05621', accentInk: '#8e4a1e',
@@ -37,8 +36,8 @@ test('board carries lane names, title, and every slip name', () => {
 test('header carries both named condition readings with P(loses money) and median outcome', () => {
   const svg = renderBoard(model, sim, CTX);
   assert.equal([...svg.matchAll(/lose money/g)].length >= 2, true);
-  assert.match(svg, />Independent baseline</);
-  assert.match(svg, />Shared-outcome stress</);
+  assert.match(svg, />Independent bets</);
+  assert.match(svg, />Bets move together</);
   assert.match(svg, />P50 [−+0]/);
   assert.doesNotMatch(svg, /NET EV/i);
 });
@@ -57,7 +56,7 @@ test('condition readings survive the narrow relayout and accessible summary', ()
   assert.match(svg, /data-condition="independent"/);
   assert.match(svg, /data-condition="shared"/);
   assert.match(svg, /<title id="bets-title">Q3 portfolio<\/title>/);
-  assert.match(svg, /<desc id="bets-desc">Independent baseline:/);
+  assert.match(svg, /<desc id="bets-desc">Independent bets:/);
 });
 
 test('audit badges render for known audits (loser + certainty + no-kill)', () => {
@@ -333,16 +332,4 @@ test('an audit note stops short of the row\u2019s menu', () => {
   const svg = renderBoard(model, sim, {...CTX, edit: true});
   const note = +/<text data-mc="" x="([\d.]+)"[^>]*>Loses at P50</.exec(svg)[1], dots = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>⋯</g)].map(m => +m[1]);
   assert.ok(dots.length === 3 && dots.every(x => note <= x - 12), note + ' against ' + dots);
-});
-
-test('the page passes its own plain names, and every other caller keeps the published ones', () => {
-  for(const draw of [renderBoard, renderQuadrant, renderBetsPresentation]){
-    const plain = draw(model, sim, {...CTX, conditionNames: PAGE_CONDITIONS});
-    assert.match(plain, />Independent bets</); assert.match(plain, />Bets move together</);
-    assert.doesNotMatch(plain, /Independent baseline|Shared-outcome/);
-    assert.match(draw(model, sim, CTX), />Shared-outcome stress</);
-  }
-  const md = markdown(model, sim, '', {conditionNames: PAGE_CONDITIONS});
-  assert.match(md, /Independent bets: Median/); assert.match(md, /Bets move together: Median/);
-  assert.doesNotMatch(md, /baseline|Shared-outcome/);
 });

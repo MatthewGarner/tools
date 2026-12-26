@@ -1,4 +1,5 @@
 import {toolName} from './review-model.js';
+import {LABELS} from './labels.js';
 /* A deck is a measured reading projection of the authored Case. Every field is
    carried into a text block; continuations spend pages rather than shrink type. */
 import {isNumberLabel, portableMeasure} from '../assets/typography.js';
@@ -53,13 +54,13 @@ function planningFields(planning,key) {
 export function caseDeckRecords(model) {
   const authoredClaims=(model.claims||[]).map((claim,i)=>({claim,i})).filter(({claim})=>!(model.exhibits||[]).some(exhibit=>matchesExhibit(claim,exhibit)));
   const claims=authoredClaims.map(({claim,i})=>({key:`claim.${i}`,label:claim.label||claim.id||`Claim ${i+1}`,fields:[
-    field(`claim.${i}.basis`,'Basis',claim.basis),field(`claim.${i}.detail`,'Argument',claim.detail),field(`claim.${i}.qualification`,'Limits',claim.qualification),field(`claim.${i}.assumptions`,'Assumptions',claim.assumptions),field(`claim.${i}.url`,'Exhibit',claim.url?caseLinkLabel(claim.url):'',{href:claim.url}),field(`claim.${i}.captureQualification`,'Reference qualification',claim.captureQualification),...planningFields(planningContext(claim),`claim.${i}.planning`),
+    field(`claim.${i}.basis`,LABELS.basis,claim.basis),field(`claim.${i}.detail`,LABELS.detail,claim.detail),field(`claim.${i}.qualification`,LABELS.qualification,claim.qualification),field(`claim.${i}.assumptions`,LABELS.assumptions,claim.assumptions),field(`claim.${i}.url`,'Exhibit',claim.url?caseLinkLabel(claim.url):'',{href:claim.url}),field(`claim.${i}.captureQualification`,'Reference qualification',claim.captureQualification),...planningFields(planningContext(claim),`claim.${i}.planning`),
   ].filter(Boolean)}));
   const options=(model.options||[]).map((option,i)=>({key:`option.${i}`,label:option.label||option.id||`Option ${i+1}`,fields:[
-    field(`option.${i}.value`,'Value',option.value),field(`option.${i}.requires`,'Requires',option.requires),field(`option.${i}.downside`,'Downside',option.downside),field(`option.${i}.reconsider`,'Reconsider when',option.reconsider),
+    field(`option.${i}.value`,LABELS.value,option.value),field(`option.${i}.requires`,LABELS.requires,option.requires),field(`option.${i}.downside`,LABELS.downside,option.downside),field(`option.${i}.reconsider`,LABELS.reconsider,option.reconsider),
   ].filter(Boolean)}));
   const reviews=(model.reviews||[]).map((review,i)=>({key:`review.${i}`,label:review.label||review.id||`Review ${i+1}`,fields:[
-    field(`review.${i}.date`,'Date',review.date),field(`review.${i}.change`,'What changed',review.change),field(`review.${i}.implication`,'Implication',review.implication),field(`review.${i}.decision`,'Decision',review.decision),field(`review.${i}.previous`,'Previous review',/^(https?:\/\/|\/)/.test(review.previous||'')?caseLinkLabel(review.previous):review.previous,{href:/^(https?:\/\/|\/)/.test(review.previous||'')?review.previous:undefined}),field(`review.${i}.url`,'Exhibit',review.url?caseLinkLabel(review.url):'',{href:review.url}),
+    field(`review.${i}.date`,'Date',review.date),field(`review.${i}.change`,LABELS.change,review.change),field(`review.${i}.implication`,LABELS.implication,review.implication),field(`review.${i}.decision`,LABELS.decision,review.decision),field(`review.${i}.previous`,'Previous review',/^(https?:\/\/|\/)/.test(review.previous||'')?caseLinkLabel(review.previous):review.previous,{href:/^(https?:\/\/|\/)/.test(review.previous||'')?review.previous:undefined}),field(`review.${i}.url`,'Exhibit',review.url?caseLinkLabel(review.url):'',{href:review.url}),
   ].filter(Boolean)}));
   const exhibits=(model.exhibits||[]).map((exhibit,i)=>({key:`exhibit.${i}`,label:exhibit.label||`Exhibit ${i+1}`,fields:[
     field(`exhibit.${i}.lane`,'Group',exhibit.lane),field(`exhibit.${i}.tool`,'Tool',toolName(exhibit.tool)),field(`exhibit.${i}.note`,'Reading',exhibit.note),field(`exhibit.${i}.url`,'Open model',exhibit.url?caseLinkLabel(exhibit.url):'',{href:exhibit.url}),field(`exhibit.${i}.captureQualification`,'Reference qualification',exhibit.captureQualification||(model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))?.captureQualification),...planningFields(planningContext(exhibit)||planningContext((model.claims||[]).find(claim=>matchesExhibit(claim,exhibit))),`exhibit.${i}.planning`),
@@ -100,14 +101,14 @@ export function exportCasePages(model,ctx={}) {
   const overviewFields=[
     field('title','',model.title||'Untitled decision brief',{display:!model.headline,size:model.headline?20:56,role:model.headline?'accent':'ink'}),
     field('headline','',model.headline,{display:true,size:64}),
-    field('question','Question',model.question,{size:25}),
-    field('decision','Authorised',model.decision,{size:30}),
+    field('question',LABELS.question,model.question,{size:25}),
+    field('decision',LABELS.decision,model.decision,{size:30}),
     field('verdict',model.decision?'Judgement':'Decision',model.verdict==='off'?'':model.verdict,{size:28}),
-    field('unresolved','Still open',model.unresolved),
-    field('constraints','Hard constraints',model.constraints),
-    field('reconsider','Reconsider when',model.reconsider),
+    field('unresolved',LABELS.unresolved,model.unresolved),
+    field('constraints',LABELS.constraints,model.constraints),
+    field('reconsider',LABELS.reconsider,model.reconsider),
   ];
-  const railFields=[field('status','Status',model.status),field('owner','Decision owner',model.owner),field('date','Decision date',model.date),field('reviewBy','Review by',model.reviewBy)];
+  const railFields=[field('status',LABELS.status,model.status),field('owner',LABELS.owner,model.owner),field('date',LABELS.date,model.date),field('reviewBy',LABELS['review-by'],model.reviewBy)];
   const overviewPages=[overview];
   const newOverview=()=>{const p=makePage('Decision review',true);overviewPages.push(p);return p;};
   let left=flowFields(overviewFields,{section:'Decision review',x:margin,w:970,page:overview,continuedPage:newOverview});

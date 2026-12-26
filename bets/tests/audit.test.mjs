@@ -127,12 +127,12 @@ test('BT-8 concentration: none for one bet, every bet over the line named, "one 
 
 /* ---------- BT-9, BT-10, BT-11, BT-14, BT-15 ---------- */
 test('BT-9 the wide receipt keeps the whole shared-scenario condition', () => {
-  assert.match(board(LANTERN).replaceAll(' | ', ' '), /If realised wins and losses move together, parameter ranges stay independent/);
+  assert.match(board(LANTERN).replaceAll(' | ', ' '), /Bets win or lose together, while stakes, odds and payoffs still vary separately/);
 });
 test('BT-10 the narrow quadrant describes the scenario the way the board does', () => {
   const m = parse(LANTERN), t = text(renderQuadrant(m, simulate(m), {...CTX, width: 400}));
   assert.doesNotMatch(t, /Whole portfolio moves together/);
-  assert.match(t.replaceAll(' | ', ' '), /If realised wins and losses move together, parameter ranges stay independent/);
+  assert.match(t.replaceAll(' | ', ' '), /Bets win or lose together, while stakes, odds and payoffs still vary separately/);
 });
 test('BT-11 no bare "All figures" without a unit, on board and quadrant', () => {
   const src = 'title: T\nG\n  A: stake 10, odds 50%, payoff 30\n    kill: k', m = parse(src), s = simulate(m);
@@ -182,7 +182,7 @@ test('BT-23 a snapshot in another unit draws no ghost band and says why', () => 
 /* ---------- BT-22 ---------- */
 test('BT-22 Markdown prints the board\'s figures', () => {
   const m = parse(LANTERN), s = simulate(m), md = markdown(m, s, '');
-  assert.match(md, /Independent baseline: Median outcome \*\*\+10 £k\*\* \[−360 to \+390\]/);
+  assert.match(md, /Independent bets: Median outcome \*\*\+10 £k\*\* \[−360 to \+390\]/);
   assert.match(md, /−11 to \+29 \(\+6\)/, 'Publisher EV row (stepped to its trio)');
   assert.match(md, /\| \+69 to \+167 \(\+113\) \|/, 'Referral EV row');
   assert.doesNotMatch(md, /[−+]\d+–[−+]\d+/, 'no dash between two signed numbers');

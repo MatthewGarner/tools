@@ -205,7 +205,7 @@ async function recordReview(page,engine,tool){
   await part.getByLabel('By date').fill('2027-02-26');
   proposed=source.replace('40-55%','35-45%').replace('No lift','No lift by 2027-02-26');
  }else{
-  await part.getByLabel('Still open').fill('An invitation limit.');
+  await part.getByLabel('Still unresolved').fill('An invitation limit.');
   await button('Update figure').click();
   assert.equal(await text.inputValue(),source.replace('A wider launch.','An invitation limit.'));
   await button('Undo').click();
@@ -216,7 +216,7 @@ async function recordReview(page,engine,tool){
   await part.getByLabel('What changed').fill('More readers returned.');
   await button('Add review to draft').click();
   assert.match(await alert.textContent(),/what it means/);
-  await part.getByLabel('What this means').fill('Check a second cohort.');
+  await part.getByLabel('Implication').fill('Check a second cohort.');
   proposed=source+'\n\nreview follow-up: Retention\n  date: 2027-02-26\n  change: More readers returned.\n  implication: Check a second cohort.';
  }
  assert.ok(await picker.isDisabled());
@@ -226,13 +226,13 @@ async function recordReview(page,engine,tool){
  assert.equal(await text.inputValue(),proposed);
  if(!bets){
   assert.equal(await picker.inputValue(),'review:follow-up');
-  assert.match(await part.locator('.context').innerText(),/More readers returned.*\s+What this means · Check a second cohort/);
+  assert.match(await part.locator('.context').innerText(),/More readers returned.*\s+Implication · Check a second cohort/);
   await picker.selectOption('review:first');
   assert.match(await part.locator('.context').innerText(),/Keep it private/);
   await picker.selectOption('review:follow-up');
  }
  await button('Review changes').click();
- assert.match(await part.locator('.changes').innerText(),bets?/independent draws.*shared draw/:/original decision stays/);
+ assert.match(await part.locator('.changes').innerText(),bets?/Independent bets.*Bets move together/:/original decision stays/);
  assert.ok(await page.evaluate(()=>note===originalNote));
  await reviewSizes(page,part,engine,tool);
  await button('Cancel').click();
