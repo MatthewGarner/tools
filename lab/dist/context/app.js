@@ -1,4 +1,5 @@
 import {attachCardDrag} from '../shared/drag.js';
+import {read,parts} from './pass.js';
 import {mountExperiment} from '../model-kit/session.js';
 import {definition} from '../../../embed/definitions/lab-context.js';
 import {e} from '../../../embed/definitions/_lab.js';
@@ -23,6 +24,6 @@ function bind({root,state,change}){
  root.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('change',()=>{const next=structuredClone(state),{field,index}=input.dataset,value=input.hasAttribute('data-boolean')?input.value==='true':field==='unknown'?input.value:Number(input.value);if(index!==undefined&&index!=='')next[field][field==='capacities'?Number(index):index]=value;else next[field]=value;change(next,'Fact or assumption changed.');}));
  root.querySelectorAll('[data-query]').forEach(input=>input.addEventListener('change',()=>{const next=structuredClone(state),id=input.dataset.query;next.queries=input.checked?[...next.queries,id]:next.queries.filter(v=>v!==id);change(next,'Source requests changed.');}));
  // A designated pointer handle leaves the priority select usable and supports touch.
- return attachCardDrag({root,onDrop:({itemId,dropId})=>{const [layer,id]=itemId.split(':'),[targetLayer,targetId]=dropId.split(':');if(layer!==targetLayer)return;change(prioritize(state,Number(layer),id,state.orders[Number(layer)].indexOf(targetId)),'Fact priority moved.');}});
+ return attachCardDrag({root,onDrop:({itemId,dropId})=>{const [layer,id]=itemId.split(':'),[targetLayer,targetId]=dropId.split(':');if(layer!==targetLayer)return;change(prioritize(state,Number(layer),id,state.orders[Number(layer)].indexOf(targetId)),'Fact priority moved.',itemId);}});
 }
-await mountExperiment({route:'context',definition,render,bind,describe});
+await mountExperiment({route:'context',definition,render,bind,describe,motion:{read,parts}});

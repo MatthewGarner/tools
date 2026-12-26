@@ -1,3 +1,4 @@
+import {read,parts} from './unlock.js';
 import {mountExperiment} from '../model-kit/session.js';
 import {attachCardDrag} from '../shared/drag.js';
 import {definition} from '../../../embed/definitions/lab-possibilities.js';
@@ -20,7 +21,7 @@ const update=(edit,message)=>{const next=structuredClone(state);edit(next);chang
 const click=event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.add)change(moveTask(state,b.dataset.add,state.plan.length),'Task added to the sequence.');if(b.dataset.plan)update(s=>{s.plan=[...PLANS[b.dataset.plan]];},'Example sequence loaded.');if(b.dataset.move)change(moveTask(state,b.dataset.move,Number(b.dataset.index)),'Task reordered.');if(b.dataset.remove)update(s=>{s.plan=s.plan.filter(id=>id!==b.dataset.remove);},'Task removed from the sequence.');};
 const input=event=>{const el=event.target;if(el.id==='poss-demand')update(s=>{s.demand=el.value;},'Demand changed. Both sequences use the same situation.');if(el.id==='poss-budget')update(s=>{s.budget=Number(el.value);},'Effort budget changed.');if(el.dataset.cost)update(s=>{s.costs[el.dataset.cost]=Number(el.value);},'Effort estimate changed.');};
 root.addEventListener('click',click);root.addEventListener('change',input);
-const drag=attachCardDrag({root,onDrop:({itemId,dropId})=>{const index=Number(dropId),from=state.plan.indexOf(itemId);change(moveTask(state,itemId,from>=0&&from<index?index-1:index),'Task moved in the sequence.');}});
+const drag=attachCardDrag({root,onDrop:({itemId,dropId})=>{const index=Number(dropId),from=state.plan.indexOf(itemId);change(moveTask(state,itemId,from>=0&&from<index?index-1:index),'Task moved in the sequence.',itemId);}});
 return()=>{drag();root.removeEventListener('click',click);root.removeEventListener('change',input);};
 }
-await mountExperiment({route:'possibilities',definition,render,bind,describe});
+await mountExperiment({route:'possibilities',definition,render,bind,describe,motion:{read,parts}});

@@ -679,12 +679,36 @@ const CHANGES = {
     act: page => page.locator('#run').evaluate(el => el.click()),
     read: () => ({using: document.querySelectorAll('.person.adopted').length, reaching: document.querySelectorAll('.reach').length}),
     holds: seen => [['the rounds play in order', [...new Set(seen.map(f => f.using))].join() === '4,5,8,9,12']], ends: f => f.using === 12 && !f.reaching},
+  /* `steady`: the first change on a page must not push the board down with its message */
+  'lab/dist/context': {path: '/lab/context/', at: '.context-chain', draws: '.context-chain', ms: 1600, steady: true,
+    act: page => page.locator('#context-decision-first').evaluate(el => el.click()),
+    read: () => ({off: [0, 1, 2].map(i => Math.round(new DOMMatrix(getComputedStyle(document.querySelector(`[data-drag-id="${i}:blocker"]`)).transform).f)), says: document.querySelector('[data-drag-id="1:blocker"] small').textContent, choice: document.querySelector('[data-context-choice]').textContent}),
+    holds: (seen, screen) => [['the blocker climbs in one report after another', new Set(seen.map(f => f.off[0])).size >= 4 && seen.some(f => !f.off[0] && f.off[2]) && seen.every(f => f.off[2] || !f.off[1])], ['a report says so once the fact has moved', seen.some(f => f.off[1] && f.says === 'Does not fit') && seen.at(-1).says === 'Carried forward'],
+      ...(screen === 'computer' ? [['the decision answers last', seen.every(f => f.choice === 'launch' || !f.off[2])]] : [])], ends: f => !f.off[2] && f.says === 'Carried forward'},
+  'lab/dist/possibilities': {path: '/lab/possibilities/', at: '.poss-plan', draws: '.poss-plan', ms: 2000, steady: true,
+    act: page => page.locator('#poss-enable').evaluate(el => el.click()),
+    read: () => ({first: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.poss-step[data-drag-id=data]')).transform).f), last: document.querySelector('.poss-step[data-drag-id=alerts]') && +getComputedStyle(document.querySelector('.poss-step[data-drag-id=alerts]')).opacity, tasks: ['permission', 'connection', 'self'].map(id => document.querySelector(`.poss-task[data-drag-id=${id}]`).className.split(' ').at(-1)).join()}),
+    holds: (seen, screen) => [['the kept step slides up', new Set(seen.map(f => f.first)).size >= 4], ['new steps arrive', seen.some(f => f.last > 0 && f.last < 1)],
+      ...(screen === 'computer' ? [['finished steps open the tasks that need them, in order', [...new Set(seen.map(f => f.tasks))].join(' ') === 'reachable,reachable,locked completed,reachable,locked completed,completed,locked completed,completed,completed']] : [])], ends: f => !f.first && f.last === 1},
+  'lab/dist/predictions': {path: '/lab/predictions/', at: '.signal-board', draws: '.signal-board', ms: 2000, steady: true,
+    act: page => page.locator('#all-mixed').evaluate(el => el.click()),
+    read: () => ({x: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(document.querySelector('[data-drag-id="23"]')).transform)), kept: getComputedStyle(document.querySelector('[data-drag-id="0"]')).transform, group: document.querySelector('[data-drag-id="23"]').closest('[data-drop-id]').dataset.dropId, line: document.querySelector('.chart path').getAttribute('d')}),
+    holds: (seen, screen) => [['participants cross to the other group', new Set(seen.filter(f => f.group === 'private').map(f => f.x)).size >= 4], ['those who stay do not move', seen.every(f => f.kept === 'none')], ...(screen === 'computer' ? [['the price line settles into its new course', new Set(seen.map(f => f.line)).size >= 5]] : [])], ends: f => f.group === 'private' && !f.x},
+  'lab/dist/knowledge': {path: '/lab/knowledge/', at: '#schedule', draws: '#schedule', ms: 1500, steady: true,
+    act: page => page.locator('[data-template=relay]').evaluate(el => el.click()),
+    read: () => { const all = document.querySelectorAll('.training-block'); return {wide: parseFloat(all[0].style.width), second: all[1] ? +getComputedStyle(all[1]).opacity : -1, count: all.length}; },
+    holds: seen => [['the first period shortens', between(seen.map(f => f.wide), 25, 12.5) >= 4], ['the second arrives after it', seen.some(f => f.second > 0 && f.second < 1) && seen.every(f => f.second <= 0 || f.wide < 24)]], ends: f => f.wide === 12.5 && f.second === 1},
+  'lab/dist/exceptions': {path: '/lab/exceptions/', at: '.board', draws: '.board', ms: 1600, steady: true,
+    act: page => page.locator('#advance').evaluate(el => el.click()),
+    read: () => { const card = document.querySelector('[data-drag-id=export]'), next = document.querySelector('[data-drag-id=audit]'); return {far: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(card).transform)), lane: card.closest('[data-drop-id]').dataset.dropId, next: next ? +getComputedStyle(next).opacity : -1}; },
+    holds: (seen, screen) => [...(screen === 'computer' ? [['an expired request travels to its lane', new Set(seen.filter(f => f.lane === 'retired').map(f => f.far)).size >= 4]] : []), ['the new request arrives', seen.some(f => f.next > 0 && f.next < 1)]], ends: f => f.lane === 'retired' && !f.far && f.next === 1},
 };
 for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await Promise.all(SCREENS.map(async ([screen, opts]) => {
   const label = tool.split('/').at(-1) + ' (' + screen + '): ', {page, errors} = await open(change.path, opts);
   await page.waitForSelector(change.at); await change.before?.(page);
   const show = where => page.evaluate(([sel, where]) => { if(where) document.querySelector(sel).scrollIntoView({block: 'center'}); else scrollTo(0, 0); }, [change.at, where]);
   await show(true); await page.waitForTimeout(300);
+  const top = () => page.evaluate(sel => Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY), change.at), stood = await top();
   if(screen === 'phone'){
     /* out of sight, it waits */
     await show(false);
@@ -693,14 +717,15 @@ for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await
       const waited = await frames(page, change.read, () => change.act(page), 900);
       check(label + 'out of sight, it waits at the start', !change.ends(waited.at(-1)));
       const seen = await frames(page, change.read, () => show(true), change.ms);
-      for(const [what, ok] of change.holds(seen))check(label + what, ok);
+      for(const [what, ok] of change.holds(seen, screen))check(label + what, ok);
     }else{ await show(true); await frames(page, change.read, () => change.act(page), change.ms); }
   }else{
     const seen = await frames(page, change.read, () => change.act(page), change.ms);
     if(screen === 'reduced motion') check(label + 'it lands at once', new Set(seen.map(f => JSON.stringify(f))).size <= 2);
-    else for(const [what, ok] of change.holds(seen)) check(label + what, ok);
+    else for(const [what, ok] of change.holds(seen, screen)) check(label + what, ok);
   }
   check(label + 'it ends on the new result', change.ends(await page.evaluate('(' + change.read + ')()')));
+  if(change.steady) check(label + 'its message does not push the page about', Math.abs(await top() - stood) <= 1);
   check(label + 'no console errors', errors.length === 0);
   const left = await remains(page, change.draws);
   check(label + 'the drawing is left as authored', !/translate\(-?[\d.]+px|class="[^"]*(passing|reach)|stroke-dashoffset|transition/.test(left));

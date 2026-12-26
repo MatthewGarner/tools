@@ -55,7 +55,8 @@ export const FILTER_TOOLS = {
   'tool-shell-pages-3.mjs': ['timeline','case','premortem','gauge','signal-vs-noise'],
   'tool-shell-pages-4.mjs': ['energy/cycles','energy/risk','energy/frequency','energy/merit-order'],
   'motion.mjs': ['alarm','flow','energy/merit-order','timeline','tree','why','roadmap','map','bets','gauge','wardley','energy/risk','energy/cycles','duel','signal-vs-noise','premortem',
-    'lab/dist/reliability','lab/dist/flexibility','lab/dist/accuracy','lab/dist/adoption'],
+    'lab/dist/reliability','lab/dist/flexibility','lab/dist/accuracy','lab/dist/adoption',
+    'lab/dist/context','lab/dist/possibilities','lab/dist/predictions','lab/dist/knowledge','lab/dist/exceptions'],
 };
 const all = TOOL_ROOTS;
 export const SUITE_TOOLS = {
