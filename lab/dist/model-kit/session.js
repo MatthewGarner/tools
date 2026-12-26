@@ -3,10 +3,11 @@ import {prepareArticleModel,readArticleRaw} from '../shared/article-import.js';
 import {readStore,writeStore,downloadText} from '../shared/utils.js?v=0.24.0';
 import {validateState} from '../../../embed/core/schema.js';
 import {encodeArticleFragment} from '../../../embed/core/codec.js';
+import {mountChange} from '/assets/change.js';
 import {validateSession,readExperiment,portableExperiment} from './session-state.js';
 
 const copy = value => structuredClone(value);
-export async function mountExperiment({route,definition,render,bind,describe}) {
+export async function mountExperiment({route,definition,render,bind,describe,motion}) {
   const key='thinking-lab:'+route+':v1', transient=location.hash.startsWith('#article:');
   await prepareArticleModel(route,key);
   mountShell({active:route});
@@ -33,7 +34,12 @@ export async function mountExperiment({route,definition,render,bind,describe}) {
       return true;
     }catch {report('Browser storage is unavailable. Export JSON or copy a link to keep this experiment.');return false;}
   }
-  function paint(){
+  const moving=mountChange(app);
+  app.addEventListener('pointerdown',event=>{if(event.target.closest('[data-drag-handle]'))moving.finish();},true);
+  let shown=null;
+  // `held` is a card the reader has just put down: it is already where it belongs.
+  function paint(held){
+    const was=shown&&motion?.read(root),before=shown;
     cleanup();
     // Replacing the view must retain disclosure state so an assumption edit
     // does not hide its own input or move focus out of the working surface.
@@ -51,15 +57,17 @@ export async function mountExperiment({route,definition,render,bind,describe}) {
     const target=focus&&document.getElementById(focus);
     if(target){target.focus({preventScroll:true});if(selection?.[0]!==null&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...selection);}catch{}}
     app.dataset.experimentReady='true';
+    shown=copy(session.state);
+    if(was)moving.play(motion.parts({root,was,before,after:copy(session.state),held}));
   }
-  function commit(next,text){
+  function commit(next,text,held){
     try {
       const valid=validateSession(definition,next);
       if(JSON.stringify(valid)===JSON.stringify(session)){message=text||'No change.';save();paint();return;}
-      past.push(copy(session));past=past.slice(-40);future=[];session=valid;message=text||'Experiment updated.';save();paint();
+      past.push(copy(session));past=past.slice(-40);future=[];session=valid;message=text||'Experiment updated.';save();paint(held);
     }catch(error){report(error.message);}
   }
-  function change(next,text){commit({state:next,pinned:session.pinned},text);}
+  function change(next,text,held){commit({state:next,pinned:session.pinned},text,held);}
   app.querySelector('#experiment-undo').onclick=()=>{if(!past.length)return;future.push(copy(session));session=past.pop();message='Change undone.';save();paint();};
   app.querySelector('#experiment-redo').onclick=()=>{if(!future.length)return;past.push(copy(session));session=future.pop();message='Change restored.';save();paint();};
   app.querySelector('#experiment-pin').onclick=()=>commit({...session,pinned:copy(session.state)},'Comparison pinned. It stays while you change the model.');
