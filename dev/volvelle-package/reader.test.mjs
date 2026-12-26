@@ -137,7 +137,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' · enhance rendered M
  assert.equal(await page.locator('#slot code').textContent(),'<script>never()</script>');
  assert.equal(await page.locator('#slot script').count(),0);
  await page.evaluate(()=>{stopNew();stopLoaded()});
- for(const [tool,field,value] of [['bets','Stake · £k','12.5'],['case','Still open','Invite a second cohort']]){
+ for(const [tool,field,value] of [['bets','Stake · £k','12.5'],['case','Still unresolved','Invite a second cohort']]){
   const slot=page.locator('#slot');
   const loadedEditor=()=>[...loaded].some(name=>name.endsWith('/volvelle-markdown/'+tool+'.js'));
   assert.equal(loadedEditor(),false);

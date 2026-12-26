@@ -21,8 +21,8 @@ test('Copy render is a fixed 1920×1080 summary; it is filled before anything is
   assert.equal(+total, 24);
   assert.ok(+shown > 6, 'more than the old six-card limit are shown when they fit: ' + shown);
   assert.ok(svg.includes('+' + rest + ' more bets not shown here'), 'the plate says what it left out');
-  assert.match(svg, />Independent baseline</);
-  assert.match(svg, />Shared-outcome stress</);
+  assert.match(svg, />Independent bets</);
+  assert.match(svg, />Bets move together</);
   assert.match(svg, /median outcome/);
   assert.doesNotMatch(svg, /NET EV/);
   assert.match(svg, /Flagged but not shown: no kill criterion B\d\d/);
@@ -122,6 +122,6 @@ test('a complete portfolio omits selection narration but keeps its outcome readi
     `  Bet ${i}: stake 10, odds 40-60%, payoff 30-50\n    kill: Stop after the pilot`).join('\n'));
   const svg = renderBetsPresentation(model, simulate(model), {colors:COLORS, measure});
   assert.doesNotMatch(svg, /bets shown|more bets?|Not scored/);
-  assert.match(svg, />Independent baseline</);
-  assert.match(svg, />Shared-outcome stress</);
+  assert.match(svg, />Independent bets</);
+  assert.match(svg, />Bets move together</);
 });

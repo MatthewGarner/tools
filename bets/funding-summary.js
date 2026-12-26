@@ -1,4 +1,4 @@
-import {NSIM_TEXT,lossText} from './format.js';
+import {CONDITIONS,NSIM_TEXT,lossText} from './format.js';
 
 const stakeFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:6});
 const netFormat=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
@@ -14,7 +14,7 @@ export const list=set=>set.size?set.selected.map(r=>r.label).join(', '):'no bets
 
 export const rules='Maximise expected net return from whole bets. Multiply mean success probability by mean gross payoff, then subtract the fixed stake once. Unspent budget earns zero. Ties favour lower spend, fewer bets, then source order.';
 export const ranges='Odds use a normal distribution limited to 0–100%. Positive payoff ranges use a log-normal distribution. A range starting at zero uses a normal distribution floored at zero. Each range gives the central 90% before limits. The board shows median estimates, which can differ from these means.';
-export const stress=NSIM_TEXT+' runs per set. Independent wins use separate draws. Shared wins use one draw for all bets, while odds and payoff ranges still vary independently. This tests co-movement. It does not change the ranking.';
+export const stress=NSIM_TEXT+' runs per set. "'+CONDITIONS.independent.label+'" uses a separate draw for each bet. "'+CONDITIONS.shared.label+'" uses one draw for all of them, while odds and payoff ranges still vary separately. This is a stress test. It does not change the ranking.';
 export const constraints='A prerequisite commits both stakes. It never makes one success depend on another. Groups and kill criteria carry no weight.';
 
 export function explain(result,unit){

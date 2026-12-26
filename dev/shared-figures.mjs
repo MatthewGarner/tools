@@ -15,7 +15,7 @@ export const SHARED_FILES = {
   bets: ['diff.js', 'edit-targets.js', 'editor.js', 'engine.js', 'face-house.js', 'format.js', 'funding-inputs.js',
     'funding-record.js', 'funding-view.js', 'funding.js', 'layout.js', 'paint.js', 'parse.js', 'render-quadrant.js',
     'render.js', 'sim-memo.js'],
-  case: ['edit-targets.js', 'editor.js', 'parse.js', 'planning-context.js', 'render.js', 'review-model.js'],
+  case: ['edit-targets.js', 'editor.js', 'labels.js', 'parse.js', 'planning-context.js', 'render.js', 'review-model.js'],
   map: ['diff.js', 'edit-targets.js', 'editor.js', 'face-house.js', 'handoff.js', 'layout.js', 'parse.js',
     'readout.js', 'render.js', 'zone-map.js', 'zones.js'],
   paths: ['edit-targets.js', 'editor.js', 'explore.js', 'face-house.js', 'handoff-roadmap.js', 'layout-tree.js',

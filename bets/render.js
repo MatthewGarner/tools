@@ -77,7 +77,7 @@ function renderWide(model, sim, ctx){
   const c = ctx.colors, measure = ctx.measure || ((s) => String(s).length * 7);
   const compare = ctx.compare || null, edit = !!ctx.edit;
   const {flat, flagged, totalStake, elo, ehi, pf, conc} = prep(model, sim);
-  const conditions = conditionReadings(sim, ctx.conditionNames);
+  const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure});
   /* Name, quote, exposure and audit annotation each own a non-overlapping
@@ -267,7 +267,7 @@ function renderNarrow(model, sim, ctx){
     {x: pad, y: r2(top), w: inner, h: 44, bg: c.bg},
     {kind, line, raw: '', label: aria});
   const {flat, flagged, totalStake, elo, ehi, pf, conc} = prep(model, sim);
-  const conditions = conditionReadings(sim, ctx.conditionNames);
+  const conditions = conditionReadings(sim);
   conditions.pending = !!sim.pendingAll;
   const plan = boardPlan(model, sim, {measure, nameWidth: inner, killWidth: inner});
   const ex = (v, x0, w) => x0 + (v - elo) / (ehi - elo || 1) * w;

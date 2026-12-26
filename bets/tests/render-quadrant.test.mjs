@@ -94,7 +94,7 @@ test('paired condition receipt and accessible structured summary survive both wi
   for(const svg of [renderQuadrant(model, sim, CTX), renderQuadrant(model, sim, {...CTX, width: 390})]){
     assert.match(svg, /data-condition="independent"/);
     assert.match(svg, /data-condition="shared"/);
-    assert.match(svg, />Shared-outcome stress</);
+    assert.match(svg, />Bets move together</);
     assert.match(svg, /<title id="bets-quadrant-title">Q3 portfolio<\/title>/);
     assert.match(svg, /<desc id="bets-quadrant-desc">Risk-return view\./);
   }

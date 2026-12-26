@@ -2,6 +2,7 @@
 import {esc, wrapText} from '../assets/svg.js';
 import {schemeColors} from '../assets/chapter-schemes.js';
 import {project,toolName} from './review-model.js';
+import {OPTION_ROWS,REVIEW_ROWS} from './labels.js';
 import {isNumberLabel, portableMeasure} from '../assets/typography.js';
 import {fontStack, resolveTypography} from '../assets/chapter-fonts.js';
 
@@ -51,7 +52,7 @@ export function renderReview(input,ctx={},opts={}){
     if(!m.options.length)y=block('Add the options that you are considering. Describe the trade-offs in your own words.',P,y,I,18,{color:c.muted})+24;
     else if(phone){
       for(const o of m.options){const start=y;line(y);y=block(o.label,P,y+18,I,30,{display:true})+12;
-        for(const [label,key] of [['Expected value / outcome','value'],['What must be true','requires'],['Main downside','downside'],['What changes the choice','reconsider']])if(o[key]){y=micro(label,P,y)+6;y=block(o[key],P,y,I,16)+18;}
+        for(const [label,key] of OPTION_ROWS)if(o[key]){y=micro(label,P,y)+6;y=block(o[key],P,y,I,16)+18;}
         hit('option',o.id,o.label,start,y-start);y+=12;
       }
     }else{
@@ -61,7 +62,7 @@ export function renderReview(input,ctx={},opts={}){
         let high=y;
         options.forEach((o,i)=>{const x=P+labelW+gap+i*cw;high=Math.max(high,block(o.label,x,y,cw-20,30,{display:true,color:opts.selected==='option:'+o.id?c.accent:c.ink}));});
         y=high+22;line(y);
-        for(const [label,key] of [['Expected value / outcome','value'],['What must be true','requires'],['Main downside','downside'],['What changes the choice','reconsider']]){
+        for(const [label,key] of OPTION_ROWS){
           if(!options.some(o=>o[key]))continue;
           const start=y;y+=20;high=block(label,P,y,labelW,14,{color:c.muted});
           options.forEach((o,i)=>{high=Math.max(high,block(o[key]||'Not stated',P+labelW+gap+i*cw,y,cw-20,key==='value'?22:16,{weight:key==='value'?600:400,color:o[key]?c.ink:c.muted}));});
@@ -75,7 +76,7 @@ export function renderReview(input,ctx={},opts={}){
     for(const r of m.reviews){const start=y;line(y);y+=22;const margin=phone?0:126;
       if(phone)y=micro(r.date||'Undated',P,y)+12;else micro(r.date||'Undated',P,y,110);
       y=block(r.label,P+margin,y,I-margin,34,{display:true})+16;
-      for(const [label,key] of [['Changed','change'],['Implication','implication'],['Decision','decision']])if(r[key]){y=micro(label,P+margin,y,I-margin)+7;y=block(r[key],P+margin,y,I-margin,17)+18;}
+      for(const [label,key] of REVIEW_ROWS)if(r[key]){y=micro(label,P+margin,y,I-margin)+7;y=block(r[key],P+margin,y,I-margin,17)+18;}
       if(r.previous||r.url)y=block('Captured references available',P+margin,y,I-margin,14,{color:c.accent})+16;
       hit('review',r.id,r.label,start,y-start);y+=16;
     }

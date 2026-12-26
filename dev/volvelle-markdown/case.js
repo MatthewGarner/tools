@@ -1,16 +1,10 @@
 import {parse} from '../../case/parse.js';
+import {labelFor} from '../../case/labels.js';
 import {briefSections,changeBrief,reviewBrief} from './case-model.js';
 import {el} from './review.js';
 import {selection,fields} from './selection.js';
 export {css} from './selection.js';
 
-const labels={
- headline:'Headline',status:'Status',decision:'Authorised now',unresolved:'Still open',verdict:'Verdict',
- question:'Question',date:'Decision date',owner:'Owner','review-by':'Review by',reconsider:'Reconsider if',
- constraints:'Constraints',value:'Value',requires:'Requires',downside:'Downside',basis:'Basis',detail:'Detail',
- qualification:'Qualification',assumptions:'Assumptions',change:'What changed',implication:'What this means'
-};
-const reviewLabels={label:'Review title',date:'Review date',decision:'Decision at this review'};
 const choices=options=>options.map(v=>[v,v?v[0].toUpperCase()+v.slice(1):'Unstated']);
 const select={status:choices(['open','decided','parked']),basis:choices(['','observation','assumption','model','judgement'])};
 
@@ -25,7 +19,7 @@ export const start=selection({
   if(record.kind==='review'){
    for(const name of ['change','implication','decision'])if(record[name]){
     const line=el(context,'p');
-    el(line,'b',(reviewLabels[name]||labels[name])+' · ');
+    el(line,'b',labelFor(name,'review')+' · ');
     el(line,'span',record[name]);
    }
    if(!record.change&&!record.implication&&!record.decision)el(context,'p',record.label);
@@ -39,7 +33,7 @@ export const start=selection({
    update.textContent='Add review to draft';
   }
   for(const name of keys){
-   const label=review&&reviewLabels[name]||labels[name]||(record.kind==='claim'?'Claim':'Option');
+   const label=labelFor(name,review?'review':record.kind==='claim'?'claim':'option');
    const value=record[name==='review-by'?'reviewBy':name]??'';
    const short=['date','owner','review-by'].includes(name);
    const input=field(name,label,value,select[name]??(short?'input':'textarea'));

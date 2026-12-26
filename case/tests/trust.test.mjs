@@ -195,6 +195,6 @@ test('C-R1: the audit messy case document gives exactly one warning, and the Mar
   assert.equal(m.warnings.length, 1);
   assert.match(m.warnings[0], /^line 22: url "see confluence page/);
   const md = caseMarkdown(m);
-  assert.match(md, /- \*\*What it requires:\*\* 3 engineers x 10 weeks/);
+  assert.match(md, /- \*\*What must be true:\*\* 3 engineers x 10 weeks/);
   assert.match(md, /- \*\*Main downside:\*\* trader trust in auto-rebids/);
 });

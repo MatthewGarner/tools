@@ -50,7 +50,7 @@ test('the inline case keeps the decision separate from unresolved work, evidence
  assert.match(brief,/data-accent="#234567"/);
  assert.doesNotMatch(brief,/Instrument Serif|<only>|Keep the pilot private/);
  assert.match(brief,/Approve &lt;only&gt; &amp; fund/);
- for(const field of ['Still open','A wider launch','Observation','One cohort','Assumption','Review by 2027-02-26'])assert.ok(brief.includes(field),field);
+ for(const field of ['Still unresolved','A wider launch','Observation','One cohort','Assumption','Review by 2027-02-26'])assert.ok(brief.includes(field),field);
  assert.match(draw('review'),/Keep the pilot private/);
  assert.match(draw('compare'),/Preserve the current/);
 });

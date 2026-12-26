@@ -1,6 +1,7 @@
 import {applyFigureType} from '../assets/palette-wiring.js';
 import {download,slugify} from '../assets/app-common.js';
 import {createSimSequencer} from '../assets/sim-sequencer.js';
+import {CONDITIONS} from './format.js';
 import {runSimulations} from './sim-memo.js';
 import {candidates,chooseFunding,fundedModel,selectFunding} from './funding.js';
 import {explain,stakeText,netText,withUnit,rules,ranges,stress,constraints,riskReading} from './funding-summary.js';
@@ -128,7 +129,7 @@ const markup=`<style>#fund .ledger td:not(:first-child),#fund .pick-set label sp
       <p class="alternative"></p>
       <h3>What if the bets move together?</h3>
       <table class="risk">
-        <thead><tr><th scope="col">Loss risk</th><th scope="col">Independent</th><th scope="col">Shared</th></tr></thead>
+        <thead><tr><th scope="col">Loss risk</th><th scope="col">${CONDITIONS.independent.label}</th><th scope="col">${CONDITIONS.shared.label}</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="risk-status" role="status"></p>

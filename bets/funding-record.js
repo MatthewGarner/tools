@@ -1,5 +1,5 @@
 import {markdownBlock} from '../assets/markdown-block.js';
-import {mdEscape} from './format.js';
+import {CONDITIONS,mdEscape} from './format.js';
 import {fundedModel,selectFunding} from './funding.js';
 
 import {list,withUnit,stakeText,netText,explain,rules,stress,constraints,ranges} from './funding-summary.js';
@@ -60,7 +60,7 @@ export function fundingRecord({model,source,result,risk,reason,mask}){
   if(check)lines.push('',mdEscape(check));
   if(risk){
     for(const [i,set] of [best,next].entries())if(set)
-      lines.push('',(i?(custom?'Model recommendation':'Next best'):'Chosen set')+' loss risk · '+risk[i].independent+' independent, '+risk[i].shared+' shared.');
+      lines.push('',(i?(custom?'Model recommendation':'Next best'):'Chosen set')+' loss risk · '+CONDITIONS.independent.label+' '+risk[i].independent+' · '+CONDITIONS.shared.label+' '+risk[i].shared+'.');
     lines.push('',stress);
   }else lines.push('','Loss simulations unavailable.');
   lines.push('','## Funding rules','',rules,'',constraints,'',

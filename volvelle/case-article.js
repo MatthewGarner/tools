@@ -1,5 +1,6 @@
 import {article} from './article-drawing.js';
 import {project,toolName} from '../case/review-model.js';
+import {LABELS} from '../case/labels.js';
 
 const sentence=value=>value.charAt(0).toUpperCase()+value.slice(1);
 
@@ -32,7 +33,7 @@ export function caseArticle(input,ctx){
  let y=header(kicker,title,info);
  if(question)y=block(p,y-6,question,span,{...quiet,size:15})+16;
  // The solid point is the recorded decision. The hollow point is still open.
- const steps=[[m.status==='decided'?'Decided':'Decision',m.decision,true],['Still open',m.unresolved,false]].filter(s=>s[1]);
+ const steps=[[m.status==='decided'?'Decided':'Decision',m.decision,true],[LABELS.unresolved,m.unresolved,false]].filter(s=>s[1]);
  for(const [i,[tag,value,solid]] of steps.entries()){
   description.push(tag+' · '+value);
   const top=y;
@@ -72,8 +73,8 @@ export function caseArticle(input,ctx){
   for(const o of m.options){
    // Brief normally summarises the outcome. An option can instead have
    // only requirements or trade-offs. Don't erase those behind its name.
-   const facts=o.value?[o.value]:[o.requires&&'Requires · '+o.requires,o.downside&&'Downside · '+o.downside,
-    o.reconsider&&'Reconsider if · '+o.reconsider].filter(Boolean);
+   const facts=o.value?[o.value]:[o.requires&&LABELS.requires+' · '+o.requires,o.downside&&LABELS.downside+' · '+o.downside,
+    o.reconsider&&LABELS.reconsider+' · '+o.reconsider].filter(Boolean);
    description.push(o.label,...facts);
    const inset=small||!facts.length?0:Math.round(span*.36);
    const top=y+6;
@@ -84,14 +85,14 @@ export function caseArticle(input,ctx){
   }
   y+=10;
  }
- for(const [key,value] of [['Constraints',m.constraints],['Reconsider if',m.reconsider]]){
+ for(const [key,value] of [[LABELS.constraints,m.constraints],[LABELS.reconsider,m.reconsider]]){
   if(!value)continue;
   description.push(key,value);
   ruleAt(y);
   y=block(p,y+14,key,span,label);
   y=block(p,y+2,value)+14;
  }
- const review=[m.owner,m.reviewBy&&'Review by '+m.reviewBy].filter(Boolean).join('  ·  ');
+ const review=[m.owner,m.reviewBy&&LABELS['review-by']+' '+m.reviewBy].filter(Boolean).join('  ·  ');
  const verdict=m.verdict?.toLowerCase()==='off'?'':m.verdict;
  if(review||verdict){
   ruleAt(y);y+=14;

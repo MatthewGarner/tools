@@ -5,6 +5,7 @@ import {offer as provide} from '../assets/recent-ui.js';
 import {SHARE_MAX} from '../assets/model-link.js';
 /* Source owns the review. Inspection and export preview never change it. */
 import {parse, classifyReference, CONFIG_KEYS} from './parse.js';
+import {LABELS, OPTION_ROWS, REVIEW_ROWS, labelFor} from './labels.js';
 import {project, inspectReview, inspectReference} from './review-model.js';
 import {renderReview, reviewColors, reviewTypography} from './render.js';
 import {buildCaseDeck} from './deck-svg.js';
@@ -88,12 +89,12 @@ const fact=(label,value)=>value?`<dt>${e(label)}</dt><dd>${e(value)}</dd>`:'';
 const link=(url,label)=>classifyReference(url).safe?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)}</a>`:'';
 function paintInspector(){
   const {kind,item:selectedItem}=current(),item=innerWidth<=760&&!$('focusdialog').open?null:selectedItem;let html='';
-  if(model.verdict&&model.verdict!=='off'&&model.headline&&!$('focusdialog').open)html+=`<p class="fact-label">Verdict</p><p>${e(model.verdict)}</p>`;
-  if(model.reconsider&&!$('focusdialog').open)html+=`<p class="fact-label">What changes the choice</p><p class="reconsider">${e(model.reconsider)}</p>`;
+  if(model.verdict&&model.verdict!=='off'&&model.headline&&!$('focusdialog').open)html+=`<p class="fact-label">${LABELS.verdict}</p><p>${e(model.verdict)}</p>`;
+  if(model.reconsider&&!$('focusdialog').open)html+=`<p class="fact-label">${LABELS.reconsider}</p><p class="reconsider">${e(model.reconsider)}</p>`;
   if(item){
     html+=`<div${model.reconsider?' class="rule"':''}><p class="fact-label">${kind==='option'?'Option':kind==='review'?'Dated review':'Reason'}</p><h2>${e(item.label)}</h2>`;
     if(kind==='claim'){
-      html+=`<dl>${fact('Basis',item.basis||'Not stated')}${fact('Limits',item.qualification)}${fact('Still assumed',item.assumptions)}</dl>`;
+      html+=`<dl>${fact(LABELS.basis,item.basis||'Not stated')}${fact(LABELS.qualification,item.qualification)}${fact(LABELS.assumptions,item.assumptions)}</dl>`;
       const ref=item.reference||{},p=item.planningContext||ref.planningContext;
       if(p)html+=`<p>${e(p.role+' · '+p.scope)}</p>`;
       if(ref.kind==='tool')html+=`<p>${ref.capture==='captured'?'This link keeps the model and its inputs.':ref.capture==='unverified'?'Checking the link…':'This link has no model in it. Replace it with a Share link from the tool.'}</p>`;
@@ -101,11 +102,11 @@ function paintInspector(){
       if(ref.safe)html+=link(item.url,ref.kind==='external'?'Open external reference':ref.capture==='captured'?'Open captured model':'Open tool');
       if(item.url&&!ref.safe)html+='<p>This link isn’t safe to open. Its text is still in the source.</p>';
       html+=`<div><button id="editselected">${actionIcon('edit')}Edit reason</button>${item.url?'<button id="replaceselected">Replace reference</button>':''}</div>`;
-    }else if(kind==='option')html+=`<dl>${fact('Expected value or outcome',item.value)}${fact('What must be true',item.requires)}${fact('Main downside',item.downside)}${fact('What changes the choice',item.reconsider)}</dl><button id="editselected">${actionIcon('edit')}Edit alternative</button>`;
-    else html+=`<dl>${fact('Reviewed on',item.date)}${fact('What changed',item.change)}${fact('Implication',item.implication)}${fact('Decision recorded',item.decision)}</dl>${link(item.previous,'Open previous reference')}${link(item.url,'Open reviewed reference')}<button id="editselected">${actionIcon('edit')}Edit review</button>`;
+    }else if(kind==='option')html+=`<dl>${OPTION_ROWS.map(([label,key])=>fact(label,item[key])).join('')}</dl><button id="editselected">${actionIcon('edit')}Edit alternative</button>`;
+    else html+=`<dl>${fact(labelFor('date','review'),item.date)}${REVIEW_ROWS.map(([label,key])=>fact(label,item[key])).join('')}</dl>${link(item.previous,'Open previous reference')}${link(item.url,'Open reviewed reference')}<button id="editselected">${actionIcon('edit')}Edit review</button>`;
     html+='</div>';
   }
-  if(model.owner||model.reviewBy)html+=`<dl class="rule">${fact('Decision owner',model.owner)}${fact('Review by',model.reviewBy)}</dl>`;
+  if(model.owner||model.reviewBy)html+=`<dl class="rule">${fact(LABELS.owner,model.owner)}${fact(LABELS['review-by'],model.reviewBy)}</dl>`;
   if(!html)html='<p class="fact-label">Decision</p><h2>No decision yet.</h2><p>Add the choice, the reason for it and what changes it.</p><button id="setupdecision">Edit decision</button>';
   $('inspector').innerHTML=html;
   $('editselected')?.addEventListener('click',()=>openEdit(kind,item));
@@ -128,13 +129,12 @@ $('theme').addEventListener('change',()=>editor.setText(setConfig(editor.getText
    The editor's own change handler repaints, as for the font and theme. */
 syncAppearance=wireAppearance({editor,refresh:()=>{},getModel:()=>model,dark,setKey:setConfig,colors:(m,d)=>reviewColors(m,{dark:d})});
 const fieldNames={config:['title','headline','verdict','question','status','decision','unresolved','owner','date','review-by','reconsider','constraints'],claim:['label','basis','detail','qualification','assumptions','url'],option:['label','value','requires','downside','reconsider'],review:['label','date','change','implication','decision','previous','url']};
-const labels={'review-by':'Review by',decision:'What was decided',unresolved:'Still unresolved',qualification:'Limits',url:'Link',previous:'Link to the earlier version',requires:'What must be true',reconsider:'What changes the choice',basis:'Basis',value:'Expected value or outcome'};
 function openEdit(kind,item){
   editing={kind,item,source:editor.getText()};$('editheading').textContent=kind==='config'?'The decision':(item?'Edit ':'Add ')+(kind==='claim'?'reason':kind==='option'?'option':'review');
   $('editfields').innerHTML=fieldNames[kind].map(key=>{
     const value=item?.[key==='review-by'?'reviewBy':key]||(key==='date'&&kind==='review'?new Date().toISOString().slice(0,10):'');
-    const options=key==='basis'?['','judgement','assumption','observation','model']:key==='status'?['open','decided','parked']:null;
-    return `<label>${e(labels[key]||key[0].toUpperCase()+key.slice(1))}${options?`<select aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}">${options.map(v=>`<option value="${v}"${value===v?' selected':''}>${v||'Not stated'}</option>`).join('')}</select>`:`<${!['owner','date','review-by','url','previous'].includes(key)?'textarea':'input'} aria-label="${e(labels[key]||key[0].toUpperCase()+key.slice(1))}" name="${key}"${['date','review-by'].includes(key)&&(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))?' type="date"':''}${key==='label'?' required':''}${!['owner','date','review-by','url','previous'].includes(key)?`>${e(value)}</textarea>`:` value="${e(value)}">`}`}</label>`;
+    const label=e(labelFor(key,kind)),options=key==='basis'?['','judgement','assumption','observation','model']:key==='status'?['open','decided','parked']:null;
+    return `<label>${label}${options?`<select aria-label="${label}" name="${key}">${options.map(v=>`<option value="${v}"${value===v?' selected':''}>${v||'Not stated'}</option>`).join('')}</select>`:`<${!['owner','date','review-by','url','previous'].includes(key)?'textarea':'input'} aria-label="${label}" name="${key}"${['date','review-by'].includes(key)&&(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))?' type="date"':''}${key==='label'?' required':''}${!['owner','date','review-by','url','previous'].includes(key)?`>${e(value)}</textarea>`:` value="${e(value)}">`}`}</label>`;
   }).join('');$('editerror').textContent='';$('editdialog').showModal();for(const field of $('editfields').querySelectorAll('textarea'))expandProse(field);
 }
 function expandProse(field){field.style.height='auto';field.style.height=field.scrollHeight+'px';}

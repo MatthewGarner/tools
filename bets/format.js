@@ -6,6 +6,12 @@ import {fmtBig as fmt} from '../assets/big-number.js';
 
 export const MINUS = '−';
 /* simulated runs behind every sampled figure; every surface that names the count reads this */
+/* What the two readings of a portfolio are called. The page, its exports, article embeds, Volvelle and the Obsidian
+   plugin all read these, so a name changes in one place. */
+export const CONDITIONS = Object.freeze({
+  independent: Object.freeze({label: 'Independent bets', condition: 'Each bet wins or loses on its own'}),
+  shared: Object.freeze({label: 'Bets move together', condition: 'Bets win or lose together, while stakes, odds and payoffs still vary separately'}),
+});
 export const NSIM = 40000;
 export const NSIM_TEXT = NSIM.toLocaleString('en-US');
 

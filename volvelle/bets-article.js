@@ -106,7 +106,7 @@ export function betsArticle(m,sim,ctx){
   y=Math.max(y,bottom)+11;
   draw('</g>');
  }
- const explanation=valid.length?'In the stress test, wins and losses move together. Parameter ranges stay independent.':
+ const explanation=valid.length?'"'+stress.label+'" is a stress test. Stakes, odds and payoffs still vary separately.':
   'Check the stake, odds and payoff for each bet.';
  y=block(p,y,explanation,span,note);
  desc.push(explanation);

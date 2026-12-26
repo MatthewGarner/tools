@@ -2,21 +2,16 @@
 import {quantile, Z90} from '../assets/series.js';
 import {averageStake} from '../assets/averages.js';
 import {betKey, comparisonHeadline} from './diff.js';
-import {NSIM, mdEscape, pv, evv, meanv, tailv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote, signNote} from './format.js';
+import {CONDITIONS, NSIM, mdEscape, pv, evv, meanv, tailv, lossText, rangeText, oddsText, stakeOf, payoffOf, oddsOf, togetherNote, signNote} from './format.js';
 
 const SEED = 0xBE75, BINS = 40;
 export {NSIM};
 const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
 
-export const OUTCOME_SCENARIOS = Object.freeze({
-  independent: 'Independent baseline',
-  shared: 'Shared-outcome stress',
-});
-
 export function scenarioReading(sim, key = 'independent'){
   const scenario = key === 'shared' ? 'shared' : 'independent';
   const portfolio = sim && sim.scenarios ? sim.scenarios[scenario] : sim.portfolio;
-  return {key: scenario, label: OUTCOME_SCENARIOS[scenario], portfolio,
+  return {key: scenario, label: CONDITIONS[scenario].label, portfolio,
     available: !!portfolio, medianOutcome: portfolio ? portfolio.p50 : null};
 }
 
@@ -348,7 +343,7 @@ export function verdictCopy(portfolio, counts){
   return verdictParts(portfolio, counts).line;
 }
 
-export function markdown(model, sim, href, {comparison = null, sourceLabel = '', conditionNames = null} = {}){
+export function markdown(model, sim, href, {comparison = null, sourceLabel = ''} = {}){
   const u = model.unit ? ' ' + mdInline(model.unit) : '', tu = model.unit ? ' ' + mdCell(model.unit) : '';
   const out = ['# ' + mdInline(model.title || 'Bets board'), ''];
   out.push('| Group | Bet | Stake' + tu + ' | Odds | Payoff' + tu + ' | EV P10–P90 (P50) | Kill criterion | Flags |');
@@ -365,7 +360,6 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = '',
   }
   const baseline = scenarioReading(sim, 'independent');
   const shared = scenarioReading(sim, 'shared');
-  for(const reading of [baseline, shared]) reading.label = conditionNames?.[reading.key]?.label ?? reading.label;
   const line = reading => {
     if(!reading.available) return reading.label + ': **Not available. No scoreable bets.**';
     const pf = reading.portfolio, range = ' [' + pv(pf, pf.p10) + ' to ' + pv(pf, pf.p90) + ']';
@@ -386,7 +380,7 @@ export function markdown(model, sim, href, {comparison = null, sourceLabel = '',
       ? mdCell(all[0].name) + ' carries ' + pc(all[0]) + ' of total scored stake.'
       : all.map(s => mdCell(s.name) + ' (' + pc(s) + ')').join(', ') + ' each carry 40% or more of total scored stake.'));
   }
-  out.push(...comparisonMarkdown(model, comparison, baseline.label));
+  out.push(...comparisonMarkdown(model, comparison));
   if(href) out.push('', '[Open in bets](' + mdHref(href) + ')');
   else if(sourceLabel) out.push('', '_' + mdInline(sourceLabel) + '_');
   return out.join('\n') + '\n';
@@ -395,10 +389,10 @@ const mdInline = mdEscape, mdCell = mdEscape;
 const mdHref = value => String(value).replace(/\\/g, '%5C').replace(/</g, '%3C').replace(/>/g, '%3E')
   .replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/[\r\n ]/g, '%20');
 
-function comparisonMarkdown(model, comparison, baselineName){
+function comparisonMarkdown(model, comparison){
   if(!comparison) return [];
   const out = ['', '## Selected comparison', '', mdInline(comparisonHeadline(comparison, model)), '',
-    '**Scope:** Current allocations versus the selected baseline; prior portfolio values use its ' + baselineName + '.'];
+    '**Scope:** Current allocations versus the selected baseline; prior portfolio values use its ' + CONDITIONS.independent.label + ' reading.'];
   const bets = model.groups.flatMap(g => g.bets.map(b => ({...b, group:g.name})));
   const additions = bets.filter(bet => comparison.newKeys.has(betKey(bet)));
   const name = b => mdInline(b.group) + ': ' + mdInline(b.name);
@@ -415,7 +409,7 @@ function comparisonMarkdown(model, comparison, baselineName){
   if(prior?.available){
     const n = value => pv(prior.portfolio, value) + (pu ? ' ' + mdInline(pu) : '');
     const unit = pu ? ' ' + mdInline(pu) : '';
-    out.push('', '**Prior ' + baselineName + ':** P10 **' + n(prior.portfolio.p10) + '** · P50 **' +
+    out.push('', '**Prior ' + CONDITIONS.independent.label + ':** P10 **' + n(prior.portfolio.p10) + '** · P50 **' +
       (prior.portfolio.split ? pv(prior.portfolio, prior.portfolio.split.lo) + ' or ' + pv(prior.portfolio, prior.portfolio.split.hi) + unit : n(prior.portfolio.p50)) +
       '** · P90 **' + n(prior.portfolio.p90) + '**.');
   }
