@@ -1549,7 +1549,7 @@ for(const theme of FLOW_THEMES){
   check('why(' + theme + '): Delivery Lens derives factual readiness without claiming an operating roadmap',
     lens.includes('data-readiness-ledger="why"') && lens.includes('>Delivering<') && lens.includes('>Testing<') && lens.includes('>No active solution<') &&
     !/\bNOW\b|\bNEXT\b|\bLATER\b/.test(lens) && lens.includes('Resume where you left off') &&
-    (await page.locator('#viewnote').textContent()).includes('Check capacity separately before making a commitment'));
+    (await page.locator('#viewnote').textContent()).includes('Check capacity separately'));
   check('why(' + theme + '): Delivery Lens preserves the causal path for unaddressed discovery',
     lens.includes('Improve 90-day retention → Progress feels invisible'));
   check('why(' + theme + '): svg decodes as an image', await svgDecodes(page, '#preview svg'));

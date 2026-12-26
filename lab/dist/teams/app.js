@@ -9,6 +9,8 @@ import {workloadFromPreset,validateWorkload} from './workload.js?v=0.21.0';
 import {workloadEditor} from './workload-ui.js?v=0.21.0';
 import {ARRANGEMENTS,extensions,activeWorkload,validateDesign,validatePortable,portable,workloadSummary} from './library.js?v=0.25.0';
 import {validateRelationships} from './relationships.js';
+import {mountChange} from '/assets/change.js';
+import {read,parts} from './regroup.js';
 import {relationshipMarkup,relationshipMarkdown} from './relationships-ui.js';
 
 mountShell({ active: 'teams', label: 'MODEL 02', title: 'Team boundaries' });
@@ -45,6 +47,9 @@ const workloadConfig=()=>typeof activeWorkload(session)==='string'?workloadFromP
 let playing = false;
 let timer;
 let overlayFrame;
+const moving = mountChange($('#team-map'));
+$('#team-map').addEventListener('pointerdown', event => { if (event.target.closest('[data-drag-handle]')) moving.finish(); }, true);
+const regroup = (was, held) => moving.play(parts(document, was, held, drawRouteOverlay));
 let removeRelationshipDrag=()=>{};
 const number = (value, digits = 1) => Number(value).toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const dayText = day => Number.isInteger(day) ? String(day) : number(day, 2);
@@ -62,20 +67,24 @@ function compute() {
   if (!result.workload.some(job => job.id === session.trace)) session.trace = frame().jobs.find(job => job.arrival <= session.day && job.completedAt === null)?.id || result.workload[0].id;
 }
 function pause() { playing = false; clearTimeout(timer); renderPlayback(); }
-function mutate(change, text) {
+// `place` settles the page before the cards set off; `held` is a card just put down by hand.
+function mutate(change, text, { place, held } = {}) {
   pause();
+  const was = read(document);
   const activeId = document.activeElement?.id;
   undoStack.push(structuredClone(session));
   undoStack = undoStack.slice(-20);
   change(); compute(); renderAll(); save(); status(text);
   if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
+  place?.(); regroup(was, held);
 }
 function moveCapability(capability, team, control = 'move') {
   if (!capById[capability] || !TEAM_IDS.includes(team) || session.layout[capability] === team) return;
-  mutate(() => { session.layout[capability] = team; }, `${capById[capability].name} moved to ${session.names[team]}. The same workload ran again. You are still at day ${dayText(session.day)}.`);
-  const target = document.getElementById(control + '-' + capability);
-  target.focus({preventScroll: true});
-  target.closest('.capability-card').scrollIntoView({block:'nearest'});
+  mutate(() => { session.layout[capability] = team; }, `${capById[capability].name} moved to ${session.names[team]}. The same workload ran again. You are still at day ${dayText(session.day)}.`, { held: control === 'handle' ? capability : null, place() {
+    const target = document.getElementById(control + '-' + capability);
+    target.focus({preventScroll: true});
+    target.closest('.capability-card').scrollIntoView({block:'nearest'});
+  } });
 }
 function renderMap() {
   $('#team-columns').innerHTML = TEAM_IDS.map(id => {
@@ -316,7 +325,7 @@ $('#pin').addEventListener('click', () => mutate(() => { session.baseline = { la
 $('#reset').addEventListener('click', () => mutate(() => { session.layout = { ...DEFAULT_LAYOUT }; session.names = { ...TEAM_NAMES }; }, 'Original team layout restored. Workload, assumptions and pinned baseline are kept.'));
 $('#undo').addEventListener('click', () => {
   if (!undoStack.length) return;
-  pause(); session = normalizeSession(undoStack.pop()); compute(); renderAll(); save(); status('Last change undone.');
+  pause(); const was = read(document); session = normalizeSession(undoStack.pop()); compute(); renderAll(); save(); status('Last change undone.'); regroup(was);
   if ($('#undo').disabled) $('#pin').focus({ preventScroll: true });
 });
 $('#comparison-detail').addEventListener('click', event => { if (event.target.closest('#restore-baseline') && session.baseline) mutate(() => { session.layout = { ...session.baseline.layout }; session.names = { ...session.baseline.names };session.relationships=validateRelationships(session.baseline.relationships); }, 'The pinned layout is now the current arrangement.'); });

@@ -18,7 +18,7 @@ export function glide(m,el,was,now,from,ms){
   if(Math.hypot(dx,dy)>innerHeight)return arrive(m,el,from,ms);
   /* cards pass over one another, the one on its way up on top, so neither's words show through */
   const clear=getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',above=dy>0?'3':'2';
-  m.add(t=>{const k=1-along(t,from,ms);el.style.position='relative';el.style.zIndex=k?above:'';if(clear)el.style.background=k&&k<1?'var(--paper)':'';el.style.transform=`translate(${dx*k}px,${dy*k}px)`;},keep(el));
+  m.add(t=>{const k=1-along(t,from,ms);el.style.position='relative';el.style.zIndex=k?above:'';if(clear)el.style.background=k?'var(--paper)':'';el.style.transform=`translate(${dx*k}px,${dy*k}px)`;},keep(el));
 }
 export function arrive(m,el,from,ms=320){
   m.add(t=>{const k=along(t,from,ms);el.style.opacity=k;el.style.transform=`translateY(${10*(1-k)}px)`;},keep(el));
@@ -26,7 +26,7 @@ export function arrive(m,el,from,ms=320){
 /* hold the class a card had until `at` */
 export function turn(m,el,was,at){
   const now=el.className;
-  if(was&&was!==now)m.add(t=>{const name=t<at?was:now;if(el.className!==name)el.className=name;},()=>{el.className=now;});
+  if(was!==undefined&&was!==now)m.add(t=>{const name=t<at?was:now;if(el.className!==name)el.className=name;},()=>{el.className=now;});
 }
 /* one phrase gives way to another at `at` */
 export function reword(m,el,was,at){
@@ -48,4 +48,17 @@ export function lean(m,el,was,from,ms){
   const now=el.getAttribute('d'),find=/-?\d+(?:\.\d+)?(?:e-?\d+)?/g,a=was?.match(find)?.map(Number),b=now.match(find).map(Number);
   if(!a||was===now||a.length!==b.length)return;
   m.add(t=>{const k=along(t,from,ms);let i=0;el.setAttribute('d',now.replace(find,()=>{const v=mix(a[i],b[i],k);i++;return v.toFixed(2);}));},()=>el.setAttribute('d',now));
+}
+/* slide every card of a board that has changed place; false when none has */
+export function slide(m,board,items,was,now,held,ms){
+  /* a board that has shrunk would cut off the cards still coming up from below its new edge */
+  const uncut=board.scrollWidth<=board.clientWidth+1,style=board.getAttribute('style');
+  let any=false;
+  for(const el of board.querySelectorAll(items)){
+    const id=el.dataset.dragId,from=was.get(id),to=now.get(id);
+    if(!from||Math.hypot(from.x-to.x,from.y-to.y)<1)continue;
+    any=true;if(id!==held)glide(m,el,from,to,0,ms);
+  }
+  if(any&&uncut)m.add(()=>{board.style.overflow='visible';},()=>style===null?board.removeAttribute('style'):board.setAttribute('style',style));
+  return any;
 }

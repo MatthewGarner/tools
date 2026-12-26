@@ -25,13 +25,16 @@ import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
 import {REVEAL} from "./motion-spec.js";
+import {mountChange} from "../assets/change.js";
+import {filed, refileParts} from "./refile.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {validators as eipValidators, applies as eipApplies, SOLUTION_STATUSES, ASSUMPTION_CYCLE, subtreeRange, childLineFor} from './edit-targets.js';
 import {solutionMenu} from './app-menu.js';
 import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
-const paint = mountMotion($("preview"));
+const paint = mountMotion($("preview")), refiling = mountChange($("preview"));
+let leaving = null;   // where each item stood in the view being left
 wireCopyVerdict($('verdict'));
 
 
@@ -129,6 +132,7 @@ function doRefresh(){
     projection = project(model);
     const svg = activeRender('live', true);
     paint(svg, REVEAL); lastSvg = svg;
+    refiling.play(leaving ? refileParts($('preview'), leaving) : []); leaving = null;
   }
   renderWarnings();
   /* the header/verdict anatomy rides this same loop — both painters bail out
@@ -176,6 +180,7 @@ const ws = initWorkspace({
 /* ---------- view toggle ---------- */
 function setView(v){
   clearInspection();
+  leaving = v === view ? null : filed($('preview'));
   view = v;
   keepView(v);
   syncViewToggle();
@@ -189,7 +194,7 @@ function syncViewToggle(){
   $('viewmap').setAttribute('aria-selected', String(view === 'map'));
   $('viewnote').textContent = view === 'ost'
     ? 'Trace each solution to an opportunity and its assumptions.'
-    : 'Readiness comes from status. Check capacity separately before making a commitment.';
+    : 'Readiness comes from status. Check capacity separately.';
 }
 $('viewost').addEventListener('click', () => setView('ost'));
 $('viewmap').addEventListener('click', () => setView('map'));
