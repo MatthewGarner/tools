@@ -1,4 +1,5 @@
 import {attachCardDrag} from '../shared/drag.js';
+import {read,parts} from './assign.js';
 import {mountExperiment} from '../model-kit/session.js';
 import {definition} from '../../../embed/definitions/lab-authority.js';
 import {e} from '../../../embed/definitions/_lab.js';
@@ -30,6 +31,6 @@ function bind({root,state,change,report}){
  root.querySelectorAll('[data-arrange]').forEach(button=>button.addEventListener('click',()=>change(arrange(state,button.dataset.arrange),'Arrangement changed.')));
  root.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('change',()=>{const next=structuredClone(state),value=input.type==='checkbox'?input.checked:Number(input.value),{field,index}=input.dataset;if(index!==undefined&&index!=='')next[field][Number(index)]=value;else next[field]=value;change(next,'Assignment or assumption changed.');}));
  // Shared pointer handles preserve native select gestures and support touch/edge scrolling.
- return attachCardDrag({root,onDrop:({itemId,dropId})=>{const [key,team]=itemId.split(':'),next=structuredClone(state);next[key][Number(team)]=Number(dropId);change(next,'Card moved.');}});
+ return attachCardDrag({root,onDrop:({itemId,dropId})=>{const [key,team]=itemId.split(':'),next=structuredClone(state);next[key][Number(team)]=Number(dropId);change(next,'Card moved.',itemId);}});
 }
-await mountExperiment({route:'authority',definition,render,bind,describe});
+await mountExperiment({route:'authority',definition,render,bind,describe,motion:{read,parts}});

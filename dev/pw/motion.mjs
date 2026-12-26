@@ -702,6 +702,28 @@ const CHANGES = {
     act: page => page.locator('#advance').evaluate(el => el.click()),
     read: () => { const card = document.querySelector('[data-drag-id=export]'), next = document.querySelector('[data-drag-id=audit]'); return {far: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(card).transform)), lane: card.closest('[data-drop-id]').dataset.dropId, next: next ? +getComputedStyle(next).opacity : -1}; },
     holds: (seen, screen) => [...(screen === 'computer' ? [['an expired request travels to its lane', new Set(seen.filter(f => f.lane === 'retired').map(f => f.far)).size >= 4]] : []), ['the new request arrives', seen.some(f => f.next > 0 && f.next < 1)]], ends: f => f.lane === 'retired' && !f.far && f.next === 1},
+  'lab/dist/authority': {path: '/lab/authority/', at: '.authority-board', draws: '.authority-board', ms: 1500, steady: true,
+    act: page => page.locator('[data-arrange=central]').evaluate(el => el.click()),
+    read: () => { const card = document.querySelector('[data-card="deciders:0"]'); return {far: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(card).transform)), role: card.closest('[data-role]').dataset.role}; },
+    holds: (seen, screen) => screen === 'computer' ? [['the decision moves to the desk', new Set(seen.filter(f => f.role === '2').map(f => f.far)).size >= 4]] : [], ends: f => f.role === '2' && !f.far, instant: true},
+  'lab/dist/consistency': {path: '/lab/consistency/', at: '.standards-board', draws: '.standards-board', ms: 1800, steady: true,
+    act: page => page.locator('#policy-terms').evaluate(el => { el.value = 'common'; el.dispatchEvent(new Event('change', {bubbles: true})); }),
+    read: () => { const card = document.querySelector('[data-drag-id=terms]'); return {far: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(card).transform)), lane: card.closest('[data-drop-id]').dataset.dropId, first: document.querySelector('.handoff-outcome').textContent}; },
+    holds: (seen, screen) => screen === 'computer' ? [['the standard crosses to its new column', new Set(seen.filter(f => f.lane === 'common').map(f => f.far)).size >= 4], ['the handoffs answer after it', seen.filter(f => f.far > 5).every(f => f.first === seen[0].first)]] : [], ends: f => f.lane === 'common' && !f.far, instant: true},
+  'lab/dist/alignment': {path: '/lab/alignment/', at: '.response-paths', draws: '.response-stage', ms: 1900, steady: true, grows: true,   // on a phone the longer result takes more lines
+    before: async page => { await page.locator('#event-delay').evaluate(el => el.click()); },
+    act: page => page.locator('#reveal').evaluate(el => el.click()),
+    read: () => { const p = document.querySelectorAll('.response-path')[1]; return {delay: p.querySelectorAll('dd strong')[2].textContent, check: p.querySelector('.decision-path li').className, action: p.querySelector('.response-action').textContent, verdict: document.querySelector('.alignment-verdict').textContent}; },
+    holds: seen => { const at = test => seen.findIndex(test), order = [at(f => f.delay === '7'), at(f => f.check === 'triggered'), at(f => f.action === 'Reduce the scope'), at(f => f.verdict.startsWith('Different'))];
+      return [['evidence, check, proposal and result change in that order', order.every((n, i) => n > 0 && (!i || n > order[i - 1]))]]; }, ends: f => f.verdict.startsWith('Different')},
+  'lab/dist/teams': {path: '/lab/teams/', at: '#team-map', draws: '#team-columns', ms: 1300,
+    act: page => page.locator('#layout-preset').evaluate(el => { el.selectedIndex = 2; el.dispatchEvent(new Event('change', {bubbles: true})); }),
+    read: () => { const card = document.querySelector('#card-software'); return {far: (m => Math.round(Math.hypot(m.e, m.f)))(new DOMMatrix(getComputedStyle(card).transform)), team: card.closest('[data-drop-id]').dataset.dropId, route: document.querySelector('#route-overlay path')?.getAttribute('d')}; },
+    holds: (seen, screen) => screen === 'computer' ? [['the capability moves to its new team', new Set(seen.filter(f => f.team === 'a').map(f => f.far)).size >= 4]] : [], ends: f => f.team === 'a' && !f.far, instant: true},
+  why: {path: '/why/', at: '#preview', draws: '#preview', ms: 1300,
+    act: page => page.locator('#viewmap').evaluate(el => el.click()),
+    read: () => { const lens = document.querySelector('[data-readiness-lens]'), item = document.querySelector('[data-readiness-node] [data-raw="Reading reminders"]')?.closest('g'); return {at: item && item.getAttribute('transform'), others: lens && +getComputedStyle(lens).opacity}; },
+    holds: seen => [['the items travel to their place in the other view', new Set(seen.map(f => f.at).filter(Boolean)).size >= 4], ['what is new comes in after them', seen.some(f => f.others > 0 && f.others < 1) && seen.every(f => !f.others || f.others === 1 || f.at !== seen.find(g => g.at)?.at)]], ends: f => f.others === 1 && !f.at},
 };
 for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await Promise.all(SCREENS.map(async ([screen, opts]) => {
   const label = tool.split('/').at(-1) + ' (' + screen + '): ', {page, errors} = await open(change.path, opts);
@@ -715,7 +737,7 @@ for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await
     const hidden = await page.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top >= innerHeight, change.at);
     if(hidden){
       const waited = await frames(page, change.read, () => change.act(page), 900);
-      check(label + 'out of sight, it waits at the start', !change.ends(waited.at(-1)));
+      if(!change.instant) check(label + 'out of sight, it waits at the start', !change.ends(waited.at(-1)));   // instant: a journey longer than a phone's screen may not be shown
       const seen = await frames(page, change.read, () => show(true), change.ms);
       for(const [what, ok] of change.holds(seen, screen))check(label + what, ok);
     }else{ await show(true); await frames(page, change.read, () => change.act(page), change.ms); }
@@ -725,7 +747,7 @@ for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await
     else for(const [what, ok] of change.holds(seen, screen)) check(label + what, ok);
   }
   check(label + 'it ends on the new result', change.ends(await page.evaluate('(' + change.read + ')()')));
-  if(change.steady) check(label + 'its message does not push the page about', Math.abs(await top() - stood) <= 1);
+  if(change.steady && !(change.grows && screen === 'phone')) check(label + 'its message does not push the page about', Math.abs(await top() - stood) <= 1);
   check(label + 'no console errors', errors.length === 0);
   const left = await remains(page, change.draws);
   check(label + 'the drawing is left as authored', !/translate\(-?[\d.]+px|class="[^"]*(passing|reach)|stroke-dashoffset|transition/.test(left));
