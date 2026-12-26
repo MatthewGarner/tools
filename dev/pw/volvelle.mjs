@@ -348,7 +348,7 @@ try{
  await metric.locator('#fund .markdown').waitFor();
  const different=await metric.locator('#fund .markdown').inputValue();
  assert.match(different,/Chosen = \[4\]\nRecommended = \[1,2,3\]/);
- assert.match(different,/Chosen set loss risk · 0% independent/);
+ assert.match(different,/Chosen set loss risk · Independent bets 0%/);
  await metric.locator('#fund .close').click();
  await metric.locator('#source').fill(different);
  await metric.locator('#outcomes').click();
