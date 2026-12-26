@@ -22,6 +22,7 @@ import {useHouseLive} from './face.js';
 import {debounced, rafBatched} from '../assets/schedule.js';
 import {initWorkspace, setActionsEnabled, mountTouchUndo} from '../assets/workspace.js';
 import {mountMotion} from "../assets/motion.js";
+import {mountSettle} from "./settle.js";
 import {REVEAL} from "./motion-spec.js";
 import {attachEditInPlace} from '../assets/edit-in-place.js';
 import {verdictMenuRows, handleVerdictCommit, validVerdictInput} from '../assets/verdict-edit.js';
@@ -33,6 +34,8 @@ import {STARTER} from './starter.js';
 
 const $ = id => document.getElementById(id);
 const paint = mountMotion($("preview"));
+const settle = mountSettle($("preview"));
+let movedFrom = null;   // where everything stood when a part was moved by hand or menu; the next paint settles from there
 const todayISO = () => new Date().toISOString().slice(0, 10);
 /* a palette, paper, ink or accent repaints the whole map; with none, the map keeps the page's own colours */
 const colorsFor = (m, dark, base = themeColors()) => chartColors(m, {dark, colors: base});
@@ -138,7 +141,8 @@ function doRefresh(){
      where an editor starts, and SVG export must never silently disappear. */
   layout = layoutMap(model, {measure, intent: 'native', geom: GEOM});
   const svg = activeRender();
-  paint(svg, REVEAL); lastSvg = svg;
+  paint(svg, REVEAL); if(svg !== lastSvg) settle.play(movedFrom);
+  lastSvg = svg; movedFrom = null;
   /* the verdict itself is drawn INSIDE the artefact — one verdict per page,
      travelling with native SVG. */
   renderWarnings();
@@ -260,6 +264,7 @@ const eip = attachEditInPlace($('preview'), {
     const edits = kind === 'stage' ? cycleStage(text, lineNo, newValue)
       : kind === 'anchor' ? renameAnchor(text, lineNo, oldRaw, newValue)
       : renameComponent(text, lineNo, oldRaw, newValue);
+    if(kind === 'stage' && edits.length) movedFrom = settle.capture();
     applyEdits(edits);
   },
 });
@@ -311,6 +316,7 @@ $('preview').addEventListener('pointerdown', e => {
      turn an ordinary control tap into a source rewrite. */
   if(g.hasAttribute('data-strip') && !e.target.closest('[data-track], [data-dot]')) return;
   clearInspection();
+  settle.finish();
   e.preventDefault();
   const track = g.hasAttribute('data-strip') ? g.querySelector('[data-track]') : null;
   const dot = track ? g.querySelector('[data-dot]') : null;
@@ -352,6 +358,8 @@ window.addEventListener('pointermove', e => {
   drag.el.setAttribute('transform', 'translate(' + dxUser + ' 0)');
   drag.armed.follow(dxUser);
 });
+/* the drop is drawn at once: waiting for the typing pause would show the part back where it started */
+function settleFrom(stood){ movedFrom = stood; doRefresh(); }
 window.addEventListener('pointerup', e => {
   if(!drag.armed || e.pointerId !== drag.armed.pointerId) return;
   const pointerId = drag.armed.pointerId;
@@ -362,6 +370,7 @@ window.addEventListener('pointerup', e => {
   const key = drag.armed.name.toLowerCase();
   const ratio = drag.armed.ratio;
   const track = drag.armed.track;
+  const stood = settle.capture();   // before the drag lets go: the part settles from where it was dropped
   dragEnd(wasActive);
   if(!model) return;
   /* a plain TAP on a strip places the dot under the thumb — placement should
@@ -372,6 +381,7 @@ window.addEventListener('pointerup', e => {
     else dragClick.clear(pointerId);
     applyEdits(dragRewrite(editor.getText(), line,
       Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))));
+    settleFrom(stood);
     if(matchMedia('(pointer: fine)').matches) editor.view.focus();
     return;
   }
@@ -387,6 +397,7 @@ window.addEventListener('pointerup', e => {
     const origEvo = comp.x === null ? 0 : comp.x;
     applyEdits(dragRewrite(editor.getText(), line, origEvo + (e.clientX - startX) * s.perPx));
   }
+  settleFrom(stood);
   /* keep ⌘Z live after a drag; never on coarse pointers (focus pops the keyboard) */
   if(matchMedia('(pointer: fine)').matches) editor.view.focus();
 });

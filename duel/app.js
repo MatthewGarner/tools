@@ -10,6 +10,7 @@ import {handoffHref,handoffMeta} from '../assets/handoff.js';
 import {unreadableLink} from '../assets/link-note.js';
 import {debounced} from '../assets/schedule.js';
 import {paintVerdict, wireCopyVerdict} from '../assets/verdict.js';
+import {captureOrder, followOrder} from './follow.js';
 
 const $ = id => document.getElementById(id);
 const EXAMPLE = {q: 'Which should we build first?',
@@ -107,7 +108,7 @@ $('duelwrap').addEventListener('click', e => {
 });
 $('undo').addEventListener('click', () => {
   for(let i = state.duels.length - 1; i >= 0; i--){ if(!state.duels[i].sup){ state.duels.splice(i, 1); break; } }
-  render();
+  renderFollowing();
 });
 $('finish').addEventListener('click', () => { state.finished = true; render(); });
 $('keep').addEventListener('click', () => { state.finished = false; render(); });
@@ -123,12 +124,18 @@ document.addEventListener('keydown', e => {
   if(e.key === 'ArrowLeft'){ e.preventDefault(); pick(curPair[0], position); }
   else if(e.key === 'ArrowRight'){ e.preventDefault(); pick(curPair[1], position); }
 });
+/* a choice, or taking one back, moves the rows; every other render lands in place */
+function renderFollowing(chosen = null){
+  const fill = () => $('duelwrap').querySelector('.pfill'), was = captureOrder($('orderwrap'), fill());
+  render();
+  followOrder($('orderwrap'), fill(), was, chosen);
+}
 function pick(w, position = null){
   const loser = curPair[0] === w ? curPair[1] : curPair[0];
   const receipt = state.items[w] + ' over ' + state.items[loser] + '. The next pair is ready.';
   state.duels.push({a: curPair[0], b: curPair[1], w});
   state.finished = false;
-  render();
+  renderFollowing(state.items[w]);
   $('duelstatus').textContent = receipt;
   if(position === null) return;
   requestAnimationFrame(() => {

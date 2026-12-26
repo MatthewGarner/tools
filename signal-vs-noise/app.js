@@ -17,6 +17,7 @@ import {transitionCue} from './interaction.js';
 import {loadHouseFont, houseFontReady, embedHouseFont, houseFontOrTimeout} from '../assets/house-font.js';
 import './face-house.js';
 import {useHouseLive} from './face.js';
+import {drawDecline} from './decline.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), reveal = $('reveal'), nextBtn = $('next'), hint = $('hint'),
@@ -213,6 +214,12 @@ function renderTransition(){
   const cue = transitionCue(phase, turn, scenario().quarters, calls.length);
   if(!cue) return;
   phaseStatus.textContent = cue.announcement;
+  if(phase === 'done'){
+    /* the verdict is shorter than the grid it replaces, so a button pressed at the foot of a phone leaves the reader below it */
+    const top = stage.getBoundingClientRect().top;
+    if(top < 0) scrollTo(scrollX, scrollY + top - 16);
+    drawDecline(stage, scenario().signalPerson);
+  }
   let target = cue.target === 'stage' ? stage : cue.target === 'again' ? $('again')
     : reveal.querySelector('h3');
   if(target === stage) stage.setAttribute('aria-label', cue.announcement);
