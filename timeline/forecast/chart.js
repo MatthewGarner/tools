@@ -36,21 +36,24 @@ function ticks(span,w){
 
 // Integrate the fitted curves over equally spaced time bins. A clip path
 // moves over the current distribution without resampling on every drag.
+const FLOOR=162;   // the y of the date axis
+export function sample(doc,{start,end},w){
+  const steps=Math.max(100,Math.ceil(w/3.6));
+  let last=chance(doc,start)??0;
+  return Array.from({length:steps},(_,j)=>{
+    const next=chance(doc,start+(end-start)*(j+1)/steps)??0;
+    const mass=next-last;last=next;return mass;
+  });
+}
+export const scale=high=>v=>(FLOOR-(FLOOR-43)*v/high).toFixed(2);
+export const curve=(data,dx,top)=>data.map((v,j)=>`${j?'L':'M'}${((j+.5)*dx).toFixed(2)} ${top(v)}`).join('');
+export const hatch=(data,dx,top,high)=>data.map((v,j)=>v<high/1500?'':`M${((j+.5)*dx).toFixed(2)} ${FLOOR}V${top(v)}`).join('');
 export function density(f,base,span,w,c){
-  const h=195,y=h-33,steps=Math.max(100,Math.ceil(w/3.6)),dx=w/steps;
-  const {start,end}=span;
-  const sample=doc=>{
-    let last=chance(doc,start)??0;
-    return Array.from({length:steps},(_,j)=>{
-      const next=chance(doc,start+(end-start)*(j+1)/steps)??0;
-      const mass=next-last;last=next;return mass;
-    });
-  };
-  const data=sample(f),old=f!==base&&base.valid?sample(base):[];
+  const h=195,y=FLOOR;
+  const data=sample(f,span,w),old=f!==base&&base.valid?sample(base,span,w):[],dx=w/data.length;
   const high=Math.max(.000001,...data,...old);
-  const top=v=>(y-(y-43)*v/high).toFixed(2);
-  const path=a=>a.map((v,j)=>`${j?'L':'M'}${((j+.5)*dx).toFixed(2)} ${top(v)}`).join('');
-  const bars=data.map((v,j)=>v<high/1500?'':`M${((j+.5)*dx).toFixed(2)} ${y}V${top(v)}`).join('');
+  const top=scale(high),path=a=>curve(a,dx,top);
+  const bars=hatch(data,dx,top,high);
   const grid=ticks(span,w).filter(([d])=>ratio(span,d)*w>24&&ratio(span,d)*w<w-24);
   const lineColor=c.border;
   const svg=`<g font-family="${esc(c.axisFont||'DM Sans,sans-serif')}" text-anchor="middle">

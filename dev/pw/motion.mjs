@@ -629,6 +629,7 @@ if(scope.wants('premortem')) for(const [name, opts] of [['computer', {viewport: 
   await page.locator('[data-view=board]').click();
   await page.locator('[data-add-kind=assumption]').fill('The licence is signed'); await page.locator('[data-add-kind=assumption]').press('Enter');
   await page.locator('[data-promote]').click();
+  await page.waitForFunction(() => document.activeElement?.dataset.promoteimpact === 'lo');   // the form puts the cursor here a frame after it opens; typing sooner lands in the wrong box
   for(const [field, value] of [['promotep=lo', 30], ['promotep=hi', 50], ['promoteimpact=lo', 30], ['promoteimpact=hi', 110]]) await page.locator('[data-' + field + ']').fill(String(value));
   const read = () => { const rows = [...document.querySelectorAll('.register tr[data-id]')], i = rows.findIndex(r => /licence/.test(r.textContent)), next = rows[i + 1];
     return i < 0 ? {gap: next, moved: rows.filter(r => /translate/.test(r.style.transform + r.children[0].style.transform)).length} :
@@ -649,6 +650,62 @@ if(scope.wants('premortem')) for(const [name, opts] of [['computer', {viewport: 
   check('premortem (' + name + '): no console errors', errors.length === 0);
   await page.close();
 }
+
+/* ---- a tested change in Timeline and four Lab models: each starts where the reader last saw it and ends as drawn ---- */
+const SCREENS = [['computer', {viewport: {width: 1280, height: 900}}], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}], ['reduced motion', {viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'}]];
+/* the page as a repaint leaves it, to compare with the page after a motion */
+const remains = (page, sel) => page.evaluate(sel => { const box = document.querySelector(sel).cloneNode(true); for(const el of box.querySelectorAll('input')) el.removeAttribute('value'); return box.outerHTML.replaceAll(' style=""', '').replaceAll(' class=""', ''); }, sel);
+const between = (values, a, b) => new Set(values.filter(v => v > Math.min(a, b) + .5 && v < Math.max(a, b) - .5)).size;
+/* what to change, what to look at while it does, where the drawing is, and what must hold */
+const CHANGES = {
+  timeline: {path: '/timeline/', at: '#plot', draws: '#fcSurface', ms: 1500,
+    act: page => page.getByRole('button', {name: '+1 week'}).evaluate(el => el.click()),
+    read: () => { const lit = document.querySelector('#plot g[clip-path]'), bar = [...document.querySelectorAll('#fcRows .item.selected .bar')].at(-1); return {chance: parseInt(document.querySelector('#prob').textContent), curve: lit.children[1].getAttribute('d'), bar: parseFloat(bar.style.left)}; },
+    holds: seen => [['the chance falls with the curve', between(seen.map(f => f.chance), 55, 41) >= 4 && new Set(seen.map(f => f.curve)).size >= 5]], ends: f => f.chance === 41},
+  'lab/dist/reliability': {path: '/lab/reliability/', at: '[data-node=clock]', draws: '.board', ms: 2400,
+    act: page => page.locator('[data-fail=clock]').evaluate(el => el.click()),
+    read: () => ({down: ['clock', 'feed-a', 'data', 'decision', 'command', 'response'].filter(id => document.querySelector(`[data-node=${id}]`).matches('.failed, .blocked')).join('>')}),
+    holds: seen => [['the failure passes from node to node in order', [...new Set(seen.map(f => f.down))].filter(Boolean).join(' ') === 'clock clock>feed-a clock>feed-a>data clock>feed-a>data>decision clock>feed-a>data>decision>command clock>feed-a>data>decision>command>response']], ends: f => f.down.endsWith('response')},
+  'lab/dist/flexibility': {path: '/lab/flexibility/', at: '.energy-chart', draws: '.live-state', ms: 1500,
+    act: page => page.locator('[data-offer]').first().evaluate(el => el.click()),
+    read: () => ({low: +document.querySelector('.energy-chart path[fill="var(--accent-soft)"]').getAttribute('d').match(/-?[\d.]+/g).at(-7), dashed: document.querySelector('.energy-chart path[stroke-dasharray]')?.getAttribute('d')}),
+    holds: seen => [['the range draws in', new Set(seen.map(f => f.low)).size >= 5], ['the dashed outline of the range before stays put', new Set(seen.map(f => f.dashed).filter(Boolean)).size === 1]], ends: f => f.low < 165},
+  'lab/dist/accuracy': {path: '/lab/accuracy/', at: '.moment .bars', draws: '.accuracy-board', ms: 1700,
+    act: page => page.locator('#swap-0').evaluate(el => { el.value = '1'; el.dispatchEvent(new Event('change')); }),
+    read: () => { const card = document.querySelectorAll('.moment')[1]; return {height: parseFloat(card.querySelector('.forecast').style.height), says: card.querySelector('.decision').textContent, loss: card.querySelector(':scope > b').textContent, tile: Math.round(new DOMMatrix(getComputedStyle(card.querySelector('.error-tile button')).transform).e)}; },
+    holds: seen => [['the errors cross before the bars move', new Set(seen.map(f => f.tile)).size >= 4 && seen.filter(f => Math.abs(f.tile) > 20).every(f => f.height < 38.5)], ['the decision turns as the bar passes the line', seen.every(f => (f.says === 'Act') === (f.height >= 50) && (f.loss === 'Loss 0') === (f.height >= 50))]], ends: f => f.says === 'Act'},
+  'lab/dist/adoption': {path: '/lab/adoption/', at: '.network', draws: '.network', ms: 4300,
+    before: async page => { await page.locator('#pilot-count').evaluate(el => { el.value = 4; el.dispatchEvent(new Event('change')); }); await page.locator('#bridge').evaluate(el => el.click()); },
+    act: page => page.locator('#run').evaluate(el => el.click()),
+    read: () => ({using: document.querySelectorAll('.person.adopted').length, reaching: document.querySelectorAll('.reach').length}),
+    holds: seen => [['the rounds play in order', [...new Set(seen.map(f => f.using))].join() === '4,5,8,9,12']], ends: f => f.using === 12 && !f.reaching},
+};
+for(const [tool, change] of Object.entries(CHANGES)) if(scope.wants(tool)) await Promise.all(SCREENS.map(async ([screen, opts]) => {
+  const label = tool.split('/').at(-1) + ' (' + screen + '): ', {page, errors} = await open(change.path, opts);
+  await page.waitForSelector(change.at); await change.before?.(page);
+  const show = where => page.evaluate(([sel, where]) => { if(where) document.querySelector(sel).scrollIntoView({block: 'center'}); else scrollTo(0, 0); }, [change.at, where]);
+  await show(true); await page.waitForTimeout(300);
+  if(screen === 'phone'){
+    /* out of sight, it waits */
+    await show(false);
+    const hidden = await page.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top >= innerHeight, change.at);
+    if(hidden){
+      const waited = await frames(page, change.read, () => change.act(page), 900);
+      check(label + 'out of sight, it waits at the start', !change.ends(waited.at(-1)));
+      const seen = await frames(page, change.read, () => show(true), change.ms);
+      for(const [what, ok] of change.holds(seen))check(label + what, ok);
+    }else{ await show(true); await frames(page, change.read, () => change.act(page), change.ms); }
+  }else{
+    const seen = await frames(page, change.read, () => change.act(page), change.ms);
+    if(screen === 'reduced motion') check(label + 'it lands at once', new Set(seen.map(f => JSON.stringify(f))).size <= 2);
+    else for(const [what, ok] of change.holds(seen)) check(label + what, ok);
+  }
+  check(label + 'it ends on the new result', change.ends(await page.evaluate('(' + change.read + ')()')));
+  check(label + 'no console errors', errors.length === 0);
+  const left = await remains(page, change.draws);
+  check(label + 'the drawing is left as authored', !/translate\(-?[\d.]+px|class="[^"]*(passing|reach)|stroke-dashoffset|transition/.test(left));
+  await page.close();
+}));
 
 for(const r of results) console.log(r);
 await browser.close();

@@ -5,9 +5,11 @@ import {windowFor,brief,leftLine,scopeFits} from './chart.js';
 import {row,form} from './ui.js';
 import {$,display,impact,scrub,filterRows,statusText} from './workspace.js';
 import {localDay} from '../clock.js';
+import {mountChange} from '../../assets/change.js';
+import {slipParts} from './slip.js';
 
 export function mountForecast({editor,refresh,onPreview,showSource,announce}){
-const modal=$('#fcDialog');
+const modal=$('#fcDialog'),change=mountChange($('#forecast'));
 let worker,timer,nextPlan=null,generation=0,submitted=null,recoverable=null,refocus=null,fresh=false,pages,paging;
 const s={base:null,doc:null,view:null,level:80,changes:{},search:'',later:false,all:false,cases:[]};
 const dirty=()=>s.base!==s.doc;
@@ -118,10 +120,11 @@ function target(day){
 }
 function test(changes,sliding=false){
   const next=Object.fromEntries(Object.entries(changes).filter(([,v])=>v));
-  const doc=project(s.base,next);
+  const doc=project(s.base,next),was=s.doc;
   s.changes=next;s.doc=doc;s.draftName='';
   if(!sliding)s.span=windowFor(s.base,s.target,s.doc);
   redraw(sliding);
+  if(!sliding&&active())change.play(slipParts(was,s,$('#forecast')));
 }
 function pick(id){
   s.selected=id;redraw();
@@ -290,6 +293,7 @@ $('#forecast').addEventListener('input',({target:el})=>{
     if(el.id==='fcSearch'){s.search=el.value;filterRows(s.search);}
     if(el.id==='shift')test({...s.changes,[s.selected]:+el.value},true);
     if(el.id==='scrub'){
+      change.finish();   // the date now follows the finger
       s.target=+el.value;scrub(s);analyse();$('#impact').innerHTML=impact(s);onPreview();
     }
 

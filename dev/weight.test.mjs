@@ -264,7 +264,8 @@ test('Timeline loads the source editor separately and bounds the authoring path'
   // +12_000: finishes that wait on the same work read together (timeline/shared.js and the inverse normal it uses).
   // +2_000: an exact day's chance counts in full, and work that started early is named.
   // +1_100: print sheets for the summary and the detail (assets/print-artefact.js).
-  assert.ok(bytes<=limit+98100,'Timeline with editor: '+bytes);
+  // +9_400: a tested change shown as a move (timeline/forecast/slip.js, assets/change.js), 2026-12-26.
+  assert.ok(bytes<=limit+107500,'Timeline with editor: '+bytes);
 });
 
 test('a folded Roadmap link saves the editor cost', () => {
